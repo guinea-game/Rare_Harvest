@@ -1,6 +1,16 @@
 import { useEffect } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated'
+import { LinearGradient } from 'expo-linear-gradient'
+import Animated, {
+  Easing,
+  cancelAnimation,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated'
 import Svg, { Path } from 'react-native-svg'
 import { CROPS, GRADES, RARES, type CropId, type Grade, type RareId, type SpriteName } from '../game/data'
 import { colors } from '../theme'
@@ -127,7 +137,38 @@ export function ExpandModal({
 /** 화면이 까맣게 덮여 있는 동안(=NightTransition 의 show)의 길이. GameScreen 의 연출 타이밍과 맞춰 쓴다. */
 export const NIGHT_HOLD_MS = 1000
 
-/** 하루가 바뀔 때 화면이 잠깐 까매졌다 돌아오는 밤 전환 연출. bgActive 동안 화면을 덮고, show 동안만 안의 내용(+ 로딩바)을 보여준다. */
+type StarDef = { x: number; y: number; size: number; delay: number }
+/** 고정된 배치 + 지연 시간. 매번 랜덤으로 다시 뽑지 않아 리렌더에도 반짝임이 흐트러지지 않는다. */
+const STARS: StarDef[] = [
+  { x: 10, y: 16, size: 2.2, delay: 0 },
+  { x: 22, y: 46, size: 1.6, delay: 280 },
+  { x: 33, y: 10, size: 2, delay: 560 },
+  { x: 46, y: 30, size: 1.6, delay: 140 },
+  { x: 60, y: 14, size: 2.4, delay: 420 },
+  { x: 72, y: 40, size: 1.6, delay: 700 },
+  { x: 84, y: 20, size: 2, delay: 210 },
+  { x: 16, y: 68, size: 1.6, delay: 490 },
+  { x: 90, y: 60, size: 1.8, delay: 630 },
+]
+
+/** 밤하늘에 흩뿌려진 별 하나. active 인 동안만 제각각 다른 타이밍으로 반짝인다. */
+function Star({ def, active }: { def: StarDef; active: boolean }) {
+  const reduce = useReducedMotion()
+  const p = useSharedValue(0.35)
+  useEffect(() => {
+    if (!active || reduce) return
+    p.value = withDelay(def.delay, withRepeat(withTiming(1, { duration: 1000, easing: Easing.inOut(Easing.quad) }), -1, true))
+    return () => cancelAnimation(p)
+  }, [active, reduce, p, def.delay])
+  const style = useAnimatedStyle(() => ({ opacity: active ? p.value : 0 }))
+  return (
+    <Animated.View
+      style={[styles.star, { left: `${def.x}%`, top: `${def.y}%`, width: def.size * 2, height: def.size * 2, borderRadius: def.size }, style]}
+    />
+  )
+}
+
+/** 하루가 바뀔 때 화면이 잠깐 밤하늘로 덮였다 돌아오는 전환 연출. bgActive 동안 화면을 덮고, show 동안만 달/글자/로딩바를 보여준다. */
 export function NightTransition({ bgActive, show, day, rain }: { bgActive: boolean; show: boolean; day: number; rain: boolean }) {
   const reduce = useReducedMotion()
   const bg = useSharedValue(bgActive ? 1 : 0)
@@ -140,7 +181,11 @@ export function NightTransition({ bgActive, show, day, rain }: { bgActive: boole
   useEffect(() => {
     content.value = withTiming(show ? 1 : 0, { duration: reduce ? 0 : 260, easing: Easing.inOut(Easing.quad) })
   }, [show, content, reduce])
-  const contentStyle = useAnimatedStyle(() => ({ opacity: content.value, transform: [{ scale: 0.9 + content.value * 0.1 }] }))
+  // 뜰 때 아래에서 살짝 떠오르듯 올라온다 (달이 뜨는 느낌).
+  const contentStyle = useAnimatedStyle(() => ({
+    opacity: content.value,
+    transform: [{ scale: 0.9 + content.value * 0.1 }, { translateY: (1 - content.value) * 14 }],
+  }))
 
   // 화면이 덮여 있는 1초 동안 꽉 차는 로딩바. show 가 꺼지면 다음번을 위해 바로 0으로 되돌린다.
   const bar = useSharedValue(0)
@@ -151,7 +196,11 @@ export function NightTransition({ bgActive, show, day, rain }: { bgActive: boole
   const barStyle = useAnimatedStyle(() => ({ width: `${bar.value * 100}%` }))
 
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, styles.nightBg, bgStyle]} pointerEvents="none">
+    <Animated.View style={[StyleSheet.absoluteFill, styles.nightWrap, bgStyle]} pointerEvents="none">
+      <LinearGradient colors={['#1b2350', '#0e1230', '#080a1c']} style={StyleSheet.absoluteFill} />
+      {STARS.map((s, i) => (
+        <Star key={i} def={s} active={bgActive} />
+      ))}
       <Animated.View style={[{ alignItems: 'center' }, contentStyle]}>
         <Svg viewBox="0 0 50 50" width={56} height={56} fill="#ffe589">
           <Path d="M22 4A21 21 0 1 0 46 31Q16 37 22 4" stroke="#fff6da" strokeWidth={2} />
@@ -188,8 +237,17 @@ export function Toast({ message, grade, icon, color }: { message: string; grade?
 
 const styles = StyleSheet.create({
   discoveryBg: { backgroundColor: 'rgba(11,15,31,0.7)', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 50 },
-  nightBg: { backgroundColor: '#0b0f1f', alignItems: 'center', justifyContent: 'center', gap: 6, zIndex: 60 },
-  nightDay: { marginTop: 8, fontSize: 22, color: '#fff6da', letterSpacing: 1 },
+  nightWrap: { alignItems: 'center', justifyContent: 'center', gap: 6, zIndex: 60, overflow: 'hidden' },
+  star: { position: 'absolute', backgroundColor: '#fff6da' },
+  nightDay: {
+    marginTop: 8,
+    fontSize: 22,
+    color: '#fff6da',
+    letterSpacing: 1,
+    textShadowColor: 'rgba(10,8,30,0.7)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
+  },
   nightRain: { fontSize: 13, color: '#b9c6f0' },
   nightBarTrack: {
     marginTop: 14,
@@ -197,7 +255,7 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 99,
     overflow: 'hidden',
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: 'rgba(180,195,255,0.18)',
   },
   nightBarFill: { height: '100%', borderRadius: 99, backgroundColor: '#ffe589' },
   card: { width: '100%', maxWidth: 540, maxHeight: '100%' },
