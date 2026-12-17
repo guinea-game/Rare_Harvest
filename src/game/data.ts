@@ -260,7 +260,7 @@ export const DEBRIS_EVERY = 5
 export const DEPLETE_EVERY = 4
 export const DEPLETE_CHANCE = 0.5
 /** 돌/뿌리를 괭이로 치울 때 다이아몬드가 나올 확률. */
-export const DIAMOND_CHANCE = 0.01
+export const DIAMOND_CHANCE = 0.1
 
 /** 드래그 농사: 다이아 15개로 해금하면 한 번 쓸 때 DRAG_START 칸, 다이아를 더 내면 한 칸씩 DRAG_MAX 칸까지. */
 export const DRAG_UNLOCK_COST = 15
