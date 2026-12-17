@@ -1,5 +1,7 @@
 // Ported verbatim from the Figma Make web prototype (code/src/App.tsx).
 
+import type { Mood, NpcId } from './npcs'
+
 export type CropId = 'potato' | 'wheat' | 'turnip' | 'carrot' | 'pumpkin' | 'strawberry' | 'corn'
 export type Tool = 'hoe' | 'water' | 'fertilizer' | 'sickle' | CropId
 /** 도감에 기록되는 모든 발견물 (고급 이상 작물 + 마나 송이). */
@@ -65,7 +67,16 @@ export type Plot = {
   depleted?: boolean
 }
 
-export type LogEntry = { id: number; day: number; who: string; text: string; kind: 'rumor' | 'rare' | 'system' }
+export type LogEntry = {
+  id: number
+  day: number
+  who: string
+  text: string
+  kind: 'rumor' | 'rare' | 'system'
+  /** 손님 소문이면 누가, 어떤 태도로 (표시 이름은 신청 전엔 익명). */
+  npc?: NpcId
+  mood?: Mood
+}
 
 export const CROPS: Record<
   CropId,
@@ -163,6 +174,8 @@ export const XP: Record<'hoe' | 'plant' | 'water' | 'fertilizer' | 'harvest', nu
 export const DEBRIS_EVERY = 5
 export const DEPLETE_EVERY = 4
 export const DEPLETE_CHANCE = 0.5
+/** 돌/뿌리를 괭이로 치울 때 다이아몬드가 나올 확률. */
+export const DIAMOND_CHANCE = 0.01
 
 /** 레벨 L → L+1 에 필요한 경험치: 20, 35, 50, … */
 const xpStep = (level: number) => 20 + (level - 1) * 15
@@ -504,26 +517,23 @@ export const TIERS = [
   { min: 400, title: '전설의 경작자', note: '음유시인이 당신의 노래를 부른다.' },
 ]
 
+/** 칭호별 마을 사람들 소문 (거래 손님이 아닌 사람들, 항상 실명). 손님 소문은 npcs.ts. */
 export const RUMORS: { who: string; text: string }[][] = [
   [
-    { who: '용사 아렌', text: '농부? 그것도 전직 가능한 직업이었어?' },
-    { who: '마법사 셀린', text: '마나도 없이 흙만 만지다니, 참 한가하네.' },
     { who: '길드 접수원', text: '농부님은... 의뢰 게시판 맨 아래쪽을 보세요.' },
-    { who: '주점 주인', text: '그 언덕 밭 말이야? 잡초 밭인 줄 알았지.' },
+    { who: '마을 아이', text: '저 아저씨 맨날 흙만 파요!' },
   ],
   [
-    { who: '힐러 미라', text: '어제 먹은 감자 수프, 그 농부네 감자래요.' },
-    { who: '주점 주인', text: '요즘 언덕 농부 작물 찾는 손님이 늘었어.' },
-    { who: '용사 아렌', text: '...뭐, 맛은 인정한다.' },
+    { who: '떠돌이 상인', text: '언덕 밭 작물, 장터에서 금방 동나던데?' },
+    { who: '마을 아이', text: '농부 아저씨네 감자 진짜 맛있어요!' },
   ],
   [
-    { who: '마법사 셀린', text: '그 농부의 밭에선 대체 무슨 일이 벌어지는 거지?' },
     { who: '길드 접수원', text: '농부님 앞으로 온 납품 의뢰가 쌓이고 있어요!' },
     { who: '견습 모험가', text: '저, 저도 농부로 전직할 수 있을까요?' },
   ],
   [
     { who: '왕실 사자', text: '폐하께서 수확제 만찬의 식재료를 직접 지목하셨소.' },
-    { who: '용사 아렌', text: '마왕 토벌 원정 식량, 당신 밭 것으로 부탁하지.' },
+    { who: '떠돌이 상인', text: '왕도에서도 그 농부 이야기뿐이야.' },
   ],
   [
     { who: '음유시인', text: '♪ 검도 지팡이도 없이, 괭이 하나로 왕국을 먹여 살린 이 ♪' },
@@ -560,4 +570,21 @@ export function tierIndex(fame: number) {
   return idx
 }
 
-export type SpriteName = Tool | RareId | 'grass' | 'seeds' | 'sprout' | 'farmer' | 'bag' | 'book' | 'scroll' | 'paper' | 'stone' | 'root'
+export type SpriteName =
+  | Tool
+  | RareId
+  | 'grass'
+  | 'seeds'
+  | 'sprout'
+  | `sprout_${Exclude<CropId, 'potato'>}`
+  | 'farmer'
+  | 'bag'
+  | 'book'
+  | 'scroll'
+  | 'paper'
+  | 'stone'
+  | 'root'
+  | 'diamond'
+
+/** 작물별 새싹 그림. 감자는 원래 새싹(sprout.webp), 나머지는 벡터. */
+export const sproutOf = (crop: CropId): SpriteName => (crop === 'potato' ? 'sprout' : `sprout_${crop}`)

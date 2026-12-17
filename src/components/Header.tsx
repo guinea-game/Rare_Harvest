@@ -17,11 +17,13 @@ type Props = {
   levelXpNeed: number
   stamina: number
   gold: number
+  /** 0 이면 다이아 칸을 숨긴다 (처음 캐면 재산 옆에 나타남). */
+  diamonds: number
   fame: number
   onProfile: () => void
 }
 
-export function Header({ unit, level, levelXp, levelXpNeed, stamina, gold, fame, onProfile }: Props) {
+export function Header({ unit, level, levelXp, levelXpNeed, stamina, gold, diamonds, fame, onProfile }: Props) {
   return (
     <View style={styles.row} pointerEvents="box-none">
       <Pressable
@@ -56,6 +58,7 @@ export function Header({ unit, level, levelXp, levelXpNeed, stamina, gold, fame,
 
       <View style={styles.resources}>
         <Counter label="재산" value={gold.toLocaleString()} icon={<Coin />} />
+        {diamonds > 0 && <Counter label="다이아" value={diamonds.toLocaleString()} icon={<Sprite name="diamond" style={{ width: '100%', height: '100%' }} />} />}
         <Counter label="명성" value={String(fame)} icon={<Star />} />
       </View>
     </View>

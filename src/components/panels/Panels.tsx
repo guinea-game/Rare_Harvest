@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { CROPS, GRADES, RARES, SELL_GRADES, gradeId, produceName, sellPrice, type CropId, type Grade, type RareId, type SpriteName } from '../../game/data'
+import { NPCS, RUMOR_TABS, npcLabel, type NpcId, type RumorTab } from '../../game/npcs'
 import type { FarmGame } from '../../game/useFarmGame'
 import { colors } from '../../theme'
 import { CropSprite } from '../PlotTile'
@@ -20,13 +21,27 @@ export const TABS: { id: Tab; label: string }[] = [
 
 /* ---------- 공용 ---------- */
 
-function Panel({ title, icon, children, onClose }: { title: string; icon?: SpriteName; children: ReactNode; onClose: () => void }) {
+function Panel({
+  title,
+  icon,
+  header,
+  children,
+  onClose,
+}: {
+  title: string
+  icon?: SpriteName
+  /** 제목 아래, 스크롤 영역 위에 고정되는 영역 (탭바 등). */
+  header?: ReactNode
+  children: ReactNode
+  onClose: () => void
+}) {
   return (
     <Trim radius={23} border={3} trim={3} style={styles.paper}>
       <View style={styles.head}>
         {icon && <Sprite name={icon} style={{ width: 28, height: 28 }} />}
         <T bold style={styles.headText}>{title}</T>
       </View>
+      {header}
       <ScrollView style={styles.body} contentContainerStyle={{ padding: 16 }} showsVerticalScrollIndicator={false}>
         {children}
       </ScrollView>
@@ -148,6 +163,15 @@ function BagPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
           </View>
         ))}
       </View>
+      {g.diamonds > 0 && (
+        // 다이아는 한 번 캐야 창고에 줄이 생기고, 장터 판매 대상이 아니다.
+        <View style={styles.diamondRow}>
+          <Sprite name="diamond" style={{ width: 32, height: 32 }} />
+          <T bold style={{ fontSize: 13 }}>다이아몬드</T>
+          <T style={{ fontSize: 13, marginLeft: 'auto' }}>× {g.diamonds}</T>
+          <T style={{ width: 40, textAlign: 'right', fontSize: 11, color: colors.muted }}>보관</T>
+        </View>
+      )}
       <View style={{ marginTop: 16 }}>
         <YellowButton label="장터에 내다 팔기" onPress={g.sell} />
       </View>
@@ -207,20 +231,170 @@ const LOG_STYLE = {
   rumor: { borderLeftColor: '#8a6a3e', backgroundColor: '#fff3d9' },
 }
 
-function RumorPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
+/** 새 소식 점 (파스텔 주황). */
+export function NewDot({ style }: { style?: object }) {
+  return <View style={[styles.newDot, style]} pointerEvents="none" accessibilityLabel="새 소식" />
+}
+
+const MOOD_TAG = {
+  cold: { label: '무시', bg: '#e6ded2', color: '#7a6a58' },
+  warm: { label: '관심', bg: '#ffe2c6', color: '#b86a2a' },
+}
+
+function TownTab({ g }: { g: FarmGame }) {
   return (
-    <Panel title="마을의 소문" icon="scroll" onClose={onClose}>
-      <View style={{ gap: 10 }}>
-        {g.log.map((e) => (
-          <PopIn key={e.id} style={[styles.logItem, LOG_STYLE[e.kind]]}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
-              <T bold style={{ fontSize: 11, color: '#5a4024' }}>{e.who}</T>
-              <T style={{ fontSize: 11, color: colors.muted }}>DAY {e.day}</T>
-            </View>
-            <T style={{ fontSize: 14, lineHeight: 19 }}>{e.kind === 'rumor' ? `"${e.text}"` : e.text}</T>
-          </PopIn>
-        ))}
+    <View style={{ gap: 10 }}>
+      {g.log.map((e) => (
+        <PopIn key={e.id} style={[styles.logItem, LOG_STYLE[e.kind]]}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
+            <T bold style={{ fontSize: 11, color: '#5a4024' }}>
+              {e.npc && e.mood ? npcLabel(e.npc, e.mood, g.npcs[e.npc].status) : e.who}
+            </T>
+            <T style={{ fontSize: 11, color: colors.muted }}>DAY {e.day}</T>
+          </View>
+          <T style={{ fontSize: 14, lineHeight: 19 }}>{e.kind === 'rumor' ? `"${e.text}"` : e.text}</T>
+        </PopIn>
+      ))}
+    </View>
+  )
+}
+
+function RequestCard({ g, id }: { g: FarmGame; id: NpcId }) {
+  const [open, setOpen] = useState(false)
+  const npc = NPCS[id]
+  const st = g.npcs[id]
+  return (
+    <View style={styles.card}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <T bold style={{ fontSize: 15, color: '#5a4024' }}>{npc.name}</T>
+        {st.status !== 'requested' && (
+          <T style={{ fontSize: 11, color: st.status === 'accepted' ? '#4f8a2a' : colors.muted }}>{st.status === 'accepted' ? '거래 중' : '거절함'}</T>
+        )}
       </View>
+      <T style={{ fontSize: 13, lineHeight: 19, color: '#5a4a36' }}>{`"${npc.letter}"`}</T>
+      {st.history.length > 0 && (
+        <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" style={styles.historyToggle}>
+          <T bold style={{ fontSize: 12, color: '#8a5a2a' }}>
+            {open ? '▾' : '▸'} 그동안 내가 보낸 소문 {st.history.length}개
+          </T>
+        </Pressable>
+      )}
+      {open && (
+        <View style={{ gap: 6 }}>
+          {st.history.map((h, i) => (
+            <View key={i} style={styles.historyItem}>
+              <View style={[styles.moodTag, { backgroundColor: MOOD_TAG[h.mood].bg }]}>
+                <T bold style={{ fontSize: 9, color: MOOD_TAG[h.mood].color }}>{MOOD_TAG[h.mood].label}</T>
+              </View>
+              <T style={{ flex: 1, fontSize: 12, lineHeight: 17 }}>{`"${h.text}"`}</T>
+              <T style={{ fontSize: 10, color: colors.muted }}>D{h.day}</T>
+            </View>
+          ))}
+        </View>
+      )}
+      {st.status === 'requested' && (
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+          <Pressable onPress={() => g.respondTrade(id, false)} accessibilityRole="button" style={styles.declineButton}>
+            <T bold style={{ fontSize: 14, color: '#6b5a3e' }}>거절</T>
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <YellowButton label="수락" onPress={() => g.respondTrade(id, true)} />
+          </View>
+        </View>
+      )}
+    </View>
+  )
+}
+
+function RequestsTab({ g }: { g: FarmGame }) {
+  const order = { requested: 0, accepted: 1, declined: 2, anon: 3 }
+  const ids = (Object.keys(NPCS) as NpcId[]).filter((id) => g.npcs[id].status !== 'anon').sort((a, b) => order[g.npcs[a].status] - order[g.npcs[b].status])
+  if (!ids.length) return <T style={styles.empty}>아직 거래 신청이 없어요. 명성이 오르면 소문을 내던 손님들이 편지를 보내요.</T>
+  return (
+    <View style={{ gap: 10 }}>
+      {ids.map((id) => (
+        <RequestCard key={id} g={g} id={id} />
+      ))}
+    </View>
+  )
+}
+
+function TradesTab({ g }: { g: FarmGame }) {
+  const partners = (Object.keys(NPCS) as NpcId[]).filter((id) => g.npcs[id].status === 'accepted')
+  if (!partners.length) return <T style={styles.empty}>거래하는 손님이 아직 없어요. 거래신청을 수락하면 작물 의뢰가 들어와요.</T>
+  if (!g.orders.length) return <T style={styles.empty}>지금은 들어온 의뢰가 없어요. 하루가 지나면 새 의뢰가 올 수 있어요.</T>
+  return (
+    <View style={{ gap: 10 }}>
+      {g.orders.map((o) => {
+        const have = g.inventory[o.crop][o.grade]
+        const ok = have >= o.qty
+        return (
+          <View key={o.id} style={styles.card}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <T bold style={{ fontSize: 13, color: '#5a4024' }}>{NPCS[o.npc].name}</T>
+              <T style={{ fontSize: 11, color: o.daysLeft <= 1 ? '#b0452f' : colors.muted }}>{o.daysLeft}일 남음</T>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View style={{ width: 36, height: 36 }}>
+                <Sprite name={o.grade === 0 ? o.crop : (gradeId(o.crop, o.grade) as SpriteName)} style={{ width: '100%', height: '100%' }} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <GradeTag grade={o.grade} />
+                  <T bold style={{ fontSize: 14 }}>
+                    {produceName(o.crop, o.grade)} × {o.qty}
+                  </T>
+                </View>
+                <T style={{ fontSize: 11, color: colors.muted }}>{`"${NPCS[o.npc].order.say}"`}</T>
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <T style={{ fontSize: 12, color: ok ? '#4f8a2a' : '#b0452f' }}>
+                창고 {have} / {o.qty}
+              </T>
+              <T bold style={{ fontSize: 12, color: '#8a5a2a' }}>
+                보상 {o.reward}G · 명성 +{o.fame}
+              </T>
+            </View>
+            <YellowButton label={ok ? '납품하기' : '작물이 모자라요'} onPress={() => g.deliver(o.id)} />
+          </View>
+        )
+      })}
+    </View>
+  )
+}
+
+function RumorPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
+  // 새 소식이 있는 탭부터 연다.
+  const [tab, setTab] = useState<RumorTab>(() => (g.unseen.requests ? 'requests' : g.unseen.trades ? 'trades' : 'town'))
+  const { markSeen } = g
+  // 보고 있는 탭에 새 소식이 오면 바로 읽음 처리.
+  const viewingUnseen = g.unseen[tab]
+  useEffect(() => {
+    markSeen(tab)
+  }, [tab, markSeen, viewingUnseen])
+  const header = (
+    <View style={styles.tabBar}>
+      {RUMOR_TABS.map((t) => {
+        const on = t.id === tab
+        return (
+          <Pressable
+            key={t.id}
+            onPress={() => setTab(t.id)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            style={[styles.tabItem, on && styles.tabItemOn]}
+          >
+            <T bold={on} style={{ fontSize: 13, color: on ? '#5a3418' : '#8a7458' }}>{t.label}</T>
+            {g.unseen[t.id] && !on && <NewDot style={{ top: 3, right: 6 }} />}
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+  return (
+    <Panel title="마을의 소문" icon="scroll" header={header} onClose={onClose}>
+      {tab === 'town' ? <TownTab g={g} /> : tab === 'requests' ? <RequestsTab g={g} /> : <TradesTab g={g} />}
     </Panel>
   )
 }
@@ -270,6 +444,50 @@ const styles = StyleSheet.create({
   barHead: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
   barLabel: { fontSize: 12, color: '#6b5a3e' },
   barTrack: { height: 10, overflow: 'hidden', borderRadius: 99, backgroundColor: '#fff5da', borderWidth: 1.5, borderColor: '#774731' },
+  diamondRow: {
+    marginTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 8,
+    backgroundColor: '#e8f6ff',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  newDot: {
+    position: 'absolute',
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#ff8a3d',
+    borderWidth: 1.5,
+    borderColor: '#fff6ea',
+  },
+  tabBar: {
+    flexDirection: 'row',
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    backgroundColor: '#f8dfaa',
+    borderBottomWidth: 2,
+    borderBottomColor: '#d8ac6b',
+  },
+  tabItem: { flex: 1, alignItems: 'center', paddingVertical: 7, borderTopLeftRadius: 10, borderTopRightRadius: 10 },
+  tabItemOn: { backgroundColor: '#fff3d6' },
+  card: { gap: 8, borderRadius: 10, borderWidth: 1.5, borderColor: '#d6c39a', backgroundColor: '#fff8e6', padding: 12 },
+  historyToggle: { alignSelf: 'flex-start', paddingVertical: 2 },
+  historyItem: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 6, backgroundColor: '#fbf1dc', padding: 6 },
+  moodTag: { borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
+  declineButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#b9a27a',
+    backgroundColor: '#f3ead6',
+  },
+  empty: { fontSize: 13, lineHeight: 20, color: '#806044', textAlign: 'center', paddingVertical: 16 },
   gradeTag: { borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
   gradeTagText: { fontSize: 9, color: '#fff' },
   stat: { flex: 1, borderRadius: 6, backgroundColor: '#e9efd4', paddingHorizontal: 8, paddingVertical: 6 },

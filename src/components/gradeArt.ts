@@ -491,6 +491,97 @@ const fertilizer = svg(`
   <path d="M50 72 C50 64 50 58 50 52 M50 62 C44 60 40 54 42 48 C48 48 52 54 50 62Z M50 58 C56 56 60 50 58 44 C52 44 48 50 50 58Z" fill="#7cbf5a" stroke="${INK}" stroke-width="2.4"/>
   <circle cx="34" cy="86" r="2" fill="#9c7a4a"/><circle cx="64" cy="84" r="2" fill="#9c7a4a"/><circle cx="56" cy="88" r="1.6" fill="#9c7a4a"/>`)
 
+/* ---------- 작물별 새싹 (감자는 기존 sprout.webp) ---------- */
+
+const faceS = (cx: number, cy: number, k: number) => `<g transform="translate(${cx} ${cy}) scale(${k}) translate(${-cx} ${-cy})">${face(cx, cy)}</g>`
+const LEAF = '#8cc95e'
+const LEAF_DARK = '#6aae45'
+
+const sproutWheat = svg(`
+  <path d="M50 96 C40 76 20 60 4 50 C24 50 42 62 52 84Z" fill="${LEAF_DARK}" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M50 96 C60 76 80 60 96 50 C76 50 58 62 48 84Z" fill="${LEAF_DARK}" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M50 96 C36 82 22 52 26 24 C38 40 46 60 50 80Z" fill="#a8d260" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M50 96 C64 82 78 52 74 24 C62 40 54 60 50 80Z" fill="#a8d260" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M50 96 C32 80 30 40 50 6 C70 40 68 80 50 96Z" fill="#c2df78" stroke="${INK}" stroke-width="4"/>
+  ${faceS(50, 62, 0.75)}`)
+
+const sproutTurnip = svg(`
+  <path d="M48 66 C40 54 18 52 10 36 C8 22 26 16 38 26 C48 34 50 52 48 66Z" fill="${LEAF}" stroke="${INK}" stroke-width="4"/>
+  <path d="M52 66 C60 54 82 52 90 36 C92 22 74 16 62 26 C52 34 50 52 52 66Z" fill="${LEAF}" stroke="${INK}" stroke-width="4"/>
+  <path d="M30 80 C30 68 40 62 50 62 C60 62 70 68 70 80 C70 90 60 96 50 96 C40 96 30 90 30 80Z" fill="#f7d2ea" stroke="${INK}" stroke-width="4"/>
+  <path d="M34 72 C42 66 58 66 66 72" fill="none" stroke="#e08cc0" stroke-width="3"/>
+  ${faceS(50, 80, 0.55)}`)
+
+const frond = (x2: number, y2: number, rot: number) => `
+  <path d="M50 70 L${x2} ${y2}" stroke="${INK}" stroke-width="6"/>
+  <path d="M50 70 L${x2} ${y2}" stroke="${LEAF_DARK}" stroke-width="2.4"/>
+  <g transform="rotate(${rot} ${x2} ${y2})">
+    <ellipse cx="${x2}" cy="${y2}" rx="9" ry="12" fill="${LEAF}" stroke="${INK}" stroke-width="3"/>
+  </g>`
+
+const sproutCarrot = svg(`
+  ${frond(22, 24, -35)}
+  ${frond(78, 24, 35)}
+  ${frond(50, 12, 0)}
+  ${frond(34, 40, -55)}
+  ${frond(66, 40, 55)}
+  <path d="M32 72 C36 64 64 64 68 72 C68 84 58 96 50 98 C42 96 32 84 32 72Z" fill="#ffa24f" stroke="${INK}" stroke-width="4"/>
+  ${faceS(50, 78, 0.55)}`)
+
+const sproutPumpkin = svg(`
+  <path d="M50 96 L50 64" stroke="${INK}" stroke-width="8"/>
+  <path d="M50 96 L50 64" stroke="${LEAF_DARK}" stroke-width="3.5"/>
+  <path d="M52 70 C66 70 72 60 80 62 C90 64 88 78 78 78" fill="none" stroke="${INK}" stroke-width="5"/>
+  <path d="M52 70 C66 70 72 60 80 62 C90 64 88 78 78 78" fill="none" stroke="${LEAF_DARK}" stroke-width="2"/>
+  <path d="M50 66 C30 66 10 54 12 34 C14 20 30 14 40 22 C44 12 56 12 60 22 C70 14 86 20 88 34 C90 54 70 66 50 66Z" fill="${LEAF}" stroke="${INK}" stroke-width="4"/>
+  <path d="M50 62 L50 30 M50 46 L34 32 M50 46 L66 32" fill="none" stroke="${LEAF_DARK}" stroke-width="2.4"/>
+  ${faceS(50, 44, 0.6)}`)
+
+const leaflet = (rot: number) => `
+  <g transform="rotate(${rot} 50 66)">
+    <path d="M50 66 C34 60 30 40 40 28 C46 22 54 22 60 28 C70 40 66 60 50 66Z" fill="${LEAF}" stroke="${INK}" stroke-width="3.5"/>
+    <path d="M50 62 L50 32 M50 50 L42 42 M50 50 L58 42" fill="none" stroke="${LEAF_DARK}" stroke-width="2"/>
+  </g>`
+
+const blossom = (cx: number, cy: number) =>
+  [0, 72, 144, 216, 288]
+    .map((a) => {
+      const r = (a * Math.PI) / 180
+      return `<circle cx="${(cx + 6.5 * Math.sin(r)).toFixed(1)}" cy="${(cy - 6.5 * Math.cos(r)).toFixed(1)}" r="5" fill="#ffffff" stroke="${INK}" stroke-width="2.2"/>`
+    })
+    .join('') + `<circle cx="${cx}" cy="${cy}" r="3.6" fill="#ffd84a" stroke="${INK}" stroke-width="1.6"/>`
+
+const sproutStrawberry = svg(`
+  <path d="M50 96 L50 64" stroke="${INK}" stroke-width="7"/>
+  <path d="M50 96 L50 64" stroke="${LEAF_DARK}" stroke-width="3"/>
+  <path d="M50 84 C60 84 70 82 76 80" fill="none" stroke="${INK}" stroke-width="5"/>
+  <path d="M50 84 C60 84 70 82 76 80" fill="none" stroke="${LEAF_DARK}" stroke-width="2"/>
+  ${leaflet(-62)}
+  ${leaflet(62)}
+  ${leaflet(0)}
+  ${blossom(80, 78)}
+  ${faceS(50, 46, 0.5)}`)
+
+const sproutCorn = svg(`
+  <path d="M50 90 C40 72 20 64 8 70 C20 54 40 56 50 70Z" fill="${LEAF_DARK}" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M50 84 C62 62 82 50 94 54 C82 38 60 44 50 64Z" fill="${LEAF_DARK}" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M40 96 C38 70 42 40 50 8 C58 40 62 70 60 96Z" fill="${LEAF}" stroke="${INK}" stroke-width="4"/>
+  <path d="M44 96 L56 96" stroke="${INK}" stroke-width="3"/>
+  ${faceS(50, 64, 0.5)}`)
+
+const diamond = svg(`
+  <circle cx="50" cy="54" r="42" fill="#e3f6ff" opacity="0.8"/>
+  <path d="M28 30 L72 30 L88 46 L50 90 L12 46Z" fill="#9fdcff" stroke="${INK}" stroke-width="4"/>
+  <path d="M12 46 L88 46 M28 30 L38 46 L50 30 L62 46 L72 30 M38 46 L50 90 L62 46" fill="none" stroke="${INK}" stroke-width="2.4"/>
+  <path d="M28 30 L38 46 L12 46Z" fill="#c9eeff"/>
+  <path d="M50 30 L62 46 L38 46Z" fill="#e6f8ff"/>
+  <path d="M38 46 L50 90 L12 46Z" fill="#7cc8f2"/>
+  <path d="M28 30 L72 30 L88 46 L50 90 L12 46Z" fill="none" stroke="${INK}" stroke-width="4"/>
+  <path d="M30 40 L34 36" stroke="#ffffff" stroke-width="3"/>
+  ${sparkle(84, 20, 7, '#ffffff')}
+  ${sparkle(16, 22, 5, '#ffffff')}
+  ${sparkle(82, 80, 4.5, '#dff4ff')}`)
+
 export const GRADE_ART = {
   potato_ripe: potatoRipe,
   potato_top: potatoTop,
@@ -524,6 +615,13 @@ export const GRADE_ART = {
   stone,
   root,
   fertilizer,
+  sprout_wheat: sproutWheat,
+  sprout_turnip: sproutTurnip,
+  sprout_carrot: sproutCarrot,
+  sprout_pumpkin: sproutPumpkin,
+  sprout_strawberry: sproutStrawberry,
+  sprout_corn: sproutCorn,
+  diamond,
 } as const
 
 export type GradeArtName = keyof typeof GRADE_ART

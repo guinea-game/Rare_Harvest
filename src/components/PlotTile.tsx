@@ -4,7 +4,7 @@ import { Image } from 'expo-image'
 import Svg, { Path } from 'react-native-svg'
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated'
 import { sprites } from '../assets'
-import { CROPS, type CropId, type Plot } from '../game/data'
+import { CROPS, sproutOf, type CropId, type Plot } from '../game/data'
 import type { Float } from '../game/useFarmGame'
 import Sprite from './Sprite'
 import T from './T'
@@ -38,10 +38,10 @@ export function CropSprite({ crop, growth, tilt = 0 }: { crop: CropId; growth: n
   if (progress < 1)
     return (
       <Sprite
-        name="sprout"
+        name={sproutOf(crop)}
         style={[
           progress < 0.5
-            ? { position: 'absolute', bottom: '14%', left: '28%', width: '44%', height: '44%' }
+            ? { position: 'absolute', bottom: '12%', left: '24%', width: '52%', height: '52%' }
             : { position: 'absolute', bottom: '14%', left: '18%', width: '64%', height: '64%' },
           lean,
         ]}

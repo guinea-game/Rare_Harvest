@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { NPCS, initialNpcs, type NpcId, type NpcState, type Order, type Unseen } from './npcs'
 import {
   CROP_IDS,
   PLOT_COUNT,
@@ -41,6 +42,12 @@ export type SaveData = {
   openPlots?: number
   /** 없으면 false (v4 이후 추가, 기본값으로 처리). */
   fertilizerUnlocked?: boolean
+  /** 없으면 0. */
+  diamonds?: number
+  /** 아래는 없으면 기본값 (손님 전원 익명, 의뢰 없음, 새 소식 없음). */
+  npcs?: Partial<Record<NpcId, NpcState>>
+  orders?: Order[]
+  unseen?: Unseen
 }
 
 let loaded: SaveData | null = null
@@ -95,6 +102,28 @@ function migrateV3(data: SaveData): SaveData {
   return { ...data, openPlots: Math.min(PLOT_COUNT, START_PLOTS + Math.ceil(extra / 2) * 2) }
 }
 
+/** 손님 시스템 이전 소문은 실명(who)으로 저장돼 있다. 이 이름들을 손님으로 되돌린다. */
+const OLD_WHO: Record<string, NpcId> = { '주점 주인': 'innkeeper', '마법사 셀린': 'mage', '힐러 미라': 'healer', '용사 아렌': 'hero' }
+
+/**
+ * 예전 소문 중 손님이 한 말을 찾아 npc/mood 를 붙인다 (신청 전엔 익명으로 보이게).
+ * 무시 대사 목록에 있으면 무시, 아니면 관심으로 본다. 손님별 '그동안 보낸 소문'에도 넣는다.
+ */
+function adoptOldRumors(data: SaveData): SaveData {
+  const npcs = { ...initialNpcs(), ...data.npcs } as Record<NpcId, NpcState>
+  const log = data.log.map((e) => {
+    const id = e.kind === 'rumor' && !e.npc ? OLD_WHO[e.who] : undefined
+    if (!id) return e
+    const mood = NPCS[id].lines.cold.includes(e.text) ? ('cold' as const) : ('warm' as const)
+    const h = npcs[id].history
+    if (!h.some((x) => x.day === e.day && x.text === e.text)) {
+      npcs[id] = { ...npcs[id], history: [...h, { day: e.day, mood, text: e.text }].sort((a, b) => a.day - b.day) }
+    }
+    return { ...e, who: '', npc: id, mood }
+  })
+  return { ...data, log, npcs }
+}
+
 /** Reads the save once; the root layout awaits this before hiding the splash screen. */
 export function loadSave(): Promise<SaveData | null> {
   loading ??= AsyncStorage.getItem(KEY)
@@ -110,6 +139,7 @@ export function loadSave(): Promise<SaveData | null> {
       // 작물·도감 항목이 늘어나도 예전 저장의 빠진 칸은 0으로 채운다.
       const inventory = emptyInventory()
       for (const k of CROP_IDS) inventory[k] = { ...inventory[k], ...data.inventory[k] }
+      data = adoptOldRumors(data)
       const opened = data.opened ?? Array.from({ length: data.openPlots ?? START_PLOTS }, (_, i) => i)
       return (loaded = { ...data, inventory, found: { ...emptyFound(), ...data.found }, opened })
     })
@@ -119,6 +149,11 @@ export function loadSave(): Promise<SaveData | null> {
       return v
     })
   return loading
+}
+
+/** 이 모듈 인스턴스에서 불러오기가 끝났는지. */
+export function isHydrated() {
+  return hydrated
 }
 
 /** Synchronous access to whatever loadSave() resolved with (null = new game). */

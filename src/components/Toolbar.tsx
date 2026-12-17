@@ -28,6 +28,7 @@ export function BadgeButton({
   children,
   overlap = 0.18,
   pad,
+  dot,
 }: {
   label: string
   onPress: () => void
@@ -37,6 +38,8 @@ export function BadgeButton({
   children: ReactNode
   overlap?: number
   pad?: number
+  /** 새 소식 점 (파스텔 주황, 오른쪽 위). */
+  dot?: boolean
 }) {
   return (
     <Pressable
@@ -48,6 +51,7 @@ export function BadgeButton({
       <Medallion size={unit} bg={bg} pad={pad}>
         {children}
       </Medallion>
+      {dot && <View style={styles.dot} pointerEvents="none" accessibilityLabel="새 소식" />}
       <Ribbon label={label} bg={ribbonBg} overlap={unit * overlap} />
     </Pressable>
   )
@@ -114,6 +118,18 @@ export default function Toolbar({ tools, tool, setTool, readyCount, onSleep, uni
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end' },
   badge: { alignItems: 'center' },
+  dot: {
+    position: 'absolute',
+    top: 0,
+    right: -2,
+    width: 13,
+    height: 13,
+    borderRadius: 7,
+    backgroundColor: '#ff8a3d',
+    borderWidth: 2,
+    borderColor: '#fff6ea',
+    boxShadow: '0 1px 0 #b85a1c',
+  },
   ribbon: {
     zIndex: 1,
     alignSelf: 'stretch',

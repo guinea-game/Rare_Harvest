@@ -14,6 +14,7 @@ import {
   DEBRIS_EVERY,
   DEPLETE_CHANCE,
   DEPLETE_EVERY,
+  DIAMOND_CHANCE,
   START_CROPS,
   nextExpansion,
   startOpened,
@@ -36,14 +37,37 @@ import {
   type SellGrade,
   type Tool,
 } from './data'
-import { bootSave, writeSave, type SaveData } from './storage'
+import {
+  HISTORY_MAX,
+  NPCS,
+  NPC_IDS,
+  initialNpcs,
+  warmChance,
+  type Mood,
+  type NpcId,
+  type NpcState,
+  type Order,
+  type RumorTab,
+  type Unseen,
+} from './npcs'
+import { bootSave, isHydrated, writeSave, type SaveData } from './storage'
 
 export type Float = { id: number; idx: number; text: string; rare?: boolean }
 
 const START_LOG: LogEntry[] = [
-  { id: 2, day: 1, who: '용사 아렌', text: '농부? 그것도 전직 가능한 직업이었어?', kind: 'rumor' },
+  { id: 2, day: 1, who: '', npc: 'hero', mood: 'cold', text: NPCS.hero.lines.cold[0], kind: 'rumor' },
   { id: 1, day: 1, who: '길드 접수원', text: '농부님은... 의뢰 게시판 맨 아래쪽을 보세요.', kind: 'rumor' },
 ]
+
+const startNpcs = (): Record<NpcId, NpcState> => {
+  const n = initialNpcs()
+  n.hero.history = [{ day: 1, mood: 'cold', text: NPCS.hero.lines.cold[0] }]
+  return n
+}
+
+const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]
+const randInt = (lo: number, hi: number) => lo + Math.floor(Math.random() * (hi - lo + 1))
+const NO_UNSEEN: Unseen = { town: false, requests: false, trades: false }
 
 const haptic = (fn: () => Promise<void>) => {
   fn().catch(() => {})
@@ -52,6 +76,9 @@ const haptic = (fn: () => Promise<void>) => {
 /** All game state + rules, ported 1:1 from the web prototype's App component. */
 export function useFarmGame() {
   const [save] = useState(bootSave)
+  // 화면이 처음 그려질 때 저장 불러오기가 끝나 있었을 때만 자동 저장한다. 개발 중 Fast Refresh 로
+  // 불러오기 전에 빈 새 게임 상태로 다시 그려지면, 그 상태가 기존 저장을 덮어쓰지 않게 막는다.
+  const [canSave] = useState(isHydrated)
   const [plots, setPlots] = useState<Plot[]>(() => save?.plots ?? initialPlots())
   const [xp, setXp] = useState(save?.xp ?? 0)
   /** 열린 밭 칸 번호. 같은 단계 안에서는 어느 칸부터 사도 된다. */
@@ -60,6 +87,8 @@ export function useFarmGame() {
   const [expandAsk, setExpandAsk] = useState<number | null>(null)
   /** 황폐한 땅을 한 번이라도 겪으면 툴바에 비료가 생긴다. */
   const [fertilizerUnlocked, setFertilizerUnlocked] = useState(save?.fertilizerUnlocked ?? false)
+  /** 돌·뿌리를 치우다 캔 다이아몬드 (아직 쓰임새 없음, 창고에 보관). */
+  const [diamonds, setDiamonds] = useState(save?.diamonds ?? 0)
   const [unlocked, setUnlocked] = useState<CropId[]>(save?.unlocked ?? START_CROPS)
   /** 끝낸 해금 단계 수 (UNLOCKS 앞에서부터). */
   const [unlockStage, setUnlockStage] = useState(save?.unlockStage ?? 0)
@@ -76,6 +105,10 @@ export function useFarmGame() {
   const [found, setFound] = useState<Record<RareId, number>>(save?.found ?? emptyFound)
   const [harvests, setHarvests] = useState(save?.harvests ?? 0)
   const [log, setLog] = useState<LogEntry[]>(save?.log ?? START_LOG)
+  const [npcs, setNpcs] = useState<Record<NpcId, NpcState>>(() => (save ? { ...initialNpcs(), ...save.npcs } : startNpcs()))
+  const [orders, setOrders] = useState<Order[]>(save?.orders ?? [])
+  /** 소문 창 탭별 새 내용 표시 (소문 버튼의 주황 점). */
+  const [unseen, setUnseen] = useState<Unseen>(save?.unseen ?? NO_UNSEEN)
   const [floats, setFloats] = useState<Float[]>([])
   const [discovery, setDiscovery] = useState<RareId | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -94,23 +127,24 @@ export function useFarmGame() {
 
   /* ---------- 자동 저장 ---------- */
   const snapshot = useMemo<SaveData>(
-    () => ({ plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked }),
-    [plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked],
+    () => ({ plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen }),
+    [plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen],
   )
   const latest = useRef(snapshot)
 
   useEffect(() => {
     latest.current = snapshot
+    if (!canSave) return
     const t = setTimeout(() => writeSave(snapshot), 300)
     return () => clearTimeout(t)
-  }, [snapshot])
+  }, [snapshot, canSave])
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
-      if (s !== 'active') writeSave(latest.current)
+      if (s !== 'active' && canSave) writeSave(latest.current)
     })
     return () => sub.remove()
-  }, [])
+  }, [canSave])
 
   /* ---------- 파생 값 ---------- */
   const tIdx = tierIndex(fame)
@@ -141,7 +175,10 @@ export function useFarmGame() {
 
   const addLog = useCallback((e: Omit<LogEntry, 'id'>) => {
     setLog((l) => [{ ...e, id: ++uid.current }, ...l].slice(0, 30))
+    if (e.kind === 'rumor') setUnseen((u) => ({ ...u, town: true }))
   }, [])
+
+  const markSeen = useCallback((tab: RumorTab) => setUnseen((u) => (u[tab] ? { ...u, [tab]: false } : u)), [])
 
   const flash = (msg: string) => {
     setToast(msg)
@@ -243,6 +280,13 @@ export function useFarmGame() {
         if (!spend()) return
         update({ debris: undefined })
         gainXp(XP.hoe)
+        if (Math.random() < DIAMOND_CHANCE) {
+          setDiamonds((d) => d + 1)
+          addLog({ day, who: '발견', text: `${plot.debris === 'stone' ? '돌' : '뿌리'} 밑에서 다이아몬드를 캤다!`, kind: 'rare' })
+          flash('반짝! 다이아몬드를 캤어요!')
+          haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+          return float(idx, '다이아몬드!', true)
+        }
         return float(idx, plot.debris === 'stone' ? '돌을 치웠다' : '뿌리를 캐냈다')
       }
       if (plot.tilled && !(bookUnlocked && plot.harvested)) return flash('이미 갈아둔 땅입니다.')
@@ -327,10 +371,84 @@ export function useFarmGame() {
     setDay((d) => d + 1)
     setStamina(MAX_STAMINA)
     setRain(tomorrowRain)
-    const pool = RUMORS[tIdx]
-    const r = pool[Math.floor(Math.random() * pool.length)]
-    addLog({ day: day + 1, who: r.who, text: r.text, kind: 'rumor' })
-    if (tomorrowRain) addLog({ day: day + 1, who: '날씨', text: '밤새 비가 내려 밭이 촉촉해졌다.', kind: 'system' })
+    const next = day + 1
+
+    // 밤사이 소문: 아직 익명인 손님이 무시/관심 소문을 남기거나, 마을 사람 소문.
+    const anon = NPC_IDS.filter((id) => npcs[id].status === 'anon')
+    const nextNpcs = { ...npcs }
+    if (anon.length && Math.random() < 0.75) {
+      const id = pick(anon)
+      const mood: Mood = Math.random() < warmChance(id, fame) ? 'warm' : 'cold'
+      const text = pick(NPCS[id].lines[mood])
+      addLog({ day: next, who: '', npc: id, mood, text, kind: 'rumor' })
+      nextNpcs[id] = { ...nextNpcs[id], history: [...nextNpcs[id].history, { day: next, mood, text }].slice(-HISTORY_MAX) }
+    } else {
+      const r = pick(RUMORS[tIdx])
+      addLog({ day: next, who: r.who, text: r.text, kind: 'rumor' })
+    }
+
+    // 명성이 기준에 닿은 손님 하나가 거래를 신청한다 (하루에 한 명).
+    const asker = NPC_IDS.find((id) => nextNpcs[id].status === 'anon' && fame >= NPCS[id].fame)
+    if (asker) {
+      nextNpcs[asker] = { ...nextNpcs[asker], status: 'requested' }
+      addLog({ day: next, who: '우편함', text: `${NPCS[asker].name}에게서 거래 신청 편지가 왔다.`, kind: 'system' })
+      setUnseen((u) => ({ ...u, requests: true }))
+      later(() => flash(`${NPCS[asker].name}의 거래 신청이 왔어요! (소문 → 거래신청)`), 600)
+    }
+    setNpcs(nextNpcs)
+
+    // 의뢰: 기한을 하루 줄이고, 거래 중인 손님은 의뢰가 없으면 새로 보낼 수 있다.
+    const kept = orders.map((o) => ({ ...o, daysLeft: o.daysLeft - 1 })).filter((o) => {
+      if (o.daysLeft > 0) return true
+      addLog({ day: next, who: NPCS[o.npc].name, text: '의뢰 기한이 지나 취소되었다.', kind: 'system' })
+      return false
+    })
+    const fresh: Order[] = []
+    for (const id of NPC_IDS) {
+      if (nextNpcs[id].status !== 'accepted' || kept.some((o) => o.npc === id) || Math.random() > 0.6) continue
+      const pref = NPCS[id].order
+      const crop = pick(unlocked)
+      const grade = pick(pref.grades)
+      const qty = randInt(pref.qty[0], pref.qty[1])
+      fresh.push({
+        id: ++uid.current,
+        npc: id,
+        crop,
+        grade,
+        qty,
+        reward: Math.round(sellPrice(crop, grade) * qty * pref.rewardMul),
+        fame: 2 + grade * 2,
+        daysLeft: 4 + grade,
+      })
+    }
+    if (fresh.length) setUnseen((u) => ({ ...u, trades: true }))
+    setOrders([...kept, ...fresh])
+
+    if (tomorrowRain) addLog({ day: next, who: '날씨', text: '밤새 비가 내려 밭이 촉촉해졌다.', kind: 'system' })
+  }
+
+  const respondTrade = (id: NpcId, accept: boolean) => {
+    if (npcs[id].status !== 'requested') return
+    setNpcs((n) => ({ ...n, [id]: { ...n[id], status: accept ? 'accepted' : 'declined' } }))
+    addLog({
+      day,
+      who: '우편함',
+      text: accept ? `${NPCS[id].name}와(과) 거래를 시작했다. 곧 작물 의뢰가 올 거예요.` : `${NPCS[id].name}의 거래 신청을 거절했다.`,
+      kind: 'system',
+    })
+  }
+
+  const deliver = (orderId: number) => {
+    const o = orders.find((x) => x.id === orderId)
+    if (!o) return
+    if (inventory[o.crop][o.grade] < o.qty) return flash('창고에 작물이 모자라요.')
+    setInventory((inv) => ({ ...inv, [o.crop]: { ...inv[o.crop], [o.grade]: inv[o.crop][o.grade] - o.qty } }))
+    setGold((g) => g + o.reward)
+    gainFame(o.fame)
+    setOrders((os) => os.filter((x) => x.id !== orderId))
+    addLog({ day, who: NPCS[o.npc].name, text: `의뢰 납품 완료! ${o.reward}G를 받았다.`, kind: 'system' })
+    flash(`납품 완료! +${o.reward}G · 명성 +${o.fame}`)
+    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
   }
 
   const sell = () => {
@@ -378,6 +496,13 @@ export function useFarmGame() {
     levelXpNeed,
     unlocked,
     fertilizerUnlocked,
+    diamonds,
+    npcs,
+    orders,
+    unseen,
+    markSeen,
+    respondTrade,
+    deliver,
     opened,
     expansion,
     expandAsk,

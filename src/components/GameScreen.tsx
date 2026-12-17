@@ -89,7 +89,7 @@ export default function GameScreen() {
         {/* HUD · 툴바 · 팝업 (전부 z 앞쪽) */}
         <View style={[StyleSheet.absoluteFill, FRONT]} pointerEvents="box-none">
           <View style={[styles.header, { top: edges.top + 5, left: edges.left, right: edges.right }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
-            <Header unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} gold={g.gold} fame={g.fame} onProfile={() => setTab('farmer')} />
+            <Header unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} />
           </View>
           <View style={{ position: 'absolute', top: edges.top + unit + 14, left: edges.left }} pointerEvents="none">
             <Calendar season={g.season} dayOfSeason={g.dayOfSeason} rain={g.rain} />
@@ -100,7 +100,14 @@ export default function GameScreen() {
             pointerEvents={menuOpen ? 'none' : 'box-none'}
           >
             {TABS.slice(1).map(({ id, label }) => (
-              <BadgeButton key={id} label={id === 'book' && g.bookUnlocked ? '도감' : label} onPress={() => setTab(id)} unit={unit} bg={TAB_BG[id]}>
+              <BadgeButton
+              key={id}
+              label={id === 'book' && g.bookUnlocked ? '도감' : label}
+              onPress={() => setTab(id)}
+              unit={unit}
+              bg={TAB_BG[id]}
+              dot={id === 'scroll' && (g.unseen.town || g.unseen.requests || g.unseen.trades)}
+            >
                 <Sprite name={id} style={{ width: '100%', height: '100%' }} />
               </BadgeButton>
             ))}
