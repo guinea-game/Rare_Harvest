@@ -10,6 +10,7 @@ import {
   TIERS,
   TOOLS,
   GRADES,
+  MANA_PRICE,
   SELL_GRADES,
   DEBRIS_EVERY,
   DEPLETE_CHANCE,
@@ -31,6 +32,7 @@ import {
   gradeId,
   initialPlots,
   rollGrade,
+  produceName,
   sellPrice,
   tierIndex,
   type CropId,
@@ -40,7 +42,6 @@ import {
   type LogEntry,
   type Plot,
   type RareId,
-  type SellGrade,
   type Tool,
 } from './data'
 import {
@@ -97,6 +98,8 @@ export function useFarmGame() {
   const [fertilizerUnlocked, setFertilizerUnlocked] = useState(save?.fertilizerUnlocked ?? false)
   /** 돌·뿌리를 치우다 캔 다이아몬드 (아직 쓰임새 없음, 창고에 보관). */
   const [diamonds, setDiamonds] = useState(save?.diamonds ?? 0)
+  /** 창고의 마나 송이 (땅 갈다 나오는 희귀물). */
+  const [manaMushrooms, setManaMushrooms] = useState(save?.manaMushrooms ?? 0)
   /** 드래그 농사로 한 번에 적용할 수 있는 칸 수. 0 이면 아직 잠김. */
   const [dragSlots, setDragSlots] = useState(save?.dragSlots ?? 0)
   const [dragOn, setDragOn] = useState(false)
@@ -139,8 +142,8 @@ export function useFarmGame() {
 
   /* ---------- 자동 저장 ---------- */
   const snapshot = useMemo<SaveData>(
-    () => ({ plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots }),
-    [plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots],
+    () => ({ plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots, manaMushrooms }),
+    [plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots, manaMushrooms],
   )
   const latest = useRef(snapshot)
 
@@ -305,7 +308,10 @@ export function useFarmGame() {
       if (!spend()) return
       update({ tilled: true, harvested: false })
       gainXp(XP.hoe)
-      if (bookUnlocked && Math.random() < 0.04) discover('mana_mushroom', idx)
+      if (bookUnlocked && Math.random() < 0.04) {
+        setManaMushrooms((n) => n + 1)
+        discover('mana_mushroom', idx)
+      }
       else float(idx, '땅을 갈았다')
       return
     }
@@ -336,7 +342,8 @@ export function useFarmGame() {
       const crop = plot.crop
       const grade = rollGrade(harvests)
       // 일반 · 고급 · 최상급은 창고로 (장터에서 판매)
-      if (grade <= 2) setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], [grade]: inv[crop][grade as SellGrade] + 1 } }))
+      // 모든 등급이 창고로 간다 (고급 이상은 도감에도 기록).
+      setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], [grade]: inv[crop][grade] + 1 } }))
       if (grade === 0) {
         gainFame(1)
         float(idx, `+1 ${c.name}`)
@@ -511,6 +518,13 @@ export function useFarmGame() {
     setFloats([])
     setDiscovery(null)
     setToast(null)
+    setDiamonds(0)
+    setManaMushrooms(0)
+    setDragSlots(0)
+    setDragOn(false)
+    setNpcs(startNpcs())
+    setOrders([])
+    setUnseen(NO_UNSEEN)
   }
 
   const sell = () => {
@@ -524,8 +538,38 @@ export function useFarmGame() {
     }
     if (!count) return flash('팔 작물이 없습니다.')
     setGold((g) => g + total)
-    setInventory(emptyInventory())
+    // 희귀 이상은 남겨 두고 (줄마다 따로 판다) 일반 · 고급 · 최상급만 비운다.
+    setInventory((inv) => {
+      const next = { ...inv }
+      for (const k of Object.keys(next) as CropId[]) next[k] = { ...next[k], 0: 0, 1: 0, 2: 0 }
+      return next
+    })
     addLog({ day, who: '장터', text: `작물 ${count}개를 팔아 ${total}G를 벌었다.`, kind: 'system' })
+  }
+
+  /**
+   * 창고 카드 하나를 판다: 작물·등급 또는 마나 송이. qty 를 주면 그만큼, 없으면 전부.
+   * 장터 소리 없이 조용히 팔고 로그만 남긴다 (연달아 눌러도 알림이 쌓이지 않게).
+   */
+  const sellItem = (crop: CropId | 'mana_mushroom', grade?: Grade, qty?: number) => {
+    if (crop === 'mana_mushroom') {
+      const n = Math.min(qty ?? manaMushrooms, manaMushrooms)
+      if (!n) return
+      const total = n * MANA_PRICE
+      setGold((g) => g + total)
+      setManaMushrooms((m) => m - n)
+      addLog({ day, who: '장터', text: `마나 송이 ${n}개를 팔아 ${total}G를 벌었다.`, kind: 'system' })
+      return flash(`+${total}G`)
+    }
+    if (grade === undefined) return
+    const have = inventory[crop][grade]
+    const n = Math.min(qty ?? have, have)
+    if (!n) return
+    const total = n * sellPrice(crop, grade)
+    setGold((g) => g + total)
+    setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], [grade]: inv[crop][grade] - n } }))
+    addLog({ day, who: '장터', text: `${produceName(crop, grade)} ${n}개를 팔아 ${total}G를 벌었다.`, kind: 'system' })
+    flash(`+${total}G`)
   }
 
   return {
@@ -580,6 +624,8 @@ export function useFarmGame() {
     act,
     sleep,
     sell,
+    sellItem,
+    manaMushrooms,
     resetGame,
   }
 }

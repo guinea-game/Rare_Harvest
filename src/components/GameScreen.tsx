@@ -242,7 +242,7 @@ export default function GameScreen() {
               onPress={() => setTab(null)}
               accessibilityLabel="닫기"
             >
-              <PopIn style={styles.menuCard}>
+              <PopIn style={[styles.menuCard, tab === 'bag' && styles.menuCardWide]}>
                 <Pressable onPress={() => {}} accessibilityViewIsModal style={{ maxHeight: '100%' }}>
                   <TabPanel tab={tab} g={g} onClose={() => setTab(null)} />
                 </Pressable>
@@ -290,4 +290,6 @@ const styles = StyleSheet.create({
   toolbar: { position: 'absolute' },
   menuBg: { backgroundColor: 'rgba(48,33,25,0.35)', alignItems: 'center', justifyContent: 'center', zIndex: 30 },
   menuCard: { width: '100%', maxWidth: 390, maxHeight: '100%' },
+  // 창고는 작물별 카드 줄을 넓게 보여준다.
+  menuCardWide: { maxWidth: 640 },
 })

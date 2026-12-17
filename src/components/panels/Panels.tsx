@@ -1,10 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { CROPS, GRADES, HIGH_TIERS, RARES, SELL_GRADES, gradeId, produceName, sellPrice, type CropId, type Grade, type RareId, type SpriteName } from '../../game/data'
+import { ALL_GRADES, CROPS, GRADES, HIGH_TIERS, MANA_PRICE, RARES, gradeId, produceName, sellPrice, type CropId, type Grade, type RareId, type SpriteName } from '../../game/data'
 import { NPCS, RUMOR_TABS, npcLabel, type NpcId, type RumorTab } from '../../game/npcs'
 import type { FarmGame } from '../../game/useFarmGame'
 import { colors } from '../../theme'
-import { CropSprite } from '../PlotTile'
 import PopIn from '../PopIn'
 import Sprite from '../Sprite'
 import T from '../T'
@@ -45,7 +44,7 @@ function Panel({
         <T bold style={styles.headText}>{title}</T>
       </View>
       {header}
-      <ScrollView style={styles.body} contentContainerStyle={{ padding: 16 }} showsVerticalScrollIndicator={false}>
+      <ScrollView automaticallyAdjustContentInsets={false} contentInsetAdjustmentBehavior="never" style={styles.body} contentContainerStyle={{ padding: 16 }} showsVerticalScrollIndicator={false}>
         {children}
       </ScrollView>
       <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" hitSlop={8} style={styles.close}>
@@ -186,42 +185,91 @@ function FarmerPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
   )
 }
 
+type BagCard = { key: string; sprite: SpriteName; name: string; grade?: Grade; count: number; price?: number; sell?: (qty?: number) => void; bg?: string }
+
+/** 창고: 작물마다 한 줄, 가진 등급만 아이콘 카드로 (넘치면 가로 스크롤). 카드마다 1개 / 전부 팔기, 다이아는 보관만. */
 function BagPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
+  const rows: { key: string; label: string; sprite: SpriteName; cards: BagCard[] }[] = []
+  for (const k of g.unlocked) {
+    const cards: BagCard[] = []
+    for (const gr of ALL_GRADES) {
+      const count = g.inventory[k][gr]
+      if (!count) continue
+      cards.push({
+        key: `${k}-${gr}`,
+        sprite: gr === 0 ? k : gradeId(k, gr as Exclude<Grade, 0>),
+        name: produceName(k, gr),
+        grade: gr,
+        count,
+        price: sellPrice(k, gr),
+        sell: (qty) => g.sellItem(k, gr, qty),
+      })
+    }
+    if (cards.length) rows.push({ key: k, label: CROPS[k].name, sprite: k, cards })
+  }
+  const extra: BagCard[] = []
+  if (g.manaMushrooms > 0)
+    extra.push({ key: 'mana', sprite: 'mana_mushroom', name: '마나 송이', grade: 3, count: g.manaMushrooms, price: MANA_PRICE, sell: (qty) => g.sellItem('mana_mushroom', undefined, qty) })
+  if (g.diamonds > 0) extra.push({ key: 'diamond', sprite: 'diamond', name: '다이아몬드', count: g.diamonds, bg: '#e8f6ff' })
+  if (extra.length) rows.push({ key: 'extra', label: '기타', sprite: 'bag', cards: extra })
+
   return (
     <Panel title="창고" icon="bag" onClose={onClose}>
-      <View style={{ gap: 12 }}>
-        {g.unlocked.map((k) => (
-          <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ width: 32, height: 32 }}>
-              <CropSprite crop={k} growth={9} />
+      {rows.length === 0 ? (
+        <T style={styles.empty}>창고가 비어 있어요. 작물을 수확하면 여기에 쌓여요.</T>
+      ) : (
+        <View style={{ gap: 10 }}>
+          {rows.map((row) => (
+            <View key={row.key} style={styles.bagRow}>
+              <View style={styles.bagRowHead}>
+                <Sprite name={row.sprite} style={{ width: 30, height: 30 }} />
+                <T bold style={{ fontSize: 11, color: '#5a4024' }}>{row.label}</T>
+              </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bagRowCards}>
+                {row.cards.map((c) => (
+                  <BagCardView key={c.key} c={c} />
+                ))}
+              </ScrollView>
             </View>
-            <View style={{ flex: 1, gap: 4 }}>
-              {/* 고급 이상은 한 번이라도 발견해야 창고에 줄이 생긴다. */}
-              {SELL_GRADES.filter((gr) => gr === 0 || g.found[gradeId(k, gr)] > 0).map((gr) => (
-                <View key={gr} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: g.inventory[k][gr] ? 1 : 0.5 }}>
-                  <GradeTag grade={gr} />
-                  <T style={{ fontSize: 13 }}>{produceName(k, gr)}</T>
-                  <T style={{ fontSize: 13, marginLeft: 'auto' }}>× {g.inventory[k][gr]}</T>
-                  <T style={{ width: 40, textAlign: 'right', fontSize: 12, color: colors.muted }}>{sellPrice(k, gr)}G</T>
-                </View>
-              ))}
-            </View>
-          </View>
-        ))}
-      </View>
-      {g.diamonds > 0 && (
-        // 다이아는 한 번 캐야 창고에 줄이 생기고, 장터 판매 대상이 아니다.
-        <View style={styles.diamondRow}>
-          <Sprite name="diamond" style={{ width: 32, height: 32 }} />
-          <T bold style={{ fontSize: 13 }}>다이아몬드</T>
-          <T style={{ fontSize: 13, marginLeft: 'auto' }}>× {g.diamonds}</T>
-          <T style={{ width: 40, textAlign: 'right', fontSize: 11, color: colors.muted }}>보관</T>
+          ))}
         </View>
       )}
       <View style={{ marginTop: 16 }}>
-        <YellowButton label="장터에 내다 팔기" onPress={g.sell} />
+        <YellowButton label="일반 ~ 최상급 한꺼번에 팔기" onPress={g.sell} />
       </View>
     </Panel>
+  )
+}
+
+function BagCardView({ c }: { c: BagCard }) {
+  return (
+    <View style={[styles.bagCard, c.bg ? { backgroundColor: c.bg } : null]}>
+      {c.grade !== undefined ? <GradeTag grade={c.grade} /> : <View style={{ height: 14 }} />}
+      <View style={styles.bagIcon}>
+        <Sprite name={c.sprite} style={{ width: '100%', height: '100%' }} />
+        <View style={styles.bagCount}>
+          <T bold style={{ fontSize: 10, color: '#fff6da' }}>{c.count}</T>
+        </View>
+      </View>
+      <T bold numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontSize: 12, textAlign: 'center' }}>
+        {c.name}
+      </T>
+      {c.sell && c.price !== undefined ? (
+        <>
+          <T style={{ fontSize: 10, color: colors.muted }}>개당 {c.price}G</T>
+          <View style={styles.bagBtns}>
+            <Pressable onPress={() => c.sell?.(1)} accessibilityRole="button" accessibilityLabel={`${c.name} 1개 팔기`} style={styles.bagBtn}>
+              <T bold style={styles.bagBtnText}>1개</T>
+            </Pressable>
+            <Pressable onPress={() => c.sell?.()} accessibilityRole="button" accessibilityLabel={`${c.name} 전부 팔기`} style={[styles.bagBtn, styles.bagBtnAll]}>
+              <T bold style={styles.bagBtnText}>전부</T>
+            </Pressable>
+          </View>
+        </>
+      ) : (
+        <T style={{ fontSize: 10, color: colors.muted, marginTop: 2 }}>보관 중</T>
+      )}
+    </View>
   )
 }
 
@@ -265,8 +313,9 @@ function BookPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
           )
         }
       >
+        <T style={{ fontSize: 12, color: colors.muted, marginBottom: 10 }}>수집한 작물 {found.length}종</T>
         <View style={styles.grid2}>
-          {/* 한 번이라도 발견한 것만 칸을 만든다 (미발견은 ? 칸도 없음). */}
+          {/* 한 번이라도 발견한 것만 모아 보는 수집 도감 (개수는 창고에서). */}
           {found.map((id) => (
             <Pressable
               key={id}
@@ -278,7 +327,7 @@ function BookPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
               <GradeTag grade={RARES[id].grade} />
               <Sprite name={id} style={{ width: 48, height: 48, marginTop: 4 }} />
               <T bold style={{ marginTop: 4, fontSize: 12, textAlign: 'center' }}>
-                {RARES[id].name} × {g.found[id]}
+                {RARES[id].name}
               </T>
               <T style={{ fontSize: 10, color: colors.muted }}>{RARES[id].from}</T>
             </Pressable>
@@ -524,16 +573,6 @@ const styles = StyleSheet.create({
   barHead: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
   barLabel: { fontSize: 12, color: '#6b5a3e' },
   barTrack: { height: 10, overflow: 'hidden', borderRadius: 99, backgroundColor: '#fff5da', borderWidth: 1.5, borderColor: '#774731' },
-  diamondRow: {
-    marginTop: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderRadius: 8,
-    backgroundColor: '#e8f6ff',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
   newDot: {
     position: 'absolute',
     width: 10,
@@ -568,6 +607,37 @@ const styles = StyleSheet.create({
     backgroundColor: '#f3ead6',
   },
   empty: { fontSize: 13, lineHeight: 20, color: '#806044', textAlign: 'center', paddingVertical: 16 },
+  bagRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  bagRowHead: { width: 44, alignItems: 'center', gap: 2 },
+  bagRowCards: { gap: 8, paddingRight: 4 },
+  bagCard: {
+    width: 112,
+    alignItems: 'center',
+    gap: 2,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: '#d6c39a',
+    backgroundColor: '#fff8e6',
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+  },
+  bagIcon: { width: 46, height: 46, marginVertical: 2 },
+  bagCount: {
+    position: 'absolute',
+    right: -8,
+    bottom: -4,
+    minWidth: 20,
+    paddingHorizontal: 4,
+    borderRadius: 10,
+    backgroundColor: '#795137',
+    borderWidth: 1.5,
+    borderColor: '#fff6da',
+    alignItems: 'center',
+  },
+  bagBtns: { flexDirection: 'row', gap: 4, marginTop: 4, alignSelf: 'stretch' },
+  bagBtn: { flex: 1, alignItems: 'center', borderRadius: 6, borderWidth: 1.5, borderColor: '#b9a27a', backgroundColor: '#f3ead6', paddingVertical: 2 },
+  bagBtnAll: { borderColor: '#3e2818', backgroundColor: '#ffd86a' },
+  bagBtnText: { fontSize: 10, color: '#2c1d0e' },
   gradeTag: { borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
   gradeTagText: { fontSize: 9, color: '#fff' },
   stat: { flex: 1, borderRadius: 6, backgroundColor: '#e9efd4', paddingHorizontal: 8, paddingVertical: 6 },

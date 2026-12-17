@@ -75,8 +75,11 @@ export type RareId =
  */
 export type Grade = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7
 /** 창고에 들어가는 등급 (일반 · 잘익은 · 최상급). */
+/** 장터에서 한꺼번에 파는 등급 (일반 · 고급 · 최상급). 손님 의뢰도 이 등급만. */
 export type SellGrade = 0 | 1 | 2
 export const SELL_GRADES: SellGrade[] = [0, 1, 2]
+/** 창고에 쌓이는 모든 등급. */
+export const ALL_GRADES: Grade[] = [0, 1, 2, 3, 4, 5, 6, 7]
 
 export const GRADES: Record<Grade, { label: string; color: string }> = {
   0: { label: '일반', color: '#8a7a62' },
@@ -370,9 +373,11 @@ export const lockedLeftovers = (unlocked: CropId[], stagesDone: number) =>
     .flatMap((u) => u.options)
     .filter((c) => !unlocked.includes(c))
 
-const PRICE_MUL: Record<SellGrade, number> = { 0: 1, 1: 2, 2: 5 }
+const PRICE_MUL: Record<Grade, number> = { 0: 1, 1: 2, 2: 5, 3: 12, 4: 30, 5: 60, 6: 120, 7: 250 }
 
-export const sellPrice = (crop: CropId, grade: SellGrade) => CROPS[crop].price * PRICE_MUL[grade]
+export const sellPrice = (crop: CropId, grade: Grade) => CROPS[crop].price * PRICE_MUL[grade]
+/** 마나 송이 판매가. */
+export const MANA_PRICE = 40
 
 /** 작물 + 등급(1~4)에 해당하는 도감 항목. */
 export function gradeId(crop: CropId, grade: Exclude<Grade, 0>): RareId {
@@ -381,7 +386,7 @@ export function gradeId(crop: CropId, grade: Exclude<Grade, 0>): RareId {
   return grade === 1 ? c.ripe : grade === 2 ? c.top : grade === 3 ? c.rare : c.legend
 }
 
-export const produceName = (crop: CropId, grade: SellGrade) => (grade === 0 ? CROPS[crop].name : RARES[gradeId(crop, grade)].name)
+export const produceName = (crop: CropId, grade: Grade) => (grade === 0 ? CROPS[crop].name : RARES[gradeId(crop, grade)].name)
 
 /**
  * 수확 등급 뽑기. 누적 수확이 늘수록 조금씩 오른다. 희귀는 3번째 수확부터, 전설은 10번째 수확부터.
@@ -407,9 +412,10 @@ export function rollGrade(harvests: number, r = Math.random()): Grade {
   return 0
 }
 
-export type Inventory = Record<CropId, Record<SellGrade, number>>
+/** 창고: 작물별 · 등급별 개수 (모든 등급). */
+export type Inventory = Record<CropId, Record<Grade, number>>
 export const emptyInventory = (): Inventory =>
-  Object.fromEntries(CROP_IDS.map((k) => [k, { 0: 0, 1: 0, 2: 0 }])) as Inventory
+  Object.fromEntries(CROP_IDS.map((k) => [k, { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 }])) as Inventory
 
 type RareInfo = { name: string; grade: Exclude<Grade, 0>; fame: number; color: string; desc: string; from: string }
 

@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { NPCS, initialNpcs, type NpcId, type NpcState, type Order, type Unseen } from './npcs'
 import {
+  CROPS,
   CROP_IDS,
   PLOT_COUNT,
   START_PLOTS,
@@ -50,6 +51,8 @@ export type SaveData = {
   unseen?: Unseen
   /** 드래그 농사 칸 수 (없으면 0 = 잠김). */
   dragSlots?: number
+  /** 창고의 마나 송이 (없으면 도감 개수로 채움). */
+  manaMushrooms?: number
 }
 
 let loaded: SaveData | null = null
@@ -140,7 +143,16 @@ export function loadSave(): Promise<SaveData | null> {
       else if (parsed.version !== VERSION) return null
       // 작물·도감 항목이 늘어나도 예전 저장의 빠진 칸은 0으로 채운다.
       const inventory = emptyInventory()
-      for (const k of CROP_IDS) inventory[k] = { ...inventory[k], ...data.inventory[k] }
+      for (const k of CROP_IDS) {
+        const had = data.inventory[k]
+        inventory[k] = { ...inventory[k], ...had }
+        // 예전엔 희귀 · 전설이 창고에 안 들어갔다. 처음 한 번, 도감에 기록된 개수만큼 창고에 넣어 준다.
+        if (had && had[3] === undefined) {
+          inventory[k][3] = data.found[CROPS[k].rare] ?? 0
+          inventory[k][4] = data.found[CROPS[k].legend] ?? 0
+        }
+      }
+      if (data.manaMushrooms === undefined) data = { ...data, manaMushrooms: data.found.mana_mushroom ?? 0 }
       data = adoptOldRumors(data)
       const opened = data.opened ?? Array.from({ length: data.openPlots ?? START_PLOTS }, (_, i) => i)
       return (loaded = { ...data, inventory, found: { ...emptyFound(), ...data.found }, opened })
