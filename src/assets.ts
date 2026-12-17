@@ -1,9 +1,9 @@
 import type { GradeArtName } from './components/gradeArt'
-import type { SpriteName } from './game/data'
+import type { HighRareId, SpriteName } from './game/data'
 
 // Metro needs static string literals, so every sprite is require()'d individually.
 // `seeds` and the grade crops (components/gradeArt.ts) are vectors drawn with react-native-svg.
-export const sprites: Record<Exclude<SpriteName, 'seeds' | GradeArtName>, number> = {
+export const sprites: Record<Exclude<SpriteName, 'seeds' | GradeArtName | HighRareId>, number> = {
   hoe: require('../assets/farm/hoe.webp'),
   water: require('../assets/farm/water.webp'),
   sickle: require('../assets/farm/sickle.webp'),

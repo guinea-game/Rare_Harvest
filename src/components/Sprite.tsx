@@ -3,8 +3,9 @@ import type { StyleProp, ViewStyle, ImageStyle } from 'react-native'
 import { View } from 'react-native'
 import Svg, { Path, SvgXml } from 'react-native-svg'
 import { sprites } from '../assets'
-import type { SpriteName } from '../game/data'
+import { isHighRare, type CropId, type HighTier, type SpriteName } from '../game/data'
 import { GRADE_ART, type GradeArtName } from './gradeArt'
+import TierSprite from './TierSprite'
 
 const isGradeArt = (name: SpriteName): name is GradeArtName => name in GRADE_ART
 
@@ -12,6 +13,15 @@ type Props = { name: SpriteName; style?: StyleProp<ImageStyle & ViewStyle> }
 
 /** Sticker-style sprite. `seeds` was an SVG in the web build, so it is drawn inline here; grade crops are vectors too. */
 export default function Sprite({ name, style }: Props) {
+  if (isHighRare(name)) {
+    // 신화 · 천계 · 태초: 작물 기본 그림 + 등급 연출.
+    const cut = name.lastIndexOf('_')
+    return (
+      <TierSprite tier={name.slice(cut + 1) as HighTier} style={style}>
+        <Sprite name={name.slice(0, cut) as CropId} style={{ width: '100%', height: '100%' }} />
+      </TierSprite>
+    )
+  }
   if (isGradeArt(name)) {
     return (
       <View style={style} pointerEvents="none">

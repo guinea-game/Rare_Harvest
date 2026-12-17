@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { CROPS, GRADES, RARES, SELL_GRADES, gradeId, produceName, sellPrice, type CropId, type Grade, type RareId, type SpriteName } from '../../game/data'
+import { CROPS, GRADES, HIGH_TIERS, RARES, SELL_GRADES, gradeId, produceName, sellPrice, type CropId, type Grade, type RareId, type SpriteName } from '../../game/data'
 import { NPCS, RUMOR_TABS, npcLabel, type NpcId, type RumorTab } from '../../game/npcs'
 import type { FarmGame } from '../../game/useFarmGame'
 import { colors } from '../../theme'
@@ -227,7 +227,7 @@ function BagPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
 
 /** 해금한 작물만, 작물별로 고급 → 전설 순. 마나 송이는 맨 끝. */
 const bookOrder = (unlocked: CropId[]): RareId[] => [
-  ...unlocked.flatMap((k) => [CROPS[k].ripe, CROPS[k].top, CROPS[k].rare, CROPS[k].legend]),
+  ...unlocked.flatMap((k) => [CROPS[k].ripe, CROPS[k].top, CROPS[k].rare, CROPS[k].legend, ...HIGH_TIERS.map((t) => `${k}_${t.tier}` as RareId)]),
   'mana_mushroom',
 ]
 

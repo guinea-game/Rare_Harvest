@@ -16,8 +16,9 @@ export type CropId =
   | 'watermelon'
   | 'grape'
 export type Tool = 'hoe' | 'water' | 'fertilizer' | 'sickle' | CropId
-/** 도감에 기록되는 모든 발견물 (고급 이상 작물 + 마나 송이). */
+/** 도감에 기록되는 모든 발견물 (고급 이상 작물 + 마나 송이). 신화·천계·태초는 HighRareId. */
 export type RareId =
+  | HighRareId
   | 'potato_ripe'
   | 'potato_top'
   | 'wheat_ripe'
@@ -72,7 +73,7 @@ export type RareId =
  * 희귀도 5단계. 수확할 때마다 한 단계가 정해진다 (rollGrade).
  * 0~2는 창고에 쌓여 장터에 팔고, 1 이상은 도감에도 기록된다.
  */
-export type Grade = 0 | 1 | 2 | 3 | 4
+export type Grade = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7
 /** 창고에 들어가는 등급 (일반 · 잘익은 · 최상급). */
 export type SellGrade = 0 | 1 | 2
 export const SELL_GRADES: SellGrade[] = [0, 1, 2]
@@ -83,7 +84,41 @@ export const GRADES: Record<Grade, { label: string; color: string }> = {
   2: { label: '최상급', color: '#d39a1c' },
   3: { label: '희귀', color: '#6b7fd6' },
   4: { label: '전설', color: '#c2457a' },
+  5: { label: '신화', color: '#7a4fd8' },
+  6: { label: '천계', color: '#2aa6c4' },
+  7: { label: '태초', color: '#e07a1f' },
 }
+
+/**
+ * 전설 위의 세 등급. 작물마다 `${작물}_${tier}` 항목이 자동으로 생기고, 그림은 작물 기본 그림에
+ * 등급 연출을 덧씌워 그린다 (components/TierSprite.tsx).
+ */
+export type HighTier = 'mythic' | 'celestial' | 'primordial'
+export const HIGH_TIERS: { tier: HighTier; grade: 5 | 6 | 7; fame: number; name: (crop: string) => string; desc: (crop: string) => string }[] = [
+  {
+    tier: 'mythic',
+    grade: 5,
+    fame: 120,
+    name: (c) => `성운 ${c}`,
+    desc: (c) => `별의 바다에서 떨어진 ${c}. 손에 쥐면 은하수가 흐르는 소리가 난다.`,
+  },
+  {
+    tier: 'celestial',
+    grade: 6,
+    fame: 250,
+    name: (c) => `천계의 ${c}`,
+    desc: (c) => `하늘 위 정원에서만 자란다는 ${c}. 천사들이 몰래 내려와 심었다고 한다.`,
+  },
+  {
+    tier: 'primordial',
+    grade: 7,
+    fame: 500,
+    name: (c) => `태초의 ${c}`,
+    desc: (c) => `세상이 처음 생길 때 맺힌 단 하나의 ${c}. 모든 ${c}의 시작이다.`,
+  },
+]
+export type HighRareId = `${CropId}_${HighTier}`
+export const isHighRare = (id: string): id is HighRareId => /_(mythic|celestial|primordial)$/.test(id)
 
 export type Plot = {
   tilled: boolean
@@ -342,6 +377,7 @@ export const sellPrice = (crop: CropId, grade: SellGrade) => CROPS[crop].price *
 /** 작물 + 등급(1~4)에 해당하는 도감 항목. */
 export function gradeId(crop: CropId, grade: Exclude<Grade, 0>): RareId {
   const c = CROPS[crop]
+  if (grade >= 5) return `${crop}_${HIGH_TIERS[grade - 5].tier}`
   return grade === 1 ? c.ripe : grade === 2 ? c.top : grade === 3 ? c.rare : c.legend
 }
 
@@ -352,6 +388,14 @@ export const produceName = (crop: CropId, grade: SellGrade) => (grade === 0 ? CR
  * 고급 1/30(3.3%)→최대 8% · 최상급 1.2%→최대 3% · 희귀 0.5%→최대 2% · 전설 0.1%→최대 0.5%, 나머지는 일반.
  */
 export function rollGrade(harvests: number, r = Math.random()): Grade {
+  // 신화 · 천계 · 태초: 각각 20 · 40 · 60번째 수확부터, 아주 낮은 확률.
+  const primordial = harvests >= 60 ? Math.min(0.0005, 0.0001 + harvests * 0.000002) : 0
+  const celestial = harvests >= 40 ? Math.min(0.001, 0.0002 + harvests * 0.000004) : 0
+  const mythic = harvests >= 20 ? Math.min(0.002, 0.0005 + harvests * 0.00001) : 0
+  if (r < primordial) return 7
+  if (r < primordial + celestial) return 6
+  if (r < primordial + celestial + mythic) return 5
+  r -= primordial + celestial + mythic
   const legend = harvests >= 10 ? Math.min(0.005, 0.001 + harvests * 0.00003) : 0
   const rare = harvests >= 2 ? Math.min(0.02, 0.005 + harvests * 0.0001) : 0
   const top = Math.min(0.03, 0.012 + harvests * 0.0002)
@@ -367,7 +411,9 @@ export type Inventory = Record<CropId, Record<SellGrade, number>>
 export const emptyInventory = (): Inventory =>
   Object.fromEntries(CROP_IDS.map((k) => [k, { 0: 0, 1: 0, 2: 0 }])) as Inventory
 
-export const RARES: Record<RareId, { name: string; grade: Exclude<Grade, 0>; fame: number; color: string; desc: string; from: string }> = {
+type RareInfo = { name: string; grade: Exclude<Grade, 0>; fame: number; color: string; desc: string; from: string }
+
+const BASE_RARES: Record<Exclude<RareId, HighRareId>, RareInfo> = {
   potato_ripe: {
     name: '잘익은 감자',
     grade: 1,
@@ -761,6 +807,18 @@ export const RARES: Record<RareId, { name: string; grade: Exclude<Grade, 0>; fam
     from: '순무 수확 (전설)',
   },
 }
+
+export const RARES = {
+  ...BASE_RARES,
+  ...Object.fromEntries(
+    (Object.keys(CROPS) as CropId[]).flatMap((c) =>
+      HIGH_TIERS.map((t) => [
+        `${c}_${t.tier}`,
+        { name: t.name(CROPS[c].name), grade: t.grade, fame: t.fame, color: GRADES[t.grade].color, desc: t.desc(CROPS[c].name), from: `${CROPS[c].name} 수확 (${GRADES[t.grade].label})` },
+      ]),
+    ),
+  ),
+} as Record<RareId, RareInfo>
 
 export const emptyFound = (): Record<RareId, number> =>
   Object.fromEntries(Object.keys(RARES).map((k) => [k, 0])) as Record<RareId, number>
