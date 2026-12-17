@@ -17,7 +17,16 @@ const face = (cx: number, cy: number) => `
 const sparkle = (x: number, y: number, s: number, fill: string) =>
   `<path d="M${x} ${y - s} Q${x} ${y} ${x + s} ${y} Q${x} ${y} ${x} ${y + s} Q${x} ${y} ${x - s} ${y} Q${x} ${y} ${x} ${y - s}Z" fill="${fill}" stroke="${INK}" stroke-width="1.6"/>`
 
-const aura = (fill: string, r = 46, cy = 54) => `<circle cx="50" cy="${cy}" r="${r}" fill="${fill}" opacity="0.75"/>`
+/** 원이 아니라 중심에서 바깥으로 옅어지는 빛 퍼짐 (가운데는 거의 흰빛, 바깥은 투명). */
+const aura = (fill: string, r = 46, cy = 54) => `
+  <defs>
+    <radialGradient id="aura">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="30%" stop-color="${fill}" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="${fill}" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="50" cy="${cy}" r="${r}" fill="url(#aura)"/>`
 
 /* ---------- 감자 ---------- */
 
