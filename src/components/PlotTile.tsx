@@ -1,0 +1,164 @@
+import { memo, useEffect } from 'react'
+import { Pressable, StyleSheet, View } from 'react-native'
+import { Image } from 'expo-image'
+import Svg, { Path } from 'react-native-svg'
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import { sprites } from '../assets'
+import { CROPS, type CropId, type Plot } from '../game/data'
+import type { Float } from '../game/useFarmGame'
+import Sprite from './Sprite'
+import T from './T'
+
+const FLOWER_PLOTS = [0, 3, 6, 9, 12, 14]
+
+// Web used irregular elliptical radii per tile; alternate two hand-drawn-ish shapes.
+const SHAPES = [
+  { borderTopLeftRadius: 13, borderTopRightRadius: 9, borderBottomRightRadius: 14, borderBottomLeftRadius: 11 },
+  { borderTopLeftRadius: 9, borderTopRightRadius: 14, borderBottomRightRadius: 11, borderBottomLeftRadius: 12 },
+]
+
+function MeadowPatch({ index }: { index: number }) {
+  const flowers = FLOWER_PLOTS.includes(index)
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Svg viewBox="0 0 120 80" width="100%" height="100%" style={StyleSheet.absoluteFill} fill="none" stroke="#709632" strokeWidth={3.5} strokeLinecap="round">
+        <Path d="M17 54q-2-5-6-7m11 6 2-10m3 10 4-4M93 29l-2-6m6 6q2-7 6-8" />
+        {!flowers && <Path d="M50 50q-4-10-10-13m18 12q-2-13 3-22m5 23q3-8 11-12" />}
+        <Path d="M92 59l4-2m-64-34 3-1" stroke="#ffffdb" strokeWidth={5} />
+      </Svg>
+      {flowers && <Sprite name="grass" style={{ position: 'absolute', bottom: '18%', left: '25%', height: '60%', width: '50%' }} />}
+    </View>
+  )
+}
+
+export function CropSprite({ crop, growth, tilt = 0 }: { crop: CropId; growth: number; tilt?: number }) {
+  const progress = growth / CROPS[crop].days
+  const lean = tilt ? { transform: [{ rotate: `${tilt}deg` }, { scaleY: 1.12 }], transformOrigin: 'bottom' as const } : null
+  if (!growth) return <Sprite name="seeds" style={[{ position: 'absolute', bottom: '10%', left: '18%', width: '64%', height: '64%' }, lean]} />
+  if (progress < 1)
+    return (
+      <Sprite
+        name="sprout"
+        style={[
+          progress < 0.5
+            ? { position: 'absolute', bottom: '14%', left: '28%', width: '44%', height: '44%' }
+            : { position: 'absolute', bottom: '14%', left: '18%', width: '64%', height: '64%' },
+          lean,
+        ]}
+      />
+    )
+  return <Sprite name={crop} style={[{ width: '100%', height: '100%' }, lean]} />
+}
+
+function FloatText({ f }: { f: Float }) {
+  const p = useSharedValue(0)
+  useEffect(() => {
+    p.value = withTiming(1, { duration: 1000, easing: Easing.out(Easing.quad) })
+  }, [p])
+  const a = useAnimatedStyle(() => ({
+    opacity: p.value < 0.15 ? p.value / 0.15 : 1 - (p.value - 0.15) / 0.85,
+    transform: [{ translateY: -38 * p.value }],
+  }))
+  return (
+    <Animated.View pointerEvents="none" style={[styles.floatWrap, a]}>
+      <View style={[styles.float, f.rare && styles.floatRare]}>
+        <T bold numberOfLines={1} style={[styles.floatText, f.rare && { color: '#e4e9ff' }]}>
+          {f.text}
+        </T>
+      </View>
+    </Animated.View>
+  )
+}
+
+type Props = { plot: Plot; index: number; floats: Float[]; onPress: (i: number) => void }
+
+function PlotTile({ plot: p, index: i, floats, onPress }: Props) {
+  const ready = !!p.crop && p.growth >= CROPS[p.crop].days
+  const tilt = i % 2 === 0 ? -6 : 6
+  const shape = SHAPES[i % 2]
+  const soil = !p.tilled ? null : p.watered ? WET : DRY
+
+  return (
+    <Pressable
+      onPress={() => onPress(i)}
+      accessibilityRole="button"
+      accessibilityLabel={`밭 ${i + 1}`}
+      style={({ pressed }) => [
+        styles.plot,
+        shape,
+        soil ? { borderColor: soil.border, backgroundColor: soil.bg, boxShadow: undefined } : styles.unplowed,
+        pressed && { transform: [{ translateY: -2 }], borderColor: '#fff9b4' },
+      ]}
+    >
+      <View style={[StyleSheet.absoluteFill, shape, { overflow: 'hidden' }]} pointerEvents="none">
+        {soil ? (
+          <>
+            <View style={[styles.soilLip, { backgroundColor: soil.lip }]} />
+            <Svg viewBox="0 0 100 100" width="100%" height="100%" style={StyleSheet.absoluteFill} fill="none" stroke="rgba(105,57,28,0.5)" strokeWidth={2.5} strokeLinecap="round" preserveAspectRatio="none">
+              <Path d="M12 28q11-5 30-3m21 1 14 1M20 50q19-5 62-2M14 72q12-4 28-3m13 0q18-2 30 2M17 37h2m59 21h3M36 79h1" />
+            </Svg>
+          </>
+        ) : (
+          <>
+            <Image source={sprites.paper} contentFit="cover" style={[StyleSheet.absoluteFill, { opacity: 0.22 }]} />
+            <View style={styles.grassLip} />
+            <MeadowPatch index={i} />
+          </>
+        )}
+      </View>
+
+      {p.crop && (
+        <View style={styles.cropBox} pointerEvents="none">
+          <CropSprite crop={p.crop} growth={p.growth} tilt={tilt} />
+        </View>
+      )}
+      {p.crop && !ready && (
+        <View style={styles.growthRow} pointerEvents="none">
+          {Array.from({ length: CROPS[p.crop].days }).map((_, d) => (
+            <View key={d} style={[styles.growthPip, { backgroundColor: d < p.growth ? '#b6e06a' : 'rgba(0,0,0,0.3)' }]} />
+          ))}
+        </View>
+      )}
+      {p.crop && !p.watered && !ready && <View style={styles.drop} accessibilityLabel="물 필요" />}
+      {floats.map((f) => (
+        <FloatText key={f.id} f={f} />
+      ))}
+    </Pressable>
+  )
+}
+
+export default memo(PlotTile)
+
+const WET = { border: '#805055', bg: '#c78573', lip: '#b46e63' }
+const DRY = { border: '#946057', bg: '#edb48a', lip: '#df9273' }
+
+const styles = StyleSheet.create({
+  plot: { flex: 1, borderWidth: 2 },
+  unplowed: {
+    backgroundColor: 'rgba(184,215,91,0.52)',
+    borderColor: '#82a747',
+    boxShadow: '0 3px 0 #719242',
+  },
+  soilLip: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 6 },
+  grassLip: { position: 'absolute', left: 0, right: 0, top: 0, height: 3, backgroundColor: 'rgba(241,250,159,0.58)' },
+  cropBox: { position: 'absolute', top: '10%', left: '10%', right: '10%', bottom: '10%' },
+  growthRow: { position: 'absolute', bottom: '8%', left: '12%', right: '12%', flexDirection: 'row', gap: 2 },
+  growthPip: { flex: 1, height: 4, borderRadius: 2 },
+  drop: {
+    position: 'absolute',
+    right: '10%',
+    top: '10%',
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    borderTopRightRadius: 0,
+    backgroundColor: '#7fc6ff',
+    borderWidth: 2,
+    borderColor: '#2c1d0e',
+    transform: [{ rotate: '-45deg' }],
+  },
+  floatWrap: { position: 'absolute', top: 4, left: -40, right: -40, alignItems: 'center', zIndex: 5 },
+  float: { borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: 'rgba(44,29,14,0.85)' },
+  floatRare: { backgroundColor: '#2b2f5c' },
+  floatText: { fontSize: 11, color: '#f6e7c0' },
+})

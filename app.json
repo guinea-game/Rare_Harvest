@@ -1,25 +1,57 @@
 {
   "expo": {
-    "name": "Rare_Harvest",
-    "slug": "Rare_Harvest",
+    "name": "희귀작물 키우기",
+    "slug": "rare-harvest",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "scheme": "rare-harvest",
+    "orientation": "landscape",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "backgroundColor": "#afe1fa",
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "com.rareharvest.app",
+      "supportsTablet": true,
+      "requireFullScreen": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "com.rareharvest.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#afe1fa",
+        "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-font",
+        {
+          "fonts": ["./assets/fonts/Maplestory-Bold.ttf", "./assets/fonts/Maplestory-Light.ttf"]
+        }
+      ],
+      "expo-router",
+      "expo-image",
+      [
+        "expo-screen-orientation",
+        { "initialOrientation": "LANDSCAPE" }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#afe1fa",
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "imageWidth": 200
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
     }
   }
 }
