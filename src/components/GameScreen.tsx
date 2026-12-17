@@ -144,7 +144,7 @@ export default function GameScreen() {
   return (
     <View style={styles.root}>
       <View style={{ width: w, height: h, transform: [{ scale }] }}>
-        <View style={[StyleSheet.absoluteFill, BACK]} pointerEvents="none">
+        <View style={[StyleSheet.absoluteFill, BACK]} pointerEvents="box-none">
           <Farmyard rain={g.rain} w={w} h={h} />
         </View>
 
