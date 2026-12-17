@@ -392,24 +392,48 @@ export const produceName = (crop: CropId, grade: Grade) => (grade === 0 ? CROPS[
  * 수확 등급 뽑기. 누적 수확이 늘수록 조금씩 오른다. 희귀는 3번째 수확부터, 전설은 10번째 수확부터.
  * 고급 1/30(3.3%)→최대 8% · 최상급 1.2%→최대 3% · 희귀 0.5%→최대 2% · 전설 0.1%→최대 0.5%, 나머지는 일반.
  */
-export function rollGrade(harvests: number, r = Math.random()): Grade {
+function gradeChances(harvests: number) {
   // 신화 · 천계 · 태초: 각각 20 · 40 · 60번째 수확부터, 아주 낮은 확률.
   const primordial = harvests >= 60 ? Math.min(0.0005, 0.0001 + harvests * 0.000002) : 0
   const celestial = harvests >= 40 ? Math.min(0.001, 0.0002 + harvests * 0.000004) : 0
   const mythic = harvests >= 20 ? Math.min(0.002, 0.0005 + harvests * 0.00001) : 0
-  if (r < primordial) return 7
-  if (r < primordial + celestial) return 6
-  if (r < primordial + celestial + mythic) return 5
-  r -= primordial + celestial + mythic
   const legend = harvests >= 10 ? Math.min(0.005, 0.001 + harvests * 0.00003) : 0
   const rare = harvests >= 2 ? Math.min(0.02, 0.005 + harvests * 0.0001) : 0
   const top = Math.min(0.03, 0.012 + harvests * 0.0002)
   const ripe = Math.min(0.08, 1 / 30 + harvests * 0.0005)
+  return { primordial, celestial, mythic, legend, rare, top, ripe }
+}
+
+export function rollGrade(harvests: number, r = Math.random()): Grade {
+  const { primordial, celestial, mythic, legend, rare, top, ripe } = gradeChances(harvests)
+  if (r < primordial) return 7
+  if (r < primordial + celestial) return 6
+  if (r < primordial + celestial + mythic) return 5
+  r -= primordial + celestial + mythic
   if (r < legend) return 4
   if (r < legend + rare) return 3
   if (r < legend + rare + top) return 2
   if (r < legend + rare + top + ripe) return 1
   return 0
+}
+
+/** 장터 등급(1 고급 · 2 최상급)을 수확 한 번에 뽑을 확률. 0(일반)은 사실상 항상 나오므로 1. */
+export function sellGradeChance(grade: SellGrade, harvests: number): number {
+  if (grade === 0) return 1
+  const { top, ripe } = gradeChances(harvests)
+  return grade === 1 ? ripe : top
+}
+
+/**
+ * 손님 의뢰 기한. 일반은 금방 모으니 짧게 주고, 확률이 걸린 등급(고급·최상급)은
+ * 그 확률대로 qty개를 모으는 데 드는 기대 수확 횟수에 여유(2.2배)를 두고 날짜로 환산한다.
+ * harvestsPerDay는 지금 열린 밭 수로 어림잡은 하루 수확 가능 횟수.
+ */
+export function orderDays(grade: SellGrade, qty: number, harvests: number, harvestsPerDay: number): number {
+  if (grade === 0) return 6
+  const chance = sellGradeChance(grade, harvests)
+  const days = Math.ceil(((qty / chance) * 2.2) / Math.max(1, harvestsPerDay))
+  return Math.min(90, Math.max(10, days))
 }
 
 /** 창고: 작물별 · 등급별 개수 (모든 등급). */

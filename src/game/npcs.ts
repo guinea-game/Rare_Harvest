@@ -34,7 +34,7 @@ export const NPCS: Record<NpcId, Npc> = {
     },
     letter:
       '솔직히 처음엔 잡초 밭이라고 떠들고 다녔네. 미안하게 됐어. 그런데 손님들이 자꾸 자네 작물을 찾아. 우리 주점에 작물을 꾸준히 대 줄 수 있겠나?',
-    order: { grades: [0, 0, 1], qty: [4, 8], rewardMul: 1.3, say: '손님상에 올릴 거야. 넉넉히 부탁하네.' },
+    order: { grades: [0, 0, 0, 1], qty: [4, 8], rewardMul: 1.3, say: '손님상에 올릴 거야. 넉넉히 부탁하네.' },
   },
   mage: {
     name: '마법사 셀린',
@@ -47,7 +47,7 @@ export const NPCS: Record<NpcId, Npc> = {
     },
     letter:
       '처음엔 비웃었던 거 인정할게요. 그런데 그쪽 밭 작물에서 이상한 마나가 느껴져요. 연구용으로 좋은 작물을 꾸준히 받고 싶어요. 거래해 줄래요?',
-    order: { grades: [1, 1, 2], qty: [1, 3], rewardMul: 1.8, say: '연구용이니까 품질 좋은 걸로요.' },
+    order: { grades: [0, 0, 1, 2], qty: [1, 3], rewardMul: 1.8, say: '연구에 쓸 거예요. 평소엔 아무거나, 가끔은 특별한 걸로요.' },
   },
   knight: {
     name: '기사 로웰',
@@ -59,7 +59,7 @@ export const NPCS: Record<NpcId, Npc> = {
       warm: ['원정대가 그 밭 작물을 먹고 힘이 났다더군.', '…빵이 이렇게 든든할 줄이야.', '보급 담당에게 그 농부 이름을 물어봤다.'],
     },
     letter: '검이 아닌 괭이를 업신여긴 걸 사과하오. 기사단 원정 식량을 맡아 줄 농부를 찾고 있소. 그대와 거래하고 싶소.',
-    order: { grades: [0, 1], qty: [3, 6], rewardMul: 1.5, say: '원정 식량이오. 기한을 지켜 주시오.' },
+    order: { grades: [0, 0, 1], qty: [3, 6], rewardMul: 1.5, say: '원정 식량이오. 기한을 지켜 주시오.' },
   },
   healer: {
     name: '힐러 미라',
@@ -71,7 +71,7 @@ export const NPCS: Record<NpcId, Npc> = {
       warm: ['어제 먹은 감자 수프, 그 농부네 감자래요.', '그 집 작물을 먹은 환자들 회복이 빨라요.', '치유 물약에 넣어 보고 싶은 작물이 있어요.'],
     },
     letter: '처음엔 그냥 농부라고만 생각했어요. 그런데 환자들이 그 작물을 먹고 금방 나았어요. 치유원에 작물을 대 주실 수 있을까요?',
-    order: { grades: [1], qty: [2, 4], rewardMul: 1.7, say: '환자들 식사에 쓸 거예요.' },
+    order: { grades: [0, 0, 1], qty: [2, 4], rewardMul: 1.7, say: '환자들 식사에 쓸 거예요.' },
   },
   hero: {
     name: '용사 아렌',

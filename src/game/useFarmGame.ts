@@ -31,6 +31,7 @@ import {
   emptyInventory,
   gradeId,
   initialPlots,
+  orderDays,
   rollGrade,
   produceName,
   sellPrice,
@@ -433,7 +434,8 @@ export function useFarmGame() {
       const known = unlocked.flatMap((c) => pref.grades.filter((gr) => gr === 0 || found[gradeId(c, gr)] > 0).map((gr) => ({ crop: c, grade: gr })))
       if (!known.length) continue
       const { crop, grade } = pick(known)
-      const qty = randInt(pref.qty[0], pref.qty[1])
+      // 확률이 걸린 등급은 많이 달라고 하면 기한이 터무니없이 길어지니 수량도 함께 줄인다.
+      const qty = grade === 0 ? randInt(pref.qty[0], pref.qty[1]) : grade === 1 ? Math.min(3, randInt(pref.qty[0], pref.qty[1])) : 1
       fresh.push({
         id: ++uid.current,
         npc: id,
@@ -442,7 +444,7 @@ export function useFarmGame() {
         qty,
         reward: Math.round(sellPrice(crop, grade) * qty * pref.rewardMul),
         fame: 2 + grade * 2,
-        daysLeft: 28 + grade,
+        daysLeft: orderDays(grade, qty, harvests, opened.length / 4),
       })
     }
     if (fresh.length) setUnseen((u) => ({ ...u, trades: true }))
