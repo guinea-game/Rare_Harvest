@@ -120,7 +120,7 @@ function OpenPlot({ plot: p, index: i, floats, onPress }: Props) {
   const ready = !!p.crop && p.growth >= CROPS[p.crop].days
   const tilt = i % 2 === 0 ? -6 : 6
   const shape = SHAPES[i % 2]
-  const soil = !p.tilled ? null : p.watered ? WET : DRY
+  const soil = !p.tilled ? null : p.depleted ? DEPLETED : p.watered ? WET : DRY
 
   return (
     <Pressable
@@ -151,6 +151,18 @@ function OpenPlot({ plot: p, index: i, floats, onPress }: Props) {
         )}
       </View>
 
+      {p.depleted && (
+        <View style={[StyleSheet.absoluteFill, shape, { overflow: 'hidden' }]} pointerEvents="none">
+          <Svg viewBox="0 0 100 100" width="100%" height="100%" fill="none" stroke="#7a6a58" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" preserveAspectRatio="none">
+            <Path d="M22 30 l8 10 l-4 8 l9 9 M70 24 l-6 12 l7 7 M60 70 l10 -6 l6 10 M30 78 l8 -6" />
+          </Svg>
+        </View>
+      )}
+      {p.debris && !p.crop && (
+        <View style={styles.cropBox} pointerEvents="none">
+          <Sprite name={p.debris} style={{ width: '100%', height: '100%' }} />
+        </View>
+      )}
       {p.crop && (
         <View style={styles.cropBox} pointerEvents="none">
           <CropSprite crop={p.crop} growth={p.growth} tilt={tilt} />
@@ -175,6 +187,8 @@ export default memo(PlotTile)
 
 const WET = { border: '#805055', bg: '#c78573', lip: '#b46e63' }
 const DRY = { border: '#946057', bg: '#edb48a', lip: '#df9273' }
+/** 황폐한 땅: 물기 없는 잿빛 흙 + 갈라진 금. */
+const DEPLETED = { border: '#7d6f60', bg: '#cbbba3', lip: '#b3a38b' }
 
 const styles = StyleSheet.create({
   plot: { flex: 1, borderWidth: 2 },

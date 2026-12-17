@@ -462,6 +462,35 @@ const cornSun = svg(`
   ${sparkle(14, 20, 5.5, '#fff3b0')}
   ${sparkle(86, 86, 4.5, '#fff3b0')}`)
 
+/* ---------- 밭 방해물 · 비료 ---------- */
+
+const stone = svg(`
+  <ellipse cx="50" cy="86" rx="38" ry="7" fill="#6b5a3e" opacity="0.25" stroke="none"/>
+  <path d="M16 84 C12 70 22 58 36 56 C42 44 62 42 70 54 C82 56 88 70 84 84 C70 90 30 90 16 84Z" fill="#b9b2a6" stroke="${INK}" stroke-width="4"/>
+  <path d="M34 62 C40 56 48 54 54 56" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.7"/>
+  <path d="M56 68 L62 74 M38 74 L44 72" fill="none" stroke="#8a8276" stroke-width="2.4"/>
+  <path d="M64 88 C62 78 70 72 78 74 C86 77 88 86 82 90 C76 92 68 92 64 88Z" fill="#cfc8bc" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M14 90 C12 84 18 80 24 82 C28 84 28 90 24 92 C20 93 16 92 14 90Z" fill="#a39b8f" stroke="${INK}" stroke-width="3"/>`)
+
+const root = svg(`
+  <ellipse cx="50" cy="84" rx="40" ry="7" fill="#6b5a3e" opacity="0.25" stroke="none"/>
+  <path d="M38 78 C30 80 22 78 14 82 M62 78 C70 80 80 76 88 80 M44 80 C40 86 34 88 28 92 M56 80 C60 86 68 88 74 92" fill="none" stroke="${INK}" stroke-width="8"/>
+  <path d="M38 78 C30 80 22 78 14 82 M62 78 C70 80 80 76 88 80 M44 80 C40 86 34 88 28 92 M56 80 C60 86 68 88 74 92" fill="none" stroke="#a9744a" stroke-width="4"/>
+  <path d="M34 80 C34 66 36 54 38 48 L62 48 C64 54 66 66 66 80 C58 84 42 84 34 80Z" fill="#a9744a" stroke="${INK}" stroke-width="4"/>
+  <ellipse cx="50" cy="48" rx="12" ry="5" fill="#e6c597" stroke="${INK}" stroke-width="3.5"/>
+  <ellipse cx="50" cy="48" rx="6" ry="2.4" fill="none" stroke="#b98a5a" stroke-width="2"/>
+  <path d="M42 58 C42 66 44 72 44 76 M57 60 C58 66 57 72 58 76" fill="none" stroke="#7d5232" stroke-width="2.2"/>
+  <path d="M62 56 C70 50 76 52 76 58 C76 62 72 62 70 60" fill="none" stroke="${INK}" stroke-width="6"/>
+  <path d="M62 56 C70 50 76 52 76 58 C76 62 72 62 70 60" fill="none" stroke="#a9744a" stroke-width="2.6"/>`)
+
+const fertilizer = svg(`
+  <path d="M26 30 C24 22 30 18 36 20 L64 20 C70 18 76 22 74 30 L80 84 C80 90 76 94 70 94 L30 94 C24 94 20 90 20 84Z" fill="#e8d2a6" stroke="${INK}" stroke-width="4"/>
+  <path d="M28 30 L72 30" stroke="${INK}" stroke-width="3"/>
+  <path d="M34 20 C38 12 42 16 44 20 M50 20 C52 12 58 12 58 20" fill="none" stroke="${INK}" stroke-width="3"/>
+  <circle cx="50" cy="60" r="17" fill="#fff6dc" stroke="${INK}" stroke-width="3"/>
+  <path d="M50 72 C50 64 50 58 50 52 M50 62 C44 60 40 54 42 48 C48 48 52 54 50 62Z M50 58 C56 56 60 50 58 44 C52 44 48 50 50 58Z" fill="#7cbf5a" stroke="${INK}" stroke-width="2.4"/>
+  <circle cx="34" cy="86" r="2" fill="#9c7a4a"/><circle cx="64" cy="84" r="2" fill="#9c7a4a"/><circle cx="56" cy="88" r="1.6" fill="#9c7a4a"/>`)
+
 export const GRADE_ART = {
   potato_ripe: potatoRipe,
   potato_top: potatoTop,
@@ -492,6 +521,9 @@ export const GRADE_ART = {
   corn_top: cornRainbow,
   thunder_corn: cornThunder,
   sun_corn: cornSun,
+  stone,
+  root,
+  fertilizer,
 } as const
 
 export type GradeArtName = keyof typeof GRADE_ART

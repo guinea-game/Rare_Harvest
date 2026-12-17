@@ -37,6 +37,8 @@ export type SaveData = {
   unlocked: CropId[]
   unlockStage: number
   openPlots: number
+  /** 없으면 false (v4 이후 추가, 기본값으로 처리). */
+  fertilizerUnlocked?: boolean
 }
 
 let loaded: SaveData | null = null

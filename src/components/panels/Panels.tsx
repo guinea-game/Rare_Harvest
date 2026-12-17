@@ -166,22 +166,19 @@ function BookPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
     return (
       <Panel title="희귀 작물 도감" icon="book" onClose={onClose}>
         <View style={styles.grid2}>
-          {bookOrder(g.unlocked).map((id) => (
-            <View key={id} style={styles.rareCard}>
-              {g.found[id] ? (
-                <>
-                  <GradeTag grade={RARES[id].grade} />
-                  <Sprite name={id} style={{ width: 48, height: 48, marginTop: 4 }} />
-                  <T bold style={{ marginTop: 4, fontSize: 12, textAlign: 'center' }}>
-                    {RARES[id].name} × {g.found[id]}
-                  </T>
-                  <T style={{ fontSize: 10, color: colors.muted }}>{RARES[id].from}</T>
-                </>
-              ) : (
-                <T style={{ fontSize: 20, color: '#aa916c' }}>?</T>
-              )}
-            </View>
-          ))}
+          {/* 한 번이라도 발견한 것만 칸을 만든다 (미발견은 ? 칸도 없음). */}
+          {bookOrder(g.unlocked)
+            .filter((id) => g.found[id] > 0)
+            .map((id) => (
+              <View key={id} style={styles.rareCard}>
+                <GradeTag grade={RARES[id].grade} />
+                <Sprite name={id} style={{ width: 48, height: 48, marginTop: 4 }} />
+                <T bold style={{ marginTop: 4, fontSize: 12, textAlign: 'center' }}>
+                  {RARES[id].name} × {g.found[id]}
+                </T>
+                <T style={{ fontSize: 10, color: colors.muted }}>{RARES[id].from}</T>
+              </View>
+            ))}
         </View>
       </Panel>
     )
@@ -299,7 +296,6 @@ const styles = StyleSheet.create({
   grid2: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   rareCard: {
     width: '48%',
-    flexGrow: 1,
     minHeight: 92,
     alignItems: 'center',
     justifyContent: 'center',

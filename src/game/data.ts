@@ -1,7 +1,7 @@
 // Ported verbatim from the Figma Make web prototype (code/src/App.tsx).
 
 export type CropId = 'potato' | 'wheat' | 'turnip' | 'carrot' | 'pumpkin' | 'strawberry' | 'corn'
-export type Tool = 'hoe' | 'water' | 'sickle' | CropId
+export type Tool = 'hoe' | 'water' | 'fertilizer' | 'sickle' | CropId
 /** 도감에 기록되는 모든 발견물 (고급 이상 작물 + 마나 송이). */
 export type RareId =
   | 'potato_ripe'
@@ -57,6 +57,12 @@ export type Plot = {
   growth: number
   watered: boolean
   harvested?: boolean
+  /** 이 칸에서 수확한 횟수 (방해물·황폐화 주기 계산용). */
+  cycles?: number
+  /** 남은 돌/억센 뿌리 — 괭이로 치워야 다시 심을 수 있다. */
+  debris?: 'stone' | 'root'
+  /** 황폐해진 땅 — 비료를 뿌려야 다시 심을 수 있다. */
+  depleted?: boolean
 }
 
 export type LogEntry = { id: number; day: number; who: string; text: string; kind: 'rumor' | 'rare' | 'system' }
@@ -151,7 +157,12 @@ export const CROP_IDS = Object.keys(CROPS) as CropId[]
 /* ---------- 레벨 · 작물 해금 ---------- */
 
 /** 농사 행동마다 얻는 경험치. */
-export const XP: Record<'hoe' | 'plant' | 'water' | 'harvest', number> = { hoe: 1, plant: 1, water: 1, harvest: 3 }
+export const XP: Record<'hoe' | 'plant' | 'water' | 'fertilizer' | 'harvest', number> = { hoe: 1, plant: 1, water: 1, fertilizer: 1, harvest: 3 }
+
+/** 밭 칸마다 수확 DEBRIS_EVERY 번째에 돌/뿌리가 남고, DEPLETE_EVERY 번째마다 DEPLETE_CHANCE 확률로 황폐해진다. */
+export const DEBRIS_EVERY = 5
+export const DEPLETE_EVERY = 4
+export const DEPLETE_CHANCE = 0.5
 
 /** 레벨 L → L+1 에 필요한 경험치: 20, 35, 50, … */
 const xpStep = (level: number) => 20 + (level - 1) * 15
@@ -520,6 +531,7 @@ export const TOOLS: { id: Tool; label: string; cost: number }[] = [
   { id: 'strawberry', label: '딸기 씨앗', cost: 2 },
   { id: 'corn', label: '옥수수 씨앗', cost: 2 },
   { id: 'water', label: '물뿌리개', cost: 2 },
+  { id: 'fertilizer', label: '비료', cost: 3 },
   { id: 'sickle', label: '낫', cost: 3 },
 ]
 
@@ -538,4 +550,4 @@ export function tierIndex(fame: number) {
   return idx
 }
 
-export type SpriteName = Tool | RareId | 'grass' | 'seeds' | 'sprout' | 'farmer' | 'bag' | 'book' | 'scroll' | 'paper'
+export type SpriteName = Tool | RareId | 'grass' | 'seeds' | 'sprout' | 'farmer' | 'bag' | 'book' | 'scroll' | 'paper' | 'stone' | 'root'

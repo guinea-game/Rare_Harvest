@@ -32,7 +32,9 @@ export default function GameScreen() {
   const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk)
   const ex = g.expansion
   const lockTag = ex ? (g.level >= ex.level ? `${ex.price}G` : `Lv.${ex.level}`) : undefined
-  const tools = TOOLS.filter((t) => !(t.id in CROPS) || g.unlocked.includes(t.id as CropId))
+  const tools = TOOLS.filter((t) =>
+    t.id in CROPS ? g.unlocked.includes(t.id as CropId) : t.id !== 'fertilizer' || g.fertilizerUnlocked,
+  )
   const { setDiscovery, setExpandAsk } = g
 
   // Android back = the web build's Escape key.

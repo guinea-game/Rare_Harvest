@@ -11,6 +11,9 @@ import {
   TOOLS,
   GRADES,
   SELL_GRADES,
+  DEBRIS_EVERY,
+  DEPLETE_CHANCE,
+  DEPLETE_EVERY,
   EXPAND_STEP,
   PLOT_COUNT,
   START_CROPS,
@@ -55,6 +58,8 @@ export function useFarmGame() {
   const [xp, setXp] = useState(save?.xp ?? 0)
   const [openPlots, setOpenPlots] = useState(save?.openPlots ?? START_PLOTS)
   const [expandAsk, setExpandAsk] = useState(false)
+  /** 황폐한 땅을 한 번이라도 겪으면 툴바에 비료가 생긴다. */
+  const [fertilizerUnlocked, setFertilizerUnlocked] = useState(save?.fertilizerUnlocked ?? false)
   const [unlocked, setUnlocked] = useState<CropId[]>(save?.unlocked ?? START_CROPS)
   /** 끝낸 해금 단계 수 (UNLOCKS 앞에서부터). */
   const [unlockStage, setUnlockStage] = useState(save?.unlockStage ?? 0)
@@ -89,8 +94,8 @@ export function useFarmGame() {
 
   /* ---------- 자동 저장 ---------- */
   const snapshot = useMemo<SaveData>(
-    () => ({ plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, openPlots }),
-    [plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, openPlots],
+    () => ({ plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, openPlots, fertilizerUnlocked }),
+    [plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, openPlots, fertilizerUnlocked],
   )
   const latest = useRef(snapshot)
 
@@ -232,6 +237,12 @@ export function useFarmGame() {
     const update = (v: Partial<Plot>) => setPlots((p) => p.map((x, i) => (i === idx ? { ...x, ...v } : x)))
 
     if (tool === 'hoe') {
+      if (plot.debris) {
+        if (!spend()) return
+        update({ debris: undefined })
+        gainXp(XP.hoe)
+        return float(idx, plot.debris === 'stone' ? '돌을 치웠다' : '뿌리를 캐냈다')
+      }
       if (plot.tilled && !(bookUnlocked && plot.harvested)) return flash('이미 갈아둔 땅입니다.')
       if (!spend()) return
       update({ tilled: true, harvested: false })
@@ -239,6 +250,13 @@ export function useFarmGame() {
       if (bookUnlocked && Math.random() < 0.04) discover('mana_mushroom', idx)
       else float(idx, '땅을 갈았다')
       return
+    }
+    if (tool === 'fertilizer') {
+      if (!plot.depleted) return flash('비료가 필요 없는 땅입니다.')
+      if (!spend()) return
+      update({ depleted: false })
+      gainXp(XP.fertilizer)
+      return float(idx, '땅이 기름져졌다')
     }
     if (tool === 'water') {
       if (!plot.crop) return flash('물을 줄 작물이 없습니다.')
@@ -266,14 +284,28 @@ export function useFarmGame() {
       } else {
         discover(gradeId(crop, grade), idx)
       }
-      update({ crop: null, growth: 0, watered: false, harvested: true })
+      // 칸마다 수확 횟수를 세서 5번째마다 돌/뿌리, 4번째마다 반반 확률로 황폐화.
+      const cycles = (plot.cycles ?? 0) + 1
+      const debris = cycles % DEBRIS_EVERY === 0 ? (Math.random() < 0.5 ? 'stone' : 'root') : undefined
+      const depleted = cycles % DEPLETE_EVERY === 0 && Math.random() < DEPLETE_CHANCE
+      update({ crop: null, growth: 0, watered: false, harvested: true, cycles, ...(debris && { debris }), ...(depleted && { depleted }) })
+      if (debris) later(() => flash(debris === 'stone' ? '밭에 돌이 남았어요. 괭이로 치워 주세요.' : '억센 뿌리가 남았어요. 괭이로 캐내 주세요.'), 900)
+      if (depleted) {
+        if (!fertilizerUnlocked) {
+          setFertilizerUnlocked(true)
+          addLog({ day, who: '농사 일지', text: '땅이 황폐해졌다. 이제 비료를 쓸 수 있다!', kind: 'system' })
+        }
+        later(() => flash('땅이 황폐해졌어요. 비료를 뿌려 주세요.'), debris ? 2700 : 900)
+      }
       return
     }
     // 씨앗
     if (!plot.tilled) return flash('먼저 괭이로 땅을 갈아야 합니다.')
     if (plot.crop) return flash('이미 무언가 자라고 있습니다.')
-    if (!spend()) return
+    if (plot.debris) return flash(plot.debris === 'stone' ? '돌이 있어요. 괭이로 먼저 치워 주세요.' : '뿌리가 있어요. 괭이로 먼저 캐내 주세요.')
+    if (plot.depleted) return flash('땅이 황폐해요. 비료를 먼저 뿌려 주세요.')
     if (!unlocked.includes(tool)) return flash('아직 심을 수 없는 작물입니다.')
+    if (!spend()) return
     update({ crop: tool, growth: 0, watered: rain, harvested: false })
     gainXp(XP.plant)
     float(idx, `${CROPS[tool].name} 파종`)
@@ -343,6 +375,7 @@ export function useFarmGame() {
     levelXp,
     levelXpNeed,
     unlocked,
+    fertilizerUnlocked,
     openPlots,
     expansion,
     expandAsk,
