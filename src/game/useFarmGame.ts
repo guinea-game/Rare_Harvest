@@ -15,6 +15,7 @@ import {
   DEPLETE_CHANCE,
   DEPLETE_EVERY,
   DIAMOND_CHANCE,
+  FERTILIZER_PRICE,
   START_CROPS,
   nextExpansion,
   startOpened,
@@ -50,7 +51,7 @@ import {
   type RumorTab,
   type Unseen,
 } from './npcs'
-import { bootSave, isHydrated, writeSave, type SaveData } from './storage'
+import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './storage'
 
 export type Float = { id: number; idx: number; text: string; rare?: boolean }
 
@@ -299,10 +300,12 @@ export function useFarmGame() {
     }
     if (tool === 'fertilizer') {
       if (!plot.depleted) return flash('비료가 필요 없는 땅입니다.')
+      if (gold < FERTILIZER_PRICE) return flash(`비료 값이 부족합니다. (${FERTILIZER_PRICE}G 필요)`)
       if (!spend()) return
+      setGold((g) => g - FERTILIZER_PRICE)
       update({ depleted: false })
       gainXp(XP.fertilizer)
-      return float(idx, '땅이 기름져졌다')
+      return float(idx, `땅이 기름져졌다 (-${FERTILIZER_PRICE}G)`)
     }
     if (tool === 'water') {
       if (!plot.crop) return flash('물을 줄 작물이 없습니다.')
@@ -451,6 +454,31 @@ export function useFarmGame() {
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
   }
 
+  /** 세이브 초기화: 저장된 내용을 지우고 지금 이 화면도 새 게임 상태로 되돌린다. */
+  const resetGame = () => {
+    clearSave()
+    setPlots(initialPlots())
+    setXp(0)
+    setOpened(startOpened())
+    setExpandAsk(null)
+    setFertilizerUnlocked(false)
+    setUnlocked(START_CROPS)
+    setUnlockStage(0)
+    setToolRaw('hoe')
+    setDay(1)
+    setStamina(MAX_STAMINA)
+    setGold(0)
+    setFame(0)
+    setRain(false)
+    setInventory(emptyInventory())
+    setFound(emptyFound())
+    setHarvests(0)
+    setLog(START_LOG)
+    setFloats([])
+    setDiscovery(null)
+    setToast(null)
+  }
+
   const sell = () => {
     let total = 0
     let count = 0
@@ -514,6 +542,7 @@ export function useFarmGame() {
     act,
     sleep,
     sell,
+    resetGame,
   }
 }
 

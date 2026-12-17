@@ -165,3 +165,9 @@ export function writeSave(data: SaveData) {
   if (!hydrated) return Promise.resolve()
   return AsyncStorage.setItem(KEY, JSON.stringify({ version: VERSION, data })).catch(() => {})
 }
+
+/** 저장된 내용을 완전히 지운다 (세이브 초기화). 메모리 상의 게임 상태는 호출한 쪽에서 새로 시작해야 한다. */
+export function clearSave() {
+  loaded = null
+  return AsyncStorage.removeItem(KEY).catch(() => {})
+}

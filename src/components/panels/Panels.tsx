@@ -27,6 +27,7 @@ function Panel({
   header,
   children,
   onClose,
+  overlay,
 }: {
   title: string
   icon?: SpriteName
@@ -34,6 +35,8 @@ function Panel({
   header?: ReactNode
   children: ReactNode
   onClose: () => void
+  /** 패널 전체 위에 덮어 띄우는 팝업 (예: 상세 설명). */
+  overlay?: ReactNode
 }) {
   return (
     <Trim radius={23} border={3} trim={3} style={styles.paper}>
@@ -48,6 +51,7 @@ function Panel({
       <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" hitSlop={8} style={styles.close}>
         <T bold style={styles.closeText}>×</T>
       </Pressable>
+      {overlay}
     </Trim>
   )
 }
@@ -99,6 +103,45 @@ export function YellowButton({ label, onPress }: { label: string; onPress: () =>
 
 /* ---------- 탭 ---------- */
 
+/** 네이티브 Alert는 웹 빌드(react-native-web)에서 빈 함수라 아무 반응도 없다 — 직접 그리는 확인 UI. */
+function ResetSaveButton({ onReset }: { onReset: () => void }) {
+  const [confirming, setConfirming] = useState(false)
+  if (confirming) {
+    return (
+      <View style={styles.resetConfirm}>
+        <T style={{ fontSize: 12, color: '#a33c3c', textAlign: 'center', lineHeight: 17 }}>
+          레벨·골드·도감·밭 상태 등 모든 진행 상황이 사라지고 되돌릴 수 없어요. 정말 초기화할까요?
+        </T>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+          <Pressable onPress={() => setConfirming(false)} accessibilityRole="button" style={styles.cancelButton}>
+            <T style={{ fontSize: 12 }}>취소</T>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              setConfirming(false)
+              onReset()
+            }}
+            accessibilityRole="button"
+            style={styles.resetConfirmButton}
+          >
+            <T style={{ fontSize: 12, color: '#fff6da' }}>정말 초기화</T>
+          </Pressable>
+        </View>
+      </View>
+    )
+  }
+  return (
+    <Pressable
+      onPress={() => setConfirming(true)}
+      accessibilityRole="button"
+      accessibilityLabel="세이브 초기화"
+      style={({ pressed }) => [styles.resetButton, pressed && { opacity: 0.7 }]}
+    >
+      <T style={{ fontSize: 12, color: '#a33c3c' }}>세이브 초기화</T>
+    </Pressable>
+  )
+}
+
 function FarmerPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
   return (
     <Panel title="나의 농부" onClose={onClose}>
@@ -136,6 +179,9 @@ function FarmerPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
         <Stat k="재배 중" v={`${g.plots.filter((p) => p.crop).length}칸`} />
       </View>
       <T style={{ marginTop: 12, fontSize: 12, lineHeight: 18, color: colors.mutedDark }}>{g.tier.note}</T>
+      <View style={{ marginTop: 20, alignItems: 'center' }}>
+        <ResetSaveButton onReset={g.resetGame} />
+      </View>
     </Panel>
   )
 }
@@ -186,23 +232,57 @@ const bookOrder = (unlocked: CropId[]): RareId[] => [
 ]
 
 function BookPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
+  const [selected, setSelected] = useState<RareId | null>(null)
   if (g.bookUnlocked) {
+    const found = bookOrder(g.unlocked).filter((id) => g.found[id] > 0)
+    const detail = selected && found.includes(selected) ? RARES[selected] : null
     return (
-      <Panel title="희귀 작물 도감" icon="book" onClose={onClose}>
+      <Panel
+        title="희귀 작물 도감"
+        icon="book"
+        onClose={onClose}
+        overlay={
+          detail && (
+            <Pressable style={styles.detailBackdrop} onPress={() => setSelected(null)} accessibilityRole="button" accessibilityLabel="설명 닫기">
+              {/* 안쪽을 눌러도 배경 클릭으로 처리돼 닫히지 않게 막는다. */}
+              <Pressable onPress={() => {}} style={styles.detailCard}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Sprite name={selected as RareId} style={{ width: 48, height: 48 }} />
+                  <View style={{ flex: 1 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <GradeTag grade={detail.grade} />
+                      <T bold style={{ fontSize: 15 }}>{detail.name}</T>
+                    </View>
+                    <T style={{ fontSize: 11, color: colors.muted, marginTop: 2 }}>{detail.from}</T>
+                  </View>
+                </View>
+                <T style={{ marginTop: 10, fontSize: 13, lineHeight: 19, color: colors.mutedDark }}>{detail.desc}</T>
+                <Pressable onPress={() => setSelected(null)} accessibilityRole="button" style={styles.detailClose}>
+                  <T bold style={{ fontSize: 12, color: '#2c1d0e' }}>닫기</T>
+                </Pressable>
+              </Pressable>
+            </Pressable>
+          )
+        }
+      >
         <View style={styles.grid2}>
           {/* 한 번이라도 발견한 것만 칸을 만든다 (미발견은 ? 칸도 없음). */}
-          {bookOrder(g.unlocked)
-            .filter((id) => g.found[id] > 0)
-            .map((id) => (
-              <View key={id} style={styles.rareCard}>
-                <GradeTag grade={RARES[id].grade} />
-                <Sprite name={id} style={{ width: 48, height: 48, marginTop: 4 }} />
-                <T bold style={{ marginTop: 4, fontSize: 12, textAlign: 'center' }}>
-                  {RARES[id].name} × {g.found[id]}
-                </T>
-                <T style={{ fontSize: 10, color: colors.muted }}>{RARES[id].from}</T>
-              </View>
-            ))}
+          {found.map((id) => (
+            <Pressable
+              key={id}
+              onPress={() => setSelected((s) => (s === id ? null : id))}
+              accessibilityRole="button"
+              accessibilityLabel={`${RARES[id].name} 설명 보기`}
+              style={[styles.rareCard, selected === id && styles.rareCardActive]}
+            >
+              <GradeTag grade={RARES[id].grade} />
+              <Sprite name={id} style={{ width: 48, height: 48, marginTop: 4 }} />
+              <T bold style={{ marginTop: 4, fontSize: 12, textAlign: 'center' }}>
+                {RARES[id].name} × {g.found[id]}
+              </T>
+              <T style={{ fontSize: 10, color: colors.muted }}>{RARES[id].from}</T>
+            </Pressable>
+          ))}
         </View>
       </Panel>
     )
@@ -501,6 +581,40 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   tierBadge: { marginTop: 4, borderRadius: 4, backgroundColor: colors.sage, paddingHorizontal: 8, paddingVertical: 2 },
+  resetButton: {
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#d9a9a9',
+    backgroundColor: '#fbe9e9',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  resetConfirm: {
+    width: '100%',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#d9a9a9',
+    backgroundColor: '#fbe9e9',
+    padding: 12,
+  },
+  cancelButton: {
+    flex: 1,
+    alignItems: 'center',
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: '#b8a788',
+    backgroundColor: '#fff8e6',
+    paddingVertical: 8,
+  },
+  resetConfirmButton: {
+    flex: 1,
+    alignItems: 'center',
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: '#7a2626',
+    backgroundColor: '#c23c3c',
+    paddingVertical: 8,
+  },
   tip: { borderRadius: 12, backgroundColor: '#fbebc9', padding: 12 },
   button: {
     alignItems: 'center',
@@ -524,5 +638,38 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   cropCard: { flex: 1, alignItems: 'center', gap: 4, borderRadius: 8, backgroundColor: '#fff5da', paddingVertical: 12 },
+  rareCardActive: { borderColor: '#ebad49', borderWidth: 2, backgroundColor: '#fff2cf' },
+  detailBackdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(44,29,14,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+    zIndex: 10,
+  },
+  detailCard: {
+    width: '100%',
+    maxWidth: 360,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: colors.ink,
+    backgroundColor: '#fff8e6',
+    padding: 16,
+    boxShadow: '0 4px 0 #603922, 0 7px 13px rgba(53,36,16,0.33)',
+  },
+  detailClose: {
+    marginTop: 14,
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: colors.buttonInk,
+    backgroundColor: colors.button,
+  },
   logItem: { borderRadius: 8, borderLeftWidth: 4, paddingHorizontal: 12, paddingVertical: 8 },
 })

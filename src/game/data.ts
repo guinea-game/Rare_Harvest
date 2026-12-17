@@ -170,6 +170,9 @@ export const CROP_IDS = Object.keys(CROPS) as CropId[]
 /** 농사 행동마다 얻는 경험치. */
 export const XP: Record<'hoe' | 'plant' | 'water' | 'fertilizer' | 'harvest', number> = { hoe: 1, plant: 1, water: 1, fertilizer: 1, harvest: 3 }
 
+/** 황폐한 땅 한 칸에 비료를 뿌릴 때 드는 골드. */
+export const FERTILIZER_PRICE = 1
+
 /** 밭 칸마다 수확 DEBRIS_EVERY 번째에 돌/뿌리가 남고, DEPLETE_EVERY 번째마다 DEPLETE_CHANCE 확률로 황폐해진다. */
 export const DEBRIS_EVERY = 5
 export const DEPLETE_EVERY = 4
