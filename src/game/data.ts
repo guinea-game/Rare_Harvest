@@ -195,10 +195,11 @@ export const START_CROPS: CropId[] = ['potato']
 /* ---------- 밭 개간 ---------- */
 
 export const PLOT_COUNT = 15
-/** 처음 열린 밭 (윗줄 5칸). 나머지는 인덱스 순서대로 2칸씩 개간한다. */
+/** 처음 열린 밭 (윗줄 5칸, 인덱스 0~4). */
 export const START_PLOTS = 5
+/** 나머지는 인덱스 순서대로 2칸씩 한 단계로 묶여 함께 표시되고, 구매는 한 칸씩 고른다. */
 export const EXPAND_STEP = 2
-/** 개간 n번째에 필요한 레벨과 비용. 5번이면 15칸이 다 열린다. */
+/** 개간 단계별 필요 레벨과 칸당 비용. 5단계 × 2칸이면 15칸이 다 열린다. */
 export const EXPANSIONS: { level: number; price: number }[] = [
   { level: 2, price: 30 },
   { level: 3, price: 60 },
@@ -207,8 +208,17 @@ export const EXPANSIONS: { level: number; price: number }[] = [
   { level: 9, price: 240 },
 ]
 
-export const nextExpansion = (openPlots: number) =>
-  openPlots >= PLOT_COUNT ? null : (EXPANSIONS[(openPlots - START_PLOTS) / EXPAND_STEP] ?? null)
+export const startOpened = () => Array.from({ length: START_PLOTS }, (_, i) => i)
+
+/** 아직 잠긴 칸이 남아 있는 가장 앞 단계: 그 단계의 정보와 잠긴 칸들. 다 열렸으면 null. */
+export function nextExpansion(opened: number[]) {
+  for (let t = 0; t < EXPANSIONS.length; t++) {
+    const first = START_PLOTS + t * EXPAND_STEP
+    const plots = Array.from({ length: EXPAND_STEP }, (_, k) => first + k).filter((i) => i < PLOT_COUNT && !opened.includes(i))
+    if (plots.length) return { ...EXPANSIONS[t], plots }
+  }
+  return null
+}
 
 /** 해금 단계에서 고르지 않아 잠겨 있는 작물 (종자 상점 후보). */
 export const lockedLeftovers = (unlocked: CropId[], stagesDone: number) =>

@@ -90,7 +90,7 @@ export function UnlockModal({ level, options, onChoose }: { level: number; optio
   )
 }
 
-/** 밭 2칸 개간 확인 창. */
+/** 밭 개간 확인 창. */
 export function ExpandModal({
   price,
   gold,

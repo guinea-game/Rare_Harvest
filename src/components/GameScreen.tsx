@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BackHandler, Pressable, StyleSheet, View } from 'react-native'
-import { CROPS, EXPAND_STEP, TOOLS, type CropId } from '../game/data'
+import { CROPS, TOOLS, type CropId } from '../game/data'
 import { useFarmGame, type Float } from '../game/useFarmGame'
 import { colors } from '../theme'
 import { useStage } from '../useStage'
@@ -8,7 +8,7 @@ import Farmyard from './Farmyard'
 import { Calendar, Header } from './Header'
 import { DiscoveryModal, ExpandModal, Toast, UnlockModal } from './Overlays'
 import { TABS, TabPanel, type Tab } from './panels/Panels'
-import PlotTile from './PlotTile'
+import PlotTile, { type LockState } from './PlotTile'
 import PopIn from './PopIn'
 import Sprite from './Sprite'
 import Toolbar, { BadgeButton } from './Toolbar'
@@ -29,9 +29,11 @@ export default function GameScreen() {
   const [tab, setTab] = useState<Tab | null>(null)
 
   const showUnlock = Boolean(g.pendingUnlock && !g.discovery)
-  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk)
+  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null)
   const ex = g.expansion
-  const lockTag = ex ? (g.level >= ex.level ? `${ex.price}G` : `Lv.${ex.level}`) : undefined
+  // 다음 개간 칸 표시: 레벨 부족 / 골드 부족 / 지금 가능 을 확실히 구분한다.
+  const lockState: LockState | undefined = ex ? (g.level < ex.level ? 'level' : g.gold < ex.price ? 'poor' : 'ready') : undefined
+  const lockTag = !ex ? undefined : lockState === 'level' ? `Lv.${ex.level} 필요` : lockState === 'poor' ? `${ex.price}G 부족` : `${ex.price}G 개간`
   const tools = TOOLS.filter((t) =>
     t.id in CROPS ? g.unlocked.includes(t.id as CropId) : t.id !== 'fertilizer' || g.fertilizerUnlocked,
   )
@@ -43,7 +45,7 @@ export default function GameScreen() {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       setTab(null)
       setDiscovery(null)
-      setExpandAsk(false)
+      setExpandAsk(null)
       return true
     })
     return () => sub.remove()
@@ -74,9 +76,9 @@ export default function GameScreen() {
                 <View key={r} style={[styles.fieldRow, { gap: Math.max(4, h * 0.009) }]}>
                   {row.map(({ p, i }) => {
                     const fl = g.floats.some((f) => f.idx === i) ? g.floats.filter((f) => f.idx === i) : NO_FLOATS
-                    const locked = i >= g.openPlots
-                    const tag = locked && i < g.openPlots + EXPAND_STEP ? lockTag : undefined
-                    return <PlotTile key={i} index={i} plot={p} floats={fl} onPress={onPlot} locked={locked} lockTag={tag} />
+                    const locked = !g.opened.includes(i)
+                    const tag = locked && ex?.plots.includes(i) ? lockTag : undefined
+                    return <PlotTile key={i} index={i} plot={p} floats={fl} onPress={onPlot} locked={locked} lockTag={tag} lockState={tag ? lockState : undefined} />
                   })}
                 </View>
               ))}
@@ -133,8 +135,8 @@ export default function GameScreen() {
 
           {g.toast && <Toast key={g.toast} message={g.toast} />}
 
-          {g.expandAsk && ex && (
-            <ExpandModal price={ex.price} gold={g.gold} count={EXPAND_STEP} onConfirm={g.expand} onClose={() => g.setExpandAsk(false)} />
+          {g.expandAsk !== null && ex && (
+            <ExpandModal price={ex.price} gold={g.gold} count={1} onConfirm={g.expand} onClose={() => g.setExpandAsk(null)} />
           )}
 
           {showUnlock && g.pendingUnlock && (

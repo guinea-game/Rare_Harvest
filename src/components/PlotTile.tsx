@@ -2,7 +2,7 @@ import { memo, useEffect } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Image } from 'expo-image'
 import Svg, { Path } from 'react-native-svg'
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated'
 import { sprites } from '../assets'
 import { CROPS, type CropId, type Plot } from '../game/data'
 import type { Float } from '../game/useFarmGame'
@@ -70,38 +70,66 @@ function FloatText({ f }: { f: Float }) {
   )
 }
 
-function LockIcon() {
+/** open: 고리가 한쪽으로 풀린 자물쇠 (개간할 수 있는 칸). */
+function LockIcon({ open }: { open?: boolean }) {
+  const shackle = open ? 'M12 20 V12 C12 2 28 2 28 10' : 'M12 20 V14 C12 4 28 4 28 14 V20'
   return (
     <Svg viewBox="0 0 40 44" width="100%" height="100%">
-      <Path d="M12 20 V14 C12 4 28 4 28 14 V20" fill="none" stroke="#5a3a28" strokeWidth={7} strokeLinecap="round" />
-      <Path d="M12 20 V14 C12 4 28 4 28 14 V20" fill="none" stroke="#c9b48a" strokeWidth={3} strokeLinecap="round" />
+      <Path d={shackle} fill="none" stroke="#5a3a28" strokeWidth={7} strokeLinecap="round" />
+      <Path d={shackle} fill="none" stroke="#c9b48a" strokeWidth={3} strokeLinecap="round" />
       <Path d="M7 20 H33 Q36 20 36 23 V38 Q36 41 33 41 H7 Q4 41 4 38 V23 Q4 20 7 20Z" fill="#ffd86a" stroke="#5a3a28" strokeWidth={3} strokeLinejoin="round" />
       <Path d="M20 27 V33" stroke="#5a3a28" strokeWidth={4} strokeLinecap="round" />
     </Svg>
   )
 }
 
-/** 잠긴 밭. `tag` 는 바로 다음에 개간할 수 있는 2칸에만 붙는다 (가격 또는 필요 레벨). */
-function LockedPlot({ index: i, tag, onPress }: { index: number; tag?: string; onPress: (i: number) => void }) {
+/**
+ * 바로 다음에 개간할 칸의 상태.
+ * level: 레벨 부족 (다른 잠긴 칸처럼 어둡게) · poor: 레벨은 되는데 골드 부족 · ready: 지금 개간 가능 (반짝임)
+ */
+export type LockState = 'level' | 'poor' | 'ready'
+
+const LOCK_TAG: Record<LockState, { bg: string; color: string }> = {
+  level: { bg: 'rgba(44,29,14,0.7)', color: '#d8cbb4' },
+  poor: { bg: '#9a3b2c', color: '#fff1e6' },
+  ready: { bg: '#4f8a2a', color: '#ffffff' },
+}
+
+function ReadyGlow({ shape }: { shape: object }) {
+  const reduce = useReducedMotion()
+  const v = useSharedValue(reduce ? 1 : 0)
+  useEffect(() => {
+    if (reduce) return
+    v.value = withRepeat(withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) }), -1, true)
+    return () => cancelAnimation(v)
+  }, [v, reduce])
+  const a = useAnimatedStyle(() => ({ opacity: 0.35 + v.value * 0.65 }))
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, shape, styles.readyGlow, a]} />
+}
+
+/** 잠긴 밭. `tag`/`state` 는 바로 다음에 개간할 칸에만 붙는다. */
+function LockedPlot({ index: i, tag, state, onPress }: { index: number; tag?: string; state?: LockState; onPress: (i: number) => void }) {
   const shape = SHAPES[i % 2]
+  const reachable = state === 'ready' || state === 'poor'
   return (
     <Pressable
       onPress={() => onPress(i)}
       accessibilityRole="button"
       accessibilityLabel={`잠긴 밭 ${i + 1}${tag ? `, ${tag}` : ''}`}
-      style={({ pressed }) => [styles.plot, shape, styles.locked, tag && styles.lockedNext, pressed && { transform: [{ translateY: -2 }] }]}
+      style={({ pressed }) => [styles.plot, shape, styles.locked, reachable && styles.lockedNext, pressed && { transform: [{ translateY: -2 }] }]}
     >
       <View style={[StyleSheet.absoluteFill, shape, { overflow: 'hidden' }]} pointerEvents="none">
         <MeadowPatch index={i} />
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(70,52,34,0.38)' }]} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: reachable ? 'rgba(255,240,170,0.12)' : 'rgba(70,52,34,0.38)' }]} />
       </View>
+      {state === 'ready' && <ReadyGlow shape={shape} />}
       <View style={styles.lockBox} pointerEvents="none">
         <View style={{ width: 22, height: 24 }}>
-          <LockIcon />
+          <LockIcon open={reachable} />
         </View>
-        {tag && (
-          <View style={styles.lockTag}>
-            <T bold style={styles.lockTagText}>{tag}</T>
+        {tag && state && (
+          <View style={[styles.lockTag, { backgroundColor: LOCK_TAG[state].bg }]}>
+            <T bold style={[styles.lockTagText, { color: LOCK_TAG[state].color }]}>{tag}</T>
           </View>
         )}
       </View>
@@ -109,10 +137,18 @@ function LockedPlot({ index: i, tag, onPress }: { index: number; tag?: string; o
   )
 }
 
-type Props = { plot: Plot; index: number; floats: Float[]; onPress: (i: number) => void; locked?: boolean; lockTag?: string }
+type Props = {
+  plot: Plot
+  index: number
+  floats: Float[]
+  onPress: (i: number) => void
+  locked?: boolean
+  lockTag?: string
+  lockState?: LockState
+}
 
-function PlotTile({ plot: p, index: i, floats, onPress, locked, lockTag }: Props) {
-  if (locked) return <LockedPlot index={i} tag={lockTag} onPress={onPress} />
+function PlotTile({ plot: p, index: i, floats, onPress, locked, lockTag, lockState }: Props) {
+  if (locked) return <LockedPlot index={i} tag={lockTag} state={lockState} onPress={onPress} />
   return <OpenPlot plot={p} index={i} floats={floats} onPress={onPress} />
 }
 
@@ -220,7 +256,8 @@ const styles = StyleSheet.create({
   floatRare: { backgroundColor: '#2b2f5c' },
   floatText: { fontSize: 11, color: '#f6e7c0' },
   locked: { backgroundColor: 'rgba(150,170,90,0.5)', borderColor: '#6b7a45', borderStyle: 'dashed' },
-  lockedNext: { borderColor: '#ffe27a', borderStyle: 'solid' },
+  lockedNext: { borderColor: '#ffd84a', borderStyle: 'solid', borderWidth: 2.5, backgroundColor: 'rgba(190,215,110,0.75)' },
+  readyGlow: { borderWidth: 3, borderColor: '#fff6a8', boxShadow: '0 0 10px #ffe27a' },
   lockBox: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 2 },
   lockTag: { borderRadius: 6, backgroundColor: 'rgba(44,29,14,0.85)', paddingHorizontal: 5, paddingVertical: 1 },
   lockTagText: { fontSize: 10, color: '#ffe27a' },

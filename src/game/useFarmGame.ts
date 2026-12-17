@@ -14,11 +14,9 @@ import {
   DEBRIS_EVERY,
   DEPLETE_CHANCE,
   DEPLETE_EVERY,
-  EXPAND_STEP,
-  PLOT_COUNT,
   START_CROPS,
-  START_PLOTS,
   nextExpansion,
+  startOpened,
   UNLOCKS,
   XP,
   levelFromXp,
@@ -56,8 +54,10 @@ export function useFarmGame() {
   const [save] = useState(bootSave)
   const [plots, setPlots] = useState<Plot[]>(() => save?.plots ?? initialPlots())
   const [xp, setXp] = useState(save?.xp ?? 0)
-  const [openPlots, setOpenPlots] = useState(save?.openPlots ?? START_PLOTS)
-  const [expandAsk, setExpandAsk] = useState(false)
+  /** 열린 밭 칸 번호. 같은 단계 안에서는 어느 칸부터 사도 된다. */
+  const [opened, setOpened] = useState<number[]>(save?.opened ?? startOpened)
+  /** 개간 확인 창을 띄운 칸 번호 (없으면 null). */
+  const [expandAsk, setExpandAsk] = useState<number | null>(null)
   /** 황폐한 땅을 한 번이라도 겪으면 툴바에 비료가 생긴다. */
   const [fertilizerUnlocked, setFertilizerUnlocked] = useState(save?.fertilizerUnlocked ?? false)
   const [unlocked, setUnlocked] = useState<CropId[]>(save?.unlocked ?? START_CROPS)
@@ -94,8 +94,8 @@ export function useFarmGame() {
 
   /* ---------- 자동 저장 ---------- */
   const snapshot = useMemo<SaveData>(
-    () => ({ plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, openPlots, fertilizerUnlocked }),
-    [plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, openPlots, fertilizerUnlocked],
+    () => ({ plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked }),
+    [plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked],
   )
   const latest = useRef(snapshot)
 
@@ -127,7 +127,7 @@ export function useFarmGame() {
   /** 레벨이 닿았는데 아직 고르지 않은 해금 단계 (발견 창이 먼저). */
   const pendingUnlock = unlockStage < UNLOCKS.length && level >= UNLOCKS[unlockStage].level ? UNLOCKS[unlockStage] : null
   const nextUnlock = UNLOCKS[unlockStage] ?? null
-  const expansion = nextExpansion(openPlots)
+  const expansion = nextExpansion(opened)
   const readyCount = useMemo(() => plots.filter((p) => p.crop && p.growth >= CROPS[p.crop].days).length, [plots])
 
   /* ---------- 동작 ---------- */
@@ -203,27 +203,29 @@ export function useFarmGame() {
     else flash(`${label} · ${r.name} 발견! (명성 +${r.fame})`)
   }
 
-  /** 잠긴 밭을 눌렀을 때: 바로 다음 2칸이면 개간 창, 아니면 안내. */
+  /** 잠긴 밭을 눌렀을 때: 바로 다음 칸이면 개간 창, 아니면 안내. */
   const tapLocked = (idx: number) => {
     if (!expansion) return
-    if (idx >= openPlots + EXPAND_STEP) return flash('앞쪽 밭부터 차례로 개간할 수 있어요.')
-    if (level < expansion.level) return flash(`Lv.${expansion.level}부터 개간할 수 있어요. (${expansion.price}G)`)
-    setExpandAsk(true)
+    if (!expansion.plots.includes(idx)) return flash('앞쪽 밭부터 차례로 개간할 수 있어요.')
+    if (level < expansion.level) return flash(`Lv.${expansion.level}부터 개간할 수 있어요. (칸당 ${expansion.price}G)`)
+    setExpandAsk(idx)
   }
 
+  /** 확인 창에서 고른 한 칸만 산다. */
   const expand = () => {
-    if (!expansion) return setExpandAsk(false)
+    const idx = expandAsk
+    if (!expansion || idx === null || !expansion.plots.includes(idx)) return setExpandAsk(null)
     if (level < expansion.level) return flash(`Lv.${expansion.level}부터 개간할 수 있어요.`)
     if (gold < expansion.price) return flash(`골드가 부족합니다. (${expansion.price}G 필요)`)
     setGold((g) => g - expansion.price)
-    setOpenPlots((n) => Math.min(PLOT_COUNT, n + EXPAND_STEP))
-    setExpandAsk(false)
-    addLog({ day, who: '농사 일지', text: `밭 ${EXPAND_STEP}칸을 새로 개간했다. (-${expansion.price}G)`, kind: 'system' })
+    setOpened((o) => (o.includes(idx) ? o : [...o, idx]))
+    setExpandAsk(null)
+    addLog({ day, who: '농사 일지', text: `밭 한 칸을 새로 개간했다. (-${expansion.price}G)`, kind: 'system' })
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
   }
 
   const act = (idx: number) => {
-    if (idx >= openPlots) return tapLocked(idx)
+    if (!opened.includes(idx)) return tapLocked(idx)
     const plot = plots[idx]
     const cost = TOOLS.find((t) => t.id === tool)!.cost
     const spend = () => {
@@ -376,7 +378,7 @@ export function useFarmGame() {
     levelXpNeed,
     unlocked,
     fertilizerUnlocked,
-    openPlots,
+    opened,
     expansion,
     expandAsk,
     setExpandAsk,

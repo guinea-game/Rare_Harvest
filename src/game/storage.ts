@@ -18,7 +18,7 @@ import {
 const KEY = 'rare-harvest/save/v1'
 // v2: 희귀도 5단계 — inventory가 작물별 숫자에서 작물별·등급별 개수로 바뀌고, 전설 작물이 도감에 추가됨.
 // v3: 레벨(xp)과 작물 해금(unlocked, unlockStage).
-// v4: 밭 개간(openPlots).
+// v4: 밭 개간. 처음엔 열린 칸 수(openPlots)였다가 칸 번호 목록(opened)으로 바뀜 — 로드 때 변환.
 const VERSION = 4
 
 export type SaveData = {
@@ -36,13 +36,21 @@ export type SaveData = {
   xp: number
   unlocked: CropId[]
   unlockStage: number
-  openPlots: number
+  opened: number[]
+  /** 예전 형식 (앞에서부터 열린 칸 수). 로드할 때 opened 로 바꾼다. */
+  openPlots?: number
   /** 없으면 false (v4 이후 추가, 기본값으로 처리). */
   fertilizerUnlocked?: boolean
 }
 
 let loaded: SaveData | null = null
 let loading: Promise<SaveData | null> | null = null
+/**
+ * 이 모듈 인스턴스에서 loadSave() 가 끝났는지. 개발 중 Fast Refresh 로 이 파일이 다시 실행되면
+ * loaded 가 비어 새 게임 상태가 뜨는데, 그 상태로 자동 저장하면 기존 저장을 덮어쓴다. 그래서
+ * 불러오기를 마친 뒤에만 쓴다 (앱을 다시 켜면 정상 저장).
+ */
+let hydrated = false
 
 function isSave(v: unknown): v is SaveData {
   const s = v as SaveData
@@ -80,7 +88,7 @@ function migrateV2(data: SaveData): SaveData {
   }
 }
 
-/** v4 이전엔 15칸이 다 열려 있었다. 쓰고 있던 칸까지는 열린 채로 두고 (2칸 단위로 올림), 나머지는 잠근다. */
+/** v4 이전엔 15칸이 다 열려 있었다. 쓰고 있던 칸까지는 열린 채로 두고, 나머지는 잠근다. */
 function migrateV3(data: SaveData): SaveData {
   const lastUsed = data.plots.reduce((m, p, i) => (p.tilled || p.crop ? i : m), -1)
   const extra = Math.max(0, lastUsed + 1 - START_PLOTS)
@@ -102,9 +110,14 @@ export function loadSave(): Promise<SaveData | null> {
       // 작물·도감 항목이 늘어나도 예전 저장의 빠진 칸은 0으로 채운다.
       const inventory = emptyInventory()
       for (const k of CROP_IDS) inventory[k] = { ...inventory[k], ...data.inventory[k] }
-      return (loaded = { ...data, inventory, found: { ...emptyFound(), ...data.found } })
+      const opened = data.opened ?? Array.from({ length: data.openPlots ?? START_PLOTS }, (_, i) => i)
+      return (loaded = { ...data, inventory, found: { ...emptyFound(), ...data.found }, opened })
     })
     .catch(() => null)
+    .then((v) => {
+      hydrated = true
+      return v
+    })
   return loading
 }
 
@@ -114,5 +127,6 @@ export function bootSave(): SaveData | null {
 }
 
 export function writeSave(data: SaveData) {
+  if (!hydrated) return Promise.resolve()
   return AsyncStorage.setItem(KEY, JSON.stringify({ version: VERSION, data })).catch(() => {})
 }
