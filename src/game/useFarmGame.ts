@@ -418,8 +418,10 @@ export function useFarmGame() {
     for (const id of NPC_IDS) {
       if (nextNpcs[id].status !== 'accepted' || kept.some((o) => o.npc === id) || Math.random() > 0.6) continue
       const pref = NPCS[id].order
-      const crop = pick(unlocked)
-      const grade = pick(pref.grades)
+      // 스포 방지: 이미 아는 것만 요청한다. 일반은 해금한 작물, 고급·최상급은 한 번이라도 발견한 것만.
+      const known = unlocked.flatMap((c) => pref.grades.filter((gr) => gr === 0 || found[gradeId(c, gr)] > 0).map((gr) => ({ crop: c, grade: gr })))
+      if (!known.length) continue
+      const { crop, grade } = pick(known)
       const qty = randInt(pref.qty[0], pref.qty[1])
       fresh.push({
         id: ++uid.current,
