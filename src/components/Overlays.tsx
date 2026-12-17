@@ -166,7 +166,8 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   optionArt: { width: 72, height: 72, alignItems: 'center', justifyContent: 'center' },
-  toastWrap: { position: 'absolute', left: 0, right: 0, bottom: '24%', alignItems: 'center', zIndex: 40 },
+  // 밭·툴바와 겹치지 않게 화면 위쪽(헤더 아래, 밭 위)에 띄운다.
+  toastWrap: { position: 'absolute', left: 0, right: 0, top: '19%', alignItems: 'center', zIndex: 40 },
   toast: {
     maxWidth: '85%',
     borderRadius: 8,

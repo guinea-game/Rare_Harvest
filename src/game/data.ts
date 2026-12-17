@@ -218,14 +218,14 @@ export function gradeId(crop: CropId, grade: Exclude<Grade, 0>): RareId {
 export const produceName = (crop: CropId, grade: SellGrade) => (grade === 0 ? CROPS[crop].name : RARES[gradeId(crop, grade)].name)
 
 /**
- * 수확 등급 뽑기. 첫 두 번의 수확은 희귀 이상이 나오지 않고, 전설은 10번째 수확부터.
- * 고급 10% · 최상급 4% · 희귀 3%→최대 10% · 전설 0.3%→최대 1.5%, 나머지는 일반.
+ * 수확 등급 뽑기. 누적 수확이 늘수록 조금씩 오른다. 희귀는 3번째 수확부터, 전설은 10번째 수확부터.
+ * 고급 1/30(3.3%)→최대 8% · 최상급 1.2%→최대 3% · 희귀 0.5%→최대 2% · 전설 0.1%→최대 0.5%, 나머지는 일반.
  */
 export function rollGrade(harvests: number, r = Math.random()): Grade {
-  const legend = harvests >= 10 ? Math.min(0.015, 0.003 + harvests * 0.0003) : 0
-  const rare = harvests >= 2 ? Math.min(0.1, 0.03 + harvests * 0.001) : 0
-  const top = 0.04
-  const ripe = 0.1
+  const legend = harvests >= 10 ? Math.min(0.005, 0.001 + harvests * 0.00003) : 0
+  const rare = harvests >= 2 ? Math.min(0.02, 0.005 + harvests * 0.0001) : 0
+  const top = Math.min(0.03, 0.012 + harvests * 0.0002)
+  const ripe = Math.min(0.08, 1 / 30 + harvests * 0.0005)
   if (r < legend) return 4
   if (r < legend + rare) return 3
   if (r < legend + rare + top) return 2
