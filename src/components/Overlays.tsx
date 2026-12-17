@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated'
+import Svg, { Path } from 'react-native-svg'
 import { CROPS, GRADES, RARES, type CropId, type RareId } from '../game/data'
 import { colors } from '../theme'
 import { YellowButton } from './panels/Panels'
@@ -123,6 +124,49 @@ export function ExpandModal({
   )
 }
 
+/** 화면이 까맣게 덮여 있는 동안(=NightTransition 의 show)의 길이. GameScreen 의 연출 타이밍과 맞춰 쓴다. */
+export const NIGHT_HOLD_MS = 1000
+
+/** 하루가 바뀔 때 화면이 잠깐 까매졌다 돌아오는 밤 전환 연출. bgActive 동안 화면을 덮고, show 동안만 안의 내용(+ 로딩바)을 보여준다. */
+export function NightTransition({ bgActive, show, day, rain }: { bgActive: boolean; show: boolean; day: number; rain: boolean }) {
+  const reduce = useReducedMotion()
+  const bg = useSharedValue(bgActive ? 1 : 0)
+  useEffect(() => {
+    bg.value = withTiming(bgActive ? 1 : 0, { duration: reduce ? 0 : 420, easing: Easing.inOut(Easing.quad) })
+  }, [bgActive, bg, reduce])
+  const bgStyle = useAnimatedStyle(() => ({ opacity: bg.value }))
+
+  const content = useSharedValue(show ? 1 : 0)
+  useEffect(() => {
+    content.value = withTiming(show ? 1 : 0, { duration: reduce ? 0 : 260, easing: Easing.inOut(Easing.quad) })
+  }, [show, content, reduce])
+  const contentStyle = useAnimatedStyle(() => ({ opacity: content.value, transform: [{ scale: 0.9 + content.value * 0.1 }] }))
+
+  // 화면이 덮여 있는 1초 동안 꽉 차는 로딩바. show 가 꺼지면 다음번을 위해 바로 0으로 되돌린다.
+  const bar = useSharedValue(0)
+  useEffect(() => {
+    if (show) bar.value = withTiming(1, { duration: reduce ? 0 : NIGHT_HOLD_MS, easing: Easing.linear })
+    else bar.value = 0
+  }, [show, bar, reduce])
+  const barStyle = useAnimatedStyle(() => ({ width: `${bar.value * 100}%` }))
+
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, styles.nightBg, bgStyle]} pointerEvents="none">
+      <Animated.View style={[{ alignItems: 'center' }, contentStyle]}>
+        <Svg viewBox="0 0 50 50" width={56} height={56} fill="#ffe589">
+          <Path d="M22 4A21 21 0 1 0 46 31Q16 37 22 4" stroke="#fff6da" strokeWidth={2} />
+          <Path d="M35 4L37 12L44 14L37 16L35 24L32 16L26 14L32 12Z" />
+        </Svg>
+        <T bold style={styles.nightDay}>Day {day}</T>
+        {rain && <T style={styles.nightRain}>밤새 비가 내려요 ☔</T>}
+        <View style={styles.nightBarTrack}>
+          <Animated.View style={[styles.nightBarFill, barStyle]} />
+        </View>
+      </Animated.View>
+    </Animated.View>
+  )
+}
+
 export function Toast({ message }: { message: string }) {
   return (
     <View pointerEvents="none" style={styles.toastWrap}>
@@ -135,6 +179,18 @@ export function Toast({ message }: { message: string }) {
 
 const styles = StyleSheet.create({
   discoveryBg: { backgroundColor: 'rgba(11,15,31,0.7)', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 50 },
+  nightBg: { backgroundColor: '#0b0f1f', alignItems: 'center', justifyContent: 'center', gap: 6, zIndex: 60 },
+  nightDay: { marginTop: 8, fontSize: 22, color: '#fff6da', letterSpacing: 1 },
+  nightRain: { fontSize: 13, color: '#b9c6f0' },
+  nightBarTrack: {
+    marginTop: 14,
+    width: 140,
+    height: 6,
+    borderRadius: 99,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(255,255,255,0.18)',
+  },
+  nightBarFill: { height: '100%', borderRadius: 99, backgroundColor: '#ffe589' },
   card: { width: '100%', maxWidth: 540, maxHeight: '100%' },
   cardInner: {
     flexDirection: 'row',

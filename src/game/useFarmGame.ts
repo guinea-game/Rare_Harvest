@@ -362,6 +362,7 @@ export function useFarmGame() {
 
   const sleep = () => {
     const tomorrowRain = Math.random() < 0.25
+    const next = day + 1
     setPlots((p) =>
       p.map((x) => {
         if (!x.crop) return x
@@ -371,10 +372,10 @@ export function useFarmGame() {
         return { ...x, growth, watered: tomorrowRain }
       }),
     )
-    setDay((d) => d + 1)
+    setDay(next)
     setStamina(MAX_STAMINA)
     setRain(tomorrowRain)
-    const next = day + 1
+    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
 
     // 밤사이 소문: 아직 익명인 손님이 무시/관심 소문을 남기거나, 마을 사람 소문.
     const anon = NPC_IDS.filter((id) => npcs[id].status === 'anon')
@@ -421,7 +422,7 @@ export function useFarmGame() {
         qty,
         reward: Math.round(sellPrice(crop, grade) * qty * pref.rewardMul),
         fame: 2 + grade * 2,
-        daysLeft: 4 + grade,
+        daysLeft: 28 + grade,
       })
     }
     if (fresh.length) setUnseen((u) => ({ ...u, trades: true }))

@@ -6,7 +6,7 @@ import { colors } from '../theme'
 import { useStage } from '../useStage'
 import Farmyard from './Farmyard'
 import { Calendar, Header } from './Header'
-import { DiscoveryModal, ExpandModal, Toast, UnlockModal } from './Overlays'
+import { DiscoveryModal, ExpandModal, NIGHT_HOLD_MS, NightTransition, Toast, UnlockModal } from './Overlays'
 import { TABS, TabPanel, type Tab } from './panels/Panels'
 import PlotTile, { type LockState } from './PlotTile'
 import PopIn from './PopIn'
@@ -29,7 +29,36 @@ export default function GameScreen() {
   const [tab, setTab] = useState<Tab | null>(null)
 
   const showUnlock = Boolean(g.pendingUnlock && !g.discovery)
-  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null)
+  // 밤 전환: 하루 마치기를 누르면 화면이 까매졌다가(nightBg), 그 뒤에 실제로 하루를 넘기고
+  // (g.sleep), 'Day N' 을 잠깐 보여준 뒤(nightShow) 다시 밝아진다.
+  const [nightBg, setNightBg] = useState(false)
+  const [nightShow, setNightShow] = useState(false)
+  const nightTimers = useRef<ReturnType<typeof setTimeout>[]>([])
+  useEffect(() => {
+    const timers = nightTimers.current
+    return () => timers.forEach(clearTimeout)
+  }, [])
+  const sleepRef = useRef(g.sleep)
+  useLayoutEffect(() => {
+    sleepRef.current = g.sleep
+  })
+  const handleSleep = useCallback(() => {
+    if (nightBg) return
+    setNightBg(true)
+    nightTimers.current.push(
+      setTimeout(() => {
+        sleepRef.current()
+        setNightShow(true)
+        nightTimers.current.push(
+          setTimeout(() => {
+            setNightShow(false)
+            setNightBg(false)
+          }, NIGHT_HOLD_MS),
+        )
+      }, 420),
+    )
+  }, [nightBg])
+  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || nightBg)
   const ex = g.expansion
   // 다음 개간 칸 표시: 레벨 부족 / 골드 부족 / 지금 가능 을 확실히 구분한다.
   const lockState: LockState | undefined = ex ? (g.level < ex.level ? 'level' : g.gold < ex.price ? 'poor' : 'ready') : undefined
@@ -119,7 +148,7 @@ export default function GameScreen() {
               tool={g.tool}
               setTool={g.setTool}
               readyCount={g.readyCount}
-              onSleep={g.sleep}
+              onSleep={handleSleep}
               unit={unit}
               width={w - edges.left - edges.right}
             />
@@ -161,6 +190,8 @@ export default function GameScreen() {
               }}
             />
           )}
+
+          <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} />
         </View>
       </View>
     </View>
