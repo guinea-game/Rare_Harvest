@@ -1,14 +1,24 @@
 import { Image } from 'expo-image'
 import type { StyleProp, ViewStyle, ImageStyle } from 'react-native'
 import { View } from 'react-native'
-import Svg, { Path } from 'react-native-svg'
+import Svg, { Path, SvgXml } from 'react-native-svg'
 import { sprites } from '../assets'
 import type { SpriteName } from '../game/data'
+import { GRADE_ART, type GradeArtName } from './gradeArt'
+
+const isGradeArt = (name: SpriteName): name is GradeArtName => name in GRADE_ART
 
 type Props = { name: SpriteName; style?: StyleProp<ImageStyle & ViewStyle> }
 
-/** Sticker-style sprite. `seeds` was an SVG in the web build, so it is drawn inline here. */
+/** Sticker-style sprite. `seeds` was an SVG in the web build, so it is drawn inline here; grade crops are vectors too. */
 export default function Sprite({ name, style }: Props) {
+  if (isGradeArt(name)) {
+    return (
+      <View style={style} pointerEvents="none">
+        <SvgXml xml={GRADE_ART[name]} width="100%" height="100%" />
+      </View>
+    )
+  }
   if (name === 'seeds') {
     return (
       <View style={style} pointerEvents="none">

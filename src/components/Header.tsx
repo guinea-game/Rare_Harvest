@@ -12,13 +12,16 @@ const chipText = { color: '#fff6da', textShadowColor: '#503427', textShadowOffse
 
 type Props = {
   unit: number
+  level: number
+  levelXp: number
+  levelXpNeed: number
   stamina: number
   gold: number
   fame: number
   onProfile: () => void
 }
 
-export function Header({ unit, stamina, gold, fame, onProfile }: Props) {
+export function Header({ unit, level, levelXp, levelXpNeed, stamina, gold, fame, onProfile }: Props) {
   return (
     <View style={styles.row} pointerEvents="box-none">
       <Pressable
@@ -28,7 +31,12 @@ export function Header({ unit, stamina, gold, fame, onProfile }: Props) {
         style={({ pressed }) => [{ marginLeft: 4, transform: [{ translateY: pressed ? -2 : 0 }] }]}
       >
         <Trim radius={unit / 2} style={[styles.chip, { paddingLeft: unit + 2, minHeight: unit - 8 }]}>
-          <T bold style={[chipText, styles.title]}>희귀작물 키우기</T>
+          <View style={styles.titleRow}>
+            <View style={styles.levelPill} accessibilityLabel={`레벨 ${level}, 경험치 ${levelXp} / ${levelXpNeed}`}>
+              <T bold style={styles.levelText}>Lv.{level}</T>
+            </View>
+            <T bold style={[chipText, styles.title]}>희귀작물 키우기</T>
+          </View>
           <View style={styles.energy} accessibilityLabel={`기력 ${stamina} / ${MAX_STAMINA}`}>
             <View style={[styles.energyFill, { width: `${(stamina / MAX_STAMINA) * 100}%` }]}>
               <View style={styles.energyShine} />
@@ -36,6 +44,9 @@ export function Header({ unit, stamina, gold, fame, onProfile }: Props) {
             <T bold style={styles.energyText}>
               기력 {stamina} / {MAX_STAMINA}
             </T>
+          </View>
+          <View style={styles.xpTrack}>
+            <View style={[styles.xpFill, { width: `${Math.min(100, (levelXp / levelXpNeed) * 100)}%` }]} />
           </View>
         </Trim>
         <Medallion size={unit} pad={0} style={[styles.portrait, { marginTop: -unit / 2 }]}>
@@ -115,6 +126,11 @@ const styles = StyleSheet.create({
     boxShadow: '0 3px 0 rgba(97,56,30,0.85), 0 5px 8px rgba(76,52,35,0.23)',
   },
   title: { fontSize: 12, color: '#fff4c4' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  levelPill: { borderRadius: 8, backgroundColor: '#ffd86a', borderWidth: 1.5, borderColor: '#442d21', paddingHorizontal: 4 },
+  levelText: { fontSize: 9, color: '#5a3418' },
+  xpTrack: { height: 4, marginTop: 1, borderRadius: 2, backgroundColor: '#4f3827', overflow: 'hidden' },
+  xpFill: { height: '100%', backgroundColor: '#ffd04a' },
   energy: {
     minWidth: 104,
     height: 15,

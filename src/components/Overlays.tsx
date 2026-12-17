@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated'
-import { RARES, type RareId } from '../game/data'
+import { CROPS, GRADES, RARES, type CropId, type RareId } from '../game/data'
 import { colors } from '../theme'
 import { YellowButton } from './panels/Panels'
 import PopIn from './PopIn'
@@ -20,15 +20,16 @@ function Glow({ color }: { color: string }) {
   return <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: 999, backgroundColor: color }, a]} />
 }
 
-/** 희귀 작물 발견 — two-column card so it fits a landscape phone without scrolling. */
+/** 고급 이상 작물을 처음 찾았을 때만 뜨는 발견 창 — two-column card so it fits a landscape phone without scrolling. */
 export function DiscoveryModal({ id, first, onClose, onRecord }: { id: RareId; first: boolean; onClose: () => void; onRecord: () => void }) {
   const rare = RARES[id]
+  const grade = GRADES[rare.grade].label
   return (
     <Pressable style={[StyleSheet.absoluteFill, styles.discoveryBg]} onPress={onClose} accessibilityLabel="닫기">
       <PopIn style={styles.card}>
         <Pressable style={styles.cardInner} onPress={() => {}} accessibilityViewIsModal accessibilityLabel="희귀 작물 발견">
           <View style={styles.left}>
-            <T style={styles.kicker}>{first ? '첫 발견' : '희귀 작물'}</T>
+            <T style={[styles.kicker, { color: GRADES[rare.grade].color }]}>{`${grade} · 새로운 발견`}</T>
             <View style={styles.glowBox}>
               <Glow color={rare.color} />
               <Sprite name={id} style={{ width: 96, height: 96 }} />
@@ -36,7 +37,7 @@ export function DiscoveryModal({ id, first, onClose, onRecord }: { id: RareId; f
             <T bold style={styles.name}>{rare.name}</T>
           </View>
           <View style={styles.right}>
-            <T bold style={{ fontSize: 14, color: '#5a4024' }}>{first ? '어라? 평소에 키우던 작물과 달라요!' : '희귀 작물 발견!'}</T>
+            <T bold style={{ fontSize: 14, color: '#5a4024' }}>{first ? '어라? 평소에 키우던 작물과 달라요!' : `처음 보는 ${grade} 작물이에요!`}</T>
             <T style={styles.desc}>{rare.desc}</T>
             {first && (
               <View style={styles.unlock}>
@@ -45,9 +46,76 @@ export function DiscoveryModal({ id, first, onClose, onRecord }: { id: RareId; f
               </View>
             )}
             <View style={styles.fame}>
-              <T style={{ fontSize: 12, color: colors.sageText }}>명성 +25 · 소문이 퍼지기 시작합니다</T>
+              <T style={{ fontSize: 12, color: colors.sageText }}>명성 +{rare.fame} · 소문이 퍼지기 시작합니다</T>
             </View>
             <YellowButton label={first ? '첫 작물 기록하기' : '도감에 기록하기'} onPress={onRecord} />
+          </View>
+        </Pressable>
+      </PopIn>
+    </Pressable>
+  )
+}
+
+/**
+ * 레벨 해금. 선택지가 1개면 지급, 2~3개면 하나를 고른다. 배경을 눌러도 닫히지 않는다 (꼭 골라야 함).
+ */
+export function UnlockModal({ level, options, onChoose }: { level: number; options: CropId[]; onChoose: (c: CropId) => void }) {
+  const single = options.length === 1
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.discoveryBg]} accessibilityViewIsModal>
+      <PopIn style={[styles.card, { maxWidth: 560 }]}>
+        <View style={[styles.cardInner, { flexDirection: 'column', alignItems: 'center', gap: 12 }]}>
+          <T style={styles.kicker}>LV.{level} 달성</T>
+          <T bold style={{ fontSize: 17, color: '#5a4024' }}>
+            {single ? '새 씨앗을 받았어요!' : `심을 작물을 하나 골라 주세요 (${options.length}개 중 1개)`}
+          </T>
+          <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch', justifyContent: 'center' }}>
+            {options.map((c) => (
+              <View key={c} style={styles.option}>
+                <View style={styles.optionArt}>
+                  <Sprite name={c} style={{ width: 64, height: 64 }} />
+                </View>
+                <T bold style={{ fontSize: 15 }}>{CROPS[c].name}</T>
+                <T style={{ fontSize: 11, color: colors.muted }}>
+                  {CROPS[c].days}일 · {CROPS[c].price}G
+                </T>
+                <YellowButton label={single ? '받기' : '이걸로 할래요'} onPress={() => onChoose(c)} />
+              </View>
+            ))}
+          </View>
+          {!single && <T style={{ fontSize: 11, color: colors.muted }}>고르지 않은 작물은 나중에 종자 상점에서 만날 수 있어요.</T>}
+        </View>
+      </PopIn>
+    </View>
+  )
+}
+
+/** 밭 2칸 개간 확인 창. */
+export function ExpandModal({
+  price,
+  gold,
+  count,
+  onConfirm,
+  onClose,
+}: {
+  price: number
+  gold: number
+  count: number
+  onConfirm: () => void
+  onClose: () => void
+}) {
+  const enough = gold >= price
+  return (
+    <Pressable style={[StyleSheet.absoluteFill, styles.discoveryBg]} onPress={onClose} accessibilityLabel="닫기">
+      <PopIn style={[styles.card, { maxWidth: 320 }]}>
+        <Pressable style={[styles.cardInner, { flexDirection: 'column', alignItems: 'center', gap: 10 }]} onPress={() => {}} accessibilityViewIsModal>
+          <T style={styles.kicker}>밭 개간</T>
+          <T bold style={{ fontSize: 17, color: '#5a4024' }}>밭 {count}칸을 새로 일굴까요?</T>
+          <T style={{ fontSize: 13, color: '#6b5a3e' }}>
+            비용 {price}G · 보유 {gold}G
+          </T>
+          <View style={{ alignSelf: 'stretch' }}>
+            <YellowButton label={enough ? `${price}G로 개간하기` : '골드가 부족해요'} onPress={enough ? onConfirm : onClose} />
           </View>
         </Pressable>
       </PopIn>
@@ -86,6 +154,18 @@ const styles = StyleSheet.create({
   desc: { fontSize: 13, lineHeight: 20, color: '#6b5a3e' },
   unlock: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 8, backgroundColor: '#ffe7a3', paddingVertical: 6 },
   fame: { alignItems: 'center', borderRadius: 8, backgroundColor: colors.sage, paddingVertical: 7 },
+  option: {
+    flex: 1,
+    maxWidth: 160,
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#d6c39a',
+    backgroundColor: '#fff3d6',
+    padding: 10,
+  },
+  optionArt: { width: 72, height: 72, alignItems: 'center', justifyContent: 'center' },
   toastWrap: { position: 'absolute', left: 0, right: 0, bottom: '24%', alignItems: 'center', zIndex: 40 },
   toast: {
     maxWidth: '85%',

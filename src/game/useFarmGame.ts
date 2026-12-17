@@ -9,12 +9,30 @@ import {
   SEASONS,
   TIERS,
   TOOLS,
+  GRADES,
+  SELL_GRADES,
+  EXPAND_STEP,
+  PLOT_COUNT,
+  START_CROPS,
+  START_PLOTS,
+  nextExpansion,
+  UNLOCKS,
+  XP,
+  levelFromXp,
+  xpForLevel,
+  emptyFound,
+  emptyInventory,
+  gradeId,
   initialPlots,
+  rollGrade,
+  sellPrice,
   tierIndex,
   type CropId,
+  type Inventory,
   type LogEntry,
   type Plot,
   type RareId,
+  type SellGrade,
   type Tool,
 } from './data'
 import { bootSave, writeSave, type SaveData } from './storage'
@@ -34,16 +52,23 @@ const haptic = (fn: () => Promise<void>) => {
 export function useFarmGame() {
   const [save] = useState(bootSave)
   const [plots, setPlots] = useState<Plot[]>(() => save?.plots ?? initialPlots())
-  const [tool, setTool] = useState<Tool>(save?.tool ?? 'hoe')
+  const [xp, setXp] = useState(save?.xp ?? 0)
+  const [openPlots, setOpenPlots] = useState(save?.openPlots ?? START_PLOTS)
+  const [expandAsk, setExpandAsk] = useState(false)
+  const [unlocked, setUnlocked] = useState<CropId[]>(save?.unlocked ?? START_CROPS)
+  /** 끝낸 해금 단계 수 (UNLOCKS 앞에서부터). */
+  const [unlockStage, setUnlockStage] = useState(save?.unlockStage ?? 0)
+  const [tool, setToolRaw] = useState<Tool>(() => {
+    const t = save?.tool ?? 'hoe'
+    return t in CROPS && !(save?.unlocked ?? START_CROPS).includes(t as CropId) ? 'hoe' : t
+  })
   const [day, setDay] = useState(save?.day ?? 1)
   const [stamina, setStamina] = useState(save?.stamina ?? MAX_STAMINA)
   const [gold, setGold] = useState(save?.gold ?? 0)
   const [fame, setFame] = useState(save?.fame ?? 0)
   const [rain, setRain] = useState(save?.rain ?? false)
-  const [inventory, setInventory] = useState<Record<CropId, number>>(save?.inventory ?? { potato: 0, wheat: 0, turnip: 0 })
-  const [found, setFound] = useState<Record<RareId, number>>(
-    save?.found ?? { moon_potato: 0, star_wheat: 0, dragon_turnip: 0, mana_mushroom: 0 },
-  )
+  const [inventory, setInventory] = useState<Inventory>(save?.inventory ?? emptyInventory)
+  const [found, setFound] = useState<Record<RareId, number>>(save?.found ?? emptyFound)
   const [harvests, setHarvests] = useState(save?.harvests ?? 0)
   const [log, setLog] = useState<LogEntry[]>(save?.log ?? START_LOG)
   const [floats, setFloats] = useState<Float[]>([])
@@ -64,8 +89,8 @@ export function useFarmGame() {
 
   /* ---------- 자동 저장 ---------- */
   const snapshot = useMemo<SaveData>(
-    () => ({ plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log }),
-    [plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log],
+    () => ({ plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, openPlots }),
+    [plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, openPlots],
   )
   const latest = useRef(snapshot)
 
@@ -89,9 +114,15 @@ export function useFarmGame() {
   const totalFound = Object.values(found).reduce((sum, count) => sum + count, 0)
   const bookUnlocked = totalFound > 0
   const firstDiscovery = discovery !== null && totalFound === 1
-  const rareChance = Math.min(0.22, 0.07 + harvests * 0.002)
   const season = SEASONS[Math.floor((day - 1) / 28) % 4]
   const dayOfSeason = ((day - 1) % 28) + 1
+  const level = levelFromXp(xp)
+  const levelXp = xp - xpForLevel(level)
+  const levelXpNeed = xpForLevel(level + 1) - xpForLevel(level)
+  /** 레벨이 닿았는데 아직 고르지 않은 해금 단계 (발견 창이 먼저). */
+  const pendingUnlock = unlockStage < UNLOCKS.length && level >= UNLOCKS[unlockStage].level ? UNLOCKS[unlockStage] : null
+  const nextUnlock = UNLOCKS[unlockStage] ?? null
+  const expansion = nextExpansion(openPlots)
   const readyCount = useMemo(() => plots.filter((p) => p.crop && p.growth >= CROPS[p.crop].days).length, [plots])
 
   /* ---------- 동작 ---------- */
@@ -129,17 +160,65 @@ export function useFarmGame() {
     }
   }
 
+  /** 고급 이상 발견. 처음 찾은 항목만 발견 창(도감 기록)을 띄우고, 이후엔 알림만 띄운다. */
+  const gainXp = (amount: number) => {
+    const before = levelFromXp(xp)
+    const after = levelFromXp(xp + amount)
+    setXp(xp + amount)
+    if (after > before) {
+      addLog({ day, who: '농사 일지', text: `레벨 업! Lv.${after}`, kind: 'system' })
+      flash(`레벨 업! Lv.${after}`)
+    }
+  }
+
+  const setTool = (t: Tool) => {
+    if (t in CROPS && !unlocked.includes(t as CropId)) return
+    setToolRaw(t)
+  }
+
+  /** 해금 단계에서 작물 하나를 받는다/고른다. */
+  const chooseUnlock = (crop: CropId) => {
+    if (!pendingUnlock || !pendingUnlock.options.includes(crop)) return
+    setUnlocked((u) => (u.includes(crop) ? u : [...u, crop]))
+    setUnlockStage((n) => n + 1)
+    setToolRaw(crop)
+    addLog({ day, who: '농사 일지', text: `${CROPS[crop].name} 씨앗을 얻었다!`, kind: 'system' })
+  }
+
   const discover = (id: RareId, idx: number) => {
+    const r = RARES[id]
+    const label = GRADES[r.grade].label
     setFound((f) => ({ ...f, [id]: f[id] + 1 }))
-    setDiscovery(id)
-    gainFame(25)
-    addLog({ day, who: '발견', text: `${RARES[id].name} 발견!`, kind: 'rare' })
+    gainFame(r.fame)
+    addLog({ day, who: '발견', text: `${label} · ${r.name} 발견!`, kind: 'rare' })
     if (!bookUnlocked) addLog({ day, who: '농사 일지', text: '희귀 작물 도감이 열렸다!', kind: 'system' })
-    float(idx, `${RARES[id].name}!`, true)
+    float(idx, `${r.name}!`, true)
+    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+    if (!found[id]) setDiscovery(id)
+    else flash(`${label} · ${r.name} 발견! (명성 +${r.fame})`)
+  }
+
+  /** 잠긴 밭을 눌렀을 때: 바로 다음 2칸이면 개간 창, 아니면 안내. */
+  const tapLocked = (idx: number) => {
+    if (!expansion) return
+    if (idx >= openPlots + EXPAND_STEP) return flash('앞쪽 밭부터 차례로 개간할 수 있어요.')
+    if (level < expansion.level) return flash(`Lv.${expansion.level}부터 개간할 수 있어요. (${expansion.price}G)`)
+    setExpandAsk(true)
+  }
+
+  const expand = () => {
+    if (!expansion) return setExpandAsk(false)
+    if (level < expansion.level) return flash(`Lv.${expansion.level}부터 개간할 수 있어요.`)
+    if (gold < expansion.price) return flash(`골드가 부족합니다. (${expansion.price}G 필요)`)
+    setGold((g) => g - expansion.price)
+    setOpenPlots((n) => Math.min(PLOT_COUNT, n + EXPAND_STEP))
+    setExpandAsk(false)
+    addLog({ day, who: '농사 일지', text: `밭 ${EXPAND_STEP}칸을 새로 개간했다. (-${expansion.price}G)`, kind: 'system' })
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
   }
 
   const act = (idx: number) => {
+    if (idx >= openPlots) return tapLocked(idx)
     const plot = plots[idx]
     const cost = TOOLS.find((t) => t.id === tool)!.cost
     const spend = () => {
@@ -156,6 +235,7 @@ export function useFarmGame() {
       if (plot.tilled && !(bookUnlocked && plot.harvested)) return flash('이미 갈아둔 땅입니다.')
       if (!spend()) return
       update({ tilled: true, harvested: false })
+      gainXp(XP.hoe)
       if (bookUnlocked && Math.random() < 0.04) discover('mana_mushroom', idx)
       else float(idx, '땅을 갈았다')
       return
@@ -165,6 +245,7 @@ export function useFarmGame() {
       if (plot.watered) return flash('이미 촉촉합니다.')
       if (!spend()) return
       update({ watered: true })
+      gainXp(XP.water)
       return float(idx, '촉촉')
     }
     if (tool === 'sickle') {
@@ -173,13 +254,17 @@ export function useFarmGame() {
       if (plot.growth < c.days) return flash(`아직 덜 자랐습니다. (${plot.growth}/${c.days}일)`)
       if (!spend()) return
       setHarvests((h) => h + 1)
-      if (harvests >= 2 && Math.random() < rareChance) {
-        discover(c.rare, idx)
-      } else {
-        setInventory((inv) => ({ ...inv, [plot.crop!]: inv[plot.crop!] + 1 }))
+      gainXp(XP.harvest)
+      const crop = plot.crop
+      const grade = rollGrade(harvests)
+      // 일반 · 고급 · 최상급은 창고로 (장터에서 판매)
+      if (grade <= 2) setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], [grade]: inv[crop][grade as SellGrade] + 1 } }))
+      if (grade === 0) {
         gainFame(1)
         float(idx, `+1 ${c.name}`)
         haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
+      } else {
+        discover(gradeId(crop, grade), idx)
       }
       update({ crop: null, growth: 0, watered: false, harvested: true })
       return
@@ -188,7 +273,9 @@ export function useFarmGame() {
     if (!plot.tilled) return flash('먼저 괭이로 땅을 갈아야 합니다.')
     if (plot.crop) return flash('이미 무언가 자라고 있습니다.')
     if (!spend()) return
+    if (!unlocked.includes(tool)) return flash('아직 심을 수 없는 작물입니다.')
     update({ crop: tool, growth: 0, watered: rain, harvested: false })
+    gainXp(XP.plant)
     float(idx, `${CROPS[tool].name} 파종`)
   }
 
@@ -213,11 +300,17 @@ export function useFarmGame() {
   }
 
   const sell = () => {
-    const total = (Object.keys(inventory) as CropId[]).reduce((s, k) => s + inventory[k] * CROPS[k].price, 0)
-    const count = Object.values(inventory).reduce((a, b) => a + b, 0)
+    let total = 0
+    let count = 0
+    for (const k of Object.keys(inventory) as CropId[]) {
+      for (const gr of SELL_GRADES) {
+        total += inventory[k][gr] * sellPrice(k, gr)
+        count += inventory[k][gr]
+      }
+    }
     if (!count) return flash('팔 작물이 없습니다.')
     setGold((g) => g + total)
-    setInventory({ potato: 0, wheat: 0, turnip: 0 })
+    setInventory(emptyInventory())
     addLog({ day, who: '장터', text: `작물 ${count}개를 팔아 ${total}G를 벌었다.`, kind: 'system' })
   }
 
@@ -245,6 +338,19 @@ export function useFarmGame() {
     season,
     dayOfSeason,
     readyCount,
+    xp,
+    level,
+    levelXp,
+    levelXpNeed,
+    unlocked,
+    openPlots,
+    expansion,
+    expandAsk,
+    setExpandAsk,
+    expand,
+    pendingUnlock,
+    nextUnlock,
+    chooseUnlock,
     act,
     sleep,
     sell,

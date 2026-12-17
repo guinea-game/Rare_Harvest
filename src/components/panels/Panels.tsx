@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { CROPS, RARES, type CropId, type RareId, type SpriteName } from '../../game/data'
+import { CROPS, GRADES, RARES, SELL_GRADES, gradeId, produceName, sellPrice, type CropId, type Grade, type RareId, type SpriteName } from '../../game/data'
 import type { FarmGame } from '../../game/useFarmGame'
 import { colors } from '../../theme'
 import { CropSprite } from '../PlotTile'
@@ -53,6 +53,14 @@ function Bar({ value, max, color, label }: { value: number; max: number; color: 
   )
 }
 
+function GradeTag({ grade }: { grade: Grade }) {
+  return (
+    <View style={[styles.gradeTag, { backgroundColor: GRADES[grade].color }]}>
+      <T bold style={styles.gradeTagText}>{GRADES[grade].label}</T>
+    </View>
+  )
+}
+
 function Stat({ k, v }: { k: string; v: string }) {
   return (
     <View style={styles.stat}>
@@ -95,6 +103,12 @@ function FarmerPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
         <View style={styles.tip}>
           <T style={{ fontSize: 12, lineHeight: 18 }}>괭이로 땅을 갈고 씨앗을 심어 보세요. 물을 준 날에만 작물이 자라요. 다 자라면 낫으로 수확하세요.</T>
         </View>
+        <Bar label={`레벨 ${g.level} · 경험치`} value={g.levelXp} max={g.levelXpNeed} color="#ffc23a" />
+        <T style={{ fontSize: 12, color: colors.mutedDark }}>
+          {g.nextUnlock
+            ? `Lv.${g.nextUnlock.level}에 새 작물 ${g.nextUnlock.options.length === 1 ? '지급' : `${g.nextUnlock.options.length}개 중 1개 선택`}`
+            : '모든 해금 단계를 지났어요.'}
+        </T>
         <Bar
           label={g.next ? `명성 · 다음 칭호 「${g.next.title}」` : '명성 · 최고 칭호'}
           value={g.fame}
@@ -114,15 +128,23 @@ function FarmerPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
 function BagPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
   return (
     <Panel title="창고" icon="bag" onClose={onClose}>
-      <View style={{ gap: 8 }}>
-        {(Object.keys(CROPS) as CropId[]).map((k) => (
+      <View style={{ gap: 12 }}>
+        {g.unlocked.map((k) => (
           <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ width: 32, height: 32 }}>
               <CropSprite crop={k} growth={9} />
             </View>
-            <T style={{ fontSize: 14 }}>{CROPS[k].name}</T>
-            <T style={{ fontSize: 14, marginLeft: 'auto' }}>× {g.inventory[k]}</T>
-            <T style={{ width: 40, textAlign: 'right', fontSize: 12, color: colors.muted }}>{CROPS[k].price}G</T>
+            <View style={{ flex: 1, gap: 4 }}>
+              {/* 고급 이상은 한 번이라도 발견해야 창고에 줄이 생긴다. */}
+              {SELL_GRADES.filter((gr) => gr === 0 || g.found[gradeId(k, gr)] > 0).map((gr) => (
+                <View key={gr} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: g.inventory[k][gr] ? 1 : 0.5 }}>
+                  <GradeTag grade={gr} />
+                  <T style={{ fontSize: 13 }}>{produceName(k, gr)}</T>
+                  <T style={{ fontSize: 13, marginLeft: 'auto' }}>× {g.inventory[k][gr]}</T>
+                  <T style={{ width: 40, textAlign: 'right', fontSize: 12, color: colors.muted }}>{sellPrice(k, gr)}G</T>
+                </View>
+              ))}
+            </View>
           </View>
         ))}
       </View>
@@ -133,16 +155,23 @@ function BagPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
   )
 }
 
+/** 해금한 작물만, 작물별로 고급 → 전설 순. 마나 송이는 맨 끝. */
+const bookOrder = (unlocked: CropId[]): RareId[] => [
+  ...unlocked.flatMap((k) => [CROPS[k].ripe, CROPS[k].top, CROPS[k].rare, CROPS[k].legend]),
+  'mana_mushroom',
+]
+
 function BookPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
   if (g.bookUnlocked) {
     return (
       <Panel title="희귀 작물 도감" icon="book" onClose={onClose}>
         <View style={styles.grid2}>
-          {(Object.keys(RARES) as RareId[]).map((id) => (
+          {bookOrder(g.unlocked).map((id) => (
             <View key={id} style={styles.rareCard}>
               {g.found[id] ? (
                 <>
-                  <Sprite name={id} style={{ width: 48, height: 48 }} />
+                  <GradeTag grade={RARES[id].grade} />
+                  <Sprite name={id} style={{ width: 48, height: 48, marginTop: 4 }} />
                   <T bold style={{ marginTop: 4, fontSize: 12, textAlign: 'center' }}>
                     {RARES[id].name} × {g.found[id]}
                   </T>
@@ -160,7 +189,7 @@ function BookPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
   return (
     <Panel title="재배 수첩" icon="sprout" onClose={onClose}>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {(Object.keys(CROPS) as CropId[]).map((id) => (
+        {g.unlocked.map((id) => (
           <View key={id} style={styles.cropCard}>
             <Sprite name={id} style={{ width: 44, height: 44 }} />
             <T bold style={{ fontSize: 14 }}>{CROPS[id].name}</T>
@@ -244,6 +273,8 @@ const styles = StyleSheet.create({
   barHead: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
   barLabel: { fontSize: 12, color: '#6b5a3e' },
   barTrack: { height: 10, overflow: 'hidden', borderRadius: 99, backgroundColor: '#fff5da', borderWidth: 1.5, borderColor: '#774731' },
+  gradeTag: { borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
+  gradeTagText: { fontSize: 9, color: '#fff' },
   stat: { flex: 1, borderRadius: 6, backgroundColor: '#e9efd4', paddingHorizontal: 8, paddingVertical: 6 },
   portrait: {
     width: 80,

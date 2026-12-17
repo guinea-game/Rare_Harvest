@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
-import { TOOLS, type Tool } from '../game/data'
+import type { TOOLS, Tool } from '../game/data'
 import { colors } from '../theme'
 import Medallion from './Medallion'
 import Sprite from './Sprite'
@@ -54,6 +54,7 @@ export function BadgeButton({
 }
 
 type Props = {
+  tools: typeof TOOLS
   tool: Tool
   setTool: (t: Tool) => void
   readyCount: number
@@ -62,7 +63,7 @@ type Props = {
   width: number
 }
 
-export default function Toolbar({ tool, setTool, readyCount, onSleep, unit, width }: Props) {
+export default function Toolbar({ tools, tool, setTool, readyCount, onSleep, unit, width }: Props) {
   // CSS: .tool-grid { width: min(70%, 114dvh); max-width: calc(100% - 168px) }
   const gridWidth = Math.min(width * 0.7, width - 168, 445)
   return (
@@ -76,7 +77,7 @@ export default function Toolbar({ tool, setTool, readyCount, onSleep, unit, widt
       )}
 
       <Trim radius={14} border={3} trim={3} style={[styles.grid, { width: gridWidth }]}>
-        {TOOLS.map((t) => {
+        {tools.map((t) => {
           const on = tool === t.id
           return (
             <Pressable
@@ -89,7 +90,7 @@ export default function Toolbar({ tool, setTool, readyCount, onSleep, unit, widt
             >
               <View style={[styles.tool, on ? styles.toolOn : styles.toolOff]}>
                 <Sprite name={t.id} style={styles.toolIcon} />
-                <T bold={on} numberOfLines={1} style={styles.toolLabel}>
+                <T bold={on} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.toolLabel}>
                   {t.label}
                 </T>
               </View>
@@ -116,7 +117,6 @@ const styles = StyleSheet.create({
   ribbon: {
     zIndex: 1,
     alignSelf: 'stretch',
-    minWidth: '100%',
     paddingVertical: 1,
     paddingHorizontal: 6,
     borderRadius: 8,

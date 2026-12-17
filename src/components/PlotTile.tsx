@@ -70,9 +70,53 @@ function FloatText({ f }: { f: Float }) {
   )
 }
 
-type Props = { plot: Plot; index: number; floats: Float[]; onPress: (i: number) => void }
+function LockIcon() {
+  return (
+    <Svg viewBox="0 0 40 44" width="100%" height="100%">
+      <Path d="M12 20 V14 C12 4 28 4 28 14 V20" fill="none" stroke="#5a3a28" strokeWidth={7} strokeLinecap="round" />
+      <Path d="M12 20 V14 C12 4 28 4 28 14 V20" fill="none" stroke="#c9b48a" strokeWidth={3} strokeLinecap="round" />
+      <Path d="M7 20 H33 Q36 20 36 23 V38 Q36 41 33 41 H7 Q4 41 4 38 V23 Q4 20 7 20Z" fill="#ffd86a" stroke="#5a3a28" strokeWidth={3} strokeLinejoin="round" />
+      <Path d="M20 27 V33" stroke="#5a3a28" strokeWidth={4} strokeLinecap="round" />
+    </Svg>
+  )
+}
 
-function PlotTile({ plot: p, index: i, floats, onPress }: Props) {
+/** 잠긴 밭. `tag` 는 바로 다음에 개간할 수 있는 2칸에만 붙는다 (가격 또는 필요 레벨). */
+function LockedPlot({ index: i, tag, onPress }: { index: number; tag?: string; onPress: (i: number) => void }) {
+  const shape = SHAPES[i % 2]
+  return (
+    <Pressable
+      onPress={() => onPress(i)}
+      accessibilityRole="button"
+      accessibilityLabel={`잠긴 밭 ${i + 1}${tag ? `, ${tag}` : ''}`}
+      style={({ pressed }) => [styles.plot, shape, styles.locked, tag && styles.lockedNext, pressed && { transform: [{ translateY: -2 }] }]}
+    >
+      <View style={[StyleSheet.absoluteFill, shape, { overflow: 'hidden' }]} pointerEvents="none">
+        <MeadowPatch index={i} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(70,52,34,0.38)' }]} />
+      </View>
+      <View style={styles.lockBox} pointerEvents="none">
+        <View style={{ width: 22, height: 24 }}>
+          <LockIcon />
+        </View>
+        {tag && (
+          <View style={styles.lockTag}>
+            <T bold style={styles.lockTagText}>{tag}</T>
+          </View>
+        )}
+      </View>
+    </Pressable>
+  )
+}
+
+type Props = { plot: Plot; index: number; floats: Float[]; onPress: (i: number) => void; locked?: boolean; lockTag?: string }
+
+function PlotTile({ plot: p, index: i, floats, onPress, locked, lockTag }: Props) {
+  if (locked) return <LockedPlot index={i} tag={lockTag} onPress={onPress} />
+  return <OpenPlot plot={p} index={i} floats={floats} onPress={onPress} />
+}
+
+function OpenPlot({ plot: p, index: i, floats, onPress }: Props) {
   const ready = !!p.crop && p.growth >= CROPS[p.crop].days
   const tilt = i % 2 === 0 ? -6 : 6
   const shape = SHAPES[i % 2]
@@ -161,4 +205,9 @@ const styles = StyleSheet.create({
   float: { borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: 'rgba(44,29,14,0.85)' },
   floatRare: { backgroundColor: '#2b2f5c' },
   floatText: { fontSize: 11, color: '#f6e7c0' },
+  locked: { backgroundColor: 'rgba(150,170,90,0.5)', borderColor: '#6b7a45', borderStyle: 'dashed' },
+  lockedNext: { borderColor: '#ffe27a', borderStyle: 'solid' },
+  lockBox: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  lockTag: { borderRadius: 6, backgroundColor: 'rgba(44,29,14,0.85)', paddingHorizontal: 5, paddingVertical: 1 },
+  lockTagText: { fontSize: 10, color: '#ffe27a' },
 })
