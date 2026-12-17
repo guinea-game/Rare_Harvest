@@ -147,7 +147,7 @@ function ToolButton({ t, on, onPress, width }: { t: ToolDef; on: boolean; onPres
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       accessibilityLabel={`${t.label}, 기력 ${t.cost}`}
-      style={[styles.toolOuter, width ? { width, flex: 0 } : null, on && styles.toolOuterOn]}
+      style={[styles.toolOuter, width ? { width, flexGrow: 0, flexShrink: 0, flexBasis: width } : null, on && styles.toolOuterOn]}
     >
       <View style={[styles.tool, on ? styles.toolOn : styles.toolOff]}>
         <Sprite name={t.id} style={styles.toolIcon} />
@@ -184,6 +184,10 @@ function SeedStrip({ seeds, tool, setTool }: { seeds: ToolDef[]; tool: Tool; set
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => setX(e.nativeEvent.contentOffset.x)
 
+  // 마우스 휠/드래그로 끌기 힘든 환경(데스크톱)을 위한 클릭 이동. 한 번에 보이는 칸 수(SEED_SLOTS)만큼 넘어간다.
+  const page = (itemW + GAP) * SEED_SLOTS
+  const scrollBy = (dir: -1 | 1) => ref.current?.scrollTo({ x: Math.max(0, Math.min(maxX, x + dir * page)), animated: true })
+
   return (
     <View style={{ flex: Math.min(seeds.length, SEED_SLOTS) }} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
       {scrolls ? (
@@ -203,14 +207,14 @@ function SeedStrip({ seeds, tool, setTool }: { seeds: ToolDef[]; tool: Tool; set
               seeds.map((t) => <ToolButton key={t.id} t={t} on={tool === t.id} onPress={() => setTool(t.id)} width={itemW} />)}
           </ScrollView>
           {x > 2 && (
-            <View style={[styles.more, { left: -2 }]} pointerEvents="none">
+            <Pressable onPress={() => scrollBy(-1)} accessibilityRole="button" accessibilityLabel="이전 씨앗" style={[styles.more, { left: -2 }]}>
               <T bold style={styles.moreText}>‹</T>
-            </View>
+            </Pressable>
           )}
           {x < maxX - 2 && (
-            <View style={[styles.more, { right: -2 }]} pointerEvents="none">
+            <Pressable onPress={() => scrollBy(1)} accessibilityRole="button" accessibilityLabel="다음 씨앗" style={[styles.more, { right: -2 }]}>
               <T bold style={styles.moreText}>›</T>
-            </View>
+            </Pressable>
           )}
         </>
       ) : (
