@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
-import { CROPS, type TOOLS, type Tool } from '../game/data'
+import { CROPS, DRAG_MAX, DRAG_SLOT_COST, DRAG_UNLOCK_COST, type TOOLS, type Tool } from '../game/data'
 import { colors } from '../theme'
 import Medallion from './Medallion'
 import Sprite from './Sprite'
@@ -57,7 +57,74 @@ export function BadgeButton({
   )
 }
 
+export type DragProps = {
+  /** 다이아를 처음 캐기 전엔 숨긴다. */
+  visible: boolean
+  slots: number
+  on: boolean
+  diamonds: number
+  onToggle: () => void
+  onUpgrade: () => void
+}
+
+function DragIcon({ color }: { color: string }) {
+  return (
+    <Svg viewBox="0 0 32 32" width={22} height={22}>
+      <Path d="M4 22 C10 12 20 10 28 12" fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" strokeDasharray="1 5" />
+      <Path d="M22 7 L28 12 L22 17" fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M6 26 m-4 0 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0" fill={color} />
+    </Svg>
+  )
+}
+
+/** 툴바 왼쪽 바깥: 드래그 농사 (다이아로 해금 · 칸 늘리기, 켜고 끄기). */
+function DragPanel({ slots, on, diamonds, onToggle, onUpgrade }: DragProps) {
+  const locked = slots === 0
+  const cost = locked ? DRAG_UNLOCK_COST : DRAG_SLOT_COST
+  const canUpgrade = locked || slots < DRAG_MAX
+  return (
+    <Trim radius={12} style={styles.drag}>
+      {locked ? (
+        <View style={styles.dragHead}>
+          <DragIcon color="#d8c3a4" />
+          <T bold style={styles.dragTitle}>드래그 농사</T>
+        </View>
+      ) : (
+        <Pressable onPress={onToggle} accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={`드래그 농사 ${on ? '켜짐' : '꺼짐'}, 한 번에 ${slots}칸`} style={styles.dragHead}>
+          <DragIcon color={on ? '#bff08a' : '#d8c3a4'} />
+          <T bold style={styles.dragTitle}>드래그</T>
+          <View style={[styles.dragSwitch, on && styles.dragSwitchOn]}>
+            <T bold style={{ fontSize: 9, color: on ? '#24440a' : '#5a4636' }}>{on ? 'ON' : 'OFF'}</T>
+          </View>
+        </Pressable>
+      )}
+      {!locked && (
+        <View style={styles.pips} accessibilityLabel={`${slots} / ${DRAG_MAX}칸`}>
+          {Array.from({ length: DRAG_MAX }, (_, i) => (
+            <View key={i} style={[styles.pip, i < slots && styles.pipOn]} />
+          ))}
+          <T style={{ fontSize: 9, color: '#f3e3c4', marginLeft: 2 }}>{slots}칸</T>
+        </View>
+      )}
+      {canUpgrade && (
+        <Pressable
+          onPress={onUpgrade}
+          accessibilityRole="button"
+          accessibilityLabel={`${locked ? '해금' : '한 칸 늘리기'}, 다이아 ${cost}개`}
+          style={({ pressed }) => [styles.dragBuy, diamonds < cost && styles.dragBuyPoor, pressed && { transform: [{ translateY: 1 }] }]}
+        >
+          <Sprite name="diamond" style={{ width: 14, height: 14 }} />
+          <T bold style={{ fontSize: 10, color: diamonds < cost ? '#8a7a68' : '#2c1d0e' }}>
+            {cost} {locked ? '해금' : '+1칸'}
+          </T>
+        </Pressable>
+      )}
+    </Trim>
+  )
+}
+
 type Props = {
+  drag: DragProps
   tools: typeof TOOLS
   tool: Tool
   setTool: (t: Tool) => void
@@ -157,7 +224,7 @@ function SeedStrip({ seeds, tool, setTool }: { seeds: ToolDef[]; tool: Tool; set
   )
 }
 
-export default function Toolbar({ tools, tool, setTool, readyCount, onSleep, unit, width }: Props) {
+export default function Toolbar({ drag, tools, tool, setTool, readyCount, onSleep, unit, width }: Props) {
   // CSS: .tool-grid { width: min(70%, 114dvh); max-width: calc(100% - 168px) }
   const gridWidth = Math.min(width * 0.7, width - 168, 445)
   // 괭이 | 씨앗 (3칸, 스크롤) | 물뿌리개 · 비료 · 낫
@@ -166,8 +233,17 @@ export default function Toolbar({ tools, tool, setTool, readyCount, onSleep, uni
   const care = tools.filter((t) => t.id !== 'hoe' && !(t.id in CROPS))
   return (
     <View style={styles.bar} pointerEvents="box-none">
+      {drag.visible && (
+        <View style={styles.dragWrap}>
+          <DragPanel {...drag} />
+        </View>
+      )}
       {readyCount > 0 && (
-        <Pressable onPress={() => setTool('sickle')} accessibilityRole="button" style={({ pressed }) => [styles.readyWrap, pressed && { transform: [{ scale: 0.96 }] }]}>
+        <Pressable
+          onPress={() => setTool('sickle')}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.readyWrap, drag.visible && { bottom: 78 }, pressed && { transform: [{ scale: 0.96 }] }]}
+        >
           <Trim radius={20} style={styles.ready}>
             <T bold style={styles.readyText}>수확 가능 {readyCount}</T>
           </Trim>
@@ -261,6 +337,27 @@ const styles = StyleSheet.create({
   toolLabel: { fontSize: 10 },
   sleep: { position: 'absolute', right: 0, bottom: 1 },
   readyWrap: { position: 'absolute', left: 0, bottom: 0 },
+  dragWrap: { position: 'absolute', left: 0, bottom: 0 },
+  drag: { width: 108, gap: 4, padding: 6, backgroundColor: '#795137', boxShadow: '0 3px 0 rgba(97,56,30,0.85), 0 5px 8px rgba(76,52,35,0.23)' },
+  dragHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  dragTitle: { fontSize: 11, color: '#fff6da', textShadowColor: '#503427', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
+  dragSwitch: { marginLeft: 'auto', borderRadius: 6, paddingHorizontal: 4, paddingVertical: 1, backgroundColor: '#c9b48a' },
+  dragSwitchOn: { backgroundColor: '#9fd86a' },
+  pips: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  pip: { width: 9, height: 9, borderRadius: 3, borderWidth: 1.5, borderColor: '#3e2818', backgroundColor: '#5a3f2b' },
+  pipOn: { backgroundColor: '#ffd86a' },
+  dragBuy: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: '#3e2818',
+    backgroundColor: '#ffd86a',
+    paddingVertical: 2,
+  },
+  dragBuyPoor: { backgroundColor: '#d8c8ac' },
   ready: { backgroundColor: '#795137', paddingVertical: 5, paddingHorizontal: 9, boxShadow: '0 3px 0 rgba(97,56,30,0.85), 0 5px 8px rgba(76,52,35,0.23)' },
   readyText: { fontSize: 11, color: '#fff6da', textShadowColor: '#503427', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
 })

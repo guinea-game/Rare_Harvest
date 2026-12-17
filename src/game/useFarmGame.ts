@@ -15,6 +15,10 @@ import {
   DEPLETE_CHANCE,
   DEPLETE_EVERY,
   DIAMOND_CHANCE,
+  DRAG_MAX,
+  DRAG_SLOT_COST,
+  DRAG_START,
+  DRAG_UNLOCK_COST,
   FERTILIZER_PRICE,
   START_CROPS,
   nextExpansion,
@@ -90,6 +94,9 @@ export function useFarmGame() {
   const [fertilizerUnlocked, setFertilizerUnlocked] = useState(save?.fertilizerUnlocked ?? false)
   /** 돌·뿌리를 치우다 캔 다이아몬드 (아직 쓰임새 없음, 창고에 보관). */
   const [diamonds, setDiamonds] = useState(save?.diamonds ?? 0)
+  /** 드래그 농사로 한 번에 적용할 수 있는 칸 수. 0 이면 아직 잠김. */
+  const [dragSlots, setDragSlots] = useState(save?.dragSlots ?? 0)
+  const [dragOn, setDragOn] = useState(false)
   const [unlocked, setUnlocked] = useState<CropId[]>(save?.unlocked ?? START_CROPS)
   /** 끝낸 해금 단계 수 (UNLOCKS 앞에서부터). */
   const [unlockStage, setUnlockStage] = useState(save?.unlockStage ?? 0)
@@ -128,8 +135,8 @@ export function useFarmGame() {
 
   /* ---------- 자동 저장 ---------- */
   const snapshot = useMemo<SaveData>(
-    () => ({ plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen }),
-    [plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen],
+    () => ({ plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots }),
+    [plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots],
   )
   const latest = useRef(snapshot)
 
@@ -175,8 +182,8 @@ export function useFarmGame() {
   }
 
   const addLog = useCallback((e: Omit<LogEntry, 'id'>) => {
+    // 마을소문은 새 소식 점을 띄우지 않는다 (거래신청 · 작물거래만).
     setLog((l) => [{ ...e, id: ++uid.current }, ...l].slice(0, 30))
-    if (e.kind === 'rumor') setUnseen((u) => ({ ...u, town: true }))
   }, [])
 
   const markSeen = useCallback((tab: RumorTab) => setUnseen((u) => (u[tab] ? { ...u, [tab]: false } : u)), [])
@@ -431,6 +438,26 @@ export function useFarmGame() {
     if (tomorrowRain) addLog({ day: next, who: '날씨', text: '밤새 비가 내려 밭이 촉촉해졌다.', kind: 'system' })
   }
 
+  /** 드래그 농사 해금 (다이아 100) 또는 한 칸 늘리기 (다이아 100). */
+  const upgradeDrag = () => {
+    const unlocking = dragSlots === 0
+    if (!unlocking && dragSlots >= DRAG_MAX) return
+    const cost = unlocking ? DRAG_UNLOCK_COST : DRAG_SLOT_COST
+    if (diamonds < cost) return flash(`다이아가 부족해요. (${cost}개 필요, 보유 ${diamonds}개)`)
+    setDiamonds((d) => d - cost)
+    const next = unlocking ? DRAG_START : dragSlots + 1
+    setDragSlots(next)
+    if (unlocking) setDragOn(true)
+    addLog({ day, who: '농사 일지', text: unlocking ? `드래그 농사를 해금했다! (한 번에 ${next}칸)` : `드래그 농사가 ${next}칸으로 늘었다.`, kind: 'system' })
+    flash(unlocking ? `드래그 농사 해금! 밭을 쓸어 보세요 (최대 ${next}칸)` : `드래그 농사 ${next}칸!`)
+    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+  }
+
+  const toggleDrag = () => {
+    if (!dragSlots) return
+    setDragOn((on) => !on)
+  }
+
   const respondTrade = (id: NpcId, accept: boolean) => {
     if (npcs[id].status !== 'requested') return
     setNpcs((n) => ({ ...n, [id]: { ...n[id], status: accept ? 'accepted' : 'declined' } }))
@@ -526,6 +553,10 @@ export function useFarmGame() {
     unlocked,
     fertilizerUnlocked,
     diamonds,
+    dragSlots,
+    dragOn,
+    upgradeDrag,
+    toggleDrag,
     npcs,
     orders,
     unseen,

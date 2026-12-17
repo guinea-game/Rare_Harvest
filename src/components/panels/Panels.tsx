@@ -466,7 +466,7 @@ function RumorPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
             style={[styles.tabItem, on && styles.tabItemOn]}
           >
             <T bold={on} style={{ fontSize: 13, color: on ? '#5a3418' : '#8a7458' }}>{t.label}</T>
-            {g.unseen[t.id] && !on && <NewDot style={{ top: 3, right: 6 }} />}
+            {t.id !== 'town' && g.unseen[t.id] && !on && <NewDot style={{ top: 3, right: 6 }} />}
           </Pressable>
         )
       })}

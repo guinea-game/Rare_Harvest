@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { BackHandler, Pressable, StyleSheet, View } from 'react-native'
+import { BackHandler, Pressable, StyleSheet, View, type GestureResponderEvent, type HostInstance } from 'react-native'
 import { CROPS, TOOLS, type CropId } from '../game/data'
 import { useFarmGame, type Float } from '../game/useFarmGame'
 import { colors } from '../theme'
@@ -87,6 +87,57 @@ export default function GameScreen() {
   })
   const onPlot = useCallback((i: number) => actRef.current(i), [])
 
+  /* ---------- 드래그 농사 ---------- */
+  // 밭이 3D 로 기울어져 있어서, 칸마다 화면상 위치(창 좌표)를 재 두고 손가락 위치와 비교한다.
+  const plotNodes = useRef<(HostInstance | null)[]>([])
+  const plotRects = useRef<{ x: number; y: number; w: number; h: number }[]>([])
+  const measurePlot = useCallback((i: number) => {
+    plotNodes.current[i]?.measureInWindow((x, y, w, h) => {
+      plotRects.current[i] = { x, y, w, h }
+    })
+  }, [])
+  const dragState = useRef({ slots: 0, opened: [] as number[] })
+  useLayoutEffect(() => {
+    dragState.current = { slots: g.dragSlots, opened: g.opened }
+  })
+  const plotAt = (px: number, py: number) => {
+    let best = -1
+    let bestD = Infinity
+    plotRects.current.forEach((r, i) => {
+      if (!r || px < r.x || px > r.x + r.w || py < r.y || py > r.y + r.h) return
+      const d = (px - r.x - r.w / 2) ** 2 + (py - r.y - r.h / 2) ** 2
+      if (d < bestD) {
+        bestD = d
+        best = i
+      }
+    })
+    return best
+  }
+  const visited = useRef(new Set<number>())
+  const touchPlot = (px: number, py: number) => {
+    const i = plotAt(px, py)
+    if (i < 0 || visited.current.has(i)) return
+    const { slots, opened } = dragState.current
+    const first = visited.current.size === 0
+    // 잠긴 칸: 처음 누른 칸이면 평소처럼(개간 안내), 쓸면서 지나가면 건너뛴다.
+    if (!opened.includes(i)) {
+      if (first) {
+        visited.current.add(i)
+        actRef.current(i)
+      }
+      return
+    }
+    if (visited.current.size >= slots) return
+    visited.current.add(i)
+    actRef.current(i)
+  }
+  const onDragStart = (e: GestureResponderEvent) => {
+    visited.current = new Set()
+    plotNodes.current.forEach((_, i) => measurePlot(i))
+    touchPlot(e.nativeEvent.pageX, e.nativeEvent.pageY)
+  }
+  const onDragMove = (e: GestureResponderEvent) => touchPlot(e.nativeEvent.pageX, e.nativeEvent.pageY)
+
   const meadowBottom = Math.max(h * 0.27, edges.bottom + 68)
   const rows = [0, 1, 2].map((r) => g.plots.slice(r * 5, r * 5 + 5).map((p, c) => ({ p, i: r * 5 + c })))
 
@@ -107,12 +158,34 @@ export default function GameScreen() {
                     const fl = g.floats.some((f) => f.idx === i) ? g.floats.filter((f) => f.idx === i) : NO_FLOATS
                     const locked = !g.opened.includes(i)
                     const tag = locked && ex?.plots.includes(i) ? lockTag : undefined
-                    return <PlotTile key={i} index={i} plot={p} floats={fl} onPress={onPlot} locked={locked} lockTag={tag} lockState={tag ? lockState : undefined} />
+                    return (
+                      <View
+                        key={i}
+                        style={styles.plotSlot}
+                        ref={(el) => {
+                          plotNodes.current[i] = el
+                        }}
+                        onLayout={() => measurePlot(i)}
+                      >
+                        <PlotTile index={i} plot={p} floats={fl} onPress={onPlot} locked={locked} lockTag={tag} lockState={tag ? lockState : undefined} />
+                      </View>
+                    )
                   })}
                 </View>
               ))}
             </View>
           </View>
+          {/* 드래그 농사가 켜져 있으면 밭 위 터치를 이 층이 받아, 쓸고 지나간 칸에 지금 도구를 적용한다. */}
+          {g.dragOn && g.dragSlots > 0 && !menuOpen && (
+            <View
+              style={StyleSheet.absoluteFill}
+              onStartShouldSetResponder={() => true}
+              onMoveShouldSetResponder={() => true}
+              onResponderGrant={onDragStart}
+              onResponderMove={onDragMove}
+              accessibilityLabel="드래그 농사 영역"
+            />
+          )}
         </View>
 
         {/* HUD · 툴바 · 팝업 (전부 z 앞쪽) */}
@@ -135,7 +208,7 @@ export default function GameScreen() {
               onPress={() => setTab(id)}
               unit={unit}
               bg={TAB_BG[id]}
-              dot={id === 'scroll' && (g.unseen.town || g.unseen.requests || g.unseen.trades)}
+              dot={id === 'scroll' && (g.unseen.requests || g.unseen.trades)}
             >
                 <Sprite name={id} style={{ width: '100%', height: '100%' }} />
               </BadgeButton>
@@ -144,6 +217,14 @@ export default function GameScreen() {
 
           <View style={[styles.toolbar, { left: edges.left, right: edges.right, bottom: edges.bottom }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
             <Toolbar
+              drag={{
+                visible: g.diamonds > 0 || g.dragSlots > 0,
+                slots: g.dragSlots,
+                on: g.dragOn,
+                diamonds: g.diamonds,
+                onToggle: g.toggleDrag,
+                onUpgrade: g.upgradeDrag,
+              }}
               tools={tools}
               tool={g.tool}
               setTool={g.setTool}
@@ -203,6 +284,7 @@ const styles = StyleSheet.create({
   meadow: { position: 'absolute' },
   fields: { flex: 1, transform: [{ perspective: 800 }, { rotateX: '25deg' }] },
   fieldRow: { flex: 1, flexDirection: 'row' },
+  plotSlot: { flex: 1 },
   header: { position: 'absolute' },
   journal: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   toolbar: { position: 'absolute' },

@@ -48,6 +48,8 @@ export type SaveData = {
   npcs?: Partial<Record<NpcId, NpcState>>
   orders?: Order[]
   unseen?: Unseen
+  /** 드래그 농사 칸 수 (없으면 0 = 잠김). */
+  dragSlots?: number
 }
 
 let loaded: SaveData | null = null
