@@ -582,6 +582,242 @@ const diamond = svg(`
   ${sparkle(16, 22, 5, '#ffffff')}
   ${sparkle(82, 80, 4.5, '#dff4ff')}`)
 
+/* ---------- 토마토 ---------- */
+
+const TOMATO = 'M50 34 C70 34 86 48 86 66 C86 84 70 94 50 94 C30 94 14 84 14 66 C14 48 30 34 50 34Z'
+
+const tomatoCalyx = (fill: string) => `
+  <path d="M50 38 L40 28 L46 38 L32 36 L44 42 L38 50 L50 44 L62 50 L56 42 L68 36 L54 38 L60 28Z" fill="${fill}" stroke="${INK}" stroke-width="2.8"/>
+  <path d="M50 38 C50 30 52 24 56 20" fill="none" stroke="${INK}" stroke-width="5"/>
+  <path d="M50 38 C50 30 52 24 56 20" fill="none" stroke="${fill}" stroke-width="2"/>`
+
+const tomatoBody = (fill: string, shine = '#ffffff') => `
+  <path d="${TOMATO}" fill="${fill}" stroke="${INK}" stroke-width="4"/>
+  <ellipse cx="32" cy="54" rx="6" ry="3.5" fill="${shine}" opacity="0.6" transform="rotate(-35 32 54)"/>`
+
+const tomato = svg(`${tomatoBody('#ff5b4a')}${tomatoCalyx('#7cbf5a')}${face(50, 68)}`)
+const tomatoRipe = svg(`${tomatoBody('#e8382e')}${tomatoCalyx('#5fae47')}${face(50, 68)}${sparkle(86, 34, 5.5, '#ffe0d8')}`)
+const tomatoTop = svg(`
+  ${aura('#ffe0e4')}
+  ${tomatoBody('#d61f3c', '#ffd0dc')}
+  <path d="M22 60 L36 50 L50 56 L64 50 L78 60 M36 50 L40 80 M64 50 L60 80 M40 80 L50 90 L60 80" fill="none" stroke="#ff8fa3" stroke-width="1.8" opacity="0.9"/>
+  ${tomatoCalyx('#5fae47')}${face(50, 68)}
+  ${sparkle(14, 38, 6, '#ffffff')}${sparkle(86, 34, 5, '#ffffff')}`)
+const tomatoSunrise = svg(`
+  <path d="M50 20 L50 8 M28 28 L20 18 M72 28 L80 18 M14 48 L4 44 M86 48 L96 44" stroke="#ffb63a" stroke-width="5"/>
+  <defs><clipPath id="tsun"><path d="${TOMATO}"/></clipPath></defs>
+  <path d="${TOMATO}" fill="#ff7a3d"/>
+  <rect x="10" y="70" width="80" height="30" fill="#ffd04a" clip-path="url(#tsun)"/>
+  <path d="${TOMATO}" fill="none" stroke="${INK}" stroke-width="4"/>
+  ${tomatoCalyx('#7cbf5a')}${face(50, 66)}`)
+const tomatoStar = svg(`
+  ${aura('#e6e0ff', 47, 54)}
+  <path d="M8 20 C30 30 40 40 46 50" fill="none" stroke="#ffe36e" stroke-width="6" opacity="0.8"/>
+  ${tomatoBody('#5a4ab0', '#c9c0ff')}
+  <circle cx="30" cy="70" r="2" fill="#fff6c4"/><circle cx="68" cy="58" r="2.4" fill="#fff6c4"/><circle cx="62" cy="84" r="1.8" fill="#fff6c4"/>
+  ${tomatoCalyx('#7cbf5a')}${face(50, 68)}
+  ${star5(10, 18, 7, '#ffe36e')}${sparkle(86, 30, 5, '#fff8c8')}${sparkle(84, 86, 4, '#fff8c8')}`)
+
+/* ---------- 가지 ---------- */
+
+const EGGPLANT = 'M44 30 C62 30 80 46 80 68 C80 86 66 96 50 94 C32 92 22 78 26 62 C29 50 36 42 38 34 C39 31 41 30 44 30Z'
+
+const eggCap = (fill: string) => `
+  <path d="M36 32 C40 22 54 20 62 28 C58 30 56 34 58 40 C52 36 46 36 40 40 C40 36 38 34 36 32Z" fill="${fill}" stroke="${INK}" stroke-width="3"/>
+  <path d="M48 26 C48 18 52 12 58 10" fill="none" stroke="${INK}" stroke-width="5"/>
+  <path d="M48 26 C48 18 52 12 58 10" fill="none" stroke="${fill}" stroke-width="2"/>`
+
+const eggBody = (fill: string, shine = '#ffffff') => `
+  <path d="${EGGPLANT}" fill="${fill}" stroke="${INK}" stroke-width="4"/>
+  <ellipse cx="38" cy="58" rx="4" ry="9" fill="${shine}" opacity="0.45" transform="rotate(20 38 58)"/>`
+
+const eggplant = svg(`${eggBody('#8a5ac8')}${eggCap('#7cbf5a')}${face(54, 68)}`)
+const eggplantRipe = svg(`${eggBody('#6a3aac')}${eggCap('#5fae47')}${face(54, 68)}${sparkle(86, 34, 5.5, '#efe0ff')}`)
+const eggplantTop = svg(`
+  ${aura('#f0e4ff')}
+  ${eggBody('#b07ae0', '#f3e8ff')}
+  <path d="M30 60 L46 50 L66 54 L78 66 M46 50 L48 92 M66 54 L62 90" fill="none" stroke="#e2cdfa" stroke-width="1.8"/>
+  ${eggCap('#7cbf5a')}${face(54, 70)}
+  ${sparkle(14, 40, 6, '#ffffff')}${sparkle(88, 36, 5, '#ffffff')}`)
+const eggplantNight = svg(`
+  ${eggBody('#2e2a6a', '#8a86d8')}
+  <circle cx="64" cy="50" r="2.2" fill="#fff6c4"/><circle cx="40" cy="82" r="1.8" fill="#fff6c4"/><circle cx="70" cy="80" r="2" fill="#fff6c4"/>
+  <path d="M34 66 C30 60 34 54 40 54 C36 58 36 62 40 66 C38 67 36 67 34 66Z" fill="#ffe36e"/>
+  ${eggCap('#7cbf5a')}${face(56, 70)}
+  ${star5(14, 30, 5, '#ffe36e')}${sparkle(88, 40, 5, '#e6e0ff')}`)
+const eggplantAbyss = svg(`
+  ${aura('#e4d4f0', 47, 54)}
+  <path d="M50 96 C34 92 18 80 20 64" fill="none" stroke="#b07ae0" stroke-width="4" opacity="0.7"/>
+  <path d="M60 96 C76 90 88 76 84 58" fill="none" stroke="#b07ae0" stroke-width="4" opacity="0.7"/>
+  ${eggBody('#3a1a4a', '#c08ae0')}
+  <path d="M44 56 C50 50 58 52 60 58 C56 56 50 56 46 60Z" fill="#c08ae0" opacity="0.8"/>
+  ${eggCap('#6fb04e')}${face(54, 70)}
+  ${sparkle(12, 30, 6, '#f3e6ff')}${sparkle(88, 34, 5, '#f3e6ff')}${sparkle(86, 86, 4, '#e0c0ff')}`)
+
+/* ---------- 고구마 ---------- */
+
+const SWEET = 'M10 64 C12 50 28 40 50 42 C72 40 90 50 90 64 C90 78 72 86 50 84 C28 86 10 78 10 64Z'
+
+const sweetBody = (fill: string, spot: string) => `
+  <path d="M10 64 L2 62 M90 64 L98 66" stroke="${INK}" stroke-width="3"/>
+  <path d="${SWEET}" fill="${fill}" stroke="${INK}" stroke-width="4"/>
+  <path d="M24 56 L28 58 M70 52 L74 54 M66 76 L70 74 M30 74 L34 76" stroke="${spot}" stroke-width="2.4"/>
+  <ellipse cx="30" cy="52" rx="7" ry="3" fill="#ffffff" opacity="0.35" transform="rotate(-15 30 52)"/>`
+
+const sweetLeaf = (fill: string) => `
+  <path d="M52 42 C48 32 40 26 30 26 C32 36 42 42 52 42Z" fill="${fill}" stroke="${INK}" stroke-width="2.8"/>
+  <path d="M52 42 C58 30 68 26 76 28 C72 38 62 42 52 42Z" fill="${fill}" stroke="${INK}" stroke-width="2.8"/>`
+
+const sweetPotato = svg(`${sweetLeaf('#7cbf5a')}${sweetBody('#c0507a', '#8a2e52')}${face(50, 64)}`)
+const sweetPotatoRipe = svg(`${sweetLeaf('#5fae47')}${sweetBody('#a8385f', '#6e1e3e')}${face(50, 64)}${sparkle(86, 34, 5.5, '#ffe0ea')}`)
+const sweetPotatoHoney = svg(`
+  ${aura('#fff1c4')}
+  ${sweetLeaf('#7cbf5a')}${sweetBody('#c0507a', '#8a2e52')}
+  <path d="M66 46 C80 48 88 56 88 64 C88 74 80 82 66 82 C72 72 72 56 66 46Z" fill="#ffcf4a" stroke="${INK}" stroke-width="3"/>
+  <path d="M74 80 C74 86 72 90 70 90 C68 90 68 86 70 82" fill="#ffb63a" stroke="${INK}" stroke-width="2"/>
+  ${face(44, 64)}
+  ${sparkle(14, 38, 6, '#fff8c8')}${sparkle(86, 30, 5, '#fff8c8')}`)
+const sweetPotatoRoast = svg(`
+  <path d="M34 30 C30 24 38 20 34 12 M50 28 C46 20 54 16 50 6 M66 30 C62 24 70 20 66 12" fill="none" stroke="#d8cfc4" stroke-width="3.5"/>
+  ${sweetBody('#7a3a2a', '#4a1e14')}
+  <path d="M40 46 C46 40 56 40 62 46" fill="none" stroke="#ffcf4a" stroke-width="3"/>
+  <path d="M80 82 C74 76 76 68 82 64 C82 70 88 72 86 80 C85 82 82 83 80 82Z" fill="#ff8a3d" stroke="${INK}" stroke-width="2.2"/>
+  ${face(50, 64)}`)
+const sweetPotatoLava = svg(`
+  ${aura('#ffe2c4', 42, 58)}
+  ${sweetBody('#4a2a2a', '#2a1414')}
+  <path d="M22 62 L30 58 L36 66 L44 60 M60 52 L64 60 L72 58 M58 78 L64 72 L70 78" fill="none" stroke="#ff8a3d" stroke-width="3"/>
+  <path d="M22 62 L30 58 L36 66 L44 60 M60 52 L64 60 L72 58 M58 78 L64 72 L70 78" fill="none" stroke="#ffe27a" stroke-width="1.2"/>
+  ${face(50, 64)}
+  ${sparkle(12, 36, 6, '#ffe27a')}${sparkle(88, 34, 5, '#ffe27a')}${sparkle(84, 90, 4, '#ffb03a')}`)
+
+/* ---------- 수박 ---------- */
+
+const melonBody = (fill: string, stripe: string) => `
+  <defs><clipPath id="mb${fill.slice(1)}"><circle cx="50" cy="60" r="37"/></clipPath></defs>
+  <circle cx="50" cy="60" r="37" fill="${fill}"/>
+  <g clip-path="url(#mb${fill.slice(1)})" fill="none" stroke="${stripe}" stroke-width="5">
+    <path d="M50 22 C40 40 40 80 50 98 M30 26 C18 44 18 78 30 94 M70 26 C82 44 82 78 70 94 M14 40 C6 54 6 70 14 82 M86 40 C94 54 94 70 86 82"/>
+  </g>
+  <circle cx="50" cy="60" r="37" fill="none" stroke="${INK}" stroke-width="4"/>
+  <path d="M50 23 C50 16 54 12 60 12 C64 12 64 18 60 18" fill="none" stroke="${INK}" stroke-width="3"/>`
+
+const watermelon = svg(`${melonBody('#6abf4a', '#3e8a2a')}${face(50, 62)}`)
+const watermelonRipe = svg(`${melonBody('#4ea83a', '#2a6e1e')}${face(50, 62)}${sparkle(88, 26, 5.5, '#e6ffd6')}`)
+const watermelonHoney = svg(`
+  ${aura('#fff1b0')}
+  ${melonBody('#8fd06a', '#f2c94a')}${face(50, 62)}
+  ${sparkle(12, 30, 6, '#fff8c8')}${sparkle(88, 30, 5, '#fff8c8')}${sparkle(86, 90, 4, '#fff8c8')}`)
+const snowflake = (x: number, y: number, r: number) =>
+  `<path d="M${x} ${y - r} L${x} ${y + r} M${x - r * 0.87} ${y - r / 2} L${x + r * 0.87} ${y + r / 2} M${x - r * 0.87} ${y + r / 2} L${x + r * 0.87} ${y - r / 2}" stroke="#ffffff" stroke-width="2.4"/>`
+const watermelonFrost = svg(`
+  ${melonBody('#bfe6f0', '#7fc0d8')}
+  ${snowflake(30, 46, 5)}${snowflake(72, 80, 4)}${snowflake(70, 42, 3.5)}
+  ${face(50, 62)}
+  <path d="M12 26 L12 38 M7 29 L17 35 M7 35 L17 29" stroke="#7fc0d8" stroke-width="2.4"/>
+  <path d="M88 20 L88 30 M84 23 L92 27 M84 27 L92 23" stroke="#7fc0d8" stroke-width="2.2"/>`)
+const watermelonGiant = svg(`
+  ${aura('#ffe0e6', 48, 58)}
+  ${melonBody('#3e9a2e', '#1e5e14')}
+  <path d="M54 66 L92 66 A38 38 0 0 1 54 96Z" fill="#ff5a6a" stroke="${INK}" stroke-width="3"/>
+  <path d="M54 66 L92 66 A38 38 0 0 1 54 96Z" fill="none" stroke="#bfe6a0" stroke-width="2" transform="translate(1 -1)"/>
+  <ellipse cx="66" cy="76" rx="1.6" ry="2.4" fill="${INK}"/><ellipse cx="76" cy="72" rx="1.6" ry="2.4" fill="${INK}"/><ellipse cx="64" cy="86" rx="1.6" ry="2.4" fill="${INK}"/>
+  ${face(36, 54)}
+  ${star5(14, 20, 6, '#ffe36e')}${sparkle(88, 26, 5, '#fff8c8')}`)
+
+/* ---------- 포도 ---------- */
+
+const GRAPES = [
+  [32, 40], [50, 38], [68, 40],
+  [24, 56], [42, 54], [60, 54], [76, 56],
+  [34, 70], [52, 70], [68, 70],
+  [42, 84], [58, 84],
+  [50, 96],
+] as const
+
+const grapeBunch = (fill: string, shine: string) =>
+  `<g transform="translate(50 40) scale(0.88) translate(-50 -40)">${GRAPES.map(
+    ([x, y]) => `<circle cx="${x}" cy="${y}" r="9.5" fill="${fill}" stroke="${INK}" stroke-width="3"/><circle cx="${x - 3}" cy="${y - 3}" r="2.4" fill="${shine}" opacity="0.8"/>`,
+  ).join('')}</g>
+  <circle cx="50" cy="58" r="15" fill="${fill}" stroke="${INK}" stroke-width="3.5"/>
+  <circle cx="44" cy="51" r="3" fill="${shine}" opacity="0.8"/>`
+
+const grapeTop = (leaf: string) => `
+  <path d="M50 30 C50 22 52 16 56 12" fill="none" stroke="${INK}" stroke-width="5"/>
+  <path d="M50 30 C50 22 52 16 56 12" fill="none" stroke="#9a6a43" stroke-width="2"/>
+  <path d="M56 16 C62 6 76 6 82 14 C76 16 78 22 72 24 C68 28 60 24 56 16Z" fill="${leaf}" stroke="${INK}" stroke-width="2.8"/>
+  <path d="M46 20 C38 14 34 20 38 24 C42 26 44 22 42 20" fill="none" stroke="${INK}" stroke-width="2.4"/>`
+
+const grapeFace = faceS(50, 59, 0.62)
+
+const grape = svg(`${grapeTop('#7cbf5a')}${grapeBunch('#8a5ac8', '#d9c6f5')}${grapeFace}`)
+const grapeRipe = svg(`${grapeTop('#5fae47')}${grapeBunch('#5e3ea8', '#c9b4f0')}${grapeFace}${sparkle(88, 40, 5.5, '#efe0ff')}`)
+const grapeShine = svg(`
+  ${aura('#eefad8')}
+  ${grapeTop('#7cbf5a')}${grapeBunch('#b6e07a', '#ffffff')}${grapeFace}
+  ${sparkle(12, 36, 6, '#ffffff')}${sparkle(88, 40, 5, '#ffffff')}${sparkle(84, 90, 4, '#f6ffd8')}`)
+const grapeWine = svg(`
+  ${grapeTop('#6aae45')}${grapeBunch('#8a1e3a', '#f0a0b4')}${grapeFace}
+  <path d="M84 66 C84 60 88 56 88 52 C88 56 92 60 92 66 C92 70 90 72 88 72 C86 72 84 70 84 66Z" fill="#c2244a" stroke="${INK}" stroke-width="2"/>
+  ${sparkle(12, 40, 5.5, '#ffd6e0')}`)
+const grapeMillennium = svg(`
+  ${aura('#fff3d0', 48, 58)}
+  <ellipse cx="50" cy="8" rx="14" ry="4" fill="none" stroke="${INK}" stroke-width="6"/>
+  <ellipse cx="50" cy="8" rx="14" ry="4" fill="none" stroke="#ffd84a" stroke-width="3"/>
+  ${grapeTop('#c9a24a')}${grapeBunch('#ffe7a0', '#ffffff')}${grapeFace}
+  ${sparkle(12, 34, 6, '#fff8c8')}${sparkle(88, 44, 5, '#fff8c8')}${sparkle(86, 90, 4, '#fff3b0')}`)
+
+/* ---------- 새 작물 새싹 ---------- */
+
+const sproutTomato = svg(`
+  <path d="M50 96 L50 50" stroke="${INK}" stroke-width="7"/>
+  <path d="M50 96 L50 50" stroke="${LEAF_DARK}" stroke-width="3"/>
+  <path d="M50 60 C40 60 30 54 22 44 C26 44 28 40 26 36 C32 40 34 36 36 32 C40 38 44 38 46 34 C48 42 50 50 50 60Z" fill="${LEAF}" stroke="${INK}" stroke-width="3.2"/>
+  <path d="M50 60 C60 60 70 54 78 44 C74 44 72 40 74 36 C68 40 66 36 64 32 C60 38 56 38 54 34 C52 42 50 50 50 60Z" fill="${LEAF}" stroke="${INK}" stroke-width="3.2"/>
+  <circle cx="50" cy="22" r="6" fill="#ffd84a" stroke="${INK}" stroke-width="2.4"/>
+  <path d="M50 28 L50 46" stroke="${LEAF_DARK}" stroke-width="2.4"/>
+  ${faceS(50, 76, 0.5)}`)
+
+const sproutEggplant = svg(`
+  <path d="M50 96 L50 60" stroke="${INK}" stroke-width="8"/>
+  <path d="M50 96 L50 60" stroke="#8a5ac8" stroke-width="3.5"/>
+  <path d="M50 64 C34 66 14 58 12 40 C24 30 46 40 50 64Z" fill="${LEAF}" stroke="${INK}" stroke-width="4"/>
+  <path d="M50 64 C66 66 86 58 88 40 C76 30 54 40 50 64Z" fill="${LEAF}" stroke="${INK}" stroke-width="4"/>
+  <path d="M48 62 L22 42 M52 62 L78 42" stroke="${LEAF_DARK}" stroke-width="2.2"/>
+  ${faceS(50, 84, 0.45)}`)
+
+const heartLeaf = (cx: number, cy: number, rot: number) => `
+  <g transform="rotate(${rot} ${cx} ${cy})">
+    <path d="M${cx} ${cy + 14} C${cx - 18} ${cy + 2} ${cx - 16} ${cy - 14} ${cx - 6} ${cy - 12} C${cx - 2} ${cy - 11} ${cx} ${cy - 8} ${cx} ${cy - 6} C${cx} ${cy - 8} ${cx + 2} ${cy - 11} ${cx + 6} ${cy - 12} C${cx + 16} ${cy - 14} ${cx + 18} ${cy + 2} ${cx} ${cy + 14}Z" fill="${LEAF}" stroke="${INK}" stroke-width="3"/>
+  </g>`
+
+const sproutSweetPotato = svg(`
+  <path d="M50 96 C44 80 56 70 50 54 C46 44 36 40 30 32" fill="none" stroke="${INK}" stroke-width="7"/>
+  <path d="M50 96 C44 80 56 70 50 54 C46 44 36 40 30 32" fill="none" stroke="#a8507a" stroke-width="3"/>
+  ${heartLeaf(30, 30, -20)}
+  ${heartLeaf(66, 46, 25)}
+  ${heartLeaf(40, 66, -30)}
+  ${faceS(66, 46, 0.4)}`)
+
+const sproutWatermelon = svg(`
+  <path d="M50 96 L50 64" stroke="${INK}" stroke-width="8"/>
+  <path d="M50 96 L50 64" stroke="${LEAF_DARK}" stroke-width="3.5"/>
+  <path d="M50 68 C40 70 30 64 32 56 C22 58 14 50 20 42 C14 36 20 26 30 30 C32 20 44 18 48 28 C50 20 58 20 58 28 C62 20 76 22 74 32 C84 30 88 42 80 46 C88 52 82 62 72 58 C74 66 62 70 50 68Z" fill="${LEAF}" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M50 66 L50 32 M50 52 L32 38 M50 52 L70 38" stroke="${LEAF_DARK}" stroke-width="2.2"/>
+  <path d="M54 82 C64 82 70 76 76 78 C82 80 80 88 74 86" fill="none" stroke="${INK}" stroke-width="5"/>
+  <path d="M54 82 C64 82 70 76 76 78 C82 80 80 88 74 86" fill="none" stroke="${LEAF_DARK}" stroke-width="2"/>
+  ${faceS(50, 48, 0.5)}`)
+
+const sproutGrape = svg(`
+  <path d="M30 96 L30 20" stroke="${INK}" stroke-width="8"/>
+  <path d="M30 96 L30 20" stroke="#c49468" stroke-width="4"/>
+  <path d="M50 96 C46 80 40 70 32 60" fill="none" stroke="${INK}" stroke-width="6"/>
+  <path d="M50 96 C46 80 40 70 32 60" fill="none" stroke="${LEAF_DARK}" stroke-width="2.4"/>
+  <path d="M60 64 C52 66 42 62 42 52 C34 52 30 42 38 38 C34 30 42 24 50 30 C52 20 66 20 66 30 C74 26 82 32 78 40 C86 44 82 56 72 54 C72 62 66 66 60 64Z" fill="${LEAF}" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M60 62 L60 34 M60 48 L44 40 M60 48 L76 40" stroke="${LEAF_DARK}" stroke-width="2.2"/>
+  <path d="M34 40 C26 36 24 28 30 26" fill="none" stroke="${INK}" stroke-width="2.4"/>
+  ${faceS(60, 48, 0.45)}`)
+
 export const GRADE_ART = {
   potato_ripe: potatoRipe,
   potato_top: potatoTop,
@@ -622,6 +858,36 @@ export const GRADE_ART = {
   sprout_strawberry: sproutStrawberry,
   sprout_corn: sproutCorn,
   diamond,
+  tomato,
+  tomato_ripe: tomatoRipe,
+  tomato_top: tomatoTop,
+  sunrise_tomato: tomatoSunrise,
+  star_tomato: tomatoStar,
+  eggplant,
+  eggplant_ripe: eggplantRipe,
+  eggplant_top: eggplantTop,
+  night_eggplant: eggplantNight,
+  abyss_eggplant: eggplantAbyss,
+  sweetpotato: sweetPotato,
+  sweetpotato_ripe: sweetPotatoRipe,
+  sweetpotato_top: sweetPotatoHoney,
+  roast_sweetpotato: sweetPotatoRoast,
+  lava_sweetpotato: sweetPotatoLava,
+  watermelon,
+  watermelon_ripe: watermelonRipe,
+  watermelon_top: watermelonHoney,
+  frost_watermelon: watermelonFrost,
+  giant_watermelon: watermelonGiant,
+  grape,
+  grape_ripe: grapeRipe,
+  grape_top: grapeShine,
+  wine_grape: grapeWine,
+  millennium_grape: grapeMillennium,
+  sprout_tomato: sproutTomato,
+  sprout_eggplant: sproutEggplant,
+  sprout_sweetpotato: sproutSweetPotato,
+  sprout_watermelon: sproutWatermelon,
+  sprout_grape: sproutGrape,
 } as const
 
 export type GradeArtName = keyof typeof GRADE_ART

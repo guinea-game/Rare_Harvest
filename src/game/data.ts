@@ -2,7 +2,19 @@
 
 import type { Mood, NpcId } from './npcs'
 
-export type CropId = 'potato' | 'wheat' | 'turnip' | 'carrot' | 'pumpkin' | 'strawberry' | 'corn'
+export type CropId =
+  | 'potato'
+  | 'wheat'
+  | 'turnip'
+  | 'carrot'
+  | 'pumpkin'
+  | 'strawberry'
+  | 'corn'
+  | 'tomato'
+  | 'eggplant'
+  | 'sweetpotato'
+  | 'watermelon'
+  | 'grape'
 export type Tool = 'hoe' | 'water' | 'fertilizer' | 'sickle' | CropId
 /** 도감에 기록되는 모든 발견물 (고급 이상 작물 + 마나 송이). */
 export type RareId =
@@ -35,6 +47,26 @@ export type RareId =
   | 'corn_top'
   | 'thunder_corn'
   | 'sun_corn'
+  | 'tomato_ripe'
+  | 'tomato_top'
+  | 'sunrise_tomato'
+  | 'star_tomato'
+  | 'eggplant_ripe'
+  | 'eggplant_top'
+  | 'night_eggplant'
+  | 'abyss_eggplant'
+  | 'sweetpotato_ripe'
+  | 'sweetpotato_top'
+  | 'roast_sweetpotato'
+  | 'lava_sweetpotato'
+  | 'watermelon_ripe'
+  | 'watermelon_top'
+  | 'frost_watermelon'
+  | 'giant_watermelon'
+  | 'grape_ripe'
+  | 'grape_top'
+  | 'wine_grape'
+  | 'millennium_grape'
 
 /**
  * 희귀도 5단계. 수확할 때마다 한 단계가 정해진다 (rollGrade).
@@ -161,6 +193,56 @@ export const CROPS: Record<
     rare: 'thunder_corn',
     legend: 'sun_corn',
   },
+  tomato: {
+    name: '토마토',
+    days: 4,
+    color: '#ff5b4a',
+    price: 15,
+    ripe: 'tomato_ripe',
+    top: 'tomato_top',
+    rare: 'sunrise_tomato',
+    legend: 'star_tomato',
+  },
+  eggplant: {
+    name: '가지',
+    days: 4,
+    color: '#8a5ac8',
+    price: 14,
+    ripe: 'eggplant_ripe',
+    top: 'eggplant_top',
+    rare: 'night_eggplant',
+    legend: 'abyss_eggplant',
+  },
+  sweetpotato: {
+    name: '고구마',
+    days: 5,
+    color: '#c0507a',
+    price: 17,
+    ripe: 'sweetpotato_ripe',
+    top: 'sweetpotato_top',
+    rare: 'roast_sweetpotato',
+    legend: 'lava_sweetpotato',
+  },
+  watermelon: {
+    name: '수박',
+    days: 6,
+    color: '#6abf4a',
+    price: 30,
+    ripe: 'watermelon_ripe',
+    top: 'watermelon_top',
+    rare: 'frost_watermelon',
+    legend: 'giant_watermelon',
+  },
+  grape: {
+    name: '포도',
+    days: 6,
+    color: '#8a5ac8',
+    price: 28,
+    ripe: 'grape_ripe',
+    top: 'grape_top',
+    rare: 'wine_grape',
+    legend: 'millennium_grape',
+  },
 }
 
 export const CROP_IDS = Object.keys(CROPS) as CropId[]
@@ -197,13 +279,15 @@ export function levelFromXp(xp: number) {
 }
 
 /**
- * 작물 해금 단계. 초반은 1개 지급, 중반은 2중 1택, 후반은 3중 1택.
+ * 작물 해금 단계. 초반은 1개 지급, 중반은 2중 1택, 후반은 3중 1택, 그 뒤로 Lv14 3중 1택 · Lv18 2중 1택.
  * 고르지 않은 작물은 잠긴 채로 남는다 (나중에 종자 상점에서 열 예정 — lockedLeftovers).
  */
 export const UNLOCKS: { level: number; options: CropId[] }[] = [
   { level: 3, options: ['wheat'] },
   { level: 6, options: ['turnip', 'carrot'] },
   { level: 10, options: ['pumpkin', 'strawberry', 'corn'] },
+  { level: 14, options: ['tomato', 'eggplant', 'sweetpotato'] },
+  { level: 18, options: ['watermelon', 'grape'] },
 ]
 
 export const START_CROPS: CropId[] = ['potato']
@@ -483,6 +567,166 @@ export const RARES: Record<RareId, { name: string; grade: Exclude<Grade, 0>; fam
     desc: '한낮의 해를 품었다. 겨울밤에도 이 옥수수 곁은 따뜻하다.',
     from: '옥수수 수확 (전설)',
   },
+  tomato_ripe: {
+    name: '잘익은 토마토',
+    grade: 1,
+    fame: 2,
+    color: '#e8382e',
+    desc: '꼭지 아래까지 빨갛게 익었다. 한 입 베면 즙이 팡 터진다.',
+    from: '토마토 수확 (고급)',
+  },
+  tomato_top: {
+    name: '홍옥 토마토',
+    grade: 2,
+    fame: 5,
+    color: '#d61f3c',
+    desc: '보석처럼 각진 빛이 돈다. 귀족 만찬의 첫 접시에 오른다.',
+    from: '토마토 수확 (최상급)',
+  },
+  sunrise_tomato: {
+    name: '해돋이 토마토',
+    grade: 3,
+    fame: 25,
+    color: '#ff7a3d',
+    desc: '아침 해를 닮아 위는 붉고 아래는 노랗다. 먹으면 하루 종일 기운이 난다.',
+    from: '토마토 수확',
+  },
+  star_tomato: {
+    name: '별똥별 토마토',
+    grade: 4,
+    fame: 60,
+    color: '#5a4ab0',
+    desc: '별똥별이 떨어진 밤에만 맺힌다. 껍질 속에 작은 별들이 반짝인다.',
+    from: '토마토 수확 (전설)',
+  },
+  eggplant_ripe: {
+    name: '잘익은 가지',
+    grade: 1,
+    fame: 2,
+    color: '#6a3aac',
+    desc: '윤기가 자르르 흐른다. 구우면 속이 버터처럼 녹는다.',
+    from: '가지 수확 (고급)',
+  },
+  eggplant_top: {
+    name: '자수정 가지',
+    grade: 2,
+    fame: 5,
+    color: '#b07ae0',
+    desc: '속이 비칠 듯 맑은 보랏빛. 마법사들이 장식으로 걸어 둔다.',
+    from: '가지 수확 (최상급)',
+  },
+  night_eggplant: {
+    name: '밤하늘 가지',
+    grade: 3,
+    fame: 25,
+    color: '#2e2a6a',
+    desc: '껍질에 초승달과 별이 떠 있다. 밤에 보면 진짜 하늘 같다.',
+    from: '가지 수확',
+  },
+  abyss_eggplant: {
+    name: '심연의 가지',
+    grade: 4,
+    fame: 60,
+    color: '#3a1a4a',
+    desc: '끝을 알 수 없는 어둠을 품었다. 어둠 마법사들이 목숨 걸고 찾는다.',
+    from: '가지 수확 (전설)',
+  },
+  sweetpotato_ripe: {
+    name: '잘익은 고구마',
+    grade: 1,
+    fame: 2,
+    color: '#a8385f',
+    desc: '껍질이 단단하고 속이 꽉 찼다. 찌면 포슬포슬하다.',
+    from: '고구마 수확 (고급)',
+  },
+  sweetpotato_top: {
+    name: '꿀 고구마',
+    grade: 2,
+    fame: 5,
+    color: '#ffcf4a',
+    desc: '자르면 꿀이 뚝뚝 흐른다. 아이들이 줄을 서는 간식.',
+    from: '고구마 수확 (최상급)',
+  },
+  roast_sweetpotato: {
+    name: '군고구마 정령',
+    grade: 3,
+    fame: 25,
+    color: '#7a3a2a',
+    desc: '캘 때부터 따끈따끈하다. 겨울밤 모닥불 곁에 나타난다는 정령.',
+    from: '고구마 수확',
+  },
+  lava_sweetpotato: {
+    name: '용암 고구마',
+    grade: 4,
+    fame: 60,
+    color: '#4a2a2a',
+    desc: '갈라진 틈마다 용암이 흐른다. 화산의 심장이라 불린다.',
+    from: '고구마 수확 (전설)',
+  },
+  watermelon_ripe: {
+    name: '잘익은 수박',
+    grade: 1,
+    fame: 2,
+    color: '#4ea83a',
+    desc: '두드리면 통통 맑게 울린다. 줄무늬가 선명하다.',
+    from: '수박 수확 (고급)',
+  },
+  watermelon_top: {
+    name: '꿀줄 수박',
+    grade: 2,
+    fame: 5,
+    color: '#f2c94a',
+    desc: '줄무늬가 꿀빛으로 빛난다. 한 조각이면 여름이 시원하다.',
+    from: '수박 수확 (최상급)',
+  },
+  frost_watermelon: {
+    name: '서리 수박',
+    grade: 3,
+    fame: 25,
+    color: '#bfe6f0',
+    desc: '한여름에도 차갑다. 얼음 마법을 걸어 둔 것 같다.',
+    from: '수박 수확',
+  },
+  giant_watermelon: {
+    name: '거인의 수박',
+    grade: 4,
+    fame: 60,
+    color: '#3e9a2e',
+    desc: '거인족이 한 입에 먹던 바로 그 수박. 마을 잔치 하나가 거뜬하다.',
+    from: '수박 수확 (전설)',
+  },
+  grape_ripe: {
+    name: '잘익은 포도',
+    grade: 1,
+    fame: 2,
+    color: '#5e3ea8',
+    desc: '알이 터질 듯 탱탱하다. 송이째 들면 묵직하다.',
+    from: '포도 수확 (고급)',
+  },
+  grape_top: {
+    name: '샤인 포도',
+    grade: 2,
+    fame: 5,
+    color: '#b6e07a',
+    desc: '햇빛에 비추면 알마다 반짝인다. 껍질째 먹어도 달다.',
+    from: '포도 수확 (최상급)',
+  },
+  wine_grape: {
+    name: '와인 정령 포도',
+    grade: 3,
+    fame: 25,
+    color: '#8a1e3a',
+    desc: '송이 끝에서 붉은 방울이 똑 떨어진다. 주점 주인이 눈독 들이는 포도.',
+    from: '포도 수확',
+  },
+  millennium_grape: {
+    name: '천년 포도',
+    grade: 4,
+    fame: 60,
+    color: '#ffe7a0',
+    desc: '천 년에 한 번 열린다는 황금빛 포도. 한 알에 천 년의 햇살이 담겼다.',
+    from: '포도 수확 (전설)',
+  },
   world_potato: {
     name: '세계수 감자',
     grade: 4,
@@ -553,6 +797,11 @@ export const TOOLS: { id: Tool; label: string; cost: number }[] = [
   { id: 'pumpkin', label: '호박 씨앗', cost: 2 },
   { id: 'strawberry', label: '딸기 씨앗', cost: 2 },
   { id: 'corn', label: '옥수수 씨앗', cost: 2 },
+  { id: 'tomato', label: '토마토 씨앗', cost: 2 },
+  { id: 'eggplant', label: '가지 씨앗', cost: 2 },
+  { id: 'sweetpotato', label: '고구마 씨앗', cost: 2 },
+  { id: 'watermelon', label: '수박 씨앗', cost: 2 },
+  { id: 'grape', label: '포도 씨앗', cost: 2 },
   { id: 'water', label: '물뿌리개', cost: 2 },
   { id: 'fertilizer', label: '비료', cost: 3 },
   { id: 'sickle', label: '낫', cost: 3 },

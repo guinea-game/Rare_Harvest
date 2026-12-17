@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
-import type { TOOLS, Tool } from '../game/data'
+import { CROPS, type TOOLS, type Tool } from '../game/data'
 import { colors } from '../theme'
 import Medallion from './Medallion'
 import Sprite from './Sprite'
@@ -67,9 +67,103 @@ type Props = {
   width: number
 }
 
+/** 씨앗 칸은 3칸만 보이고, 더 있으면 가로로 스크롤한다. */
+const SEED_SLOTS = 3
+const GAP = 3
+
+type ToolDef = (typeof TOOLS)[number]
+
+function ToolButton({ t, on, onPress, width }: { t: ToolDef; on: boolean; onPress: () => void; width?: number }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      accessibilityLabel={`${t.label}, 기력 ${t.cost}`}
+      style={[styles.toolOuter, width ? { width, flex: 0 } : null, on && styles.toolOuterOn]}
+    >
+      <View style={[styles.tool, on ? styles.toolOn : styles.toolOff]}>
+        <Sprite name={t.id} style={styles.toolIcon} />
+        <T bold={on} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.toolLabel}>
+          {t.label}
+        </T>
+      </View>
+    </Pressable>
+  )
+}
+
+function Divider() {
+  return <View style={styles.divider} />
+}
+
+/** 씨앗 묶음: 3칸 너비, 넘치면 가로 스크롤 + 양 끝 ‹ › 표시. 고른 씨앗이 안 보이면 그 칸까지 스크롤한다. */
+function SeedStrip({ seeds, tool, setTool }: { seeds: ToolDef[]; tool: Tool; setTool: (t: Tool) => void }) {
+  const [boxW, setBoxW] = useState(0)
+  const [x, setX] = useState(0)
+  const ref = useRef<ScrollViewInstance>(null)
+  const scrolls = seeds.length > SEED_SLOTS
+  const itemW = boxW ? (boxW - GAP * (SEED_SLOTS - 1)) / SEED_SLOTS : 0
+  const maxX = Math.max(0, seeds.length * (itemW + GAP) - GAP - boxW)
+
+  const selected = seeds.findIndex((t) => t.id === tool)
+  useEffect(() => {
+    if (!scrolls || !itemW || selected < 0) return
+    const left = selected * (itemW + GAP)
+    if (left < x) ref.current?.scrollTo({ x: left, animated: true })
+    else if (left + itemW > x + boxW) ref.current?.scrollTo({ x: left + itemW - boxW, animated: true })
+    // 고른 씨앗이 바뀔 때만 따라간다 (스크롤 위치 x 는 일부러 제외).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, scrolls, itemW, boxW])
+
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => setX(e.nativeEvent.contentOffset.x)
+
+  return (
+    <View style={{ flex: Math.min(seeds.length, SEED_SLOTS) }} onLayout={(e) => setBoxW(e.nativeEvent.layout.width)}>
+      {scrolls ? (
+        <>
+          <ScrollView
+            ref={ref}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            onScroll={onScroll}
+            scrollEventThrottle={32}
+            snapToInterval={itemW + GAP}
+            decelerationRate="fast"
+            style={styles.seedScroll}
+            contentContainerStyle={styles.seedContent}
+          >
+            {itemW > 0 &&
+              seeds.map((t) => <ToolButton key={t.id} t={t} on={tool === t.id} onPress={() => setTool(t.id)} width={itemW} />)}
+          </ScrollView>
+          {x > 2 && (
+            <View style={[styles.more, { left: -2 }]} pointerEvents="none">
+              <T bold style={styles.moreText}>‹</T>
+            </View>
+          )}
+          {x < maxX - 2 && (
+            <View style={[styles.more, { right: -2 }]} pointerEvents="none">
+              <T bold style={styles.moreText}>›</T>
+            </View>
+          )}
+        </>
+      ) : (
+        <View style={{ flex: 1, flexDirection: 'row', gap: GAP }}>
+          {seeds.map((t) => (
+            <ToolButton key={t.id} t={t} on={tool === t.id} onPress={() => setTool(t.id)} />
+          ))}
+        </View>
+      )}
+    </View>
+  )
+}
+
 export default function Toolbar({ tools, tool, setTool, readyCount, onSleep, unit, width }: Props) {
   // CSS: .tool-grid { width: min(70%, 114dvh); max-width: calc(100% - 168px) }
   const gridWidth = Math.min(width * 0.7, width - 168, 445)
+  // 괭이 | 씨앗 (3칸, 스크롤) | 물뿌리개 · 비료 · 낫
+  const hoe = tools.filter((t) => t.id === 'hoe')
+  const seeds = tools.filter((t) => t.id in CROPS)
+  const care = tools.filter((t) => t.id !== 'hoe' && !(t.id in CROPS))
   return (
     <View style={styles.bar} pointerEvents="box-none">
       {readyCount > 0 && (
@@ -81,26 +175,19 @@ export default function Toolbar({ tools, tool, setTool, readyCount, onSleep, uni
       )}
 
       <Trim radius={14} border={3} trim={3} style={[styles.grid, { width: gridWidth }]}>
-        {tools.map((t) => {
-          const on = tool === t.id
-          return (
-            <Pressable
-              key={t.id}
-              onPress={() => setTool(t.id)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={`${t.label}, 기력 ${t.cost}`}
-              style={[styles.toolOuter, on && styles.toolOuterOn]}
-            >
-              <View style={[styles.tool, on ? styles.toolOn : styles.toolOff]}>
-                <Sprite name={t.id} style={styles.toolIcon} />
-                <T bold={on} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.toolLabel}>
-                  {t.label}
-                </T>
-              </View>
-            </Pressable>
-          )
-        })}
+        <View style={{ flex: hoe.length, flexDirection: 'row' }}>
+          {hoe.map((t) => (
+            <ToolButton key={t.id} t={t} on={tool === t.id} onPress={() => setTool(t.id)} />
+          ))}
+        </View>
+        <Divider />
+        <SeedStrip seeds={seeds} tool={tool} setTool={setTool} />
+        <Divider />
+        <View style={{ flex: care.length, flexDirection: 'row', gap: GAP }}>
+          {care.map((t) => (
+            <ToolButton key={t.id} t={t} on={tool === t.id} onPress={() => setTool(t.id)} />
+          ))}
+        </View>
       </Trim>
 
       <View style={styles.sleep}>
@@ -144,12 +231,28 @@ const styles = StyleSheet.create({
   ribbonText: { fontSize: 10, color: '#fff6da', textShadowColor: '#503427', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
   grid: {
     flexDirection: 'row',
-    gap: 3,
+    alignItems: 'stretch',
     padding: 5,
     backgroundColor: '#b8743c',
     boxShadow: '0 4px 0 #603922, 0 7px 13px rgba(53,36,16,0.33)',
   },
   toolOuter: { flex: 1, borderRadius: 10, borderWidth: 2, borderColor: 'transparent' },
+  divider: { width: 3, marginHorizontal: 5, marginVertical: 4, borderRadius: 2, backgroundColor: '#7a4a24', opacity: 0.55 },
+  // 고른 칸이 살짝 떠오르는 효과가 잘리지 않게 위쪽 여유를 준다.
+  seedScroll: { marginTop: -5, flexGrow: 0 },
+  seedContent: { gap: GAP, paddingTop: 5 },
+  more: {
+    position: 'absolute',
+    top: '50%',
+    marginTop: -10,
+    width: 16,
+    height: 20,
+    borderRadius: 8,
+    backgroundColor: 'rgba(96,57,34,0.75)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  moreText: { fontSize: 14, lineHeight: 16, color: '#fff6da' },
   toolOuterOn: { borderColor: '#7b3a1d', transform: [{ translateY: -3 }, { rotate: '-2deg' }] },
   tool: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1, paddingVertical: 2, borderRadius: 8, borderWidth: 2 },
   toolOff: { borderColor: '#ac764c', backgroundColor: '#fff5da' },
