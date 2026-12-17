@@ -250,7 +250,7 @@ export default function GameScreen() {
             </Pressable>
           )}
 
-          {g.toast && <Toast key={g.toast} message={g.toast} />}
+          {g.toast && <Toast key={g.toast.msg} message={g.toast.msg} grade={g.toast.grade} icon={g.toast.icon} color={g.toast.color} />}
 
           {g.expandAsk !== null && ex && (
             <ExpandModal price={ex.price} gold={g.gold} count={1} onConfirm={g.expand} onClose={() => g.setExpandAsk(null)} />

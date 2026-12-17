@@ -262,11 +262,14 @@ export const DEPLETE_CHANCE = 0.5
 /** 돌/뿌리를 괭이로 치울 때 다이아몬드가 나올 확률. */
 export const DIAMOND_CHANCE = 0.01
 
-/** 드래그 농사: 다이아로 해금하면 한 번 쓸 때 DRAG_START 칸, 다이아를 더 내면 한 칸씩 DRAG_MAX 칸까지. */
-export const DRAG_UNLOCK_COST = 100
-export const DRAG_SLOT_COST = 100
+/** 드래그 농사: 다이아 15개로 해금하면 한 번 쓸 때 DRAG_START 칸, 다이아를 더 내면 한 칸씩 DRAG_MAX 칸까지. */
+export const DRAG_UNLOCK_COST = 15
 export const DRAG_START = 2
 export const DRAG_MAX = 5
+/** 칸 늘리기 비용: 2→3, 3→4, 4→5. */
+const DRAG_SLOT_COSTS = [30, 50, 100]
+/** 지금 칸 수에서 한 칸 늘리는 데 드는 다이아 (최대면 null). */
+export const dragSlotCost = (slots: number) => (slots >= DRAG_MAX ? null : (DRAG_SLOT_COSTS[slots - DRAG_START] ?? null))
 
 /** 레벨 L → L+1 에 필요한 경험치: 20, 35, 50, … */
 const xpStep = (level: number) => 20 + (level - 1) * 15

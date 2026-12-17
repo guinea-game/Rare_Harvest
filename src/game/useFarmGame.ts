@@ -15,10 +15,9 @@ import {
   DEPLETE_CHANCE,
   DEPLETE_EVERY,
   DIAMOND_CHANCE,
-  DRAG_MAX,
-  DRAG_SLOT_COST,
   DRAG_START,
   DRAG_UNLOCK_COST,
+  dragSlotCost,
   FERTILIZER_PRICE,
   START_CROPS,
   nextExpansion,
@@ -35,6 +34,8 @@ import {
   sellPrice,
   tierIndex,
   type CropId,
+  type Grade,
+  type SpriteName,
   type Inventory,
   type LogEntry,
   type Plot,
@@ -56,6 +57,8 @@ import {
   type Unseen,
 } from './npcs'
 import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './storage'
+
+export type Toast = { msg: string; grade?: Grade; icon?: SpriteName; color?: string }
 
 export type Float = { id: number; idx: number; text: string; rare?: boolean }
 
@@ -119,7 +122,8 @@ export function useFarmGame() {
   const [unseen, setUnseen] = useState<Unseen>(save?.unseen ?? NO_UNSEEN)
   const [floats, setFloats] = useState<Float[]>([])
   const [discovery, setDiscovery] = useState<RareId | null>(null)
-  const [toast, setToast] = useState<string | null>(null)
+  /** 토스트. grade/icon 이 있으면 등급 색과 작물 아이콘을 넣은 발견 알림으로 보인다. */
+  const [toast, setToast] = useState<Toast | null>(null)
 
   const uid = useRef(Math.max(10, ...(save?.log ?? []).map((e) => e.id)))
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -188,8 +192,8 @@ export function useFarmGame() {
 
   const markSeen = useCallback((tab: RumorTab) => setUnseen((u) => (u[tab] ? { ...u, [tab]: false } : u)), [])
 
-  const flash = (msg: string) => {
-    setToast(msg)
+  const flash = (msg: string, extra?: Omit<Toast, 'msg'>) => {
+    setToast({ msg, ...extra })
     clearTimeout(toastTimer.current)
     toastTimer.current = setTimeout(() => setToast(null), 1800)
   }
@@ -245,7 +249,7 @@ export function useFarmGame() {
     float(idx, `${r.name}!`, true)
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
     if (!found[id]) setDiscovery(id)
-    else flash(`${label} · ${r.name} 발견! (명성 +${r.fame})`)
+    else flash(`${label} · ${r.name} 발견! (명성 +${r.fame})`, { grade: r.grade, icon: id })
   }
 
   /** 잠긴 밭을 눌렀을 때: 바로 다음 칸이면 개간 창, 아니면 안내. */
@@ -291,7 +295,7 @@ export function useFarmGame() {
         if (Math.random() < DIAMOND_CHANCE) {
           setDiamonds((d) => d + 1)
           addLog({ day, who: '발견', text: `${plot.debris === 'stone' ? '돌' : '뿌리'} 밑에서 다이아몬드를 캤다!`, kind: 'rare' })
-          flash('반짝! 다이아몬드를 캤어요!')
+          flash('반짝! 다이아몬드를 캤어요!', { icon: 'diamond', color: '#4aa8e0' })
           haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
           return float(idx, '다이아몬드!', true)
         }
@@ -443,8 +447,8 @@ export function useFarmGame() {
   /** 드래그 농사 해금 (다이아 100) 또는 한 칸 늘리기 (다이아 100). */
   const upgradeDrag = () => {
     const unlocking = dragSlots === 0
-    if (!unlocking && dragSlots >= DRAG_MAX) return
-    const cost = unlocking ? DRAG_UNLOCK_COST : DRAG_SLOT_COST
+    const cost = unlocking ? DRAG_UNLOCK_COST : dragSlotCost(dragSlots)
+    if (cost === null) return
     if (diamonds < cost) return flash(`다이아가 부족해요. (${cost}개 필요, 보유 ${diamonds}개)`)
     setDiamonds((d) => d - cost)
     const next = unlocking ? DRAG_START : dragSlots + 1

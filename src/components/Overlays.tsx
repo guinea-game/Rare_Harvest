@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated'
 import Svg, { Path } from 'react-native-svg'
-import { CROPS, GRADES, RARES, type CropId, type RareId } from '../game/data'
+import { CROPS, GRADES, RARES, type CropId, type Grade, type RareId, type SpriteName } from '../game/data'
 import { colors } from '../theme'
 import { YellowButton } from './panels/Panels'
 import PopIn from './PopIn'
@@ -167,11 +167,20 @@ export function NightTransition({ bgActive, show, day, rain }: { bgActive: boole
   )
 }
 
-export function Toast({ message }: { message: string }) {
+/** 일반 알림은 어두운 띠, 고급 이상 발견(grade)·다이아(color)는 등급 색 띠 + 아이콘. */
+export function Toast({ message, grade, icon, color }: { message: string; grade?: Grade; icon?: SpriteName; color?: string }) {
+  const accent = grade !== undefined ? GRADES[grade].color : color
   return (
     <View pointerEvents="none" style={styles.toastWrap}>
-      <PopIn style={styles.toast}>
-        <T style={{ fontSize: 13, color: '#f6e7c0', textAlign: 'center' }}>{message}</T>
+      <PopIn style={[styles.toast, accent ? { backgroundColor: accent, borderColor: '#3e2818', flexDirection: 'row', alignItems: 'center', gap: 6 } : null]}>
+        {icon && (
+          <View style={styles.toastIcon}>
+            <Sprite name={icon} style={{ width: '100%', height: '100%' }} />
+          </View>
+        )}
+        <T bold={!!accent} style={[{ fontSize: 13, color: '#f6e7c0', textAlign: 'center' }, accent ? styles.toastAccentText : null]}>
+          {message}
+        </T>
       </PopIn>
     </View>
   )
@@ -223,6 +232,8 @@ const styles = StyleSheet.create({
   },
   optionArt: { width: 72, height: 72, alignItems: 'center', justifyContent: 'center' },
   // 밭·툴바와 겹치지 않게 화면 위쪽(헤더 아래, 밭 위)에 띄운다.
+  toastIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#fff8e6', borderWidth: 1.5, borderColor: '#3e2818', padding: 2 },
+  toastAccentText: { color: '#ffffff', textShadowColor: 'rgba(40,20,10,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 1 },
   toastWrap: { position: 'absolute', left: 0, right: 0, top: '19%', alignItems: 'center', zIndex: 40 },
   toast: {
     maxWidth: '85%',

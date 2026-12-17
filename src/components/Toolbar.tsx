@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
-import { CROPS, DRAG_MAX, DRAG_SLOT_COST, DRAG_UNLOCK_COST, type TOOLS, type Tool } from '../game/data'
+import { CROPS, DRAG_MAX, DRAG_UNLOCK_COST, dragSlotCost, type TOOLS, type Tool } from '../game/data'
 import { colors } from '../theme'
 import Medallion from './Medallion'
 import Sprite from './Sprite'
@@ -80,8 +80,8 @@ function DragIcon({ color }: { color: string }) {
 /** 툴바 왼쪽 바깥: 드래그 농사 (다이아로 해금 · 칸 늘리기, 켜고 끄기). */
 function DragPanel({ slots, on, diamonds, onToggle, onUpgrade }: DragProps) {
   const locked = slots === 0
-  const cost = locked ? DRAG_UNLOCK_COST : DRAG_SLOT_COST
-  const canUpgrade = locked || slots < DRAG_MAX
+  const cost = locked ? DRAG_UNLOCK_COST : dragSlotCost(slots)
+  const canUpgrade = cost !== null
   return (
     <Trim radius={12} style={styles.drag}>
       {locked ? (
@@ -111,10 +111,10 @@ function DragPanel({ slots, on, diamonds, onToggle, onUpgrade }: DragProps) {
           onPress={onUpgrade}
           accessibilityRole="button"
           accessibilityLabel={`${locked ? '해금' : '한 칸 늘리기'}, 다이아 ${cost}개`}
-          style={({ pressed }) => [styles.dragBuy, diamonds < cost && styles.dragBuyPoor, pressed && { transform: [{ translateY: 1 }] }]}
+          style={({ pressed }) => [styles.dragBuy, diamonds < (cost ?? 0) && styles.dragBuyPoor, pressed && { transform: [{ translateY: 1 }] }]}
         >
           <Sprite name="diamond" style={{ width: 14, height: 14 }} />
-          <T bold style={{ fontSize: 10, color: diamonds < cost ? '#8a7a68' : '#2c1d0e' }}>
+          <T bold style={{ fontSize: 10, color: diamonds < (cost ?? 0) ? '#8a7a68' : '#2c1d0e' }}>
             {cost} {locked ? '해금' : '+1칸'}
           </T>
         </Pressable>
