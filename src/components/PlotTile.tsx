@@ -1,7 +1,7 @@
 import { memo, useEffect } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Image } from 'expo-image'
-import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated'
+import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
 import { tiles, type TileKind } from '../assets'
 import { CROPS, sproutOf, type CropId, type Plot } from '../game/data'
 import type { Float } from '../game/useFarmGame'
@@ -35,6 +35,17 @@ function Bob({ index, children }: { index: number; children: React.ReactNode }) 
   return <Animated.View style={a}>{children}</Animated.View>
 }
 
+/** 밤새 자란 작물이 뿅 하고 튀어 오른다. */
+function Hop({ active, children }: { active: boolean; children: React.ReactNode }) {
+  const reduce = useReducedMotion()
+  const y = useSharedValue(0)
+  useEffect(() => {
+    if (active && !reduce) y.value = withSequence(withTiming(1, { duration: 130, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 130 }), withTiming(0.35, { duration: 80 }), withTiming(0, { duration: 80 }))
+  }, [active, reduce, y])
+  const a = useAnimatedStyle(() => ({ transform: [{ translateY: -snap(y.value * 14) }] }))
+  return <Animated.View style={a}>{children}</Animated.View>
+}
+
 export function CropSprite({ crop, growth, index }: { crop: CropId; growth: number; index: number }) {
   const progress = growth / CROPS[crop].days
   if (!growth) return <Sprite name="seeds" size={CROP} />
@@ -61,7 +72,7 @@ function FloatText({ f }: { f: Float }) {
   }, [p])
   const a = useAnimatedStyle(() => ({ opacity: p.value < 0.85 ? 1 : 0, transform: [{ translateY: -snap(38 * p.value) }] }))
   return (
-    <Animated.View pointerEvents="none" style={[styles.floatWrap, a]}>
+    <Animated.View pointerEvents="none" style={[styles.floatWrap, f.fx === 'gem' && styles.floatLow, a]}>
       <View style={[styles.float, f.rare && styles.floatRare]}>
         <T bold numberOfLines={1} style={[styles.floatText, f.rare && { color: '#e4e9ff' }]}>
           {f.text}
@@ -142,7 +153,11 @@ function OpenPlot({ plot: p, index: i, floats, onPress }: Props) {
     <Pressable onPress={() => onPress(i)} accessibilityRole="button" accessibilityLabel={`밭 ${i + 1}`} style={({ pressed }) => [styles.plot, pressed && styles.pressed]}>
       <Tile kind={kind} index={i} />
       <View style={styles.cropBox} pointerEvents="none">
-        {p.crop ? <CropSprite crop={p.crop} growth={p.growth} index={i} /> : p.debris && <Sprite name={p.debris} size={CROP} />}
+        {p.crop ? (
+          <Hop active={floats.some((f) => f.fx === 'grow')}>
+            <CropSprite crop={p.crop} growth={p.growth} index={i} />
+          </Hop>
+        ) : p.debris && <Sprite name={p.debris} size={CROP} />}
       </View>
       {p.crop && !ready && (
         <View style={styles.growthRow} pointerEvents="none">
@@ -157,9 +172,7 @@ function OpenPlot({ plot: p, index: i, floats, onPress }: Props) {
         </View>
       )}
       {floats.map((f) => f.fx && <Effect key={`fx${f.id}`} name={f.fx} x={TILE_W / 2} y={SOIL_Y} />)}
-      {floats.map((f) => (
-        <FloatText key={f.id} f={f} />
-      ))}
+      {floats.map((f) => f.text !== '' && <FloatText key={f.id} f={f} />)}
     </Pressable>
   )
 }
@@ -174,6 +187,8 @@ const styles = StyleSheet.create({
   growthPip: { flex: 1, height: 4 },
   drop: { position: 'absolute', right: 2, top: 0 },
   floatWrap: { position: 'absolute', top: 4, left: -40, right: -40, alignItems: 'center', zIndex: 5 },
+  // 보석이 떠오르는 동안 글자가 가리지 않게 아래에서 시작한다.
+  floatLow: { top: 52 },
   float: { paddingHorizontal: 6, paddingVertical: 2, backgroundColor: '#3a2022' },
   floatRare: { backgroundColor: '#2b2f5c' },
   floatText: { fontSize: 11, color: '#fff0c8' },

@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BackHandler, Pressable, StyleSheet, View, type GestureResponderEvent, type HostInstance } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { CROPS, TOOLS, type CropId } from '../game/data'
 import { useFarmGame, type Float } from '../game/useFarmGame'
-import { colors, snap } from '../theme'
+import { BG_H, colors, snap } from '../theme'
 import { useStage } from '../useStage'
-import Farmyard, { BG_H } from './Farmyard'
+import Farmyard from './Farmyard'
+import { Shows, useShake } from './Shows'
+import Weather from './Weather'
 import { Calendar, Header } from './Header'
 import { DiscoveryModal, ExpandModal, NIGHT_HOLD_MS, NightTransition, Toast, UnlockModal } from './Overlays'
 import { TABS, TabPanel, type Tab } from './panels/Panels'
@@ -57,6 +60,9 @@ export default function GameScreen() {
       }, 420),
     )
   }, [nightBg])
+  const goldRef = useRef<HostInstance>(null)
+  const bagGoldRef = useRef<HostInstance>(null)
+  const shake = useShake(g.shows.some((s) => s.kind === 'shake'))
   const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || nightBg)
   const ex = g.expansion
   // 다음 개간 칸 표시: 레벨 부족 / 골드 부족 / 지금 가능 을 확실히 구분한다.
@@ -146,8 +152,9 @@ export default function GameScreen() {
   return (
     <View style={styles.root}>
       <View style={{ width: w, height: h, transform: [{ scale }] }}>
+        <Animated.View style={[StyleSheet.absoluteFill, shake]} pointerEvents="box-none">
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <Farmyard rain={g.rain} w={w} h={h} cx={cx} cy={cy} />
+          <Farmyard rain={g.rain} w={w} cx={cx} cy={cy} />
         </View>
 
         {/* 밭 */}
@@ -190,10 +197,13 @@ export default function GameScreen() {
           )}
         </View>
 
+        <Weather rain={g.rain} season={g.season} w={w} h={h} cx={cx} cy={cy} />
+        </Animated.View>
+
         {/* HUD · 툴바 · 팝업 */}
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
           <View style={[styles.header, { top: edges.top + 5, left: edges.left, right: edges.right }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
-            <Header unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} />
+            <Header unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} goldRef={goldRef} />
           </View>
           <View style={{ position: 'absolute', top: edges.top + unit + 14, left: edges.left }} pointerEvents="none">
             <Calendar season={g.season} dayOfSeason={g.dayOfSeason} rain={g.rain} />
@@ -246,7 +256,7 @@ export default function GameScreen() {
             >
               <PopIn style={[styles.menuCard, tab === 'bag' && styles.menuCardWide]}>
                 <Pressable onPress={() => {}} accessibilityViewIsModal style={{ maxHeight: '100%' }}>
-                  <TabPanel tab={tab} g={g} onClose={() => setTab(null)} />
+                  <TabPanel tab={tab} g={g} onClose={() => setTab(null)} bagGoldRef={bagGoldRef} />
                 </Pressable>
               </PopIn>
             </Pressable>
@@ -274,7 +284,8 @@ export default function GameScreen() {
             />
           )}
 
-          <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} />
+          <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} w={w} cx={cx} cy={cy} />
+          <Shows shows={g.shows} w={w} h={h} cx={cx} cy={cy} scale={scale} goldRef={tab === 'bag' ? bagGoldRef : goldRef} />
         </View>
       </View>
     </View>

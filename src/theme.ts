@@ -19,6 +19,9 @@ export const colors = {
 
 /** 원본 1px 을 화면 설계 단위 2 로 그린다. 테두리 · 간격 · 위치도 이 배수로 맞춘다. */
 export const PX = 2
+/** 배경 원본 480×270px. 밭 한가운데가 (240, 135) 에 오도록 그려져 있다. */
+export const BG_W = 480 * PX
+export const BG_H = 270 * PX
 export const snap = (v: number) => {
   'worklet'
   return Math.round(v / 2) * 2

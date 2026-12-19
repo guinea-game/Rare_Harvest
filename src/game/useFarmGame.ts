@@ -63,6 +63,16 @@ import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './sto
 
 export type Toast = { msg: string; grade?: Grade; icon?: SpriteName; color?: string }
 
+/** 화면 전체 연출. levelUp: 레벨 업, coins: 돈이 들어옴, shake: 최고 등급 수확. */
+export type Show = { id: number; kind: 'levelUp' | 'coins' | 'shake'; level?: number }
+
+/** 등급별 수확 효과 (0 일반 … 7 태초). */
+const HARVEST_FX: Record<Grade, EffectName> = { 0: 'harvest', 1: 'burst', 2: 'burst', 3: 'beamRare', 4: 'beamLegend', 5: 'beamMythic', 6: 'beamCelestial', 7: 'beamPrimordial' }
+/** 처음 찾은 작물의 발견 창은 밭의 빛이 보인 뒤에 연다. */
+const DISCOVERY_DELAY = 900
+/** 밤 화면이 걷힌 뒤 작물이 자라는 연출을 시작한다 (GameScreen 의 밤 길이와 맞춤). */
+const GROW_DELAY = 1250
+
 export type Float = { id: number; idx: number; text: string; rare?: boolean; fx?: EffectName }
 
 const START_LOG: LogEntry[] = [
@@ -126,6 +136,7 @@ export function useFarmGame() {
   /** 소문 창 탭별 새 내용 표시 (소문 버튼의 주황 점). */
   const [unseen, setUnseen] = useState<Unseen>(save?.unseen ?? NO_UNSEEN)
   const [floats, setFloats] = useState<Float[]>([])
+  const [shows, setShows] = useState<Show[]>([])
   const [discovery, setDiscovery] = useState<RareId | null>(null)
   /** 토스트. grade/icon 이 있으면 등급 색과 작물 아이콘을 넣은 발견 알림으로 보인다. */
   const [toast, setToast] = useState<Toast | null>(null)
@@ -206,7 +217,19 @@ export function useFarmGame() {
   const float = (idx: number, text: string, fx?: EffectName, rare?: boolean) => {
     const id = ++uid.current
     setFloats((f) => [...f, { id, idx, text, rare, fx }])
-    later(() => setFloats((f) => f.filter((x) => x.id !== id)), 1100)
+    later(() => setFloats((f) => f.filter((x) => x.id !== id)), 1400)
+  }
+
+  const show = (kind: Show['kind'], level?: number) => {
+    const id = ++uid.current
+    setShows((s) => [...s, { id, kind, level }])
+    later(() => setShows((s) => s.filter((x) => x.id !== id)), 1600)
+  }
+
+  /** 돈이 들어오는 모든 곳: 동전이 재산 칸으로 날아간다. */
+  const earn = (amount: number) => {
+    setGold((g) => g + amount)
+    show('coins')
   }
 
   const gainFame = (amount: number) => {
@@ -226,7 +249,7 @@ export function useFarmGame() {
     setXp(xp + amount)
     if (after > before) {
       addLog({ day, who: '농사 일지', text: `레벨 업! Lv.${after}`, kind: 'system' })
-      flash(`레벨 업! Lv.${after}`)
+      show('levelUp', after)
     }
   }
 
@@ -251,9 +274,10 @@ export function useFarmGame() {
     gainFame(r.fame)
     addLog({ day, who: '발견', text: `${label} · ${r.name} 발견!`, kind: 'rare' })
     if (!bookUnlocked) addLog({ day, who: '농사 일지', text: '희귀 작물 도감이 열렸다!', kind: 'system' })
-    float(idx, `${r.name}!`, 'burst', true)
+    float(idx, `${r.name}!`, HARVEST_FX[r.grade], true)
+    if (r.grade === 7) show('shake')
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
-    if (!found[id]) setDiscovery(id)
+    if (!found[id]) later(() => setDiscovery(id), DISCOVERY_DELAY)
     else flash(`${label} · ${r.name} 발견! (명성 +${r.fame})`, { grade: r.grade, icon: id })
   }
 
@@ -273,6 +297,7 @@ export function useFarmGame() {
     if (gold < expansion.price) return flash(`골드가 부족합니다. (${expansion.price}G 필요)`)
     setGold((g) => g - expansion.price)
     setOpened((o) => (o.includes(idx) ? o : [...o, idx]))
+    float(idx, '새 밭!', 'unearth')
     setExpandAsk(null)
     addLog({ day, who: '농사 일지', text: `밭 한 칸을 새로 개간했다. (-${expansion.price}G)`, kind: 'system' })
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
@@ -302,7 +327,7 @@ export function useFarmGame() {
           addLog({ day, who: '발견', text: `${plot.debris === 'stone' ? '돌' : '뿌리'} 밑에서 다이아몬드를 캤다!`, kind: 'rare' })
           flash('반짝! 다이아몬드를 캤어요!', { icon: 'diamond', color: '#4aa8e0' })
           haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
-          return float(idx, '다이아몬드!', 'burst', true)
+          return float(idx, '다이아몬드!', 'gem', true)
         }
         return float(idx, plot.debris === 'stone' ? '돌을 치웠다' : '뿌리를 캐냈다', 'till')
       }
@@ -392,6 +417,9 @@ export function useFarmGame() {
         return { ...x, growth, watered: tomorrowRain }
       }),
     )
+    plots.forEach((x, i) => {
+      if (x.crop && x.watered && x.growth < CROPS[x.crop].days) later(() => float(i, '', 'grow'), GROW_DELAY + i * 50)
+    })
     setDay(next)
     setStamina(MAX_STAMINA)
     setRain(tomorrowRain)
@@ -490,7 +518,7 @@ export function useFarmGame() {
     if (!o) return
     if (inventory[o.crop][o.grade] < o.qty) return flash('창고에 작물이 모자라요.')
     setInventory((inv) => ({ ...inv, [o.crop]: { ...inv[o.crop], [o.grade]: inv[o.crop][o.grade] - o.qty } }))
-    setGold((g) => g + o.reward)
+    earn(o.reward)
     gainFame(o.fame)
     setOrders((os) => os.filter((x) => x.id !== orderId))
     addLog({ day, who: NPCS[o.npc].name, text: `의뢰 납품 완료! ${o.reward}G를 받았다.`, kind: 'system' })
@@ -519,6 +547,7 @@ export function useFarmGame() {
     setHarvests(0)
     setLog(START_LOG)
     setFloats([])
+    setShows([])
     setDiscovery(null)
     setToast(null)
     setDiamonds(0)
@@ -540,7 +569,7 @@ export function useFarmGame() {
       }
     }
     if (!count) return flash('팔 작물이 없습니다.')
-    setGold((g) => g + total)
+    earn(total)
     // 희귀 이상은 남겨 두고 (줄마다 따로 판다) 일반 · 고급 · 최상급만 비운다.
     setInventory((inv) => {
       const next = { ...inv }
@@ -559,7 +588,7 @@ export function useFarmGame() {
       const n = Math.min(qty ?? manaMushrooms, manaMushrooms)
       if (!n) return
       const total = n * MANA_PRICE
-      setGold((g) => g + total)
+      earn(total)
       setManaMushrooms((m) => m - n)
       addLog({ day, who: '장터', text: `마나 송이 ${n}개를 팔아 ${total}G를 벌었다.`, kind: 'system' })
       return flash(`+${total}G`)
@@ -569,7 +598,7 @@ export function useFarmGame() {
     const n = Math.min(qty ?? have, have)
     if (!n) return
     const total = n * sellPrice(crop, grade)
-    setGold((g) => g + total)
+    earn(total)
     setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], [grade]: inv[crop][grade] - n } }))
     addLog({ day, who: '장터', text: `${produceName(crop, grade)} ${n}개를 팔아 ${total}G를 벌었다.`, kind: 'system' })
     flash(`+${total}G`)
@@ -589,6 +618,7 @@ export function useFarmGame() {
     harvests,
     log,
     floats,
+    shows,
     discovery,
     setDiscovery,
     toast,

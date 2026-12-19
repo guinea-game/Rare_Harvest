@@ -10,9 +10,10 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated'
-import { raysSheet } from '../assets'
+import { Image } from 'expo-image'
+import { farmNight, raysSheet } from '../assets'
 import { CROPS, GRADES, RARES, type CropId, type Grade, type RareId, type SpriteName } from '../game/data'
-import { colors } from '../theme'
+import { BG_H, BG_W, colors } from '../theme'
 import { YellowButton } from './panels/Panels'
 import PopIn from './PopIn'
 import { PixelStrip } from './PixelStrip'
@@ -135,21 +136,18 @@ export function ExpandModal({
 /** 화면이 까맣게 덮여 있는 동안(=NightTransition 의 show)의 길이. GameScreen 의 연출 타이밍과 맞춰 쓴다. */
 export const NIGHT_HOLD_MS = 1000
 
-/** 위에서 아래로 밤하늘 띠. */
-const NIGHT = ['#2a3470', '#232b62', '#1c2353', '#161b44', '#111536', '#0c0f29']
-
 type StarDef = { x: number; y: number; size: number; delay: number }
 /** 고정된 배치 + 지연 시간. 매번 랜덤으로 다시 뽑지 않아 리렌더에도 반짝임이 흐트러지지 않는다. */
 const STARS: StarDef[] = [
-  { x: 10, y: 16, size: 2, delay: 0 },
-  { x: 22, y: 46, size: 1, delay: 280 },
-  { x: 33, y: 10, size: 2, delay: 560 },
-  { x: 46, y: 30, size: 1, delay: 140 },
-  { x: 60, y: 14, size: 2, delay: 420 },
-  { x: 72, y: 40, size: 1, delay: 700 },
-  { x: 84, y: 20, size: 2, delay: 210 },
-  { x: 16, y: 68, size: 1, delay: 490 },
-  { x: 90, y: 60, size: 1, delay: 630 },
+  { x: 10, y: 6, size: 2, delay: 3 },
+  { x: 22, y: 19, size: 1, delay: 120 },
+  { x: 33, y: 4, size: 2, delay: 240 },
+  { x: 46, y: 12, size: 1, delay: 60 },
+  { x: 60, y: 6, size: 2, delay: 180 },
+  { x: 72, y: 17, size: 1, delay: 300 },
+  { x: 84, y: 8, size: 2, delay: 90 },
+  { x: 16, y: 29, size: 1, delay: 210 },
+  { x: 90, y: 25, size: 1, delay: 270 },
 ]
 
 /** 밤하늘에 흩뿌려진 별 하나. active 인 동안만 제각각 다른 타이밍으로 반짝인다. */
@@ -170,8 +168,9 @@ function Star({ def, active }: { def: StarDef; active: boolean }) {
 }
 
 /** 하루가 바뀔 때 화면이 잠깐 밤하늘로 덮였다 돌아오는 전환 연출. bgActive 동안 화면을 덮고, show 동안만 달/글자/로딩바를 보여준다. */
-export function NightTransition({ bgActive, show, day, rain }: { bgActive: boolean; show: boolean; day: number; rain: boolean }) {
+export function NightTransition({ bgActive, show, day, rain, w, cx, cy }: { bgActive: boolean; show: boolean; day: number; rain: boolean; w: number; cx: number; cy: number }) {
   const reduce = useReducedMotion()
+  const k = Math.ceil(Math.max(1, w / BG_W) - 0.001)
   const bg = useSharedValue(bgActive ? 1 : 0)
   useEffect(() => {
     bg.value = withTiming(bgActive ? 1 : 0, { duration: reduce ? 0 : 420, easing: Easing.inOut(Easing.quad) })
@@ -198,11 +197,9 @@ export function NightTransition({ bgActive, show, day, rain }: { bgActive: boole
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.nightWrap, bgStyle]} pointerEvents="none">
-      <View style={StyleSheet.absoluteFill}>
-        {NIGHT.map((c) => (
-          <View key={c} style={{ flex: 1, backgroundColor: c }} />
-        ))}
-      </View>
+      {/* 낮 배경과 같은 자리에 놓아, 농장이 그대로 밤이 되는 것처럼 보인다. */}
+      <Image source={farmNight} contentFit="fill" style={{ position: 'absolute', left: cx - (BG_W * k) / 2, top: cy - (BG_H * k) / 2, width: BG_W * k, height: BG_H * k }} />
+      {rain && <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(14,18,48,0.35)' }]} />}
       {STARS.map((s, i) => (
         <Star key={i} def={s} active={bgActive} />
       ))}
@@ -239,7 +236,7 @@ export function Toast({ message, grade, icon, color }: { message: string; grade?
 
 const styles = StyleSheet.create({
   discoveryBg: { backgroundColor: 'rgba(11,15,31,0.7)', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 50 },
-  nightWrap: { alignItems: 'center', justifyContent: 'center', gap: 6, zIndex: 60, overflow: 'hidden' },
+  nightWrap: { backgroundColor: '#0d1036', alignItems: 'center', justifyContent: 'center', gap: 6, zIndex: 60, overflow: 'hidden' },
   star: { position: 'absolute', backgroundColor: '#fff6da' },
   nightDay: {
     marginTop: 8,

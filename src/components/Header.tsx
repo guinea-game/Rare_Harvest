@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, View } from 'react-native'
+import { useEffect, useRef, useState, type Ref } from 'react'
+import { Pressable, StyleSheet, View, type HostInstance } from 'react-native'
 import type { IconName } from '../assets'
 import { MAX_STAMINA } from '../game/data'
 import { colors } from '../theme'
@@ -20,9 +21,11 @@ type Props = {
   diamonds: number
   fame: number
   onProfile: () => void
+  /** 동전이 날아갈 재산 칸. */
+  goldRef: Ref<HostInstance>
 }
 
-export function Header({ unit, level, levelXp, levelXpNeed, stamina, gold, diamonds, fame, onProfile }: Props) {
+export function Header({ unit, level, levelXp, levelXpNeed, stamina, gold, diamonds, fame, onProfile, goldRef }: Props) {
   return (
     <View style={styles.row} pointerEvents="box-none">
       <Pressable
@@ -56,12 +59,41 @@ export function Header({ unit, level, levelXp, levelXpNeed, stamina, gold, diamo
       </Pressable>
 
       <View style={styles.resources}>
-        <Counter label="재산" value={gold.toLocaleString()} icon="coin" />
+        <View ref={goldRef} collapsable={false}>
+          <GoldCounter gold={gold} />
+        </View>
         {diamonds > 0 && <Counter label="다이아" value={diamonds.toLocaleString()} icon="gem" />}
         <Counter label="명성" value={String(fame)} icon="star" />
       </View>
     </View>
   )
+}
+
+/** 돈이 늘면 동전이 닿을 즈음부터 숫자가 차르륵 올라간다. 쓸 때는 바로 줄어든다. */
+export function GoldCounter({ gold }: { gold: number }) {
+  const [shown, setShown] = useState(gold)
+  const from = useRef(gold)
+  useEffect(() => {
+    const start = from.current
+    from.current = gold
+    if (start === gold) return
+    const steps = gold > start ? 12 : 1
+    let n = 0
+    let tick: ReturnType<typeof setInterval>
+    const wait = setTimeout(() => {
+      tick = setInterval(() => {
+        n++
+        setShown(Math.round(start + ((gold - start) * n) / steps))
+        if (n >= steps) clearInterval(tick)
+      }, 40)
+    }, gold > start ? 800 : 0)
+    return () => {
+      clearTimeout(wait)
+      clearInterval(tick)
+      setShown(gold)
+    }
+  }, [gold])
+  return <Counter label="재산" value={shown.toLocaleString()} icon="coin" />
 }
 
 function Counter({ label, value, icon }: { label: string; value: string; icon: IconName }) {

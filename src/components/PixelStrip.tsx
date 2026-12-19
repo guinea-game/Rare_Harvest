@@ -6,7 +6,7 @@ import { effects, type EffectName } from '../assets'
 import { PX } from '../theme'
 
 /** 가로 띠를 한 프레임씩 넘긴다. w · h 는 한 프레임의 원본 px. */
-export function PixelStrip({ source, frames, fps, w, h, loop, tint, style }: {
+export function PixelStrip({ source, frames, fps, w, h, loop, tint, phase = 0, style }: {
   source: number
   frames: number
   fps: number
@@ -14,6 +14,8 @@ export function PixelStrip({ source, frames, fps, w, h, loop, tint, style }: {
   h: number
   loop?: boolean
   tint?: string
+  /** 반복을 어디서부터 시작할지 (0~1). 같은 띠 여럿이 한꺼번에 움직이지 않게. */
+  phase?: number
   style?: StyleProp<ViewStyle>
 }) {
   const reduce = useReducedMotion()
@@ -26,7 +28,7 @@ export function PixelStrip({ source, frames, fps, w, h, loop, tint, style }: {
     return () => cancelAnimation(t)
   }, [t, reduce, frames, fps, loop])
   const width = w * PX
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: -Math.min(frames - 1, Math.floor(t.value * frames)) * width }] }))
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: -(loop ? Math.floor(((t.value + phase) % 1) * frames) : Math.min(frames - 1, Math.floor(t.value * frames))) * width }] }))
   // 움직임 줄이기: 한 번짜리 효과는 아예 그리지 않고, 반복은 첫 프레임에 멈춘다.
   if (reduce && !loop) return null
   return (

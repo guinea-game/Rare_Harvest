@@ -162,10 +162,35 @@ export const effects = {
   sow: { source: require('../assets/pixel/fx_sow.png'), frames: 11, fps: 15, w: 48, h: 40, ox: 24, oy: 30 },
   harvest: { source: require('../assets/pixel/fx_harvest.png'), frames: 12, fps: 15, w: 64, h: 56, ox: 32, oy: 42 },
   burst: { source: require('../assets/pixel/fx_collect_burst.png'), frames: 16, fps: 15, w: 112, h: 108, ox: 56, oy: 80 },
+  levelUp: { source: require('../assets/pixel/fx_level_up.png'), frames: 17, fps: 15, w: 120, h: 112, ox: 60, oy: 100 },
+  unearth: { source: require('../assets/pixel/fx_unearth.png'), frames: 14, fps: 15, w: 92, h: 60, ox: 46, oy: 44 },
+  gem: { source: require('../assets/pixel/fx_gem.png'), frames: 18, fps: 15, w: 72, h: 72, ox: 36, oy: 58 },
+  grow: { source: require('../assets/pixel/fx_grow.png'), frames: 12, fps: 15, w: 56, h: 56, ox: 28, oy: 46 },
+  beamRare: { source: require('../assets/pixel/fx_beam_rare.png'), frames: 20, fps: 15, w: 60, h: 108, ox: 30, oy: 98 },
+  beamLegend: { source: require('../assets/pixel/fx_beam_legend.png'), frames: 20, fps: 15, w: 60, h: 108, ox: 30, oy: 98 },
+  beamMythic: { source: require('../assets/pixel/fx_beam_mythic.png'), frames: 20, fps: 15, w: 60, h: 108, ox: 30, oy: 98 },
+  beamCelestial: { source: require('../assets/pixel/fx_beam_celestial.png'), frames: 20, fps: 15, w: 60, h: 108, ox: 30, oy: 98 },
+  beamPrimordial: { source: require('../assets/pixel/fx_beam_primordial.png'), frames: 20, fps: 15, w: 60, h: 108, ox: 30, oy: 98 },
 } satisfies Record<string, Strip>
 export type EffectName = keyof typeof effects
 
 export const farmBackdrop = require('../assets/pixel/farm.webp')
+/** farm 에서 하늘만 도려낸 앞 그림. 사이로 구름과 새가 지나간다. */
+export const farmFront = require('../assets/pixel/farm_front.webp')
+export const farmNight = require('../assets/pixel/farm_night.webp')
+export const clouds = [require('../assets/pixel/cloud_0.png'), require('../assets/pixel/cloud_1.png'), require('../assets/pixel/cloud_2.png')]
+export const boltImage = require('../assets/pixel/bolt.png')
+/** 계속 도는 작은 띠. */
+export const loops = {
+  smoke: { source: require('../assets/pixel/smoke.png'), frames: 12, fps: 8, w: 26, h: 40 },
+  waterfall: { source: require('../assets/pixel/waterfall.png'), frames: 8, fps: 12, w: 20, h: 60 },
+  butterfly: { source: require('../assets/pixel/butterfly.png'), frames: 4, fps: 8, w: 11, h: 8 },
+  bird: { source: require('../assets/pixel/bird.png'), frames: 4, fps: 8, w: 16, h: 10 },
+  splash: { source: require('../assets/pixel/rain_splash.png'), frames: 6, fps: 10, w: 160, h: 80 },
+  coin: { source: require('../assets/pixel/coin_spin.png'), frames: 4, fps: 12, w: 13, h: 13 },
+  aura: { source: require('../assets/pixel/aura.png'), frames: 6, fps: 6, w: 32, h: 32 },
+}
+export const seasonSheets = { spring: require('../assets/pixel/season_spring.png'), autumn: require('../assets/pixel/season_autumn.png'), winter: require('../assets/pixel/season_winter.png') }
 export const farmerWalk = require('../assets/pixel/farmer_walk.png')
 export const rainSheet = require('../assets/pixel/rain.png')
 export const raysSheet = require('../assets/pixel/rays.png')

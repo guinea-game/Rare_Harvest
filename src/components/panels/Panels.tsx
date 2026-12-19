@@ -1,11 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { useEffect, useState, type ReactNode, type Ref } from 'react'
+import { Pressable, ScrollView, StyleSheet, View, type HostInstance } from 'react-native'
 import { ALL_GRADES, CROPS, GRADES, HIGH_TIERS, MANA_PRICE, RARES, gradeId, produceName, sellPrice, type CropId, type Grade, type RareId, type SpriteName } from '../../game/data'
 import { NPCS, RUMOR_TABS, npcLabel, type NpcId, type RumorTab } from '../../game/npcs'
 import type { FarmGame } from '../../game/useFarmGame'
 import { colors } from '../../theme'
+import { GoldCounter } from '../Header'
 import PopIn from '../PopIn'
-import Sprite from '../Sprite'
+import Sprite, { GradeSprite } from '../Sprite'
 import T from '../T'
 import Trim from '../Trim'
 
@@ -23,6 +24,7 @@ export const TABS: { id: Tab; label: string }[] = [
 function Panel({
   title,
   icon,
+  extra,
   header,
   children,
   onClose,
@@ -30,6 +32,8 @@ function Panel({
 }: {
   title: string
   icon?: SpriteName
+  /** 제목줄 오른쪽 (닫기 버튼 왼쪽). */
+  extra?: ReactNode
   /** 제목 아래, 스크롤 영역 위에 고정되는 영역 (탭바 등). */
   header?: ReactNode
   children: ReactNode
@@ -42,6 +46,7 @@ function Panel({
       <View style={styles.head}>
         {icon && <Sprite name={icon} size={24} />}
         <T bold style={styles.headText}>{title}</T>
+        {extra && <View style={styles.headExtra}>{extra}</View>}
       </View>
       {header}
       <ScrollView automaticallyAdjustContentInsets={false} contentInsetAdjustmentBehavior="never" style={styles.body} contentContainerStyle={{ padding: 16 }} showsVerticalScrollIndicator={false}>
@@ -194,7 +199,7 @@ function FarmerPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
 type BagCard = { key: string; sprite: SpriteName; name: string; grade?: Grade; count: number; price?: number; sell?: (qty?: number) => void; bg?: string }
 
 /** 창고: 작물마다 한 줄, 가진 등급만 아이콘 카드로 (넘치면 가로 스크롤). 카드마다 1개 / 전부 팔기, 다이아는 보관만. */
-function BagPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
+function BagPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; goldRef: Ref<HostInstance> }) {
   const rows: { key: string; label: string; sprite: SpriteName; cards: BagCard[] }[] = []
   for (const k of g.unlocked) {
     const cards: BagCard[] = []
@@ -220,7 +225,17 @@ function BagPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
   if (extra.length) rows.push({ key: 'extra', label: '기타', sprite: 'bag', cards: extra })
 
   return (
-    <Panel title="창고" icon="bag" onClose={onClose}>
+    <Panel
+      title="창고"
+      icon="bag"
+      onClose={onClose}
+      extra={
+        // 창고 창이 상단바의 재산 칸을 가리므로, 팔 때 동전이 날아올 자리를 여기에 둔다.
+        <View ref={goldRef} collapsable={false}>
+          <GoldCounter gold={g.gold} />
+        </View>
+      }
+    >
       {rows.length === 0 ? (
         <T style={styles.empty}>창고가 비어 있어요. 작물을 수확하면 여기에 쌓여요.</T>
       ) : (
@@ -252,7 +267,7 @@ function BagCardView({ c }: { c: BagCard }) {
     <View style={[styles.bagCard, c.bg ? { backgroundColor: c.bg } : null]}>
       {c.grade !== undefined ? <GradeTag grade={c.grade} /> : <View style={{ height: 14 }} />}
       <View style={styles.bagIcon}>
-        <Sprite name={c.sprite} />
+        <GradeSprite name={c.sprite} grade={c.grade} />
         <View style={styles.bagCount}>
           <T bold style={{ fontSize: 10, color: '#fff6da' }}>{c.count}</T>
         </View>
@@ -331,7 +346,7 @@ function BookPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
               style={[styles.rareCard, selected === id && styles.rareCardActive]}
             >
               <GradeTag grade={RARES[id].grade} />
-              <Sprite name={id} style={{ marginTop: 4 }} />
+              <GradeSprite name={id} grade={RARES[id].grade} style={{ marginVertical: 6 }} />
               <T bold style={{ marginTop: 4, fontSize: 12, textAlign: 'center' }}>
                 {RARES[id].name}
               </T>
@@ -534,9 +549,9 @@ function RumorPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
   )
 }
 
-export function TabPanel({ tab, g, onClose }: { tab: Tab; g: FarmGame; onClose: () => void }) {
+export function TabPanel({ tab, g, onClose, bagGoldRef }: { tab: Tab; g: FarmGame; onClose: () => void; bagGoldRef: Ref<HostInstance> }) {
   if (tab === 'farmer') return <FarmerPanel g={g} onClose={onClose} />
-  if (tab === 'bag') return <BagPanel g={g} onClose={onClose} />
+  if (tab === 'bag') return <BagPanel g={g} onClose={onClose} goldRef={bagGoldRef} />
   if (tab === 'book') return <BookPanel g={g} onClose={onClose} />
   return <RumorPanel g={g} onClose={onClose} />
 }
@@ -558,6 +573,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2,
     borderBottomColor: '#d8ac6b',
   },
+  headExtra: { marginLeft: 'auto', marginRight: 40, marginVertical: -6 },
   headText: { fontSize: 16, color: colors.sage, letterSpacing: 0.5 },
   body: { flexGrow: 0, flexShrink: 1 },
   close: { position: 'absolute', top: 8, right: 12, zIndex: 2 },

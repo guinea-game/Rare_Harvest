@@ -1,25 +1,21 @@
-import { useEffect } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, {
   Easing,
-  cancelAnimation,
   interpolate,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withRepeat,
   withSequence,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated'
-import { farmBackdrop, farmerWalk, rainSheet } from '../assets'
-import { PX, snap } from '../theme'
+import { farmBackdrop, farmFront, farmerWalk } from '../assets'
+import { GroundLife, SkyLife } from './Ambience'
+import { BG_H, BG_W, PX, snap } from '../theme'
 import { Icon } from './Sprite'
+import { useLoop } from './useLoop'
 
-/** 배경 원본 480×270px. 밭 한가운데가 (240, 135) 에 오도록 그려져 있다. */
-const BG_W = 480 * PX
-export const BG_H = 270 * PX
 /** 배경 맨 윗줄 색. */
 const SKY_TOP = '#4ba3ea'
 /** 집 앞 오솔길의 발 높이 (밭 한가운데에서 위로). */
@@ -30,16 +26,6 @@ const WALK_MS = 22000
 const FARMER_W = 16 * PX
 const FARMER_H = 22 * PX
 const FARMER_FRAMES = 6
-
-function useLoop(ms: number, enabled: boolean) {
-  const v = useSharedValue(0)
-  useEffect(() => {
-    if (!enabled) return
-    v.value = withRepeat(withTiming(1, { duration: ms, easing: Easing.linear }), -1, false)
-    return () => cancelAnimation(v)
-  }, [v, ms, enabled])
-  return v
-}
 
 /** 탭하면 폴짝 뛰면서 머리 위로 하트가 떠오르는 반응. */
 function useReaction() {
@@ -101,46 +87,22 @@ function Walker({ cx, pathY }: { cx: number; pathY: number }) {
   )
 }
 
-/** 위아래로 이어지는 비 두 장을 한 장 높이만큼 내린다. */
-function Rain({ left, height }: { left: number; height: number }) {
-  const reduce = useReducedMotion()
-  const fall = useLoop(900, !reduce)
-  const a = useAnimatedStyle(() => {
-    const y = snap(fall.value * BG_H)
-    return { transform: [{ translateX: -snap(y / 4) }, { translateY: y - BG_H }] }
-  })
-  const copies = Math.ceil(height / BG_H) + 1
-  return (
-    <Animated.View style={[{ position: 'absolute', top: 0, left }, a]} pointerEvents="none">
-      {Array.from({ length: copies }, (_, i) => (
-        <View key={i} style={{ flexDirection: 'row', marginLeft: -i * (BG_H / 4) }}>
-          <Image source={rainSheet} contentFit="fill" style={{ width: BG_W, height: BG_H }} />
-          <Image source={rainSheet} contentFit="fill" style={{ width: BG_W, height: BG_H }} />
-        </View>
-      ))}
-    </Animated.View>
-  )
-}
-
 /** (cx, cy): 밭 한가운데. 배경은 여기에 맞춰 놓이고 남는 가장자리는 잘린다. */
-export default function Farmyard({ rain, w, h, cx, cy }: { rain: boolean; w: number; h: number; cx: number; cy: number }) {
+export default function Farmyard({ rain, w, cx, cy }: { rain: boolean; w: number; cx: number; cy: number }) {
   // 배경보다 넓은 화면에서는 정수배로 키운다.
   const k = Math.ceil(Math.max(1, w / BG_W) - 0.001)
+  const frame = { position: 'absolute', left: cx - (BG_W * k) / 2, top: cy - (BG_H * k) / 2, width: BG_W * k, height: BG_H * k } as const
   return (
     <View style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: SKY_TOP }]} pointerEvents="box-none">
-      <Image
-        source={farmBackdrop}
-        contentFit="fill"
-        style={{ position: 'absolute', left: cx - (BG_W * k) / 2, top: cy - (BG_H * k) / 2, width: BG_W * k, height: BG_H * k }}
-        pointerEvents="none"
-      />
-      {k === 1 && <Walker cx={cx} pathY={cy - PATH_UP} />}
-      {rain && (
-        <>
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(48,62,104,0.28)' }]} pointerEvents="none" />
-          <Rain left={cx - BG_W / 2} height={h} />
-        </>
+      <Image source={farmBackdrop} contentFit="fill" style={frame} pointerEvents="none" />
+      {k === 1 && (
+        <View style={frame} pointerEvents="none">
+          <SkyLife rain={rain} />
+          <Image source={farmFront} contentFit="fill" style={StyleSheet.absoluteFill} />
+          <GroundLife rain={rain} />
+        </View>
       )}
+      {k === 1 && <Walker cx={cx} pathY={cy - PATH_UP} />}
     </View>
   )
 }

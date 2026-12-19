@@ -1,0 +1,88 @@
+import { Image } from 'expo-image'
+import { View } from 'react-native'
+import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
+import { clouds, loops } from '../assets'
+import { BG_W, PX, snap } from '../theme'
+import { PixelStrip } from './PixelStrip'
+import { useLoop } from './useLoop'
+
+// 좌표는 모두 배경 그림(BG_W × BG_H) 기준.
+
+const CLOUDS = [
+  { i: 0, w: 84, h: 30, y: 66, ms: 150000, phase: 0.15 },
+  { i: 1, w: 58, h: 22, y: 104, ms: 110000, phase: 0.62 },
+  { i: 2, w: 40, h: 16, y: 84, ms: 130000, phase: 0.4 },
+  { i: 1, w: 58, h: 22, y: 380, ms: 90000, phase: 0.05 },
+]
+
+function Cloud({ i, w, h, y, ms, phase }: (typeof CLOUDS)[number]) {
+  const t = useLoop(ms, !useReducedMotion())
+  const a = useAnimatedStyle(() => ({ transform: [{ translateX: snap(((t.value + phase) % 1) * (BG_W + w * PX)) - w * PX }] }))
+  return (
+    <Animated.View style={[{ position: 'absolute', top: y }, a]}>
+      <Image source={clouds[i]} contentFit="fill" style={{ width: w * PX, height: h * PX }} />
+    </Animated.View>
+  )
+}
+
+/** 새 두 마리가 한참에 한 번 하늘을 가로지른다. */
+function Bird({ y, phase }: { y: number; phase: number }) {
+  const t = useLoop(26000, true)
+  const a = useAnimatedStyle(() => {
+    const u = ((t.value + phase) % 1) / 0.45
+    return { opacity: u < 1 ? 1 : 0, transform: [{ translateX: snap(u * (BG_W + 60)) - 40 }, { translateY: snap(Math.sin(u * 14) * 8) }] }
+  })
+  return (
+    <Animated.View style={[{ position: 'absolute', top: y }, a]}>
+      <PixelStrip {...loops.bird} loop phase={phase} />
+    </Animated.View>
+  )
+}
+
+/** 하늘과 섬 사이: 구름, 새. */
+export function SkyLife({ rain }: { rain: boolean }) {
+  const still = useReducedMotion()
+  return (
+    <>
+      {CLOUDS.map((c) => (
+        <Cloud key={c.y} {...c} />
+      ))}
+      {!rain && !still && (
+        <>
+          <Bird y={96} phase={0} />
+          <Bird y={112} phase={0.975} />
+        </>
+      )}
+    </>
+  )
+}
+
+const BUTTERFLIES = [
+  { x: 190, y: 240, ms: 13000, phase: 0 },
+  { x: 730, y: 300, ms: 16000, phase: 0.5 },
+]
+
+function Butterfly({ x, y, ms, phase }: (typeof BUTTERFLIES)[number]) {
+  const t = useLoop(ms, true)
+  const a = useAnimatedStyle(() => {
+    const p = (t.value + phase) * Math.PI * 2
+    return { transform: [{ translateX: snap(x + Math.sin(p) * 44 + Math.sin(p * 3) * 10) }, { translateY: snap(y + Math.sin(p * 2) * 24 + Math.cos(p * 5) * 8) }] }
+  })
+  return (
+    <Animated.View style={[{ position: 'absolute' }, a]}>
+      <PixelStrip {...loops.butterfly} loop phase={phase} />
+    </Animated.View>
+  )
+}
+
+/** 섬 위: 굴뚝 연기, 폭포, 나비. */
+export function GroundLife({ rain }: { rain: boolean }) {
+  const still = useReducedMotion()
+  return (
+    <View style={{ position: 'absolute' }}>
+      <PixelStrip {...loops.smoke} loop style={{ position: 'absolute', left: (242 - 8) * PX, top: (27 - 38) * PX }} />
+      <PixelStrip {...loops.waterfall} loop style={{ position: 'absolute', left: 73 * PX, top: 197 * PX }} />
+      {!rain && !still && BUTTERFLIES.map((b) => <Butterfly key={b.x} {...b} />)}
+    </View>
+  )
+}
