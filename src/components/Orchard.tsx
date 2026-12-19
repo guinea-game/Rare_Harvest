@@ -5,8 +5,9 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { fruitDrops, fruitsOn, orchardScenes, treeArt, treeSceneOf, treeSpots, type Scene } from '../assets'
 import { FRUITS, FRUIT_DAYS, FRUIT_IDS, ORCHARD_LEVEL, ORCHARD_PRICE, TREE_DAYS, TREE_PRICE, isRipe, type FruitId, type Tree } from '../game/orchard'
 import { TREE_FLOAT, type FarmGame, type Float } from '../game/useFarmGame'
-import { BG_H, BG_W, PX, colors, snap } from '../theme'
+import { PX, colors, snap } from '../theme'
 import { Butterflies, SkyLife } from './Ambience'
+import Backdrop, { backdropFrame } from './Backdrop'
 import { SKY_TOP, Walker } from './Farmyard'
 import { YellowButton } from './panels/Panels'
 import { Effect } from './PixelStrip'
@@ -116,19 +117,16 @@ function TreeSlot({ tree, index, season, floats, onPress }: { tree: Tree | null;
 }
 
 export function Orchard({ g, scene, w, cx, cy, disabled, onPlant }: { g: FarmGame; scene: Scene; w: number; cx: number; cy: number; disabled: boolean; onPlant: (slot: number) => void }) {
-  const k = Math.ceil(Math.max(1, w / BG_W) - 0.001)
-  const frame = { position: 'absolute', left: cx - (BG_W * k) / 2, top: cy - (BG_H * k) / 2, width: BG_W * k, height: BG_H * k } as const
+  const frame = backdropFrame(cx, cy)
   return (
-    <View style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: SKY_TOP }]} pointerEvents={disabled ? 'none' : 'box-none'}>
-      <Image source={orchardScenes[scene].back} contentFit="fill" style={frame} pointerEvents="none" />
-      {k === 1 && (
-        <View style={frame} pointerEvents="none">
-          <SkyLife rain={g.rain} />
-          <Image source={orchardScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
-          {!g.rain && scene !== 'winter' && <Butterflies />}
-        </View>
-      )}
-      {k === 1 && <Walker cx={cx} pathY={cy - 45 * PX} skin={g.extras.skin} />}
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: SKY_TOP }]} pointerEvents={disabled ? 'none' : 'box-none'}>
+      <Backdrop source={orchardScenes[scene].back} w={w} cx={cx} cy={cy} />
+      <View style={frame} pointerEvents="none">
+        <SkyLife rain={g.rain} />
+        <Image source={orchardScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
+        {!g.rain && scene !== 'winter' && <Butterflies />}
+      </View>
+      <Walker cx={cx} pathY={cy - 45 * PX} skin={g.extras.skin} />
       {g.extras.orchard.trees.map((tree, i) => (
         <View key={i} style={{ position: 'absolute', left: cx + TREE_AT[i][0] - TREE_W / 2, top: cy + TREE_AT[i][1] - FOOT }} pointerEvents="box-none">
           <TreeSlot tree={tree} index={i} season={g.season} floats={g.floats.filter((f) => f.idx === TREE_FLOAT + i)} onPress={() => (tree ? g.pickTree(i) : onPlant(i))} />

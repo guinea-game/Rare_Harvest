@@ -15,6 +15,8 @@ def save(g, name, k=4):
     im = Image.fromarray(g, 'RGBA')
     im = im.resize((im.width * k, im.height * k), Image.NEAREST)
     if name.startswith('orchard'):
+        # 과수원은 농장 왼쪽에 있다. 농장으로 가는 다리가 오른쪽에 오도록 뒤집는다.
+        im = im.transpose(Image.FLIP_LEFT_RIGHT)
         im.save(out / f'{name}.webp', lossless=True, method=6)
     else:
         im.save(out / f'{name}.png', optimize=True)

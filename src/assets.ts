@@ -132,6 +132,16 @@ export const sprites: Record<SpriteName, number> = {
   pumpkin_top: require('../assets/pixel/pumpkin_top.png'),
   roast_sweetpotato: require('../assets/pixel/roast_sweetpotato.png'),
   root: require('../assets/pixel/root.png'),
+  hoe_1: require('../assets/pixel/hoe_1.png'),
+  hoe_2: require('../assets/pixel/hoe_2.png'),
+  hoe_3: require('../assets/pixel/hoe_3.png'),
+  water_1: require('../assets/pixel/water_1.png'),
+  water_2: require('../assets/pixel/water_2.png'),
+  water_3: require('../assets/pixel/water_3.png'),
+  sickle_1: require('../assets/pixel/sickle_1.png'),
+  sickle_2: require('../assets/pixel/sickle_2.png'),
+  sickle_3: require('../assets/pixel/sickle_3.png'),
+  gavel: require('../assets/pixel/gavel.png'),
   scroll: require('../assets/pixel/scroll.png'),
   seeds: require('../assets/pixel/seeds.png'),
   sickle: require('../assets/pixel/sickle.png'),
@@ -271,6 +281,17 @@ export const orchardScenes = {
   winter: { back: require('../assets/pixel/orchard_winter.webp'), front: require('../assets/pixel/orchard_front_winter.webp'), night: require('../assets/pixel/orchard_night_winter.webp') },
 }
 
+/** 광장섬 배경. 낮 그림에는 건물이 없고(따로 얹는다), 밤 그림에는 있다. */
+export const plazaScenes = {
+  green: { back: require('../assets/pixel/plaza.webp'), front: require('../assets/pixel/plaza_front.webp'), night: require('../assets/pixel/plaza_night.webp') },
+  autumn: { back: require('../assets/pixel/plaza_autumn.webp'), front: require('../assets/pixel/plaza_front_autumn.webp'), night: require('../assets/pixel/plaza_night_autumn.webp') },
+  winter: { back: require('../assets/pixel/plaza_winter.webp'), front: require('../assets/pixel/plaza_front_winter.webp'), night: require('../assets/pixel/plaza_night_winter.webp') },
+}
+export const plazaArt = {
+  plain: { shop: require('../assets/pixel/plaza_shop.png'), tools: require('../assets/pixel/plaza_tools.png'), auction: require('../assets/pixel/plaza_auction.png'), fountain: require('../assets/pixel/plaza_fountain.png') },
+  winter: { shop: require('../assets/pixel/plaza_shop_winter.png'), tools: require('../assets/pixel/plaza_tools_winter.png'), auction: require('../assets/pixel/plaza_auction_winter.png'), fountain: require('../assets/pixel/plaza_fountain_winter.png') },
+}
+
 /** 과수원 나무 60×64px. 꽃 피는 봄과 여름이 달라서 배경보다 계절이 하나 더 많다. */
 export const treeArt = {
   sapling: { spring: require('../assets/pixel/tree_sapling_spring.png'), summer: require('../assets/pixel/tree_sapling_summer.png'), autumn: require('../assets/pixel/tree_sapling_autumn.png'), winter: require('../assets/pixel/tree_sapling_winter.png') },
@@ -288,6 +309,12 @@ export const treeSpots = { soil: require('../assets/pixel/tree_spot.png'), winte
 
 export const clouds = [require('../assets/pixel/cloud_0.png'), require('../assets/pixel/cloud_1.png'), require('../assets/pixel/cloud_2.png')]
 export const snowmanImage = require('../assets/pixel/snowman.png')
+/** 우물 옆 소문 게시판 (32×26px). */
+export const boardImage = require('../assets/pixel/board.png')
+/** 과수원섬으로 가는 출렁다리 (48×36px). */
+export const bridgeImages = { green: require('../assets/pixel/bridge.png'), autumn: require('../assets/pixel/bridge.png'), winter: require('../assets/pixel/bridge_winter.png') }
+/** 섬 팻말 (26×24px). old: 다리를 놓기 전. */
+export const signImages = { new: require('../assets/pixel/sign.png'), old: require('../assets/pixel/sign_old.png') }
 export const boltImage = require('../assets/pixel/bolt.png')
 /** 계속 도는 작은 띠. */
 export const loops = {

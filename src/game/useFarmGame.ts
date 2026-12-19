@@ -8,7 +8,6 @@ import {
   RUMORS,
   SEASONS,
   TIERS,
-  TOOLS,
   GRADES,
   MANA_PRICE,
   SELL_GRADES,
@@ -61,6 +60,8 @@ import {
   type RumorTab,
   type Unseen,
 } from './npcs'
+import { AUCTION_NIGHTS, AUCTION_SLOTS, nightBid, startBid } from './auction'
+import { TOOL_TIERS, toolCost, toolName, toolSprite, type ToolId } from './tools'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, MERCHANT_MUL, SNOWMAN_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
 import { FRUITS, ORCHARD_LEVEL, ORCHARD_PRICE, PICK_COST, TREE_DAYS, TREE_PRICE, FRUIT_DAYS, FRUIT_IDS, bearing, fruitOrderDays, growTree, isRipe, pickCount, type FruitId, type OrchardState } from './orchard'
 import {
@@ -151,7 +152,6 @@ export function useFarmGame() {
   const [manaMushrooms, setManaMushrooms] = useState(save?.manaMushrooms ?? 0)
   /** 드래그 농사로 한 번에 적용할 수 있는 칸 수. 0 이면 아직 잠김. */
   const [dragSlots, setDragSlots] = useState(save?.dragSlots || (levelFromXp(save?.xp ?? 0) >= DRAG_UNLOCK_LEVEL ? DRAG_START : 0))
-  const [dragOn, setDragOn] = useState(save?.dragOn ?? true)
   /** 상점 · 도감 보상 · 장식 · 동물. */
   const [extras, setExtras] = useState<Extras>(() => loadExtras(save?.extras))
   const [unlocked, setUnlocked] = useState<CropId[]>(save?.unlocked ?? START_CROPS)
@@ -172,7 +172,7 @@ export function useFarmGame() {
   const [log, setLog] = useState<LogEntry[]>(save?.log ?? START_LOG)
   const [npcs, setNpcs] = useState<Record<NpcId, NpcState>>(() => (save ? { ...initialNpcs(), ...save.npcs } : startNpcs()))
   const [orders, setOrders] = useState<Order[]>(save?.orders ?? [])
-  /** 소문 창 탭별 새 내용 표시 (소문 버튼의 주황 점). */
+  /** 소문 창 탭별 새 내용 표시 (게시판의 주황 점). */
   const [unseen, setUnseen] = useState<Unseen>(save?.unseen ?? NO_UNSEEN)
   const [floats, setFloats] = useState<Float[]>([])
   const [shows, setShows] = useState<Show[]>([])
@@ -194,8 +194,8 @@ export function useFarmGame() {
 
   /* ---------- 자동 저장 ---------- */
   const snapshot = useMemo<SaveData>(
-    () => ({ plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots, dragOn, manaMushrooms, extras }),
-    [plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots, dragOn, manaMushrooms, extras],
+    () => ({ plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots, manaMushrooms, extras }),
+    [plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots, manaMushrooms, extras],
   )
   const latest = useRef(snapshot)
 
@@ -299,7 +299,6 @@ export function useFarmGame() {
       show('levelUp', after)
       if (after >= DRAG_UNLOCK_LEVEL && dragSlots === 0) {
         setDragSlots(DRAG_START)
-        setDragOn(true)
         addLog({ day, who: '농사 일지', text: `드래그 농사가 열렸다! (한 번에 ${DRAG_START}칸)`, kind: 'system' })
         flash('드래그 농사가 열렸어요! (밭을 쓸어 보세요)')
       }
@@ -446,7 +445,7 @@ export function useFarmGame() {
       if (!quiet) flash(msg)
     }
     const plot = plots[idx]
-    const cost = TOOLS.find((t) => t.id === tool)!.cost
+    const cost = toolCost(tool, extras.tools)
     const spend = () => {
       if (stamina < cost) {
         flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
@@ -511,10 +510,17 @@ export function useFarmGame() {
       const grade = Math.max(plot.star ? 1 : 0, rollGrade(crop, harvests, undefined, inSeason(crop, season) ? SEASON_BOOST : 1)) as Grade
       // 일반 · 고급 · 최상급은 창고로 (장터에서 판매)
       // 모든 등급이 창고로 간다 (고급 이상은 도감에도 기록).
-      setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], [grade]: inv[crop][grade] + 1 } }))
+      // 금 낫은 가끔 일반 작물을 하나 더 거둔다.
+      const bonus = Math.random() < (TOOL_TIERS.sickle[extras.tools.sickle].bonus ?? 0) ? 1 : 0
+      setInventory((inv) => {
+        const row = { ...inv[crop] }
+        row[grade]++
+        row[0] += bonus
+        return { ...inv, [crop]: row }
+      })
       if (grade === 0) {
         gainFame(1)
-        float(idx, `+1 ${c.name}`, 'harvest')
+        float(idx, `+${1 + bonus} ${c.name}`, 'harvest')
         haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
       } else {
         discover(gradeId(crop, grade), idx)
@@ -549,12 +555,13 @@ export function useFarmGame() {
   const sleep = () => {
     const tomorrowRain = Math.random() < 0.25
     const next = day + 1
+    const keep = TOOL_TIERS.water[extras.tools.water].keep ?? 0
     const field = plots.map((x) => {
       if (!x.crop) return x
       const c = CROPS[x.crop]
       if (x.growth >= c.days || !x.watered) return { ...x, watered: tomorrowRain }
       const growth = x.growth + 1
-      return { ...x, growth, watered: tomorrowRain }
+      return { ...x, growth, watered: tomorrowRain || Math.random() < keep }
     })
     // 쫓지 않은 까마귀는 밤사이 작물 하나를 물어 간다.
     const { event } = extras
@@ -592,7 +599,7 @@ export function useFarmGame() {
       nextNpcs[asker] = { ...nextNpcs[asker], status: 'requested' }
       addLog({ day: next, who: '우편함', text: `${NPCS[asker].name}에게서 거래 신청 편지가 왔다.`, kind: 'system' })
       setUnseen((u) => ({ ...u, requests: true }))
-      later(() => flash(`${NPCS[asker].name}의 거래 신청이 왔어요! (소문 → 거래신청)`), 600)
+      later(() => flash(`${NPCS[asker].name}의 거래 신청이 왔어요! (게시판 → 거래신청)`), 600)
     }
     setNpcs(nextNpcs)
 
@@ -647,10 +654,17 @@ export function useFarmGame() {
       setDiamonds((d) => d + 1)
       addLog({ day: next, who: '강아지', text: '다이아몬드를 물어 왔다!', kind: 'rare' })
     }
+    // 경매: 밤마다 값이 움직이고, 기한이 찬 것은 마지막 값에 팔린다.
+    const lots = extras.auction.map(nightBid)
+    const sold = lots.filter((l) => l.nights >= AUCTION_NIGHTS)
+    const soldGold = sold.reduce((n, l) => n + l.bid, 0)
+    if (lots.length) setExtras((x) => ({ ...x, auction: lots.filter((l) => l.nights < AUCTION_NIGHTS) }))
+    if (soldGold) setGold((v) => v + soldGold)
+    for (const l of sold) addLog({ day: next, who: '경매장', text: `${produceName(l.crop, l.grade)} 낙찰! +${l.bid}G${l.bidder ? ` (${l.bidder})` : ''}`, kind: 'system' })
     // 새로 열매가 열린 나무가 있으면 알린다.
     const bore = trees.filter((t, i) => t && isRipe(t) && !isRipe(extras.orchard.trees[i]!)).length
     if (bore) addLog({ day: next, who: '과수원', text: `나무 ${bore}그루에 열매가 열렸다.`, kind: 'system' })
-    // 아침 알림은 하나만: 도둑맞음 → 계절 바뀜 → 돌발 사건 → 다이아 → 열매 → 달걀. 거래 신청 알림이 있으면 그 뒤에.
+    // 아침 알림은 하나만: 도둑맞음 → 계절 바뀜 → 돌발 사건 → 경매 → 다이아 → 열매 → 달걀. 거래 신청 알림이 있으면 그 뒤에.
     const nextSeason = SEASONS[Math.floor(day / 28) % 4]
     const turned = day % 28 === 0
     if (turned) addLog({ day: next, who: '날씨', text: `${nextSeason}이 왔다. 제철 작물: ${SEASON_CROPS[nextSeason].map((c) => CROPS[c].name).join(', ')}`, kind: 'system' })
@@ -661,6 +675,7 @@ export function useFarmGame() {
     if (stolenCrop) later(() => flash(`까마귀가 ${CROPS[stolenCrop].name} 하나를 물어 갔어요!`, { icon: stolenCrop, color: '#5c5a86' }), morning)
     else if (turned) later(() => flash(`${nextSeason}이 왔어요! 제철 작물은 좋은 등급이 더 잘 나와요.`, { color: '#5d9a3a' }), morning)
     else if (news) later(() => flash(news, { color: '#8a5ac0' }), morning)
+    else if (sold.length) later(() => flash(`경매장에서 ${sold.length}개가 팔렸어요! +${soldGold}G`, { icon: 'gavel', color: '#8658b8' }), morning)
     else if (gem) later(() => flash('강아지가 다이아몬드를 물어 왔어요!', { icon: 'diamond', color: '#4aa8e0' }), morning)
     else if (bore) later(() => flash('과수원에 열매가 열렸어요!', { icon: 'orchard', color: '#5d9a3a' }), morning)
     else if (laid) later(() => flash(`달걀 ${laid}개를 주웠어요! (창고)`, { icon: 'egg', color: '#b87a2a' }), morning)
@@ -680,11 +695,6 @@ export function useFarmGame() {
     addLog({ day, who: '농사 일지', text: `드래그 농사가 ${next}칸으로 늘었다.`, kind: 'system' })
     flash(`드래그 농사 ${next}칸!`)
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
-  }
-
-  const toggleDrag = () => {
-    if (!dragSlots) return
-    setDragOn((on) => !on)
   }
 
   const respondTrade = (id: NpcId, accept: boolean) => {
@@ -801,6 +811,36 @@ export function useFarmGame() {
     if (extras.skins.includes(id)) setExtras((x) => ({ ...x, skin: id }))
   }
 
+  /* ---------- 광장섬 ---------- */
+
+  const upgradeTool = (t: ToolId) => {
+    const lv = extras.tools[t] + 1
+    const tier = TOOL_TIERS[t][lv]
+    if (!tier || !pay({ gold: tier.price })) return
+    setExtras((x) => ({ ...x, tools: { ...x.tools, [t]: lv } }))
+    addLog({ day, who: '도구상점', text: `${toolName(t, lv)}${t === 'sickle' ? '으로' : '로'} 강화했다. (-${tier.price}G)`, kind: 'system' })
+    flash(`${toolName(t, lv)} 완성!`, { icon: toolSprite(t, lv), color: '#5a86c8' })
+  }
+
+  /** 창고의 고급 이상 작물 하나를 경매에 맡긴다. */
+  const listLot = (crop: ProduceId, grade: Exclude<Grade, 0>) => {
+    if (extras.auction.length >= AUCTION_SLOTS) return flash(`한 번에 ${AUCTION_SLOTS}개까지 맡길 수 있어요.`)
+    if (!inventory[crop][grade]) return
+    setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], [grade]: inv[crop][grade] - 1 } }))
+    setExtras((x) => ({ ...x, auction: [...x.auction, { id: Math.max(0, ...x.auction.map((l) => l.id)) + 1, crop, grade, nights: 0, bid: startBid(crop, grade), bidder: '' }] }))
+    addLog({ day, who: '경매장', text: `경매에 맡겼다: ${produceName(crop, grade)} (시작 ${startBid(crop, grade)}G)`, kind: 'system' })
+  }
+
+  /** 기한을 기다리지 않고 지금 값에 판다. */
+  const acceptLot = (id: number) => {
+    const lot = extras.auction.find((l) => l.id === id)
+    if (!lot) return
+    setExtras((x) => ({ ...x, auction: x.auction.filter((l) => l.id !== id) }))
+    earn(lot.bid)
+    addLog({ day, who: '경매장', text: `${produceName(lot.crop, lot.grade)} 판매 +${lot.bid}G`, kind: 'system' })
+    flash(`+${lot.bid}G`)
+  }
+
   /* ---------- 과수원섬 ---------- */
 
   const openOrchard = () => {
@@ -895,7 +935,6 @@ export function useFarmGame() {
     setManaMushrooms(0)
     setDragSlots(0)
     setExtras(emptyExtras())
-    setDragOn(false)
     setNpcs(startNpcs())
     setOrders([])
     setUnseen(NO_UNSEEN)
@@ -992,9 +1031,7 @@ export function useFarmGame() {
     fertilizerUnlocked,
     diamonds,
     dragSlots,
-    dragOn,
     upgradeDrag,
-    toggleDrag,
     npcs,
     orders,
     unseen,
@@ -1028,6 +1065,9 @@ export function useFarmGame() {
     buySkin,
     wearSkin,
     claimBook,
+    upgradeTool,
+    listLot,
+    acceptLot,
     openOrchard,
     plantTree,
     pickTree,

@@ -116,7 +116,7 @@ export type Order = {
   daysLeft: number
 }
 
-/** 소문 창 탭. 새 내용이 오면 탭과 소문 버튼에 주황 점이 뜬다. */
+/** 소문 창 탭. 새 내용이 오면 탭과 게시판에 주황 점이 뜬다. */
 export type RumorTab = 'town' | 'requests' | 'trades'
 export const RUMOR_TABS: { id: RumorTab; label: string }[] = [
   { id: 'town', label: '마을소문' },

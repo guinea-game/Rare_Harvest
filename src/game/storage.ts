@@ -53,8 +53,6 @@ export type SaveData = {
   unseen?: Unseen
   /** 드래그 농사 칸 수 (없으면 0 = 잠김). */
   dragSlots?: number
-  /** 드래그 농사 켜짐/꺼짐 (없으면 켜짐). */
-  dragOn?: boolean
   /** 창고의 마나 송이 (없으면 도감 개수로 채움). */
   manaMushrooms?: number
   /** 상점 · 도감 보상 · 장식 · 동물 (없으면 빈 값). */

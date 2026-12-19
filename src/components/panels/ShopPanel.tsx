@@ -19,7 +19,7 @@ const SHOP_TABS: { id: ShopTab; label: string }[] = [
 ]
 
 /** 값이 적힌 사기 버튼. 모자라면 흐리게 보이지만, 누르면 얼마가 필요한지 알려 준다. */
-function BuyButton({ name, price, g, onPress }: { name: string; price: Price; g: FarmGame; onPress: () => void }) {
+export function BuyButton({ name, price, g, onPress }: { name: string; price: Price; g: FarmGame; onPress: () => void }) {
   const enough = g.gold >= (price.gold ?? 0) && g.diamonds >= (price.diamonds ?? 0)
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${name} 사기`} style={styles.buyWrap}>
@@ -38,9 +38,9 @@ function BuyButton({ name, price, g, onPress }: { name: string; price: Price; g:
   )
 }
 
-function Card({ art, name, lines, children }: { art: ReactNode; name: string; lines: string[]; children?: ReactNode }) {
+export function Card({ art, name, lines, wide, children }: { art: ReactNode; name: string; lines: string[]; wide?: boolean; children?: ReactNode }) {
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, wide && { width: 168 }]}>
       {art}
       <T bold style={{ fontSize: 13 }}>{name}</T>
       {lines.map((l) => (

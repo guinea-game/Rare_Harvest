@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native'
-import { CROPS, DRAG_MAX, DRAG_UNLOCK_LEVEL, dragSlotCost, type TOOLS, type CropId, type Tool } from '../game/data'
+import { CROPS, DRAG_UNLOCK_LEVEL, dragSlotCost, type TOOLS, type CropId, type SpriteName, type Tool } from '../game/data'
 import { inSeason } from '../game/shop'
 import Medallion from './Medallion'
 import Sprite, { Icon } from './Sprite'
@@ -56,42 +56,21 @@ export type DragProps = {
   /** 다이아를 처음 캐기 전엔 숨긴다. */
   visible: boolean
   slots: number
-  on: boolean
   diamonds: number
-  onToggle: () => void
   onUpgrade: () => void
 }
 
-/** 툴바 왼쪽 바깥: 드래그 농사 (Lv.10 해금, 다이아로 칸 늘리기, 켜고 끄기). */
-function DragPanel({ slots, on, diamonds, onToggle, onUpgrade }: DragProps) {
+/** 툴바 왼쪽 바깥: 드래그 농사 (Lv.10 해금, 다이아로 칸 늘리기). */
+function DragPanel({ slots, diamonds, onUpgrade }: DragProps) {
   const locked = slots === 0
   const cost = locked ? null : dragSlotCost(slots)
   const canUpgrade = cost !== null
   return (
     <Trim lip={4} style={styles.drag}>
-      {locked ? (
-        <View style={styles.dragHead}>
-          <Icon name="drag" size={24} style={{ opacity: 0.6 }} />
-          <T bold style={styles.dragTitle}>드래그 농사</T>
-          <T style={{ fontSize: 9, color: '#d8c3a4' }}>Lv.{DRAG_UNLOCK_LEVEL} 해금</T>
-        </View>
-      ) : (
-        <Pressable onPress={onToggle} accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={`드래그 농사 ${on ? '켜짐' : '꺼짐'}, 한 번에 ${slots}칸`} style={styles.dragHead}>
-          <Icon name="drag" size={24} style={{ opacity: on ? 1 : 0.6 }} />
-          <T bold style={styles.dragTitle}>드래그</T>
-          <View style={[styles.dragSwitch, on && styles.dragSwitchOn]}>
-            <T bold style={{ fontSize: 9, color: on ? '#24440a' : '#5a4636' }}>{on ? 'ON' : 'OFF'}</T>
-          </View>
-        </Pressable>
-      )}
-      {!locked && (
-        <View style={styles.pips} accessibilityLabel={`${slots} / ${DRAG_MAX}칸`}>
-          {Array.from({ length: DRAG_MAX }, (_, i) => (
-            <View key={i} style={[styles.pip, i < slots && styles.pipOn]} />
-          ))}
-          <T style={{ fontSize: 9, color: '#f3e3c4', marginLeft: 2 }}>{slots}칸</T>
-        </View>
-      )}
+      <View style={styles.dragHead}>
+        <Icon name="drag" size={20} style={{ opacity: locked ? 0.6 : 1 }} />
+        <T bold style={styles.dragTitle}>{locked ? `Lv.${DRAG_UNLOCK_LEVEL} 해금` : `드래그 ${slots}칸`}</T>
+      </View>
       {canUpgrade && (
         <Pressable
           onPress={onUpgrade}
@@ -111,7 +90,7 @@ function DragPanel({ slots, on, diamonds, onToggle, onUpgrade }: DragProps) {
 
 type Props = {
   drag: DragProps
-  tools: typeof TOOLS
+  tools: ToolDef[]
   tool: Tool
   setTool: (t: Tool) => void
   season: string
@@ -125,7 +104,8 @@ type Props = {
 const SEED_SLOTS = 3
 const GAP = 3
 
-type ToolDef = (typeof TOOLS)[number]
+/** sprite: 강화한 도구 그림. */
+export type ToolDef = (typeof TOOLS)[number] & { sprite?: SpriteName }
 
 /** ripe: 지금이 제철인 작물. */
 function ToolButton({ t, on, onPress, width, ripe }: { t: ToolDef; on: boolean; onPress: () => void; width?: number; ripe?: boolean }) {
@@ -138,7 +118,7 @@ function ToolButton({ t, on, onPress, width, ripe }: { t: ToolDef; on: boolean; 
       style={[styles.toolOuter, width ? { width, flexGrow: 0, flexShrink: 0, flexBasis: width } : null, on && styles.toolOuterOn]}
     >
       <Trim trim={on ? 2 : 0} trimColor="#fff6ad" lip={on ? 2 : 0} ink={on ? '#7b3a1d' : '#a8703c'} style={[styles.tool, on ? styles.toolOn : styles.toolOff]}>
-        <Sprite name={t.id} style={styles.toolIcon} />
+        <Sprite name={t.sprite ?? t.id} style={styles.toolIcon} />
         <T bold={on} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.toolLabel}>
           {t.label}
         </T>
@@ -238,22 +218,20 @@ export default function Toolbar({ drag, tools, tool, setTool, season, readyCount
   const care = tools.filter((t) => t.id !== 'hoe' && !(t.id in CROPS))
   return (
     <View style={styles.bar} pointerEvents="box-none">
-      {drag.visible && (
-        <View style={styles.dragWrap}>
-          <DragPanel {...drag} />
-        </View>
-      )}
-      {readyCount > 0 && (
-        <Pressable
-          onPress={() => setTool('sickle')}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.readyWrap, drag.visible && { bottom: 94 }, pressed && { transform: [{ scale: 0.96 }] }]}
-        >
-          <Trim lip={4} style={styles.ready}>
-            <T bold style={styles.readyText}>수확 가능 {readyCount}</T>
-          </Trim>
-        </Pressable>
-      )}
+      <View style={styles.left} pointerEvents="box-none">
+        {readyCount > 0 && (
+          <Pressable
+            onPress={() => setTool('sickle')}
+            accessibilityRole="button"
+            style={({ pressed }) => pressed && { transform: [{ scale: 0.96 }] }}
+          >
+            <Trim lip={4} style={styles.ready}>
+              <T bold style={styles.readyText}>수확 가능 {readyCount}</T>
+            </Trim>
+          </Pressable>
+        )}
+        {drag.visible && <DragPanel {...drag} />}
+      </View>
 
       <Trim corner={2} lip={4} style={[styles.grid, { width: gridWidth }]}>
         <View style={{ flex: hoe.length, flexDirection: 'row' }}>
@@ -324,16 +302,10 @@ const styles = StyleSheet.create({
   toolIcon: { marginBottom: -2 },
   toolLabel: { fontSize: 10 },
   sleep: { position: 'absolute', right: 0, bottom: 1 },
-  readyWrap: { position: 'absolute', left: 0, bottom: 0 },
-  dragWrap: { position: 'absolute', left: 0, bottom: 0 },
-  drag: { width: 116, gap: 4, padding: 8, backgroundColor: '#795137' },
+  left: { position: 'absolute', left: 0, bottom: 0, alignItems: 'flex-start', gap: 6 },
+  drag: { gap: 4, padding: 6, backgroundColor: '#795137' },
   dragHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   dragTitle: { fontSize: 11, color: '#fff6da', textShadowColor: '#503427', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
-  dragSwitch: { marginLeft: 'auto', paddingHorizontal: 4, paddingVertical: 1, backgroundColor: '#c9b48a' },
-  dragSwitchOn: { backgroundColor: '#9fd86a' },
-  pips: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  pip: { width: 8, height: 8, borderWidth: 2.5, borderColor: '#3e2818', backgroundColor: '#5a3f2b' },
-  pipOn: { backgroundColor: '#ffd86a' },
   dragBuy: {
     flexDirection: 'row',
     alignItems: 'center',

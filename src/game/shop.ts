@@ -1,6 +1,8 @@
 // 종자 상점 · 도감 보상 · 제철 작물 · 장식 · 동물의 숫자와 규칙.
 
+import type { Lot } from './auction'
 import type { GameEvent } from './events'
+import { startTools, type ToolLevels } from './tools'
 import { FRUITS, emptyOrchard, type OrchardState } from './orchard'
 import { ALL_GRADES, CROPS, PRODUCE, gradeId, isQuick, type CropId, type Grade, type ProduceId, type RareId } from './data'
 
@@ -116,10 +118,13 @@ export type Extras = {
   skin: SkinId
   eggs: number
   orchard: OrchardState
+  /** 도구 강화 단계와 경매장에 맡긴 작물. */
+  tools: ToolLevels
+  auction: Lot[]
   /** 오늘의 돌발 사건. */
   event: GameEvent | null
 }
-export const emptyExtras = (): Extras => ({ bookRewards: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), event: null })
+export const emptyExtras = (): Extras => ({ bookRewards: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), tools: startTools(), auction: [], event: null })
 
 /** 저장된 값에 빠진 항목을 채운다. 종류가 생기기 전에 데려온 강아지는 누렁이다. */
 export function loadExtras(saved?: Partial<Extras>): Extras {

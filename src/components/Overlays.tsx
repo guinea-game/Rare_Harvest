@@ -10,10 +10,10 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated'
-import { Image } from 'expo-image'
 import { raysSheet, type Scene } from '../assets'
 import { CROPS, GRADES, RARES, type CropId, type Grade, type RareId, type SpriteName } from '../game/data'
-import { BG_H, BG_W, colors } from '../theme'
+import { colors } from '../theme'
+import Backdrop from './Backdrop'
 import { YellowButton } from './panels/Panels'
 import PopIn from './PopIn'
 import { PixelStrip } from './PixelStrip'
@@ -170,7 +170,6 @@ function Star({ def, active }: { def: StarDef; active: boolean }) {
 /** 하루가 바뀔 때 화면이 잠깐 밤하늘로 덮였다 돌아오는 전환 연출. bgActive 동안 화면을 덮고, show 동안만 달/글자/로딩바를 보여준다. */
 export function NightTransition({ bgActive, show, day, rain, scene, night, w, cx, cy }: { scene: Scene; /** 지금 있는 섬의 밤 그림. */ night: number; bgActive: boolean; show: boolean; day: number; rain: boolean; w: number; cx: number; cy: number }) {
   const reduce = useReducedMotion()
-  const k = Math.ceil(Math.max(1, w / BG_W) - 0.001)
   const bg = useSharedValue(bgActive ? 1 : 0)
   useEffect(() => {
     bg.value = withTiming(bgActive ? 1 : 0, { duration: reduce ? 0 : 420, easing: Easing.inOut(Easing.quad) })
@@ -198,7 +197,7 @@ export function NightTransition({ bgActive, show, day, rain, scene, night, w, cx
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.nightWrap, bgStyle]} pointerEvents="none">
       {/* 낮 배경과 같은 자리에 놓아, 농장이 그대로 밤이 되는 것처럼 보인다. */}
-      <Image source={night} contentFit="fill" style={{ position: 'absolute', left: cx - (BG_W * k) / 2, top: cy - (BG_H * k) / 2, width: BG_W * k, height: BG_H * k }} />
+      <Backdrop source={night} w={w} cx={cx} cy={cy} />
       {rain && <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(14,18,48,0.35)' }]} />}
       {STARS.map((s, i) => (
         <Star key={i} def={s} active={bgActive} />

@@ -9,18 +9,18 @@ import { DEV_GOLD, type FarmGame } from '../../game/useFarmGame'
 import { colors } from '../../theme'
 import { GoldCounter } from '../Header'
 import PopIn from '../PopIn'
+import type { PlazaShop } from '../Plaza'
 import Sprite, { GradeSprite } from '../Sprite'
 import T from '../T'
 import Trim from '../Trim'
 
-export type Tab = 'settings' | 'farmer' | 'bag' | 'book' | 'shop' | 'scroll'
+export type Tab = 'settings' | 'farmer' | 'bag' | 'book' | 'scroll' | PlazaShop
 
-export const TABS: { id: Exclude<Tab, 'settings'>; label: string }[] = [
+/** 오른쪽 버튼들. 소문은 앞마당 게시판, 가게는 광장 건물을 눌러서 연다. */
+export const TABS: { id: Exclude<Tab, 'settings' | 'scroll' | PlazaShop>; label: string }[] = [
   { id: 'farmer', label: '농부' },
   { id: 'bag', label: '창고' },
   { id: 'book', label: '수첩' },
-  { id: 'shop', label: '상점' },
-  { id: 'scroll', label: '소문' },
 ]
 
 /* ---------- 공용 ---------- */

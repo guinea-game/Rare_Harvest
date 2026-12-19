@@ -1,5 +1,5 @@
-import { useRef } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { useRef, useState } from 'react'
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, {
   Easing,
@@ -11,11 +11,15 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated'
-import { dogStrips, farmerWalks, loops, scenes, type Scene } from '../assets'
+import { boardImage, bridgeImages, dogStrips, farmerWalks, loops, scenes, type Scene } from '../assets'
+import type { SpriteName } from '../game/data'
 import type { DecoId, DogId, SkinId } from '../game/shop'
 import { GroundLife, SkyLife } from './Ambience'
-import { BG_H, BG_W, PX, snap } from '../theme'
+import { PX, snap } from '../theme'
+import Backdrop, { backdropFrame } from './Backdrop'
+import { NewsDot } from './Signpost'
 import Sprite, { Icon } from './Sprite'
+import T from './T'
 import { useLoop } from './useLoop'
 
 /** 배경 맨 윗줄 색. */
@@ -131,6 +135,25 @@ function Critter({ strip, label, from, to, up, ms, phase, cx, cy }: Beat & { cx:
   )
 }
 
+/** 소문 게시판: 우물과 나무 사이. 밑동은 오솔길 바로 위. */
+const BOARD_W = 32 * PX
+const BOARD_H = 26 * PX
+const BOARD_X = 142
+const BOARD_UP = 100
+
+/** 지붕에 '소문', 종이 세 장에 들어온 의뢰 작물을 조그맣게 붙인 게시판. */
+function Board({ crops, style }: { crops: SpriteName[]; style: StyleProp<ViewStyle> }) {
+  return (
+    <View style={style} pointerEvents="none">
+      <Image source={boardImage} contentFit="fill" style={StyleSheet.absoluteFill} />
+      <T bold style={styles.boardTitle}>소문</T>
+      {crops.slice(0, 3).map((name, i) => (
+        <Sprite key={i} name={name} size={16} style={{ position: 'absolute', left: (3 + i * 9) * PX, top: 11 * PX }} />
+      ))}
+    </View>
+  )
+}
+
 /** 장식 자리 (밭 한가운데에서 장식 밑동까지). 차례는 game/shop.ts 의 DECO_SLOTS 와 같다. */
 const DECO_AT = [
   [-260, -30],
@@ -142,41 +165,55 @@ const DECO_AT = [
 ]
 
 /** (cx, cy): 밭 한가운데. 배경은 여기에 맞춰 놓이고 남는 가장자리는 잘린다. */
-type Props = { rain: boolean; scene: Scene; w: number; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void }
+type Props = { rain: boolean; scene: Scene; w: number; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void }
 
-export default function Farmyard({ rain, scene, w, cx, cy, decoSlots, chickens, dog, skin, onReady }: Props) {
-  // 배경보다 넓은 화면에서는 정수배로 키운다.
-  const k = Math.ceil(Math.max(1, w / BG_W) - 0.001)
+export default function Farmyard({ rain, scene, w, cx, cy, decoSlots, chickens, dog, skin, bridge, boardCrops, boardDot, onBoard, onReady }: Props) {
+  const [boardDown, setBoardDown] = useState(false)
+  const board = { position: 'absolute', left: cx + BOARD_X - BOARD_W / 2, top: cy - BOARD_UP - BOARD_H, width: BOARD_W, height: BOARD_H } as const
   const loaded = useRef(new Set<string>())
   const onLoad = (layer: string) => {
     loaded.current.add(layer)
-    if (loaded.current.size === (k === 1 ? 2 : 1)) onReady?.()
+    if (loaded.current.size === 2) onReady?.()
   }
-  const frame = { position: 'absolute', left: cx - (BG_W * k) / 2, top: cy - (BG_H * k) / 2, width: BG_W * k, height: BG_H * k } as const
+  const frame = backdropFrame(cx, cy)
   return (
-    <View style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: SKY_TOP }]} pointerEvents="box-none">
-      <Image source={scenes[scene].back} onLoad={() => onLoad('back')} contentFit="fill" style={frame} pointerEvents="none" />
-      {k === 1 && (
-        <View style={frame} pointerEvents="none">
-          <SkyLife rain={rain} />
-          <Image source={scenes[scene].front} onLoad={() => onLoad('front')} contentFit="fill" style={StyleSheet.absoluteFill} />
-          <GroundLife butterflies={!rain && scene !== 'winter'} />
-        </View>
-      )}
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: SKY_TOP }]} pointerEvents="box-none">
+      <Backdrop source={scenes[scene].back} onLoad={() => onLoad('back')} w={w} cx={cx} cy={cy} />
+      <View style={frame} pointerEvents="none">
+        <SkyLife rain={rain} />
+        <Image source={scenes[scene].front} onLoad={() => onLoad('front')} contentFit="fill" style={StyleSheet.absoluteFill} />
+        {/* 왼쪽은 과수원섬, 오른쪽은 광장섬. 화면이 배경보다 넓을 때를 위해 바깥에도 뒤집어 이어 붙인다. */}
+        {bridge && [0, -47].map((x) => <Image key={x} source={bridgeImages[scene]} contentFit="fill" style={[styles.bridge, { left: x * PX }, x < 0 && styles.flip]} />)}
+        {[432, 479].map((x) => (
+          <Image key={x} source={bridgeImages[scene]} contentFit="fill" style={[styles.bridge, { left: x * PX }, x === 432 && styles.flip]} />
+        ))}
+        <GroundLife butterflies={!rain && scene !== 'winter'} />
+      </View>
+      <Board crops={boardCrops} style={[board, boardDown && { transform: [{ translateY: 2 }] }]} />
       {decoSlots.map((id, i) => id && <Sprite key={i} name={id} style={{ position: 'absolute', left: cx + DECO_AT[i][0] - 24, top: cy + DECO_AT[i][1] - 48 }} />)}
-      {k === 1 && (
-        <>
-          {CHICKENS.slice(0, chickens).map((c) => (
-            <Critter key={c.phase} {...c} cx={cx} cy={cy} />
-          ))}
-          <Walker cx={cx} pathY={cy - PATH_UP} skin={skin} />
-          {dog && <Critter {...PUPPY} strip={{ ...loops.dog, source: dogStrips[dog] }} cx={cx} cy={cy} />}
-        </>
-      )}
+      {CHICKENS.slice(0, chickens).map((c) => (
+        <Critter key={c.phase} {...c} cx={cx} cy={cy} />
+      ))}
+      <Walker cx={cx} pathY={cy - PATH_UP} skin={skin} />
+      {dog && <Critter {...PUPPY} strip={{ ...loops.dog, source: dogStrips[dog] }} cx={cx} cy={cy} />}
+      {boardDot && <NewsDot style={{ left: board.left + BOARD_W - 10, top: board.top - 4 }} />}
+      {/* 농부나 동물이 앞을 지나가도 게시판이 눌리게 맨 위에 둔다. */}
+      <Pressable
+        onPress={onBoard}
+        onPressIn={() => setBoardDown(true)}
+        onPressOut={() => setBoardDown(false)}
+        hitSlop={4}
+        accessibilityRole="button"
+        accessibilityLabel={boardDot ? '소문 게시판, 새 소식' : '소문 게시판'}
+        style={board}
+      />
     </View>
   )
 }
 
 const styles = StyleSheet.create({
+  flip: { transform: [{ scaleX: -1 }] },
+  bridge: { position: 'absolute', top: 92 * PX, width: 48 * PX, height: 36 * PX },
+  boardTitle: { position: 'absolute', left: 0, right: 0, top: 1, textAlign: 'center', fontSize: 11, lineHeight: 15, color: '#fff6da', textShadowColor: '#503427', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
   shadow: { position: 'absolute', left: 4, right: 4, bottom: -2, height: 4, backgroundColor: 'rgba(74,42,44,0.3)' },
 })
