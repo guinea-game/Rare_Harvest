@@ -3,6 +3,21 @@ import type { SpriteName } from './game/data'
 // 픽셀 그림. tools/pixel-art/build.sh 로 만든다. Metro 는 문자열 그대로의 require 만 알아들어서 하나씩 적는다.
 // expo-image 에는 최근접 확대가 없어 원본 1px 을 8px 로 미리 키운 PNG 다 (작물 24px → 192px).
 export const sprites: Record<SpriteName, number> = {
+  shop: require('../assets/pixel/shop.png'),
+  egg: require('../assets/pixel/egg.png'),
+  chick: require('../assets/pixel/chick.png'),
+  puppy: require('../assets/pixel/puppy.png'),
+  npc_innkeeper: require('../assets/pixel/npc_innkeeper.png'),
+  npc_mage: require('../assets/pixel/npc_mage.png'),
+  npc_knight: require('../assets/pixel/npc_knight.png'),
+  npc_healer: require('../assets/pixel/npc_healer.png'),
+  npc_hero: require('../assets/pixel/npc_hero.png'),
+  npc_anon: require('../assets/pixel/npc_anon.png'),
+  deco_fence: require('../assets/pixel/deco_fence.png'),
+  deco_flowerbed: require('../assets/pixel/deco_flowerbed.png'),
+  deco_scarecrow: require('../assets/pixel/deco_scarecrow.png'),
+  deco_lamp: require('../assets/pixel/deco_lamp.png'),
+  deco_fountain: require('../assets/pixel/deco_fountain.png'),
   abyss_eggplant: require('../assets/pixel/abyss_eggplant.png'),
   bag: require('../assets/pixel/bag.png'),
   book: require('../assets/pixel/book.png'),
@@ -187,6 +202,9 @@ export const loops = {
   butterfly: { source: require('../assets/pixel/butterfly.png'), frames: 4, fps: 8, w: 11, h: 8 },
   bird: { source: require('../assets/pixel/bird.png'), frames: 4, fps: 8, w: 16, h: 10 },
   splash: { source: require('../assets/pixel/rain_splash.png'), frames: 6, fps: 10, w: 160, h: 80 },
+  // 앞 두 프레임은 걷기, 뒤 두 프레임은 멈춰서 하는 짓.
+  chicken: { source: require('../assets/pixel/chicken.png'), frames: 4, fps: 6, w: 14, h: 13 },
+  dog: { source: require('../assets/pixel/dog.png'), frames: 4, fps: 6, w: 20, h: 15 },
   coin: { source: require('../assets/pixel/coin_spin.png'), frames: 4, fps: 12, w: 13, h: 13 },
   aura: { source: require('../assets/pixel/aura.png'), frames: 6, fps: 6, w: 32, h: 32 },
 }

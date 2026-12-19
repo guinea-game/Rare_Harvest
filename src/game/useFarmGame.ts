@@ -23,6 +23,7 @@ import {
   START_CROPS,
   nextExpansion,
   startOpened,
+  lockedLeftovers,
   UNLOCKS,
   XP,
   levelFromXp,
@@ -58,6 +59,25 @@ import {
   type RumorTab,
   type Unseen,
 } from './npcs'
+import {
+  CHICKEN,
+  CHICKEN_MAX,
+  DECOS,
+  DOG,
+  DOG_CHANCE,
+  EGG_DAYS,
+  EGG_PRICE,
+  SEASON_BOOST,
+  SEASON_CROPS,
+  claimable,
+  cropTitle,
+  emptyExtras,
+  inSeason,
+  seedPrice,
+  type DecoId,
+  type Extras,
+  type Price,
+} from './shop'
 import type { EffectName } from '../assets'
 import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './storage'
 
@@ -115,6 +135,8 @@ export function useFarmGame() {
   /** 드래그 농사로 한 번에 적용할 수 있는 칸 수. 0 이면 아직 잠김. */
   const [dragSlots, setDragSlots] = useState(save?.dragSlots ?? 0)
   const [dragOn, setDragOn] = useState(false)
+  /** 상점 · 도감 보상 · 장식 · 동물. */
+  const [extras, setExtras] = useState<Extras>(() => ({ ...emptyExtras(), ...save?.extras }))
   const [unlocked, setUnlocked] = useState<CropId[]>(save?.unlocked ?? START_CROPS)
   /** 끝낸 해금 단계 수 (UNLOCKS 앞에서부터). */
   const [unlockStage, setUnlockStage] = useState(save?.unlockStage ?? 0)
@@ -155,8 +177,8 @@ export function useFarmGame() {
 
   /* ---------- 자동 저장 ---------- */
   const snapshot = useMemo<SaveData>(
-    () => ({ plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots, manaMushrooms }),
-    [plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots, manaMushrooms],
+    () => ({ plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots, manaMushrooms, extras }),
+    [plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots, manaMushrooms, extras],
   )
   const latest = useRef(snapshot)
 
@@ -182,6 +204,8 @@ export function useFarmGame() {
   const bookUnlocked = totalFound > 0
   const firstDiscovery = discovery !== null && totalFound === 1
   const season = SEASONS[Math.floor((day - 1) / 28) % 4]
+  /** 받을 수 있는 도감 보상이 있는지 (도감 버튼의 점). */
+  const canClaim = unlocked.some((c) => claimable(c, found, extras.bookRewards[c] ?? 0))
   const dayOfSeason = ((day - 1) % 28) + 1
   const level = levelFromXp(xp)
   const levelXp = xp - xpForLevel(level)
@@ -367,7 +391,7 @@ export function useFarmGame() {
       setHarvests((h) => h + 1)
       gainXp(XP.harvest)
       const crop = plot.crop
-      const grade = rollGrade(harvests)
+      const grade = rollGrade(harvests, undefined, inSeason(crop, season) ? SEASON_BOOST : 1)
       // 일반 · 고급 · 최상급은 창고로 (장터에서 판매)
       // 모든 등급이 창고로 간다 (고급 이상은 도감에도 기록).
       setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], [grade]: inv[crop][grade] + 1 } }))
@@ -479,6 +503,25 @@ export function useFarmGame() {
     if (fresh.length) setUnseen((u) => ({ ...u, trades: true }))
     setOrders([...kept, ...fresh])
 
+    // 동물: 닭은 EGG_DAYS 밤마다 달걀 하나, 강아지는 가끔 다이아.
+    const aged = extras.chickens.map((d) => d + 1)
+    const laid = aged.filter((d) => d >= EGG_DAYS).length
+    const gem = extras.dog && Math.random() < DOG_CHANCE
+    if (aged.length) setExtras((x) => ({ ...x, chickens: aged.map((d) => (d >= EGG_DAYS ? 0 : d)), eggs: x.eggs + laid }))
+    if (laid) addLog({ day: next, who: '닭장', text: `달걀 ${laid}개를 주웠다.`, kind: 'system' })
+    if (gem) {
+      setDiamonds((d) => d + 1)
+      addLog({ day: next, who: '강아지', text: '다이아몬드를 물어 왔다!', kind: 'rare' })
+    }
+    // 아침 알림은 하나만: 계절 바뀜 → 다이아 → 달걀. 거래 신청 알림이 있으면 그 뒤에.
+    const nextSeason = SEASONS[Math.floor(day / 28) % 4]
+    const turned = day % 28 === 0
+    if (turned) addLog({ day: next, who: '날씨', text: `${nextSeason}이 왔다. 제철 작물: ${SEASON_CROPS[nextSeason].map((c) => CROPS[c].name).join(', ')}`, kind: 'system' })
+    const morning = asker ? 2500 : 1300
+    if (turned) later(() => flash(`${nextSeason}이 왔어요! 제철 작물은 좋은 등급이 더 잘 나와요.`, { color: '#5d9a3a' }), morning)
+    else if (gem) later(() => flash('강아지가 다이아몬드를 물어 왔어요!', { icon: 'diamond', color: '#4aa8e0' }), morning)
+    else if (laid) later(() => flash(`달걀 ${laid}개를 주웠어요! (창고)`, { icon: 'egg', color: '#b87a2a' }), morning)
+
     if (tomorrowRain) addLog({ day: next, who: '날씨', text: '밤새 비가 내려 밭이 촉촉해졌다.', kind: 'system' })
   }
 
@@ -526,6 +569,91 @@ export function useFarmGame() {
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
   }
 
+  /* ---------- 상점 · 도감 보상 ---------- */
+
+  /** 값을 치른다. 모자라면 알려 주고 false. */
+  const pay = ({ gold: g = 0, diamonds: d = 0 }: Price) => {
+    if (gold < g) {
+      flash(`골드가 부족해요. (${g}G 필요, 보유 ${gold}G)`)
+      return false
+    }
+    if (diamonds < d) {
+      flash(`다이아가 부족해요. (${d}개 필요, 보유 ${diamonds}개)`)
+      return false
+    }
+    if (g) setGold((v) => v - g)
+    if (d) setDiamonds((v) => v - d)
+    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+    return true
+  }
+
+  const buySeed = (crop: CropId) => {
+    if (!lockedLeftovers(unlocked, unlockStage).includes(crop) || !pay({ gold: seedPrice(crop) })) return
+    setUnlocked((u) => (u.includes(crop) ? u : [...u, crop]))
+    addLog({ day, who: '상점', text: `${CROPS[crop].name} 씨앗을 샀다. (-${seedPrice(crop)}G)`, kind: 'system' })
+    flash(`이제 ${CROPS[crop].name} 씨앗을 심을 수 있어요!`, { icon: crop, color: '#5d9a3a' })
+  }
+
+  /** 장식 하나를 빈자리에 놓는다. 자리가 없으면 보관한다. fromStock: 보관하던 것을 꺼내 쓴다. */
+  const settleDeco = (id: DecoId, slot: number, fromStock: boolean) =>
+    setExtras((x) => {
+      const free = slot >= 0 && x.decoSlots[slot] === null
+      const change = (free ? 0 : 1) - (fromStock ? 1 : 0)
+      return {
+        ...x,
+        decoSlots: free ? x.decoSlots.map((d, i) => (i === slot ? id : d)) : x.decoSlots,
+        decoStock: { ...x.decoStock, [id]: (x.decoStock[id] ?? 0) + change },
+      }
+    })
+
+  const buyDeco = (id: DecoId, slot: number) => {
+    const deco = DECOS.find((d) => d.id === id)
+    if (!deco || !pay(deco.price)) return
+    settleDeco(id, slot, false)
+    addLog({ day, who: '상점', text: `장식을 샀다: ${deco.name}`, kind: 'system' })
+    if (slot < 0) flash('놓을 자리가 없어 보관했어요.')
+  }
+
+  const placeDeco = (id: DecoId, slot: number) => {
+    if (!extras.decoStock[id]) return
+    if (slot < 0) return flash('빈자리가 없어요. 놓은 장식을 먼저 거둬 주세요.')
+    settleDeco(id, slot, true)
+  }
+
+  const takeDeco = (slot: number) =>
+    setExtras((x) => {
+      const id = x.decoSlots[slot]
+      if (!id) return x
+      return { ...x, decoSlots: x.decoSlots.map((d, i) => (i === slot ? null : d)), decoStock: { ...x.decoStock, [id]: (x.decoStock[id] ?? 0) + 1 } }
+    })
+
+  const buyChicken = () => {
+    if (extras.chickens.length >= CHICKEN_MAX || !pay(CHICKEN)) return
+    setExtras((x) => ({ ...x, chickens: [...x.chickens, 0] }))
+    addLog({ day, who: '상점', text: '닭 한 마리를 데려왔다.', kind: 'system' })
+    flash('닭이 마당에 왔어요!', { icon: 'chick', color: '#b87a2a' })
+  }
+
+  const buyDog = () => {
+    if (extras.dog || !pay(DOG)) return
+    setExtras((x) => ({ ...x, dog: true }))
+    addLog({ day, who: '상점', text: '강아지를 데려왔다.', kind: 'system' })
+    flash('강아지가 새 식구가 됐어요!', { icon: 'puppy', color: '#b87a2a' })
+  }
+
+  const claimBook = (crop: CropId) => {
+    const claimed = extras.bookRewards[crop] ?? 0
+    const stage = claimable(crop, found, claimed)
+    if (!stage) return
+    const { gold: g = 0, diamonds: d = 0, title } = stage
+    setExtras((x) => ({ ...x, bookRewards: { ...x.bookRewards, [crop]: claimed + 1 } }))
+    if (g) earn(g)
+    if (d) setDiamonds((v) => v + d)
+    addLog({ day, who: '도감', text: `${CROPS[crop].name} 도감 보상: ${stage.reward}${title ? ` 「${cropTitle(crop)}」` : ''}`, kind: 'rare' })
+    flash(title ? `칭호 획득! 「${cropTitle(crop)}」` : `도감 보상 ${stage.reward}!`, { icon: crop, color: '#b87a1c' })
+    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+  }
+
   /** 세이브 초기화: 저장된 내용을 지우고 지금 이 화면도 새 게임 상태로 되돌린다. */
   const resetGame = () => {
     clearSave()
@@ -553,6 +681,7 @@ export function useFarmGame() {
     setDiamonds(0)
     setManaMushrooms(0)
     setDragSlots(0)
+    setExtras(emptyExtras())
     setDragOn(false)
     setNpcs(startNpcs())
     setOrders([])
@@ -583,7 +712,15 @@ export function useFarmGame() {
    * 창고 카드 하나를 판다: 작물·등급 또는 마나 송이. qty 를 주면 그만큼, 없으면 전부.
    * 장터 소리 없이 조용히 팔고 로그만 남긴다 (연달아 눌러도 알림이 쌓이지 않게).
    */
-  const sellItem = (crop: CropId | 'mana_mushroom', grade?: Grade, qty?: number) => {
+  const sellItem = (crop: CropId | 'mana_mushroom' | 'egg', grade?: Grade, qty?: number) => {
+    if (crop === 'egg') {
+      const n = Math.min(qty ?? extras.eggs, extras.eggs)
+      if (!n) return
+      earn(n * EGG_PRICE)
+      setExtras((x) => ({ ...x, eggs: x.eggs - n }))
+      addLog({ day, who: '장터', text: `달걀 ${n}개를 팔아 ${n * EGG_PRICE}G를 벌었다.`, kind: 'system' })
+      return flash(`+${n * EGG_PRICE}G`)
+    }
     if (crop === 'mana_mushroom') {
       const n = Math.min(qty ?? manaMushrooms, manaMushrooms)
       if (!n) return
@@ -659,6 +796,16 @@ export function useFarmGame() {
     sell,
     sellItem,
     manaMushrooms,
+    unlockStage,
+    extras,
+    canClaim,
+    buySeed,
+    buyDeco,
+    placeDeco,
+    takeDeco,
+    buyChicken,
+    buyDog,
+    claimBook,
     resetGame,
   }
 }

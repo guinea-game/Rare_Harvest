@@ -1,6 +1,7 @@
 // Ported verbatim from the Figma Make web prototype (code/src/App.tsx).
 
 import type { Mood, NpcId } from './npcs'
+import type { DecoId } from './shop'
 
 export type CropId =
   | 'potato'
@@ -404,7 +405,10 @@ function gradeChances(harvests: number) {
   return { primordial, celestial, mythic, legend, rare, top, ripe }
 }
 
-export function rollGrade(harvests: number, r = Math.random()): Grade {
+/** boost: 고급 이상 모든 등급의 확률에 곱하는 값 (제철 작물). */
+export function rollGrade(harvests: number, r = Math.random(), boost = 1): Grade {
+  // 드문 등급부터 0 쪽에 차례로 놓여 있어서, r 을 나누면 모든 구간이 boost 배 넓어진다.
+  r /= boost
   const { primordial, celestial, mythic, legend, rare, top, ripe } = gradeChances(harvests)
   if (r < primordial) return 7
   if (r < primordial + celestial) return 6
@@ -933,6 +937,12 @@ export type SpriteName =
   | 'stone'
   | 'root'
   | 'diamond'
+  | 'shop'
+  | 'egg'
+  | 'chick'
+  | 'puppy'
+  | `npc_${NpcId | 'anon'}`
+  | DecoId
 
 /** 작물별 새싹 그림. 감자는 기본 새싹. */
 export const sproutOf = (crop: CropId): SpriteName => (crop === 'potato' ? 'sprout' : `sprout_${crop}`)

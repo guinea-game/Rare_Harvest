@@ -957,7 +957,118 @@ const dragHand = svg(`
 /** 16px 이하로 찍는 작은 아이콘. */
 export const ICONS = { coin, star, sun, rain_cloud: rainCloud, moon, heart, lock, lock_open: lockOpen, drop, drag: dragHand, gem: diamond } as const
 
+/* ---------- 손님 초상화 ---------- */
+
+const bust = (o: { skin: string; cloth: string; trim: string; back?: string; front?: string; faceY?: number }) => svg(`
+  ${o.back ?? ''}
+  <path d="M8 102 C8 80 28 74 50 74 C72 74 92 80 92 102Z" fill="${o.cloth}" stroke="${INK}" stroke-width="4"/>
+  <path d="M36 76 L64 76 L50 94Z" fill="${o.trim}"/>
+  <path d="M24 44 C24 24 76 24 76 44 L76 56 C76 74 64 82 50 82 C36 82 24 74 24 56Z" fill="${o.skin}" stroke="${INK}" stroke-width="4"/>
+  ${o.front ?? ''}
+  ${face(50, o.faceY ?? 58)}`)
+
+const innkeeper = bust({
+  skin: '#f2b98c', cloth: '#b8503c', trim: '#fff4e0', faceY: 48,
+  front: `
+  <path d="M22 46 L26 60 L38 62 L50 58 L62 62 L74 60 L78 46 C82 74 70 92 50 92 C30 92 18 74 22 46Z" fill="#8a5230" stroke="${INK}" stroke-width="4"/>
+  <path d="M26 34 C28 18 72 18 74 34 C62 28 38 28 26 34Z" fill="#8a5230" stroke="${INK}" stroke-width="4"/>`,
+})
+const mage = bust({
+  skin: '#ffdcc0', cloth: '#6a4ab8', trim: '#ffd84a',
+  back: `<path d="M20 40 C10 60 10 84 18 96 L82 96 C90 84 90 60 80 40Z" fill="#b89cf0" stroke="${INK}" stroke-width="4"/>`,
+  front: `
+  <path d="M24 56 L24 40 L76 40 L76 56 L68 48 L50 46 L32 48Z" fill="#b89cf0"/>
+  <path d="M28 34 L58 0 L72 34Z" fill="#5a3ca8" stroke="${INK}" stroke-width="4"/>
+  <path d="M4 38 C4 30 96 30 96 38 C96 46 4 46 4 38Z" fill="#7a5ad0" stroke="${INK}" stroke-width="4"/>
+  <path d="M30 26 L70 26 L72 33 L28 33Z" fill="#ffd84a"/>`,
+})
+const knight = bust({
+  skin: '#f6c8a0', cloth: '#93a4b8', trim: '#3f6ab8',
+  back: `<path d="M48 14 C40 2 60 0 74 6 C88 12 92 28 86 40 C78 26 66 20 48 20Z" fill="#e0443c" stroke="${INK}" stroke-width="4"/>`,
+  front: `<path d="M20 70 L20 42 C20 14 80 14 80 42 L80 70 L70 76 L70 48 L54 44 L50 54 L46 44 L30 48 L30 76Z" fill="#c4d0dc" stroke="${INK}" stroke-width="4"/>`,
+})
+const healer = bust({
+  skin: '#ffe0c8', cloth: '#f6f2ff', trim: '#62cfa4',
+  back: `<path d="M16 46 C14 10 86 10 84 46 L90 92 L10 92Z" fill="#ffffff" stroke="${INK}" stroke-width="4"/>`,
+  front: `
+  <path d="M24 66 L24 40 C26 22 74 22 76 40 L76 66 L70 56 L66 44 L50 40 L34 44 L30 56Z" fill="#ffd47a"/>
+  <path d="M50 16 C42 10 40 24 50 30 C60 24 58 10 50 16Z" fill="#ff7a96" stroke="${INK}" stroke-width="3"/>`,
+})
+const hero = bust({
+  skin: '#f8cca4', cloth: '#3f7ad0', trim: '#ffd84a',
+  back: `<path d="M4 102 L14 74 L86 74 L96 102Z" fill="#d8403c" stroke="${INK}" stroke-width="4"/>`,
+  front: `
+  <path d="M18 58 L12 34 L24 36 L22 12 L40 22 L52 4 L62 22 L82 12 L78 36 L90 34 L82 58 L72 46 L28 46Z" fill="#a8602e" stroke="${INK}" stroke-width="4"/>
+  <path d="M24 40 L76 40 L76 47 L24 47Z" fill="#ffd84a"/>
+  <path d="M46 38 L54 38 L54 49 L46 49Z" fill="#e0443c"/>`,
+})
+/** 아직 익명인 손님: 두건에 가린 얼굴. */
+const anon = svg(`
+  <path d="M8 102 C8 80 28 74 50 74 C72 74 92 80 92 102Z" fill="#6a6478" stroke="${INK}" stroke-width="4"/>
+  <path d="M16 78 C8 30 30 8 50 8 C70 8 92 30 84 78 C72 92 28 92 16 78Z" fill="#8a8498" stroke="${INK}" stroke-width="4"/>
+  <path d="M28 70 C24 36 38 26 50 26 C62 26 76 36 72 70 C62 80 38 80 28 70Z" fill="#33303f"/>
+  <path d="M40 44 C40 34 60 34 60 44 C60 52 50 50 50 60" fill="none" stroke="#e8e0f4" stroke-width="5"/>
+  <path d="M48 66 L52 66 L52 71 L48 71Z" fill="#e8e0f4"/>`)
+
+/* ---------- 상점 · 장식 · 달걀 ---------- */
+
+const shop = svg(`
+  <path d="M14 44 L86 44 L86 94 L14 94Z" fill="#f6dca8" stroke="${INK}" stroke-width="4"/>
+  <path d="M8 64 L92 64 L92 78 L8 78Z" fill="#c07a42" stroke="${INK}" stroke-width="4"/>
+  <circle cx="30" cy="58" r="8" fill="#ff6a5a" stroke="${INK}" stroke-width="3"/>
+  <circle cx="50" cy="58" r="8" fill="#ffa64a" stroke="${INK}" stroke-width="3"/>
+  <circle cx="70" cy="58" r="8" fill="#8cc95e" stroke="${INK}" stroke-width="3"/>
+  <path d="M14 10 L86 10 L98 38 C90 48 82 46 74 38 C66 48 58 46 50 38 C42 48 34 46 26 38 C18 48 10 46 2 38Z" fill="#fff6e6" stroke="${INK}" stroke-width="4"/>
+  <path d="M30 12 L43 12 L40 38 L26 38Z M57 12 L70 12 L74 38 L60 38Z" fill="#e8505a"/>`)
+const egg = svg(`<path d="M50 8 C72 8 86 44 86 62 C86 82 70 94 50 94 C30 94 14 82 14 62 C14 44 28 8 50 8Z" fill="#fff2dc" stroke="${INK}" stroke-width="5"/>
+  <ellipse cx="66" cy="66" rx="5" ry="4" fill="#e8c49a"/><ellipse cx="40" cy="78" rx="4" ry="3" fill="#e8c49a"/><ellipse cx="56" cy="40" rx="4" ry="3" fill="#e8c49a"/>`)
+const post = (x: number) => `<path d="M${x - 8} 98 L${x - 8} 34 L${x} 24 L${x + 8} 34 L${x + 8} 98Z" fill="#e0a868" stroke="${INK}" stroke-width="4"/>`
+const fence = svg(`
+  <path d="M0 46 L100 46 L100 58 L0 58Z M0 72 L100 72 L100 84 L0 84Z" fill="#c98a4c" stroke="${INK}" stroke-width="4"/>
+  ${post(18)}${post(50)}${post(82)}`)
+const bloom = (x: number, y: number, c: string) => `<circle cx="${x}" cy="${y}" r="11" fill="${c}" stroke="${INK}" stroke-width="4"/><circle cx="${x}" cy="${y}" r="4" fill="#fff2a0"/>`
+const flowerbed = svg(`
+  <path d="M8 70 C4 44 30 40 50 44 C70 40 96 44 92 70Z" fill="#5fae47" stroke="${INK}" stroke-width="4"/>
+  ${bloom(22, 48, '#ff7a96')}${bloom(50, 36, '#ffd04a')}${bloom(78, 48, '#b88af0')}${bloom(36, 64, '#ffffff')}${bloom(66, 64, '#ff9a5a')}
+  <path d="M2 72 L98 72 L92 96 L8 96Z" fill="#c07a42" stroke="${INK}" stroke-width="4"/>`)
+const scarecrow = svg(`
+  <path d="M46 98 L46 50 L54 50 L54 98Z" fill="#b47a44" stroke="${INK}" stroke-width="4"/>
+  <path d="M4 54 L96 54 L96 62 L4 62Z" fill="#b47a44" stroke="${INK}" stroke-width="4"/>
+  <path d="M18 48 L82 48 L82 66 L66 66 L70 88 L30 88 L34 66 L18 66Z" fill="#4f8ad0" stroke="${INK}" stroke-width="4"/>
+  <path d="M42 66 L58 66 L58 80 L42 80Z" fill="#ffd84a"/>
+  <path d="M30 30 C30 20 70 20 70 30 C70 46 62 50 50 50 C38 50 30 46 30 30Z" fill="#f6e0a8" stroke="${INK}" stroke-width="4"/>
+  <path d="M34 20 C36 2 64 2 66 20Z" fill="#e0a038" stroke="${INK}" stroke-width="4"/>
+  <path d="M18 24 C18 16 82 16 82 24 C82 30 18 30 18 24Z" fill="#f0b84a" stroke="${INK}" stroke-width="4"/>
+  ${faceS(50, 38, 0.6)}`)
+const lamp = svg(`
+  <path d="M44 92 L44 44 L56 44 L56 92Z" fill="#5a6078" stroke="${INK}" stroke-width="4"/>
+  <path d="M30 88 L70 88 L74 98 L26 98Z" fill="#6c7490" stroke="${INK}" stroke-width="4"/>
+  <path d="M30 18 L70 18 L64 46 L36 46Z" fill="#ffe68a" stroke="${INK}" stroke-width="4"/>
+  <path d="M44 24 L56 24 L54 40 L46 40Z" fill="#fffbe0"/>
+  <path d="M24 18 L50 2 L76 18Z" fill="#5a6078" stroke="${INK}" stroke-width="4"/>
+  <!--aura #fff3b0 46 30-->`)
+const fountain = svg(`
+  <path d="M44 34 L56 34 L58 70 L42 70Z" fill="#b8c0d0" stroke="${INK}" stroke-width="4"/>
+  <path d="M26 40 C26 32 74 32 74 40 C70 50 30 50 26 40Z" fill="#d4dae6" stroke="${INK}" stroke-width="4"/>
+  <path d="M50 32 C50 16 40 8 30 14 M50 32 C50 16 60 8 70 14 M50 32 L50 6" fill="none" stroke="#7cc8f8" stroke-width="6"/>
+  <path d="M30 46 L28 68 M70 46 L72 68" fill="none" stroke="#7cc8f8" stroke-width="5"/>
+  <path d="M6 72 C6 62 94 62 94 72 L88 94 C80 98 20 98 12 94Z" fill="#c4ccda" stroke="${INK}" stroke-width="4"/>
+  <path d="M14 72 C20 66 80 66 86 72 C80 78 20 78 14 72Z" fill="#5ab4f0"/>`)
+
 export const SPRITES = {
+  shop: shop,
+  egg: egg,
+  npc_innkeeper: innkeeper,
+  npc_mage: mage,
+  npc_knight: knight,
+  npc_healer: healer,
+  npc_hero: hero,
+  npc_anon: anon,
+  deco_fence: fence,
+  deco_flowerbed: flowerbed,
+  deco_scarecrow: scarecrow,
+  deco_lamp: lamp,
+  deco_fountain: fountain,
   potato,
   moon_potato: moonPotato,
   wheat,

@@ -1,0 +1,174 @@
+import { useState, type ReactNode, type Ref } from 'react'
+import { Pressable, StyleSheet, View, type HostInstance } from 'react-native'
+import { CROPS, lockedLeftovers, type SpriteName } from '../../game/data'
+import { CHICKEN, CHICKEN_MAX, DECOS, DECO_SLOTS, DOG, EGG_DAYS, EGG_PRICE, seasonOf, seedPrice, type Price } from '../../game/shop'
+import type { FarmGame } from '../../game/useFarmGame'
+import { colors } from '../../theme'
+import { GoldCounter } from '../Header'
+import Sprite, { Icon } from '../Sprite'
+import T from '../T'
+import Trim from '../Trim'
+import { Panel, PanelTabs } from './Panels'
+
+type ShopTab = 'seeds' | 'decos' | 'animals'
+const SHOP_TABS: { id: ShopTab; label: string }[] = [
+  { id: 'seeds', label: '씨앗' },
+  { id: 'decos', label: '장식' },
+  { id: 'animals', label: '동물' },
+]
+
+/** 값이 적힌 사기 버튼. 모자라면 흐리게 보이지만, 누르면 얼마가 필요한지 알려 준다. */
+function BuyButton({ name, price, g, onPress }: { name: string; price: Price; g: FarmGame; onPress: () => void }) {
+  const enough = g.gold >= (price.gold ?? 0) && g.diamonds >= (price.diamonds ?? 0)
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${name} 사기`} style={styles.buyWrap}>
+      {({ pressed }) => (
+        <Trim
+          lip={pressed ? 0 : 2}
+          lipColor={colors.buttonInk}
+          trimColor={enough ? '#ffe9a8' : '#e6dcc6'}
+          style={[styles.buy, !enough && { backgroundColor: '#d8c8ac' }, pressed && { transform: [{ translateY: 2 }] }]}
+        >
+          <Icon name={price.diamonds ? 'gem' : 'coin'} size={16} />
+          <T bold style={{ fontSize: 12, color: enough ? '#2c1d0e' : '#75654f' }}>{price.diamonds ?? price.gold}</T>
+        </Trim>
+      )}
+    </Pressable>
+  )
+}
+
+function Card({ art, name, lines, children }: { art: ReactNode; name: string; lines: string[]; children?: ReactNode }) {
+  return (
+    <View style={styles.card}>
+      {art}
+      <T bold style={{ fontSize: 13 }}>{name}</T>
+      {lines.map((l) => (
+        <T key={l} style={styles.line}>{l}</T>
+      ))}
+      <View style={{ flexGrow: 1 }} />
+      {children}
+    </View>
+  )
+}
+
+const art = (name: SpriteName) => <Sprite name={name} />
+
+function Seeds({ g }: { g: FarmGame }) {
+  const left = lockedLeftovers(g.unlocked, g.unlockStage)
+  if (!left.length)
+    return (
+      <T style={styles.empty}>
+        {g.nextUnlock ? '지금은 들어온 씨앗이 없어요. 레벨이 올라 작물을 고르면, 고르지 않은 작물이 여기 들어와요.' : '모든 씨앗을 가지고 있어요!'}
+      </T>
+    )
+  return (
+    <View style={styles.grid}>
+      {left.map((c) => (
+        <Card key={c} art={art(c)} name={CROPS[c].name} lines={[`${CROPS[c].days}일 · 개당 ${CROPS[c].price}G`, `제철 ${seasonOf(c)}`]}>
+          <BuyButton name={`${CROPS[c].name} 씨앗`} price={{ gold: seedPrice(c) }} g={g} onPress={() => g.buySeed(c)} />
+        </Card>
+      ))}
+    </View>
+  )
+}
+
+const SLOT_NAMES = ['왼쪽 위', '왼쪽 가운데', '왼쪽 아래', '오른쪽 위', '오른쪽 가운데', '오른쪽 아래']
+
+function Decos({ g }: { g: FarmGame }) {
+  const { decoSlots, decoStock } = g.extras
+  // 고른 자리. 이미 차 있으면(방금 놓았으면) 다음 빈자리를 쓴다.
+  const [picked, setPicked] = useState(0)
+  const target = decoSlots[picked] === null ? picked : decoSlots.indexOf(null)
+  const slot = (i: number) => {
+    const id = decoSlots[i]
+    return (
+      <Pressable
+        key={i}
+        onPress={() => (id ? g.takeDeco(i) : setPicked(i))}
+        accessibilityRole="button"
+        accessibilityState={{ selected: target === i }}
+        accessibilityLabel={`${SLOT_NAMES[i]} 자리${id ? ', 거두기' : ', 비어 있음'}`}
+        style={[styles.slot, target === i && styles.slotOn]}
+      >
+        {id ? <Sprite name={id} /> : <T style={styles.line}>{target === i ? '여기에' : '빈자리'}</T>}
+      </Pressable>
+    )
+  }
+  const half = DECO_SLOTS / 2
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={styles.map}>
+        <View style={styles.slots}>{Array.from({ length: half }, (_, i) => slot(i))}</View>
+        <View style={styles.field}>
+          <T bold style={{ fontSize: 13, color: '#6a4020' }}>밭</T>
+        </View>
+        <View style={styles.slots}>{Array.from({ length: half }, (_, i) => slot(i + half))}</View>
+      </View>
+      <T style={styles.line}>왼쪽부터 위 · 가운데 · 아래 자리예요. 빈자리를 고르고 장식을 사세요. 놓은 장식을 누르면 거둬서 다시 쓸 수 있어요.</T>
+      <View style={styles.grid}>
+        {DECOS.map((d) => {
+          const stock = decoStock[d.id] ?? 0
+          return (
+            <Card key={d.id} art={art(d.id)} name={d.name} lines={stock ? [`보관 ${stock}개`] : []}>
+              {stock > 0 && (
+                <Pressable onPress={() => g.placeDeco(d.id, target)} accessibilityRole="button" accessibilityLabel={`${d.name} 놓기`} style={styles.place}>
+                  <T bold style={{ fontSize: 12, color: '#ffffff' }}>놓기</T>
+                </Pressable>
+              )}
+              <BuyButton name={d.name} price={d.price} g={g} onPress={() => g.buyDeco(d.id, target)} />
+            </Card>
+          )
+        })}
+      </View>
+    </View>
+  )
+}
+
+function Animals({ g }: { g: FarmGame }) {
+  const { chickens, dog } = g.extras
+  return (
+    <View style={styles.grid}>
+      <Card art={art('chick')} name="닭" lines={[`${EGG_DAYS}일에 한 번 달걀 (${EGG_PRICE}G)`, `${chickens.length} / ${CHICKEN_MAX}마리`]}>
+        {chickens.length < CHICKEN_MAX ? <BuyButton name="닭" price={CHICKEN} g={g} onPress={g.buyChicken} /> : <T bold style={styles.done}>모두 데려왔어요</T>}
+      </Card>
+      <Card art={art('puppy')} name="강아지" lines={['밤사이 가끔', '다이아를 물어 와요']}>
+        {dog ? <T bold style={styles.done}>함께 살아요</T> : <BuyButton name="강아지" price={DOG} g={g} onPress={g.buyDog} />}
+      </Card>
+    </View>
+  )
+}
+
+export default function ShopPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; goldRef: Ref<HostInstance> }) {
+  const [tab, setTab] = useState<ShopTab>('seeds')
+  return (
+    <Panel
+      title="상점"
+      icon="shop"
+      onClose={onClose}
+      extra={
+        <View ref={goldRef} collapsable={false}>
+          <GoldCounter gold={g.gold} />
+        </View>
+      }
+      header={<PanelTabs tabs={SHOP_TABS} tab={tab} onChange={setTab} />}
+    >
+      {tab === 'seeds' ? <Seeds g={g} /> : tab === 'decos' ? <Decos g={g} /> : <Animals g={g} />}
+    </Panel>
+  )
+}
+
+const styles = StyleSheet.create({
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
+  card: { width: 112, alignItems: 'center', gap: 2, borderWidth: 2, borderColor: '#d6c39a', backgroundColor: '#fff8e6', padding: 8 },
+  line: { fontSize: 10, color: colors.muted, textAlign: 'center' },
+  empty: { fontSize: 13, lineHeight: 20, color: '#806044', textAlign: 'center', paddingVertical: 16 },
+  buyWrap: { alignSelf: 'stretch', marginTop: 4, paddingBottom: 2 },
+  buy: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 6, backgroundColor: colors.button },
+  place: { alignSelf: 'stretch', alignItems: 'center', marginTop: 4, paddingVertical: 4, backgroundColor: '#4f8a2a' },
+  done: { fontSize: 11, color: '#4f8a2a', marginTop: 6 },
+  map: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  slots: { flexDirection: 'row', gap: 4 },
+  slot: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#8fb85a', backgroundColor: '#d8efac' },
+  slotOn: { borderColor: '#d8861e', backgroundColor: '#fff2b8' },
+  field: { width: 64, height: 56, alignItems: 'center', justifyContent: 'center', backgroundColor: '#e0a870', borderWidth: 2, borderColor: '#a2603e' },
+})

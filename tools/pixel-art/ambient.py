@@ -110,6 +110,36 @@ for rows in bird:
     fr.append(g)
 strip(fr, 'bird', 8)
 
+# ---------- 닭 · 강아지: 걷기 2프레임 + 멈춰서 2프레임 (오른쪽을 본다) ----------
+P.update({'r': '#e8443c', 'W': '#fff8ea', 'G': '#dccdb8', 'd': '#e0a05a', 'D': '#b87838', 'c': '#fff0d8', 'p': '#ff8a9c'})
+hen = ['........rr....', '.......krrk...', '.kk....kWWk...', 'kWWk..kWWkWk..', 'kWWWkkWWWWWoo.', 'kWWWWWWWWWrk..', '.kWWGGGWWWk...', '.kWWWGGWWk....', '..kGWWWWk.....', '...kkkkk......']
+peck = ['..............', '..............', '.kk...........', 'kWWk.kkk......', 'kWWWkWWWk.....', 'kWWWWWWWWkkk..', '.kWWGGGWWWWrk.', '.kWWWGGWWWkWk.', '..kGWWWWkrWWWo', '...kkkkk..kkoo']
+legs = [['....o...o.....', '....oo..oo....'], ['.....o.o......', '.....oooo.....']]
+fr = []
+for body, lg in ((hen, 0), (hen, 1), (hen, 0), (peck, 0)):
+    g = blank(14, 13)
+    stamp(g, body + legs[lg], P, 0, 1)
+    fr.append(g)
+strip(fr, 'chicken', 8)
+card = blank(24, 24)
+card[8:21, 5:19] = fr[0]
+save(card, 'chick', 8)
+pup = ['...........kkkk.....', '..........kddddk....', '.........kDdddddk...', '.........kDkddkdkk..', '.k.......kDkdddcckk.', 'kdk......kDkdcccckk.', 'kdk.kkkkkkkdcccppk..', '.kdkdddddddddckkk...', '..kddddddddddk......', '..kdddddddcccdk.....', '..kDddddddccddk.....']
+feet = [['..kdDkkkkkkddDk.....', '..kdk.kk..kdkkdk....', '...k.......k..k.....'], ['..kDddkkkkddDdk.....', '...kdkdk.kdkdk......', '....k.k...k.k.......']]
+wag = [list(r) for r in pup]
+for y, row in ((4, '....'), (5, 'kk..'), (6, 'kdk.'), (7, '.kdk')):
+    wag[y][:4] = row
+wag = [''.join(r) for r in wag]
+fr = []
+for body, ft in ((pup, 0), (pup, 1), (pup, 0), (wag, 0)):
+    g = blank(20, 15)
+    stamp(g, body + feet[ft], P, 0, 1)
+    fr.append(g)
+strip(fr, 'dog', 8)
+card = blank(24, 24)
+card[6:21, 2:22] = fr[0]
+save(card, 'puppy', 8)
+
 # ---------- 계절 입자: 위아래로 이어지는 480x270 한 장 ----------
 def tile(name, n, shapes, seed):
     rnd, g = random.Random(seed), blank(W, H)

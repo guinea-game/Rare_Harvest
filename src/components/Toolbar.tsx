@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native'
-import { CROPS, DRAG_MAX, DRAG_UNLOCK_COST, dragSlotCost, type TOOLS, type Tool } from '../game/data'
+import { CROPS, DRAG_MAX, DRAG_UNLOCK_COST, dragSlotCost, type TOOLS, type CropId, type Tool } from '../game/data'
+import { inSeason } from '../game/shop'
 import Medallion from './Medallion'
 import Sprite, { Icon } from './Sprite'
 import T from './T'
@@ -112,6 +113,7 @@ type Props = {
   tools: typeof TOOLS
   tool: Tool
   setTool: (t: Tool) => void
+  season: string
   readyCount: number
   onSleep: () => void
   unit: number
@@ -124,13 +126,14 @@ const GAP = 3
 
 type ToolDef = (typeof TOOLS)[number]
 
-function ToolButton({ t, on, onPress, width }: { t: ToolDef; on: boolean; onPress: () => void; width?: number }) {
+/** ripe: 지금이 제철인 작물. */
+function ToolButton({ t, on, onPress, width, ripe }: { t: ToolDef; on: boolean; onPress: () => void; width?: number; ripe?: boolean }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
-      accessibilityLabel={`${t.label}, 기력 ${t.cost}`}
+      accessibilityLabel={`${t.label}, 기력 ${t.cost}${ripe ? ', 제철' : ''}`}
       style={[styles.toolOuter, width ? { width, flexGrow: 0, flexShrink: 0, flexBasis: width } : null, on && styles.toolOuterOn]}
     >
       <Trim trim={on ? 2 : 0} trimColor="#fff6ad" lip={on ? 2 : 0} ink={on ? '#7b3a1d' : '#a8703c'} style={[styles.tool, on ? styles.toolOn : styles.toolOff]}>
@@ -139,6 +142,11 @@ function ToolButton({ t, on, onPress, width }: { t: ToolDef; on: boolean; onPres
           {t.label}
         </T>
       </Trim>
+      {ripe && (
+        <View style={styles.ripe} pointerEvents="none">
+          <T bold style={{ fontSize: 8, color: '#ffffff' }}>제철</T>
+        </View>
+      )}
     </Pressable>
   )
 }
@@ -148,7 +156,7 @@ function Divider() {
 }
 
 /** 씨앗 묶음: 3칸 너비, 넘치면 가로 스크롤 + 양 끝 ‹ › 표시. 고른 씨앗이 안 보이면 그 칸까지 스크롤한다. */
-function SeedStrip({ seeds, tool, setTool }: { seeds: ToolDef[]; tool: Tool; setTool: (t: Tool) => void }) {
+function SeedStrip({ seeds, tool, setTool, season }: { seeds: ToolDef[]; tool: Tool; setTool: (t: Tool) => void; season: string }) {
   const [boxW, setBoxW] = useState(0)
   const [x, setX] = useState(0)
   const ref = useRef<ScrollViewInstance>(null)
@@ -188,7 +196,7 @@ function SeedStrip({ seeds, tool, setTool }: { seeds: ToolDef[]; tool: Tool; set
             contentContainerStyle={styles.seedContent}
           >
             {itemW > 0 &&
-              seeds.map((t) => <ToolButton key={t.id} t={t} on={tool === t.id} onPress={() => setTool(t.id)} width={itemW} />)}
+              seeds.map((t) => <ToolButton key={t.id} t={t} on={tool === t.id} onPress={() => setTool(t.id)} width={itemW} ripe={inSeason(t.id as CropId, season)} />)}
           </ScrollView>
           {x > 2 && (
             <Pressable onPress={() => scrollBy(-1)} accessibilityRole="button" accessibilityLabel="이전 씨앗" style={[styles.more, { left: -2 }]}>
@@ -204,7 +212,7 @@ function SeedStrip({ seeds, tool, setTool }: { seeds: ToolDef[]; tool: Tool; set
       ) : (
         <View style={{ flex: 1, flexDirection: 'row', gap: GAP }}>
           {seeds.map((t) => (
-            <ToolButton key={t.id} t={t} on={tool === t.id} onPress={() => setTool(t.id)} />
+            <ToolButton key={t.id} t={t} on={tool === t.id} onPress={() => setTool(t.id)} ripe={inSeason(t.id as CropId, season)} />
           ))}
         </View>
       )}
@@ -212,7 +220,7 @@ function SeedStrip({ seeds, tool, setTool }: { seeds: ToolDef[]; tool: Tool; set
   )
 }
 
-export default function Toolbar({ drag, tools, tool, setTool, readyCount, onSleep, unit, width }: Props) {
+export default function Toolbar({ drag, tools, tool, setTool, season, readyCount, onSleep, unit, width }: Props) {
   // CSS: .tool-grid { width: min(70%, 114dvh); max-width: calc(100% - 168px) }
   const gridWidth = Math.min(width * 0.7, width - 168, 445)
   // 괭이 | 씨앗 (3칸, 스크롤) | 물뿌리개 · 비료 · 낫
@@ -245,7 +253,7 @@ export default function Toolbar({ drag, tools, tool, setTool, readyCount, onSlee
           ))}
         </View>
         <Divider />
-        <SeedStrip seeds={seeds} tool={tool} setTool={setTool} />
+        <SeedStrip seeds={seeds} tool={tool} setTool={setTool} season={season} />
         <Divider />
         <View style={{ flex: care.length, flexDirection: 'row', gap: GAP }}>
           {care.map((t) => (
@@ -301,6 +309,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   moreText: { fontSize: 14, lineHeight: 16, color: '#fff6da' },
+  ripe: { position: 'absolute', left: 2, top: 2, paddingHorizontal: 2, backgroundColor: '#4f8a2a' },
   toolOuterOn: { transform: [{ translateY: -4 }] },
   tool: { alignItems: 'center', paddingTop: 2, paddingBottom: 4 },
   toolOff: { backgroundColor: '#fff5da' },

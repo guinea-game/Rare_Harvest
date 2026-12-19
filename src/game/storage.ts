@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { NPCS, initialNpcs, type NpcId, type NpcState, type Order, type Unseen } from './npcs'
+import type { Extras } from './shop'
 import {
   CROPS,
   CROP_IDS,
@@ -53,6 +54,8 @@ export type SaveData = {
   dragSlots?: number
   /** 창고의 마나 송이 (없으면 도감 개수로 채움). */
   manaMushrooms?: number
+  /** 상점 · 도감 보상 · 장식 · 동물 (없으면 빈 값). */
+  extras?: Partial<Extras>
 }
 
 let loaded: SaveData | null = null

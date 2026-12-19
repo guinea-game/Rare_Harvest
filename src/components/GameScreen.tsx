@@ -11,6 +11,7 @@ import Weather from './Weather'
 import { Calendar, Header } from './Header'
 import { DiscoveryModal, ExpandModal, NIGHT_HOLD_MS, NightTransition, Toast, UnlockModal } from './Overlays'
 import { TABS, TabPanel, type Tab } from './panels/Panels'
+import ShopPanel from './panels/ShopPanel'
 import PlotTile, { TILE_H, TILE_W, type LockState } from './PlotTile'
 import PopIn from './PopIn'
 import Sprite from './Sprite'
@@ -23,7 +24,7 @@ const FIELD_W = TILE_W * 5 + GAP * 4
 const FIELD_H = TILE_H * 3 + GAP * 2
 /** 툴바가 차지하는 높이 (아래 여백 제외). */
 const TOOLBAR_H = 78
-const TAB_BG: Partial<Record<Tab, string>> = { book: '#e4eec2', scroll: '#d5efff' }
+const TAB_BG: Partial<Record<Tab, string>> = { book: '#e4eec2', shop: '#ffe0d0', scroll: '#d5efff' }
 
 export default function GameScreen() {
   const g = useFarmGame()
@@ -61,7 +62,9 @@ export default function GameScreen() {
     )
   }, [nightBg])
   const goldRef = useRef<HostInstance>(null)
-  const bagGoldRef = useRef<HostInstance>(null)
+  const panelGoldRef = useRef<HostInstance>(null)
+  /** 상단바의 재산 칸을 가리는 넓은 창. 제목줄에 재산 칸이 따로 있다. */
+  const wide = tab === 'bag' || tab === 'shop' || (tab === 'book' && g.bookUnlocked)
   const shake = useShake(g.shows.some((s) => s.kind === 'shake'))
   const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || nightBg)
   const ex = g.expansion
@@ -154,7 +157,7 @@ export default function GameScreen() {
       <View style={{ width: w, height: h, transform: [{ scale }] }}>
         <Animated.View style={[StyleSheet.absoluteFill, shake]} pointerEvents="box-none">
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <Farmyard rain={g.rain} w={w} cx={cx} cy={cy} />
+          <Farmyard rain={g.rain} w={w} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog} />
         </View>
 
         {/* 밭 */}
@@ -210,7 +213,7 @@ export default function GameScreen() {
           </View>
 
           <View
-            style={[styles.journal, { right: edges.right, top: 0, bottom: 16, gap: 8 }]}
+            style={[styles.journal, { right: edges.right, top: 0, bottom: 16, gap: 3 }]}
             pointerEvents={menuOpen ? 'none' : 'box-none'}
           >
             {TABS.slice(1).map(({ id, label }) => (
@@ -220,7 +223,7 @@ export default function GameScreen() {
               onPress={() => setTab(id)}
               unit={unit}
               bg={TAB_BG[id]}
-              dot={id === 'scroll' && (g.unseen.requests || g.unseen.trades)}
+              dot={id === 'scroll' ? g.unseen.requests || g.unseen.trades : id === 'book' && g.canClaim}
             >
                 <Sprite name={id} />
               </BadgeButton>
@@ -239,6 +242,7 @@ export default function GameScreen() {
               }}
               tools={tools}
               tool={g.tool}
+              season={g.season}
               setTool={g.setTool}
               readyCount={g.readyCount}
               onSleep={handleSleep}
@@ -254,9 +258,13 @@ export default function GameScreen() {
               onPress={() => setTab(null)}
               accessibilityLabel="닫기"
             >
-              <PopIn style={[styles.menuCard, tab === 'bag' && styles.menuCardWide]}>
+              <PopIn style={[styles.menuCard, wide && styles.menuCardWide]}>
                 <Pressable onPress={() => {}} accessibilityViewIsModal style={{ maxHeight: '100%' }}>
-                  <TabPanel tab={tab} g={g} onClose={() => setTab(null)} bagGoldRef={bagGoldRef} />
+                  {tab === 'shop' ? (
+                    <ShopPanel g={g} onClose={() => setTab(null)} goldRef={panelGoldRef} />
+                  ) : (
+                    <TabPanel tab={tab} g={g} onClose={() => setTab(null)} panelGoldRef={panelGoldRef} />
+                  )}
                 </Pressable>
               </PopIn>
             </Pressable>
@@ -285,7 +293,7 @@ export default function GameScreen() {
           )}
 
           <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} w={w} cx={cx} cy={cy} />
-          <Shows shows={g.shows} w={w} h={h} cx={cx} cy={cy} scale={scale} goldRef={tab === 'bag' ? bagGoldRef : goldRef} />
+          <Shows shows={g.shows} w={w} h={h} cx={cx} cy={cy} scale={scale} goldRef={wide ? panelGoldRef : goldRef} />
         </View>
       </View>
     </View>
@@ -304,6 +312,6 @@ const styles = StyleSheet.create({
   toolbar: { position: 'absolute' },
   menuBg: { backgroundColor: 'rgba(40,24,40,0.5)', alignItems: 'center', justifyContent: 'center', zIndex: 30 },
   menuCard: { width: '100%', maxWidth: 390, maxHeight: '100%' },
-  // 창고는 작물별 카드 줄을 넓게 보여준다.
+  // 창고 · 도감 · 상점은 카드 줄을 넓게 보여준다.
   menuCardWide: { maxWidth: 640 },
 })
