@@ -1,6 +1,7 @@
 // Ported verbatim from the Figma Make web prototype (code/src/App.tsx).
 
 import type { Mood, NpcId } from './npcs'
+import { FRUITS, FRUIT_IDS, type FruitId } from './orchard'
 import type { DecoId } from './shop'
 
 export type CropId =
@@ -16,6 +17,8 @@ export type CropId =
   | 'sweetpotato'
   | 'watermelon'
   | 'grape'
+/** 거두는 모든 것: 밭작물과 과수원 과일. 등급 · 창고 · 도감 · 의뢰가 똑같이 다룬다. */
+export type ProduceId = CropId | FruitId
 export type Tool = 'hoe' | 'water' | 'fertilizer' | 'sickle' | CropId
 /** 도감에 기록되는 모든 발견물 (고급 이상 작물 + 마나 송이). 신화·천계·태초는 HighRareId. */
 export type RareId =
@@ -69,6 +72,22 @@ export type RareId =
   | 'grape_top'
   | 'wine_grape'
   | 'millennium_grape'
+  | 'cherry_ripe'
+  | 'cherry_top'
+  | 'sakura_cherry'
+  | 'twinstar_cherry'
+  | 'peach_ripe'
+  | 'peach_top'
+  | 'cloud_peach'
+  | 'fairy_peach'
+  | 'apple_ripe'
+  | 'apple_top'
+  | 'rainbow_apple'
+  | 'eternal_apple'
+  | 'mandarin_ripe'
+  | 'mandarin_top'
+  | 'snow_mandarin'
+  | 'sun_mandarin'
 
 /**
  * 희귀도 5단계. 수확할 때마다 한 단계가 정해진다 (rollGrade).
@@ -121,7 +140,7 @@ export const HIGH_TIERS: { tier: HighTier; grade: 5 | 6 | 7; fame: number; name:
     desc: (c) => `세상이 처음 생길 때 맺힌 단 하나의 ${c}. 모든 ${c}의 시작이다.`,
   },
 ]
-export type HighRareId = `${CropId}_${HighTier}`
+export type HighRareId = `${ProduceId}_${HighTier}`
 export const isHighRare = (id: string): id is HighRareId => /_(mythic|celestial|primordial)$/.test(id)
 
 export type Plot = {
@@ -136,6 +155,8 @@ export type Plot = {
   debris?: 'stone' | 'root'
   /** 황폐해진 땅 — 비료를 뿌려야 다시 심을 수 있다. */
   depleted?: boolean
+  /** 별똥별이 떨어진 칸 — 다음 수확은 무조건 고급 이상. */
+  star?: boolean
 }
 
 export type LogEntry = {
@@ -285,6 +306,8 @@ export const CROPS: Record<
 }
 
 export const CROP_IDS = Object.keys(CROPS) as CropId[]
+export const PRODUCE: Record<ProduceId, { name: string; price: number; ripe: RareId; top: RareId; rare: RareId; legend: RareId }> = { ...CROPS, ...FRUITS }
+export const PRODUCE_IDS: ProduceId[] = [...CROP_IDS, ...FRUIT_IDS]
 
 /* ---------- 레벨 · 작물 해금 ---------- */
 
@@ -376,18 +399,18 @@ export const lockedLeftovers = (unlocked: CropId[], stagesDone: number) =>
 
 const PRICE_MUL: Record<Grade, number> = { 0: 1, 1: 2, 2: 5, 3: 12, 4: 30, 5: 60, 6: 120, 7: 250 }
 
-export const sellPrice = (crop: CropId, grade: Grade) => CROPS[crop].price * PRICE_MUL[grade]
+export const sellPrice = (crop: ProduceId, grade: Grade) => PRODUCE[crop].price * PRICE_MUL[grade]
 /** 마나 송이 판매가. */
 export const MANA_PRICE = 40
 
 /** 작물 + 등급(1~4)에 해당하는 도감 항목. */
-export function gradeId(crop: CropId, grade: Exclude<Grade, 0>): RareId {
-  const c = CROPS[crop]
+export function gradeId(crop: ProduceId, grade: Exclude<Grade, 0>): RareId {
+  const c = PRODUCE[crop]
   if (grade >= 5) return `${crop}_${HIGH_TIERS[grade - 5].tier}`
   return grade === 1 ? c.ripe : grade === 2 ? c.top : grade === 3 ? c.rare : c.legend
 }
 
-export const produceName = (crop: CropId, grade: Grade) => (grade === 0 ? CROPS[crop].name : RARES[gradeId(crop, grade)].name)
+export const produceName = (crop: ProduceId, grade: Grade) => (grade === 0 ? PRODUCE[crop].name : RARES[gradeId(crop, grade)].name)
 
 /**
  * 수확 등급 뽑기. 누적 수확이 늘수록 조금씩 오른다. 희귀는 3번째 수확부터, 전설은 10번째 수확부터.
@@ -441,13 +464,141 @@ export function orderDays(grade: SellGrade, qty: number, harvests: number, harve
 }
 
 /** 창고: 작물별 · 등급별 개수 (모든 등급). */
-export type Inventory = Record<CropId, Record<Grade, number>>
+export type Inventory = Record<ProduceId, Record<Grade, number>>
 export const emptyInventory = (): Inventory =>
-  Object.fromEntries(CROP_IDS.map((k) => [k, { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 }])) as Inventory
+  Object.fromEntries(PRODUCE_IDS.map((k) => [k, { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 }])) as Inventory
 
 type RareInfo = { name: string; grade: Exclude<Grade, 0>; fame: number; color: string; desc: string; from: string }
 
 const BASE_RARES: Record<Exclude<RareId, HighRareId>, RareInfo> = {
+  cherry_ripe: {
+    name: '잘익은 체리',
+    grade: 1,
+    fame: 2,
+    color: '#d81c3c',
+    desc: '꼭지까지 탱탱하다. 하나 집으면 어느새 접시가 비어 있다.',
+    from: '체리 수확 (고급)',
+  },
+  cherry_top: {
+    name: '보석 체리',
+    grade: 2,
+    fame: 5,
+    color: '#ff6fb0',
+    desc: '햇빛에 비추면 속이 비친다. 보석상이 진열장에 올려 둔 적도 있다.',
+    from: '체리 수확 (최상급)',
+  },
+  sakura_cherry: {
+    name: '벚꽃 체리',
+    grade: 3,
+    fame: 25,
+    color: '#ffb8d0',
+    desc: '베어 물면 벚꽃 향이 퍼진다. 꽃이 진 뒤에도 봄이 남아 있는 체리.',
+    from: '체리 수확',
+  },
+  twinstar_cherry: {
+    name: '쌍둥이별 체리',
+    grade: 4,
+    fame: 60,
+    color: '#8ac8ff',
+    desc: '한 꼭지에 별 두 개가 열렸다. 나눠 먹은 두 사람은 멀리 있어도 서로를 찾는다고 한다.',
+    from: '체리 수확 (전설)',
+  },
+  peach_ripe: {
+    name: '잘익은 복숭아',
+    grade: 1,
+    fame: 2,
+    color: '#ff8f78',
+    desc: '손으로 살짝 누르기만 해도 달콤한 물이 배어난다.',
+    from: '복숭아 수확 (고급)',
+  },
+  peach_top: {
+    name: '꿀 복숭아',
+    grade: 2,
+    fame: 5,
+    color: '#ffd04a',
+    desc: '꿀벌이 꽃인 줄 알고 따라온다. 잼을 만들 때 설탕이 필요 없다.',
+    from: '복숭아 수확 (최상급)',
+  },
+  cloud_peach: {
+    name: '구름 복숭아',
+    grade: 3,
+    fame: 25,
+    color: '#ffd0e8',
+    desc: '구름처럼 가벼워 묶어 두지 않으면 떠오른다. 하늘섬에서만 열린다.',
+    from: '복숭아 수확',
+  },
+  fairy_peach: {
+    name: '선녀 복숭아',
+    grade: 4,
+    fame: 60,
+    color: '#fff0f4',
+    desc: '선녀가 떨어뜨린 씨앗에서 자랐다. 한 입이면 백 년 젊어진다는 소문이 있다.',
+    from: '복숭아 수확 (전설)',
+  },
+  apple_ripe: {
+    name: '잘익은 사과',
+    grade: 1,
+    fame: 2,
+    color: '#d8282c',
+    desc: '아삭 소리가 옆집까지 들린다. 파이 가게가 먼저 예약해 간다.',
+    from: '사과 수확 (고급)',
+  },
+  apple_top: {
+    name: '황금 사과',
+    grade: 2,
+    fame: 5,
+    color: '#ffcf3f',
+    desc: '껍질이 금빛이다. 왕국 잔칫상 한가운데에 놓이는 사과.',
+    from: '사과 수확 (최상급)',
+  },
+  rainbow_apple: {
+    name: '무지개 사과',
+    grade: 3,
+    fame: 25,
+    color: '#9fe08a',
+    desc: '베어 물 때마다 맛이 바뀐다. 비가 갠 날 아침에 딴 것이 가장 달다.',
+    from: '사과 수확',
+  },
+  eternal_apple: {
+    name: '영원의 사과',
+    grade: 4,
+    fame: 60,
+    color: '#3fc0b0',
+    desc: '따고 나서 천 년이 지나도 시들지 않는다. 시간도 이 사과 앞에서는 걸음을 멈춘다.',
+    from: '사과 수확 (전설)',
+  },
+  mandarin_ripe: {
+    name: '잘익은 귤',
+    grade: 1,
+    fame: 2,
+    color: '#ff8a14',
+    desc: '껍질이 저절로 벗겨진다. 겨울밤 이불 속 단짝.',
+    from: '귤 수확 (고급)',
+  },
+  mandarin_top: {
+    name: '노을 귤',
+    grade: 2,
+    fame: 5,
+    color: '#ff6a5a',
+    desc: '저녁노을을 머금은 듯 붉다. 한 알만 까도 방 안이 향기로 가득 찬다.',
+    from: '귤 수확 (최상급)',
+  },
+  snow_mandarin: {
+    name: '눈꽃 귤',
+    grade: 3,
+    fame: 25,
+    color: '#bfe6f0',
+    desc: '속살에 눈 결정이 박혀 있다. 입에 넣으면 사르르 녹는다.',
+    from: '귤 수확',
+  },
+  sun_mandarin: {
+    name: '태양 귤',
+    grade: 4,
+    fame: 60,
+    color: '#ffb63a',
+    desc: '스스로 빛을 낸다. 한겨울에도 이 귤이 열린 나무 밑은 눈이 쌓이지 않는다.',
+    from: '귤 수확 (전설)',
+  },
   potato_ripe: {
     name: '잘익은 감자',
     grade: 1,
@@ -845,10 +996,10 @@ const BASE_RARES: Record<Exclude<RareId, HighRareId>, RareInfo> = {
 export const RARES = {
   ...BASE_RARES,
   ...Object.fromEntries(
-    (Object.keys(CROPS) as CropId[]).flatMap((c) =>
+    PRODUCE_IDS.flatMap((c) =>
       HIGH_TIERS.map((t) => [
         `${c}_${t.tier}`,
-        { name: t.name(CROPS[c].name), grade: t.grade, fame: t.fame, color: GRADES[t.grade].color, desc: t.desc(CROPS[c].name), from: `${CROPS[c].name} 수확 (${GRADES[t.grade].label})` },
+        { name: t.name(PRODUCE[c].name), grade: t.grade, fame: t.fame, color: GRADES[t.grade].color, desc: t.desc(PRODUCE[c].name), from: `${PRODUCE[c].name} 수확 (${GRADES[t.grade].label})` },
       ]),
     ),
   ),
@@ -939,6 +1090,8 @@ export type SpriteName =
   | 'diamond'
   | 'shop'
   | 'egg'
+  | FruitId
+  | 'orchard'
   | 'chick'
   | 'puppy'
   | `npc_${NpcId | 'anon'}`

@@ -957,8 +957,12 @@ const drop = svg(`<path d="M50 4 C62 30 84 44 84 64 C84 84 68 96 50 96 C32 96 16
 const dragHand = svg(`
   <path d="M6 72 L62 72 L62 92 L98 56 L62 20 L62 42 L6 42Z" fill="#fff0c8" stroke="${INK}" stroke-width="8"/>`)
 
+const gear = svg(`
+  <path d="M40 4 H60 V18 L70 22 L80 12 L92 24 L82 34 L86 42 H98 V60 H86 L82 68 L92 78 L80 90 L70 80 L60 84 V96 H40 V84 L30 80 L20 90 L8 78 L18 68 L14 60 H2 V42 H14 L18 34 L8 24 L20 12 L30 22 L40 18Z" fill="#c4ccd8" stroke="${INK}" stroke-width="7"/>
+  <circle cx="50" cy="51" r="15" fill="#5c4234" stroke="${INK}" stroke-width="7"/>`)
+
 /** 16px 이하로 찍는 작은 아이콘. */
-export const ICONS = { coin, star, sun, rain_cloud: rainCloud, snow_cloud: snowCloud, moon, heart, lock, lock_open: lockOpen, drop, drag: dragHand, gem: diamond } as const
+export const ICONS = { coin, star, sun, rain_cloud: rainCloud, snow_cloud: snowCloud, moon, heart, lock, lock_open: lockOpen, drop, drag: dragHand, gear, gem: diamond } as const
 
 /* ---------- 손님 초상화 ---------- */
 
@@ -1023,6 +1027,99 @@ const shop = svg(`
   <circle cx="70" cy="58" r="8" fill="#8cc95e" stroke="${INK}" stroke-width="3"/>
   <path d="M14 10 L86 10 L98 38 C90 48 82 46 74 38 C66 48 58 46 50 38 C42 48 34 46 26 38 C18 48 10 46 2 38Z" fill="#fff6e6" stroke="${INK}" stroke-width="4"/>
   <path d="M30 12 L43 12 L40 38 L26 38Z M57 12 L70 12 L74 38 L60 38Z" fill="#e8505a"/>`)
+/** 작은 꽃: 이 크기에선 외곽선이 꽃을 덮으므로 선 없이 그린다. */
+const petal5 = (x: number, y: number) => `<path d="M${x - 10} ${y - 3} H${x + 10} V${y + 5} H${x - 10}Z M${x - 4} ${y - 9} H${x + 4} V${y + 11} H${x - 4}Z" fill="#ffe4ee"/><path d="M${x - 3} ${y - 2} H${x + 3} V${y + 4} H${x - 3}Z" fill="#ffc93a"/>`
+const cherryArt = (a: string, b: string, o: { back?: string; on?: string; front?: string } = {}) => svg(`
+  ${o.back ?? ''}
+  <path d="M30 56 C34 36 46 22 62 12 M70 60 C70 40 68 24 62 12" fill="none" stroke="${INK}" stroke-width="9"/>
+  <path d="M30 56 C34 36 46 22 62 12 M70 60 C70 40 68 24 62 12" fill="none" stroke="#6cab48" stroke-width="3.5"/>
+  <path d="M60 16 C40 2 24 6 18 16 C30 28 48 28 60 16Z" fill="#8cc95e" stroke="${INK}" stroke-width="4"/>
+  <circle cx="72" cy="72" r="20" fill="${b}" stroke="${INK}" stroke-width="4"/>
+  <circle cx="32" cy="68" r="25" fill="${a}" stroke="${INK}" stroke-width="4"/>
+  ${o.on ?? ''}
+  ${faceS(32, 70, 0.6)}
+  ${o.front ?? ''}`)
+const cherry = cherryArt('#f04058', '#d82c48')
+const cherryRipe = cherryArt('#d01838', '#a81030', { front: sparkle(88, 34, 5.5, '#ffd6de') })
+const cherryTop = cherryArt('#ff6fb0', '#ee4a98', {
+  back: aura('#ffd6ea'),
+  on: '<path d="M14 60 L26 50 L38 50 L50 60 M26 50 L22 86 M38 50 L44 86" fill="none" stroke="#ffd0e8" stroke-width="2.4"/>',
+  front: sparkle(88, 32, 6, '#ffffff') + sparkle(8, 34, 5, '#ffffff'),
+})
+const cherrySakura = cherryArt('#ffb8d0', '#ff9cc0', { front: petal5(72, 12) + petal5(12, 36) + sparkle(92, 40, 5, '#ffe4ee') })
+const cherryTwinstar = cherryArt('#ffd84a', '#6ab4ff', {
+  back: aura('#e0ecff'),
+  on: `<path d="M${starPath(72, 70, 13)}Z" fill="#e4f4ff"/>`,
+  front: sparkle(10, 30, 6, '#ffe36e') + sparkle(90, 34, 6, '#9fd0ff') + sparkle(52, 92, 5, '#ffffff'),
+})
+
+const PEACH = 'M50 24 C70 12 94 32 92 58 C90 82 68 94 50 94 C32 94 10 82 8 58 C6 32 30 12 50 24Z'
+const peachArt = (fill: string, seam: string, o: { back?: string; on?: string; front?: string } = {}) => svg(`
+  ${o.back ?? ''}
+  <path d="M50 24 C46 8 26 4 16 12 C20 26 36 32 50 24Z" fill="#8cc95e" stroke="${INK}" stroke-width="4"/>
+  <path d="${PEACH}" fill="${fill}" stroke="${INK}" stroke-width="4"/>
+  ${o.on ?? ''}
+  <path d="M52 26 C62 36 64 48 58 56" fill="none" stroke="${seam}" stroke-width="5"/>
+  ${face(48, 64)}
+  ${o.front ?? ''}`)
+const peach = peachArt('#ffac94', '#e8705c')
+const peachRipe = peachArt('#ff8468', '#d04c3c', { front: sparkle(90, 22, 5.5, '#ffe0d0') })
+const peachTop = peachArt('#ffc848', '#e0922a', {
+  back: aura('#fff1b0'),
+  on: '<path d="M70 74 C70 88 76 88 76 78 L82 70Z" fill="#fff0a8"/>',
+  front: sparkle(90, 24, 6, '#fff8c8') + sparkle(8, 34, 5, '#fff8c8'),
+})
+const peachCloud = peachArt('#ffd0e8', '#f090bc', {
+  front: `<path d="M2 88 C2 76 14 74 18 80 C22 70 38 72 38 82 C48 80 48 96 38 96 L12 96 C4 96 2 92 2 88Z M62 90 C62 80 72 78 76 84 C80 76 96 78 96 88 C98 96 92 97 88 97 L68 97 C62 97 62 93 62 90Z" fill="#ffffff" stroke="${INK}" stroke-width="4"/>${sparkle(90, 22, 5, '#fff0fa')}`,
+})
+const peachFairy = peachArt('#fff0f4', '#ffb0c8', {
+  back: aura('#ffe4f4') + '<path d="M2 52 C10 30 24 40 14 60 C6 78 14 90 24 86 M98 52 C90 30 76 40 86 60 C94 78 86 90 76 86" fill="none" stroke="#8ad0f0" stroke-width="6"/>',
+  front: '<ellipse cx="58" cy="9" rx="18" ry="5" fill="none" stroke="#ffd84a" stroke-width="4.5"/>' + sparkle(92, 26, 6, '#ffffff'),
+})
+
+const APPLE = 'M50 32 C66 20 92 28 92 56 C92 80 70 96 58 94 C54 92 46 92 42 94 C30 96 8 80 8 56 C8 28 34 20 50 32Z'
+const appleArt = (fill: string, o: { back?: string; on?: string; front?: string; leaf?: string } = {}) => svg(`
+  ${o.back ?? ''}
+  <path d="M50 30 C50 18 54 10 60 4" fill="none" stroke="${INK}" stroke-width="10"/><path d="M50 30 C50 18 54 10 60 4" fill="none" stroke="#9a6a43" stroke-width="4"/>
+  <path d="M54 20 C62 6 78 6 84 12 C80 24 66 28 54 20Z" fill="${o.leaf ?? '#8cc95e'}" stroke="${INK}" stroke-width="4"/>
+  <path d="${APPLE}" fill="${fill}" stroke="${INK}" stroke-width="4"/>
+  ${o.on ?? ''}
+  ${face(50, 62)}
+  ${o.front ?? ''}`)
+const apple = appleArt('#ee4640')
+const appleRipe = appleArt('#cc2028', { front: sparkle(10, 22, 5.5, '#ffe0d8') })
+const appleTop = appleArt('#ffcb38', { back: aura('#fff1b0'), front: sparkle(10, 22, 6, '#fff8c8') + sparkle(92, 34, 5, '#fff8c8') })
+const appleRainbow = appleArt('#ff8a8a', {
+  on: `<defs><clipPath id="ar"><path d="${APPLE}"/></clipPath></defs><g clip-path="url(#ar)">${['#ffbe6a', '#ffe36e', '#9fe08a', '#8ac8ff', '#c3a2ff'].map((c, i) => `<rect x="0" y="${38 + i * 11}" width="100" height="${i === 4 ? 24 : 11}" fill="${c}"/>`).join('')}</g><path d="${APPLE}" fill="none" stroke="${INK}" stroke-width="4"/>`,
+  front: sparkle(10, 22, 5.5, '#ffffff') + sparkle(92, 30, 5, '#ffffff'),
+})
+const appleEternal = appleArt('#3fc0b0', {
+  leaf: '#ffd84a', back: aura('#d4fff4'),
+  on: '<path d="M24 78 C36 92 64 92 76 78" fill="none" stroke="#ffe36e" stroke-width="4.5"/>',
+  front: sparkle(10, 24, 6, '#ffe36e') + sparkle(92, 32, 6, '#ffffff') + sparkle(90, 90, 4.5, '#fff8c8'),
+})
+
+const mandarinArt = (fill: string, pore: string, o: { back?: string; on?: string; front?: string } = {}) => svg(`
+  ${o.back ?? ''}
+  <path d="M50 28 C36 12 22 14 18 22 C28 34 40 36 50 28Z M50 28 C58 10 74 8 80 16 C76 28 64 34 50 28Z" fill="#6cb84a" stroke="${INK}" stroke-width="4"/>
+  <path d="M50 28 C76 26 94 40 94 62 C94 84 74 95 50 95 C26 95 6 84 6 62 C6 40 24 26 50 28Z" fill="${fill}" stroke="${INK}" stroke-width="4"/>
+  <circle cx="22" cy="58" r="2.4" fill="${pore}"/><circle cx="78" cy="54" r="2.4" fill="${pore}"/><circle cx="70" cy="82" r="2.4" fill="${pore}"/><circle cx="32" cy="84" r="2.4" fill="${pore}"/>
+  ${o.on ?? ''}
+  ${face(50, 64)}
+  ${o.front ?? ''}`)
+const mandarin = mandarinArt('#ffa02e', '#d8721c')
+const mandarinRipe = mandarinArt('#ff7c10', '#c4540c', { front: sparkle(92, 24, 5.5, '#ffe7a0') })
+const mandarinTop = mandarinArt('#ff6a5a', '#d04040', {
+  back: aura('#ffe0d0'), on: '<path d="M10 76 C30 84 70 84 90 76 C84 90 68 94 50 94 C32 94 16 90 10 76Z" fill="#ffc04a"/>',
+  front: sparkle(92, 26, 6, '#ffffff') + sparkle(6, 32, 5, '#fff0c0'),
+})
+const mandarinSnow = mandarinArt('#cfeaf6', '#8cc4dc', { on: snowflake(24, 48, 6) + snowflake(78, 78, 5), front: sparkle(92, 24, 5.5, '#ffffff') + sparkle(6, 30, 4.5, '#ffffff') })
+const mandarinSun = mandarinArt('#ffcf3a', '#f09a1c', { back: aura('#fff0c8', 47, 58) + `<path d="${sunRays}" fill="none" stroke="#ff9a2a" stroke-width="6"/>`, front: sparkle(92, 18, 6, '#fff8c8') })
+/** 과수원 버튼: 사과가 달린 나무. */
+const orchardTree = svg(`
+  <path d="M42 60 L58 60 L60 94 L40 94Z" fill="#b4744e" stroke="${INK}" stroke-width="4"/>
+  <path d="M50 4 C66 2 76 10 78 20 C92 22 98 34 92 46 C92 60 78 68 66 64 C56 70 44 70 34 64 C22 68 8 60 8 46 C2 34 8 22 22 20 C24 10 34 2 50 4Z" fill="#7cc04c" stroke="${INK}" stroke-width="4"/>
+  <circle cx="30" cy="36" r="8" fill="#ee4640" stroke="${INK}" stroke-width="3"/><circle cx="56" cy="24" r="8" fill="#ee4640" stroke="${INK}" stroke-width="3"/><circle cx="70" cy="48" r="8" fill="#ee4640" stroke="${INK}" stroke-width="3"/><circle cx="44" cy="54" r="8" fill="#ee4640" stroke="${INK}" stroke-width="3"/>`)
 const egg = svg(`<path d="M50 8 C72 8 86 44 86 62 C86 82 70 94 50 94 C30 94 14 82 14 62 C14 44 28 8 50 8Z" fill="#fff2dc" stroke="${INK}" stroke-width="5"/>
   <ellipse cx="66" cy="66" rx="5" ry="4" fill="#e8c49a"/><ellipse cx="40" cy="78" rx="4" ry="3" fill="#e8c49a"/><ellipse cx="56" cy="40" rx="4" ry="3" fill="#e8c49a"/>`)
 const post = (x: number) => `<path d="M${x - 8} 98 L${x - 8} 34 L${x} 24 L${x + 8} 34 L${x + 8} 98Z" fill="#e0a868" stroke="${INK}" stroke-width="4"/>`
@@ -1059,6 +1156,27 @@ const fountain = svg(`
   <path d="M14 72 C20 66 80 66 86 72 C80 78 20 78 14 72Z" fill="#5ab4f0"/>`)
 
 export const SPRITES = {
+  cherry,
+  peach,
+  apple,
+  mandarin,
+  orchard: orchardTree,
+  cherry_ripe: cherryRipe,
+  cherry_top: cherryTop,
+  sakura_cherry: cherrySakura,
+  twinstar_cherry: cherryTwinstar,
+  peach_ripe: peachRipe,
+  peach_top: peachTop,
+  cloud_peach: peachCloud,
+  fairy_peach: peachFairy,
+  apple_ripe: appleRipe,
+  apple_top: appleTop,
+  rainbow_apple: appleRainbow,
+  eternal_apple: appleEternal,
+  mandarin_ripe: mandarinRipe,
+  mandarin_top: mandarinTop,
+  snow_mandarin: mandarinSnow,
+  sun_mandarin: mandarinSun,
   shop: shop,
   egg: egg,
   npc_innkeeper: innkeeper,

@@ -178,7 +178,7 @@ def save(g, path, scale=SCALE):
 
 # ---------- 신화 · 천계 · 태초: 18px 로 다시 찍은 작물 + 24px 등급 장식 ----------
 
-CROPS = ['potato', 'wheat', 'turnip', 'carrot', 'pumpkin', 'strawberry', 'corn', 'tomato', 'eggplant', 'sweetpotato', 'watermelon', 'grape']
+CROPS = ['potato', 'wheat', 'turnip', 'carrot', 'pumpkin', 'strawberry', 'corn', 'tomato', 'eggplant', 'sweetpotato', 'watermelon', 'grape', 'cherry', 'peach', 'apple', 'mandarin']
 
 
 def ring(g, r0, r1, pick, cy=12):

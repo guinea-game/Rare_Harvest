@@ -1,7 +1,7 @@
 // 소문 속 손님들. 처음엔 익명으로 소문만 남기다가(무시 / 관심), 명성이 오르면 거래를 신청한다.
 // 수락하면 그때부터 작물 의뢰를 보낸다.
 
-import type { CropId, SellGrade } from './data'
+import type { ProduceId, SellGrade } from './data'
 
 export type NpcId = 'innkeeper' | 'mage' | 'knight' | 'healer' | 'hero'
 export type Mood = 'cold' | 'warm'
@@ -108,7 +108,7 @@ export const initialNpcs = (): Record<NpcId, NpcState> =>
 export type Order = {
   id: number
   npc: NpcId
-  crop: CropId
+  crop: ProduceId
   grade: SellGrade
   qty: number
   reward: number

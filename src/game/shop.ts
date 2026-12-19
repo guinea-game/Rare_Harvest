@@ -1,6 +1,8 @@
 // 종자 상점 · 도감 보상 · 제철 작물 · 장식 · 동물의 숫자와 규칙.
 
-import { CROPS, HIGH_TIERS, type CropId, type RareId } from './data'
+import type { GameEvent } from './events'
+import { FRUITS, emptyOrchard, type OrchardState } from './orchard'
+import { CROPS, HIGH_TIERS, PRODUCE, type CropId, type ProduceId, type RareId } from './data'
 
 /* ---------- 종자 상점 ---------- */
 
@@ -18,13 +20,14 @@ export const SEASON_CROPS: Record<string, CropId[]> = {
 /** 제철 작물은 고급 이상이 나올 확률이 이만큼 곱해진다. 제철이 아니어도 손해는 없다. */
 export const SEASON_BOOST = 1.5
 export const inSeason = (crop: CropId, season: string) => SEASON_CROPS[season].includes(crop)
-export const seasonOf = (crop: CropId) => Object.keys(SEASON_CROPS).find((s) => inSeason(crop, s)) ?? ''
+export const seasonOf = (crop: ProduceId) => (crop in FRUITS ? FRUITS[crop as keyof typeof FRUITS].season : cropSeason(crop as CropId))
+const cropSeason = (crop: CropId) => Object.keys(SEASON_CROPS).find((s) => inSeason(crop, s)) ?? ''
 
 /* ---------- 도감 보상 ---------- */
 
 /** 작물 하나의 도감 칸 일곱 개 (고급 → 태초). */
-export const bookRow = (crop: CropId): RareId[] => {
-  const c = CROPS[crop]
+export const bookRow = (crop: ProduceId): RareId[] => {
+  const c = PRODUCE[crop]
   return [c.ripe, c.top, c.rare, c.legend, ...HIGH_TIERS.map((t) => `${crop}_${t.tier}` as RareId)]
 }
 
@@ -34,10 +37,10 @@ export const BOOK_STAGES: { need: number; gold?: number; diamonds?: number; titl
   { need: 4, diamonds: 3, hint: '전설까지 모으면', reward: '다이아 3개' },
   { need: 7, diamonds: 15, title: true, hint: '모두 모으면', reward: '다이아 15개 · 칭호' },
 ]
-export const cropTitle = (crop: CropId) => `${CROPS[crop].name}의 대가`
+export const cropTitle = (crop: ProduceId) => `${PRODUCE[crop].name}의 대가`
 
 /** 지금 받을 수 있는 보상 단계 (없으면 null). claimed = 이미 받은 단계 수. */
-export function claimable(crop: CropId, found: Record<RareId, number>, claimed: number) {
+export function claimable(crop: ProduceId, found: Record<RareId, number>, claimed: number) {
   const stage = BOOK_STAGES[claimed]
   return stage && bookRow(crop).slice(0, stage.need).every((id) => found[id] > 0) ? stage : null
 }
@@ -71,7 +74,7 @@ export const DOG_CHANCE = 0.03
 
 export type Extras = {
   /** 작물별로 받은 도감 보상 단계 수. */
-  bookRewards: Partial<Record<CropId, number>>
+  bookRewards: Partial<Record<ProduceId, number>>
   /** 사 두고 아직 놓지 않은 장식. */
   decoStock: Partial<Record<DecoId, number>>
   decoSlots: (DecoId | null)[]
@@ -79,5 +82,8 @@ export type Extras = {
   chickens: number[]
   dog: boolean
   eggs: number
+  orchard: OrchardState
+  /** 오늘의 돌발 사건. */
+  event: GameEvent | null
 }
-export const emptyExtras = (): Extras => ({ bookRewards: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, eggs: 0 })
+export const emptyExtras = (): Extras => ({ bookRewards: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, eggs: 0, orchard: emptyOrchard(), event: null })

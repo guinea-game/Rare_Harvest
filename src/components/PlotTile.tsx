@@ -2,11 +2,11 @@ import { memo, useEffect } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
-import { tiles, type Scene, type TileKind } from '../assets'
+import { loops, tiles, type Scene, type TileKind } from '../assets'
 import { CROPS, sproutOf, type CropId, type Plot } from '../game/data'
 import type { Float } from '../game/useFarmGame'
 import { PX, snap } from '../theme'
-import { Effect } from './PixelStrip'
+import { Effect, PixelStrip } from './PixelStrip'
 import Sprite, { Icon } from './Sprite'
 import T from './T'
 
@@ -68,7 +68,7 @@ export function CropSprite({ crop, growth, index }: { crop: CropId; growth: numb
   )
 }
 
-function FloatText({ f }: { f: Float }) {
+export function FloatText({ f }: { f: Float }) {
   const p = useSharedValue(0)
   useEffect(() => {
     p.value = withTiming(1, { duration: 1000, easing: Easing.out(Easing.quad) })
@@ -139,23 +139,26 @@ type Props = {
   index: number
   floats: Float[]
   onPress: (i: number) => void
+  /** 까마귀가 앉아 있다 (누르면 쫓는다). */
+  crow?: boolean
   locked?: boolean
   lockTag?: string
   lockState?: LockState
 }
 
-function PlotTile({ plot: p, scene, index: i, floats, onPress, locked, lockTag, lockState }: Props) {
+function PlotTile({ plot: p, scene, index: i, floats, onPress, crow, locked, lockTag, lockState }: Props) {
   if (locked) return <LockedPlot scene={scene} index={i} tag={lockTag} state={lockState} onPress={onPress} />
-  return <OpenPlot scene={scene} plot={p} index={i} floats={floats} onPress={onPress} />
+  return <OpenPlot crow={crow} scene={scene} plot={p} index={i} floats={floats} onPress={onPress} />
 }
 
-function OpenPlot({ plot: p, scene, index: i, floats, onPress }: Props) {
+function OpenPlot({ plot: p, scene, index: i, floats, onPress, crow }: Props) {
   const ready = !!p.crop && p.growth >= CROPS[p.crop].days
   const kind = !p.tilled ? 'grass' : p.depleted ? 'dead' : p.watered ? 'wet' : 'dry'
 
   return (
-    <Pressable onPress={() => onPress(i)} accessibilityRole="button" accessibilityLabel={`밭 ${i + 1}`} style={({ pressed }) => [styles.plot, pressed && styles.pressed]}>
+    <Pressable onPress={() => onPress(i)} accessibilityRole="button" accessibilityLabel={`밭 ${i + 1}`} accessibilityHint={crow ? '까마귀 쫓기' : undefined} style={({ pressed }) => [styles.plot, pressed && styles.pressed]}>
       <Tile kind={kind} index={i} scene={scene} />
+      {p.star && <PixelStrip {...loops.starTile} loop style={StyleSheet.absoluteFill} />}
       <View style={styles.cropBox} pointerEvents="none">
         {p.crop ? (
           <Hop active={floats.some((f) => f.fx === 'grow')}>
@@ -175,6 +178,7 @@ function OpenPlot({ plot: p, scene, index: i, floats, onPress }: Props) {
           <Icon name="drop" size={24} />
         </View>
       )}
+      {crow && <PixelStrip {...loops.crow} loop phase={(i * 0.29) % 1} style={styles.crow} />}
       {floats.map((f) => f.fx && <Effect key={`fx${f.id}`} name={f.fx} x={TILE_W / 2} y={SOIL_Y} />)}
       {floats.map((f) => f.text !== '' && <FloatText key={f.id} f={f} />)}
     </Pressable>
@@ -187,6 +191,7 @@ const styles = StyleSheet.create({
   plot: { width: TILE_W, height: TILE_H },
   pressed: { transform: [{ translateY: -PX }] },
   cropBox: { position: 'absolute', left: (TILE_W - CROP) / 2, top: SOIL_Y - CROP + 2, width: CROP, height: CROP },
+  crow: { position: 'absolute', left: TILE_W / 2 - 2, top: -14 },
   growthRow: { position: 'absolute', bottom: 4, left: 12, right: 12, flexDirection: 'row', gap: 2 },
   growthPip: { flex: 1, height: 4 },
   drop: { position: 'absolute', right: 2, top: 0 },

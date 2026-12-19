@@ -18,7 +18,7 @@ import Sprite, { Icon } from './Sprite'
 import { useLoop } from './useLoop'
 
 /** 배경 맨 윗줄 색. */
-const SKY_TOP = '#4ba3ea'
+export const SKY_TOP = '#4ba3ea'
 /** 집 앞 오솔길의 발 높이 (밭 한가운데에서 위로). */
 const PATH_UP = 45 * PX
 /** 오솔길을 오가는 폭 (한가운데 기준 좌우). */
@@ -52,7 +52,7 @@ function Heart({ pop, w }: { pop: SharedValue<number>; w: number }) {
   )
 }
 
-function Walker({ cx, pathY }: { cx: number; pathY: number }) {
+export function Walker({ cx, pathY }: { cx: number; pathY: number }) {
   const reduce = useReducedMotion()
   const walk = useLoop(WALK_MS, !reduce)
   const { jump, pop, poke } = useReaction()

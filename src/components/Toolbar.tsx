@@ -220,6 +220,14 @@ function SeedStrip({ seeds, tool, setTool, season }: { seeds: ToolDef[]; tool: T
   )
 }
 
+export function SleepButton({ unit, onPress }: { unit: number; onPress: () => void }) {
+  return (
+    <BadgeButton label="하루 마치기" onPress={onPress} unit={unit} bg="#4f5487" ribbonBg="#545586">
+      <Icon name="moon" size={48} />
+    </BadgeButton>
+  )
+}
+
 export default function Toolbar({ drag, tools, tool, setTool, season, readyCount, onSleep, unit, width }: Props) {
   // CSS: .tool-grid { width: min(70%, 114dvh); max-width: calc(100% - 168px) }
   const gridWidth = Math.min(width * 0.7, width - 168, 445)
@@ -263,9 +271,7 @@ export default function Toolbar({ drag, tools, tool, setTool, season, readyCount
       </Trim>
 
       <View style={styles.sleep}>
-        <BadgeButton label="하루 마치기" onPress={onSleep} unit={unit} bg="#4f5487" ribbonBg="#545586">
-          <Icon name="moon" size={48} />
-        </BadgeButton>
+        <SleepButton unit={unit} onPress={onSleep} />
       </View>
     </View>
   )

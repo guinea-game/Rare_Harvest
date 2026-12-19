@@ -21,11 +21,12 @@ type Props = {
   diamonds: number
   fame: number
   onProfile: () => void
+  onSettings: () => void
   /** 동전이 날아갈 재산 칸. */
   goldRef: Ref<HostInstance>
 }
 
-export function Header({ unit, level, levelXp, levelXpNeed, stamina, gold, diamonds, fame, onProfile, goldRef }: Props) {
+export function Header({ unit, level, levelXp, levelXpNeed, stamina, gold, diamonds, fame, onProfile, onSettings, goldRef }: Props) {
   return (
     <View style={styles.row} pointerEvents="box-none">
       <Pressable
@@ -64,6 +65,11 @@ export function Header({ unit, level, levelXp, levelXpNeed, stamina, gold, diamo
         </View>
         {diamonds > 0 && <Counter label="다이아" value={diamonds.toLocaleString()} icon="gem" />}
         <Counter label="명성" value={String(fame)} icon="star" />
+        <Pressable onPress={onSettings} hitSlop={8} accessibilityRole="button" accessibilityLabel="설정" style={({ pressed }) => [styles.settings, pressed && { transform: [{ translateY: 2 }] }]}>
+          <Trim lip={4} style={styles.settingsBox}>
+            <Icon name="gear" size={16} />
+          </Trim>
+        </Pressable>
       </View>
     </View>
   )
@@ -167,6 +173,8 @@ const styles = StyleSheet.create({
   },
   counterLabel: { fontSize: 11 },
   counterValue: { fontSize: 12, minWidth: 16, textAlign: 'right' },
+  settings: { marginLeft: -16 },
+  settingsBox: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#5c4234' },
   counterIcon: { position: 'absolute', left: -12, top: -2 },
   calendar: {
     flexDirection: 'row',

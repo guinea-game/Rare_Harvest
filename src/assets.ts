@@ -3,6 +3,39 @@ import type { SpriteName } from './game/data'
 // 픽셀 그림. tools/pixel-art/build.sh 로 만든다. Metro 는 문자열 그대로의 require 만 알아들어서 하나씩 적는다.
 // expo-image 에는 최근접 확대가 없어 원본 1px 을 8px 로 미리 키운 PNG 다 (작물 24px → 192px).
 export const sprites: Record<SpriteName, number> = {
+  cherry_ripe: require('../assets/pixel/cherry_ripe.png'),
+  cherry_top: require('../assets/pixel/cherry_top.png'),
+  sakura_cherry: require('../assets/pixel/sakura_cherry.png'),
+  twinstar_cherry: require('../assets/pixel/twinstar_cherry.png'),
+  peach_ripe: require('../assets/pixel/peach_ripe.png'),
+  peach_top: require('../assets/pixel/peach_top.png'),
+  cloud_peach: require('../assets/pixel/cloud_peach.png'),
+  fairy_peach: require('../assets/pixel/fairy_peach.png'),
+  apple_ripe: require('../assets/pixel/apple_ripe.png'),
+  apple_top: require('../assets/pixel/apple_top.png'),
+  rainbow_apple: require('../assets/pixel/rainbow_apple.png'),
+  eternal_apple: require('../assets/pixel/eternal_apple.png'),
+  mandarin_ripe: require('../assets/pixel/mandarin_ripe.png'),
+  mandarin_top: require('../assets/pixel/mandarin_top.png'),
+  snow_mandarin: require('../assets/pixel/snow_mandarin.png'),
+  sun_mandarin: require('../assets/pixel/sun_mandarin.png'),
+  cherry_mythic: require('../assets/pixel/cherry_mythic.png'),
+  cherry_celestial: require('../assets/pixel/cherry_celestial.png'),
+  cherry_primordial: require('../assets/pixel/cherry_primordial.png'),
+  peach_mythic: require('../assets/pixel/peach_mythic.png'),
+  peach_celestial: require('../assets/pixel/peach_celestial.png'),
+  peach_primordial: require('../assets/pixel/peach_primordial.png'),
+  apple_mythic: require('../assets/pixel/apple_mythic.png'),
+  apple_celestial: require('../assets/pixel/apple_celestial.png'),
+  apple_primordial: require('../assets/pixel/apple_primordial.png'),
+  mandarin_mythic: require('../assets/pixel/mandarin_mythic.png'),
+  mandarin_celestial: require('../assets/pixel/mandarin_celestial.png'),
+  mandarin_primordial: require('../assets/pixel/mandarin_primordial.png'),
+  cherry: require('../assets/pixel/cherry.png'),
+  peach: require('../assets/pixel/peach.png'),
+  apple: require('../assets/pixel/apple.png'),
+  mandarin: require('../assets/pixel/mandarin.png'),
+  orchard: require('../assets/pixel/orchard.png'),
   shop: require('../assets/pixel/shop.png'),
   egg: require('../assets/pixel/egg.png'),
   chick: require('../assets/pixel/chick.png'),
@@ -147,6 +180,7 @@ export const icons = {
   coin: require('../assets/pixel/icon_coin.png'),
   drag: require('../assets/pixel/icon_drag.png'),
   drop: require('../assets/pixel/icon_drop.png'),
+  gear: require('../assets/pixel/icon_gear.png'),
   gem: require('../assets/pixel/icon_gem.png'),
   heart: require('../assets/pixel/icon_heart.png'),
   lock: require('../assets/pixel/icon_lock.png'),
@@ -193,6 +227,7 @@ export const effects = {
   beamMythic: { source: require('../assets/pixel/fx_beam_mythic.png'), frames: 20, fps: 15, w: 60, h: 108, ox: 30, oy: 98 },
   beamCelestial: { source: require('../assets/pixel/fx_beam_celestial.png'), frames: 20, fps: 15, w: 60, h: 108, ox: 30, oy: 98 },
   beamPrimordial: { source: require('../assets/pixel/fx_beam_primordial.png'), frames: 20, fps: 15, w: 60, h: 108, ox: 30, oy: 98 },
+  crowFly: { source: require('../assets/pixel/fx_crow_fly.png'), frames: 12, fps: 15, w: 80, h: 72, ox: 30, oy: 71 },
 } satisfies Record<string, Strip>
 export type EffectName = keyof typeof effects
 
@@ -204,7 +239,29 @@ export const scenes = {
 }
 export type Scene = keyof typeof scenes
 export const sceneOf = (season: string): Scene => (season === '가을' ? 'autumn' : season === '겨울' ? 'winter' : 'green')
+export const orchardScenes = {
+  green: { back: require('../assets/pixel/orchard.webp'), front: require('../assets/pixel/orchard_front.webp'), night: require('../assets/pixel/orchard_night.webp') },
+  autumn: { back: require('../assets/pixel/orchard_autumn.webp'), front: require('../assets/pixel/orchard_front_autumn.webp'), night: require('../assets/pixel/orchard_night_autumn.webp') },
+  winter: { back: require('../assets/pixel/orchard_winter.webp'), front: require('../assets/pixel/orchard_front_winter.webp'), night: require('../assets/pixel/orchard_night_winter.webp') },
+}
+
+/** 과수원 나무 60×64px. 꽃 피는 봄과 여름이 달라서 배경보다 계절이 하나 더 많다. */
+export const treeArt = {
+  sapling: { spring: require('../assets/pixel/tree_sapling_spring.png'), summer: require('../assets/pixel/tree_sapling_summer.png'), autumn: require('../assets/pixel/tree_sapling_autumn.png'), winter: require('../assets/pixel/tree_sapling_winter.png') },
+  young: { spring: require('../assets/pixel/tree_young_spring.png'), summer: require('../assets/pixel/tree_young_summer.png'), autumn: require('../assets/pixel/tree_young_autumn.png'), winter: require('../assets/pixel/tree_young_winter.png') },
+  cherry: { spring: require('../assets/pixel/tree_cherry_spring.png'), summer: require('../assets/pixel/tree_cherry_summer.png'), autumn: require('../assets/pixel/tree_cherry_autumn.png'), winter: require('../assets/pixel/tree_cherry_winter.png') },
+  peach: { spring: require('../assets/pixel/tree_peach_spring.png'), summer: require('../assets/pixel/tree_peach_summer.png'), autumn: require('../assets/pixel/tree_peach_autumn.png'), winter: require('../assets/pixel/tree_peach_winter.png') },
+  apple: { spring: require('../assets/pixel/tree_apple_spring.png'), summer: require('../assets/pixel/tree_apple_summer.png'), autumn: require('../assets/pixel/tree_apple_autumn.png'), winter: require('../assets/pixel/tree_apple_winter.png') },
+  mandarin: { spring: require('../assets/pixel/tree_mandarin_spring.png'), summer: require('../assets/pixel/tree_mandarin_summer.png'), autumn: require('../assets/pixel/tree_mandarin_autumn.png'), winter: require('../assets/pixel/tree_mandarin_winter.png') },
+}
+export const treeSceneOf = (season: string) => (season === '봄' ? 'spring' : season === '여름' ? 'summer' : season === '가을' ? 'autumn' : 'winter')
+/** 나무 위에 겹쳐 그리는 익은 열매. */
+export const fruitsOn = { cherry: require('../assets/pixel/fruits_cherry.png'), peach: require('../assets/pixel/fruits_peach.png'), apple: require('../assets/pixel/fruits_apple.png'), mandarin: require('../assets/pixel/fruits_mandarin.png') }
+export const fruitDrops = { cherry: require('../assets/pixel/fruit_drop_cherry.png'), peach: require('../assets/pixel/fruit_drop_peach.png'), apple: require('../assets/pixel/fruit_drop_apple.png'), mandarin: require('../assets/pixel/fruit_drop_mandarin.png') }
+export const treeSpots = { soil: require('../assets/pixel/tree_spot.png'), winter: require('../assets/pixel/tree_spot_winter.png') }
+
 export const clouds = [require('../assets/pixel/cloud_0.png'), require('../assets/pixel/cloud_1.png'), require('../assets/pixel/cloud_2.png')]
+export const snowmanImage = require('../assets/pixel/snowman.png')
 export const boltImage = require('../assets/pixel/bolt.png')
 /** 계속 도는 작은 띠. */
 export const loops = {
@@ -216,6 +273,10 @@ export const loops = {
   // 앞 두 프레임은 걷기, 뒤 두 프레임은 멈춰서 하는 짓.
   chicken: { source: require('../assets/pixel/chicken.png'), frames: 4, fps: 6, w: 14, h: 13 },
   dog: { source: require('../assets/pixel/dog.png'), frames: 4, fps: 6, w: 20, h: 15 },
+  crow: { source: require('../assets/pixel/crow.png'), frames: 4, fps: 4, w: 16, h: 14 },
+  goldButterfly: { source: require('../assets/pixel/gold_butterfly.png'), frames: 4, fps: 10, w: 25, h: 21 },
+  starTile: { source: require('../assets/pixel/star_tile.png'), frames: 4, fps: 5, w: 44, h: 26 },
+  merchant: { source: require('../assets/pixel/merchant.png'), frames: 2, fps: 2, w: 58, h: 46 },
   coin: { source: require('../assets/pixel/coin_spin.png'), frames: 4, fps: 12, w: 13, h: 13 },
   aura: { source: require('../assets/pixel/aura.png'), frames: 6, fps: 6, w: 32, h: 32 },
 }

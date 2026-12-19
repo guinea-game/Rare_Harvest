@@ -1,9 +1,11 @@
 import { useEffect, useState, type ReactNode, type Ref } from 'react'
+import Constants from 'expo-constants'
 import { Pressable, ScrollView, StyleSheet, View, type HostInstance } from 'react-native'
-import { ALL_GRADES, CROPS, GRADES, MANA_PRICE, RARES, gradeId, produceName, sellPrice, type CropId, type Grade, type RareId, type SpriteName } from '../../game/data'
+import { ALL_GRADES, CROPS, GRADES, MANA_PRICE, PRODUCE, RARES, gradeId, produceName, sellPrice, type Grade, type ProduceId, type RareId, type SpriteName } from '../../game/data'
 import { NPCS, RUMOR_TABS, npcLabel, type NpcId, type RumorTab } from '../../game/npcs'
+import { EVENT_KINDS, EVENT_LABEL } from '../../game/events'
 import { BOOK_STAGES, EGG_PRICE, bookRow, claimable, cropTitle, seasonOf } from '../../game/shop'
-import type { FarmGame } from '../../game/useFarmGame'
+import { DEV_GOLD, type FarmGame } from '../../game/useFarmGame'
 import { colors } from '../../theme'
 import { GoldCounter } from '../Header'
 import PopIn from '../PopIn'
@@ -11,9 +13,9 @@ import Sprite, { GradeSprite } from '../Sprite'
 import T from '../T'
 import Trim from '../Trim'
 
-export type Tab = 'farmer' | 'bag' | 'book' | 'shop' | 'scroll'
+export type Tab = 'settings' | 'farmer' | 'bag' | 'book' | 'shop' | 'scroll'
 
-export const TABS: { id: Tab; label: string }[] = [
+export const TABS: { id: Exclude<Tab, 'settings'>; label: string }[] = [
   { id: 'farmer', label: '농부' },
   { id: 'bag', label: '창고' },
   { id: 'book', label: '수첩' },
@@ -97,7 +99,7 @@ function Bar({ value, max, color, label }: { value: number; max: number; color: 
   )
 }
 
-function GradeTag({ grade }: { grade: Grade }) {
+export function GradeTag({ grade }: { grade: Grade }) {
   return (
     <View style={[styles.gradeTag, { backgroundColor: GRADES[grade].color }]}>
       <T bold style={styles.gradeTagText}>{GRADES[grade].label}</T>
@@ -173,7 +175,7 @@ function ResetSaveButton({ onReset }: { onReset: () => void }) {
 
 function FarmerPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
   /** 도감을 다 채워 받은 칭호. */
-  const titles = g.unlocked.filter((c) => g.extras.bookRewards[c] === BOOK_STAGES.length)
+  const titles = g.produce.filter((c) => g.extras.bookRewards[c] === BOOK_STAGES.length)
   return (
     <Panel title="나의 농부" onClose={onClose}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -211,8 +213,41 @@ function FarmerPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
         <Stat k="재배 중" v={`${g.plots.filter((p) => p.crop).length}칸`} />
       </View>
       <T style={{ marginTop: 12, fontSize: 12, lineHeight: 18, color: colors.mutedDark }}>{g.tier.note}</T>
-      <View style={{ marginTop: 20, alignItems: 'center' }}>
-        <ResetSaveButton onReset={g.resetGame} />
+    </Panel>
+  )
+}
+
+function SettingsPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
+  return (
+    <Panel title="설정" onClose={onClose}>
+      <View style={{ gap: 16 }}>
+        {/* 개발 중에만 보인다. 출시 빌드에서는 이 묶음이 통째로 빠진다. */}
+        {__DEV__ && (
+          <View style={styles.dev}>
+            <T bold style={{ fontSize: 12, color: '#5a4a8a' }}>개발자 전용</T>
+            <YellowButton label={`골드 +${DEV_GOLD.toLocaleString()}`} onPress={g.addDevGold} />
+            <T style={{ fontSize: 11, color: '#5a4a8a' }}>돌발 사건 일으키기</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {EVENT_KINDS.map((k) => (
+                <Pressable
+                  key={k}
+                  onPress={() => {
+                    g.startDevEvent(k)
+                    onClose()
+                  }}
+                  accessibilityRole="button"
+                  style={styles.devChip}
+                >
+                  <T bold style={{ fontSize: 11, color: '#3a2a6a' }}>{EVENT_LABEL[k]}</T>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+        <View style={{ alignItems: 'center' }}>
+          <ResetSaveButton onReset={g.resetGame} />
+        </View>
+        <T style={{ fontSize: 11, color: colors.muted, textAlign: 'center' }}>버전 {Constants.expoConfig?.version ?? '-'}</T>
       </View>
     </Panel>
   )
@@ -223,7 +258,7 @@ type BagCard = { key: string; sprite: SpriteName; name: string; grade?: Grade; c
 /** 창고: 작물마다 한 줄, 가진 등급만 아이콘 카드로 (넘치면 가로 스크롤). 카드마다 1개 / 전부 팔기, 다이아는 보관만. */
 function BagPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; goldRef: Ref<HostInstance> }) {
   const rows: { key: string; label: string; sprite: SpriteName; cards: BagCard[] }[] = []
-  for (const k of g.unlocked) {
+  for (const k of g.produce) {
     const cards: BagCard[] = []
     for (const gr of ALL_GRADES) {
       const count = g.inventory[k][gr]
@@ -238,7 +273,7 @@ function BagPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; g
         sell: (qty) => g.sellItem(k, gr, qty),
       })
     }
-    if (cards.length) rows.push({ key: k, label: CROPS[k].name, sprite: k, cards })
+    if (cards.length) rows.push({ key: k, label: PRODUCE[k].name, sprite: k, cards })
   }
   const extra: BagCard[] = []
   if (g.manaMushrooms > 0)
@@ -339,7 +374,7 @@ function BookCell({ id, found, selected, onSelect }: BookPick & { id: RareId; fo
 }
 
 /** 작물 하나의 도감 줄: 일곱 칸 + 모은 만큼 받는 보상. */
-function BookRow({ g, crop, selected, onSelect }: BookPick & { g: FarmGame; crop: CropId }) {
+function BookRow({ g, crop, selected, onSelect }: BookPick & { g: FarmGame; crop: ProduceId }) {
   const ids = bookRow(crop)
   const claimed = g.extras.bookRewards[crop] ?? 0
   const ready = claimable(crop, g.found, claimed)
@@ -347,12 +382,12 @@ function BookRow({ g, crop, selected, onSelect }: BookPick & { g: FarmGame; crop
   return (
     <View style={{ gap: 6 }}>
       <View style={styles.bookHead}>
-        <T bold style={{ fontSize: 14, color: '#5a4024' }}>{CROPS[crop].name}</T>
+        <T bold style={{ fontSize: 14, color: '#5a4024' }}>{PRODUCE[crop].name}</T>
         <T style={{ flex: 1, fontSize: 11, color: colors.muted }}>
           {ids.filter((id) => g.found[id] > 0).length} / {ids.length} · 제철 {seasonOf(crop)}
         </T>
         {ready ? (
-          <Pressable onPress={() => g.claimBook(crop)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${CROPS[crop].name} 도감 보상 받기`} style={styles.claim}>
+          <Pressable onPress={() => g.claimBook(crop)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${PRODUCE[crop].name} 도감 보상 받기`} style={styles.claim}>
             <T bold style={{ fontSize: 11, color: '#2c1d0e' }}>{ready.reward} 받기</T>
           </Pressable>
         ) : (
@@ -371,7 +406,7 @@ function BookRow({ g, crop, selected, onSelect }: BookPick & { g: FarmGame; crop
 }
 
 /** 해금한 작물만, 작물별로 고급 → 전설 순. 마나 송이는 맨 끝. */
-const bookOrder = (unlocked: CropId[]): RareId[] => [
+const bookOrder = (unlocked: ProduceId[]): RareId[] => [
   ...unlocked.flatMap(bookRow),
   'mana_mushroom',
 ]
@@ -379,7 +414,7 @@ const bookOrder = (unlocked: CropId[]): RareId[] => [
 function BookPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; goldRef: Ref<HostInstance> }) {
   const [selected, setSelected] = useState<RareId | null>(null)
   if (g.bookUnlocked) {
-    const found = bookOrder(g.unlocked).filter((id) => g.found[id] > 0)
+    const found = bookOrder(g.produce).filter((id) => g.found[id] > 0)
     const detail = selected && found.includes(selected) ? RARES[selected] : null
     return (
       <Panel
@@ -417,7 +452,7 @@ function BookPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; 
       >
         <T style={{ fontSize: 12, color: colors.muted, marginBottom: 10 }}>수집한 작물 {found.length}종</T>
         <View style={{ gap: 14 }}>
-          {g.unlocked.map((crop) => (
+          {g.produce.map((crop) => (
             <BookRow key={crop} g={g} crop={crop} selected={selected} onSelect={setSelected} />
           ))}
           {g.found.mana_mushroom > 0 && (
@@ -619,6 +654,7 @@ function RumorPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
 
 /** 상점은 ShopPanel 이 따로 그린다. */
 export function TabPanel({ tab, g, onClose, panelGoldRef }: { tab: Exclude<Tab, 'shop'>; g: FarmGame; onClose: () => void; panelGoldRef: Ref<HostInstance> }) {
+  if (tab === 'settings') return <SettingsPanel g={g} onClose={onClose} />
   if (tab === 'farmer') return <FarmerPanel g={g} onClose={onClose} />
   if (tab === 'bag') return <BagPanel g={g} onClose={onClose} goldRef={panelGoldRef} />
   if (tab === 'book') return <BookPanel g={g} onClose={onClose} goldRef={panelGoldRef} />
@@ -800,6 +836,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.button,
   },
   face: { width: 52, height: 52, alignItems: 'center', justifyContent: 'flex-end', borderWidth: 2, borderColor: '#b9a27a', backgroundColor: '#d5efff', overflow: 'hidden' },
+  devChip: { paddingHorizontal: 10, paddingVertical: 6, borderWidth: 2, borderColor: '#8a78c8', backgroundColor: '#ffffff' },
+  dev: { gap: 8, padding: 12, borderWidth: 2, borderColor: '#b0a2dc', backgroundColor: '#eee8ff' },
   bookHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 },
   bookCell: { height: 94, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#d6c39a', backgroundColor: '#fff8e6' },
   bookUnknown: { borderColor: '#e2d4b4', backgroundColor: '#f6ecd2' },
