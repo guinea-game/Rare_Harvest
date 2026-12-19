@@ -94,7 +94,7 @@ export const GRADES: Record<Grade, { label: string; color: string }> = {
 
 /**
  * 전설 위의 세 등급. 작물마다 `${작물}_${tier}` 항목이 자동으로 생기고, 그림은 작물 기본 그림에
- * 등급 연출을 덧씌워 그린다 (components/TierSprite.tsx).
+ * 등급 연출을 덧씌워 그린다 (tools/pixel-art/pixelize.py 의 tier).
  */
 export type HighTier = 'mythic' | 'celestial' | 'primordial'
 export const HIGH_TIERS: { tier: HighTier; grade: 5 | 6 | 7; fame: number; name: (crop: string) => string; desc: (crop: string) => string }[] = [
@@ -930,10 +930,9 @@ export type SpriteName =
   | 'bag'
   | 'book'
   | 'scroll'
-  | 'paper'
   | 'stone'
   | 'root'
   | 'diamond'
 
-/** 작물별 새싹 그림. 감자는 원래 새싹(sprout.webp), 나머지는 벡터. */
+/** 작물별 새싹 그림. 감자는 기본 새싹. */
 export const sproutOf = (crop: CropId): SpriteName => (crop === 'potato' ? 'sprout' : `sprout_${crop}`)

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# 픽셀 스프라이트 다시 만들기 (도안: vectors.ts). Node 22+, Python(Pillow, numpy), Chrome 필요.
+# 작물을 추가하면: vectors.ts 에 도안 → 이 스크립트 → src/assets.ts 에 require 한 줄.
+# 배경(farm.webp)은 farm-scene/ (pixelcore 장면), 농사 효과(fx_*.png)는 farm-fx/ (pixelfx 효과)에서 따로 뽑았다.
+set -euo pipefail
+cd "$(dirname "$0")"
+work="${1:-../../.expo/pixel-art}"
+mkdir -p "$work"
+node --no-warnings export.ts "$work/vectors.json"
+python pixelize.py "$work/vectors.json" ../../assets/pixel "$work"
+python tiles.py ../../assets/pixel "$work"
+echo "미리보기: $work/contact.png, $work/tiles.png"

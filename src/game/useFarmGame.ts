@@ -58,11 +58,12 @@ import {
   type RumorTab,
   type Unseen,
 } from './npcs'
+import type { EffectName } from '../assets'
 import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './storage'
 
 export type Toast = { msg: string; grade?: Grade; icon?: SpriteName; color?: string }
 
-export type Float = { id: number; idx: number; text: string; rare?: boolean }
+export type Float = { id: number; idx: number; text: string; rare?: boolean; fx?: EffectName }
 
 const START_LOG: LogEntry[] = [
   { id: 2, day: 1, who: '', npc: 'hero', mood: 'cold', text: NPCS.hero.lines.cold[0], kind: 'rumor' },
@@ -202,10 +203,10 @@ export function useFarmGame() {
     toastTimer.current = setTimeout(() => setToast(null), 1800)
   }
 
-  const float = (idx: number, text: string, rare?: boolean) => {
+  const float = (idx: number, text: string, fx?: EffectName, rare?: boolean) => {
     const id = ++uid.current
-    setFloats((f) => [...f, { id, idx, text, rare }])
-    later(() => setFloats((f) => f.filter((x) => x.id !== id)), 1000)
+    setFloats((f) => [...f, { id, idx, text, rare, fx }])
+    later(() => setFloats((f) => f.filter((x) => x.id !== id)), 1100)
   }
 
   const gainFame = (amount: number) => {
@@ -250,7 +251,7 @@ export function useFarmGame() {
     gainFame(r.fame)
     addLog({ day, who: '발견', text: `${label} · ${r.name} 발견!`, kind: 'rare' })
     if (!bookUnlocked) addLog({ day, who: '농사 일지', text: '희귀 작물 도감이 열렸다!', kind: 'system' })
-    float(idx, `${r.name}!`, true)
+    float(idx, `${r.name}!`, 'burst', true)
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
     if (!found[id]) setDiscovery(id)
     else flash(`${label} · ${r.name} 발견! (명성 +${r.fame})`, { grade: r.grade, icon: id })
@@ -301,9 +302,9 @@ export function useFarmGame() {
           addLog({ day, who: '발견', text: `${plot.debris === 'stone' ? '돌' : '뿌리'} 밑에서 다이아몬드를 캤다!`, kind: 'rare' })
           flash('반짝! 다이아몬드를 캤어요!', { icon: 'diamond', color: '#4aa8e0' })
           haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
-          return float(idx, '다이아몬드!', true)
+          return float(idx, '다이아몬드!', 'burst', true)
         }
-        return float(idx, plot.debris === 'stone' ? '돌을 치웠다' : '뿌리를 캐냈다')
+        return float(idx, plot.debris === 'stone' ? '돌을 치웠다' : '뿌리를 캐냈다', 'till')
       }
       if (plot.tilled && !(bookUnlocked && plot.harvested)) return flash('이미 갈아둔 땅입니다.')
       if (!spend()) return
@@ -313,7 +314,7 @@ export function useFarmGame() {
         setManaMushrooms((n) => n + 1)
         discover('mana_mushroom', idx)
       }
-      else float(idx, '땅을 갈았다')
+      else float(idx, '땅을 갈았다', 'till')
       return
     }
     if (tool === 'fertilizer') {
@@ -323,7 +324,7 @@ export function useFarmGame() {
       setGold((g) => g - FERTILIZER_PRICE)
       update({ depleted: false })
       gainXp(XP.fertilizer)
-      return float(idx, `땅이 기름져졌다 (-${FERTILIZER_PRICE}G)`)
+      return float(idx, `땅이 기름져졌다 (-${FERTILIZER_PRICE}G)`, 'sow')
     }
     if (tool === 'water') {
       if (!plot.crop) return flash('물을 줄 작물이 없습니다.')
@@ -331,7 +332,7 @@ export function useFarmGame() {
       if (!spend()) return
       update({ watered: true })
       gainXp(XP.water)
-      return float(idx, '촉촉')
+      return float(idx, '촉촉', 'sprinkle')
     }
     if (tool === 'sickle') {
       if (!plot.crop) return flash('수확할 작물이 없습니다.')
@@ -347,7 +348,7 @@ export function useFarmGame() {
       setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], [grade]: inv[crop][grade] + 1 } }))
       if (grade === 0) {
         gainFame(1)
-        float(idx, `+1 ${c.name}`)
+        float(idx, `+1 ${c.name}`, 'harvest')
         haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
       } else {
         discover(gradeId(crop, grade), idx)
@@ -376,7 +377,7 @@ export function useFarmGame() {
     if (!spend()) return
     update({ crop: tool, growth: 0, watered: rain, harvested: false })
     gainXp(XP.plant)
-    float(idx, `${CROPS[tool].name} 파종`)
+    float(idx, `${CROPS[tool].name} 파종`, 'sow')
   }
 
   const sleep = () => {

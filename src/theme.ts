@@ -1,7 +1,7 @@
 // Palette + type ported from code/src/index.css (the Figma Make web prototype).
 export const colors = {
-  sky: '#afe1fa',
-  ink: '#633e29',
+  sky: '#7cc4f6',
+  ink: '#4a2a2c',
   trim: '#ffdc87',
   text: '#543b2d',
   chip: '#795137',
@@ -15,6 +15,13 @@ export const colors = {
   sageText: '#fff8e9',
   button: '#ffcc60',
   buttonInk: '#5a4024',
+}
+
+/** 원본 1px 을 화면 설계 단위 2 로 그린다. 테두리 · 간격 · 위치도 이 배수로 맞춘다. */
+export const PX = 2
+export const snap = (v: number) => {
+  'worklet'
+  return Math.round(v / 2) * 2
 }
 
 // NEXON Maplestory — registered natively by the expo-font config plugin and also via

@@ -1,20 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native'
-import Svg, { Path } from 'react-native-svg'
 import { CROPS, DRAG_MAX, DRAG_UNLOCK_COST, dragSlotCost, type TOOLS, type Tool } from '../game/data'
-import { colors } from '../theme'
 import Medallion from './Medallion'
-import Sprite from './Sprite'
+import Sprite, { Icon } from './Sprite'
 import T from './T'
 import Trim from './Trim'
 
-export function Ribbon({ label, bg = '#895335', overlap }: { label: string; bg?: string; overlap: number }) {
+export function Ribbon({ label, bg = '#895335' }: { label: string; bg?: string }) {
   return (
-    <View style={[styles.ribbon, { backgroundColor: bg, marginTop: -overlap }]}>
+    <Trim trim={0} style={[styles.ribbon, { backgroundColor: bg }]}>
       <T bold numberOfLines={1} style={styles.ribbonText}>
         {label}
       </T>
-    </View>
+    </Trim>
   )
 }
 
@@ -26,8 +24,6 @@ export function BadgeButton({
   bg,
   ribbonBg,
   children,
-  overlap = 0.18,
-  pad,
   dot,
 }: {
   label: string
@@ -36,8 +32,6 @@ export function BadgeButton({
   bg?: string
   ribbonBg?: string
   children: ReactNode
-  overlap?: number
-  pad?: number
   /** 새 소식 점 (파스텔 주황, 오른쪽 위). */
   dot?: boolean
 }) {
@@ -48,11 +42,11 @@ export function BadgeButton({
       accessibilityLabel={label}
       style={({ pressed }) => [styles.badge, pressed && { transform: [{ scale: 0.95 }] }]}
     >
-      <Medallion size={unit} bg={bg} pad={pad}>
+      <Medallion size={unit} bg={bg}>
         {children}
       </Medallion>
       {dot && <View style={styles.dot} pointerEvents="none" accessibilityLabel="새 소식" />}
-      <Ribbon label={label} bg={ribbonBg} overlap={unit * overlap} />
+      <Ribbon label={label} bg={ribbonBg} />
     </Pressable>
   )
 }
@@ -67,31 +61,21 @@ export type DragProps = {
   onUpgrade: () => void
 }
 
-function DragIcon({ color }: { color: string }) {
-  return (
-    <Svg viewBox="0 0 32 32" width={22} height={22}>
-      <Path d="M4 22 C10 12 20 10 28 12" fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" strokeDasharray="1 5" />
-      <Path d="M22 7 L28 12 L22 17" fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
-      <Path d="M6 26 m-4 0 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0" fill={color} />
-    </Svg>
-  )
-}
-
 /** 툴바 왼쪽 바깥: 드래그 농사 (다이아로 해금 · 칸 늘리기, 켜고 끄기). */
 function DragPanel({ slots, on, diamonds, onToggle, onUpgrade }: DragProps) {
   const locked = slots === 0
   const cost = locked ? DRAG_UNLOCK_COST : dragSlotCost(slots)
   const canUpgrade = cost !== null
   return (
-    <Trim radius={12} style={styles.drag}>
+    <Trim lip={4} style={styles.drag}>
       {locked ? (
         <View style={styles.dragHead}>
-          <DragIcon color="#d8c3a4" />
+          <Icon name="drag" size={24} style={{ opacity: 0.6 }} />
           <T bold style={styles.dragTitle}>드래그 농사</T>
         </View>
       ) : (
         <Pressable onPress={onToggle} accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={`드래그 농사 ${on ? '켜짐' : '꺼짐'}, 한 번에 ${slots}칸`} style={styles.dragHead}>
-          <DragIcon color={on ? '#bff08a' : '#d8c3a4'} />
+          <Icon name="drag" size={24} style={{ opacity: on ? 1 : 0.6 }} />
           <T bold style={styles.dragTitle}>드래그</T>
           <View style={[styles.dragSwitch, on && styles.dragSwitchOn]}>
             <T bold style={{ fontSize: 9, color: on ? '#24440a' : '#5a4636' }}>{on ? 'ON' : 'OFF'}</T>
@@ -113,7 +97,7 @@ function DragPanel({ slots, on, diamonds, onToggle, onUpgrade }: DragProps) {
           accessibilityLabel={`${locked ? '해금' : '한 칸 늘리기'}, 다이아 ${cost}개`}
           style={({ pressed }) => [styles.dragBuy, diamonds < (cost ?? 0) && styles.dragBuyPoor, pressed && { transform: [{ translateY: 1 }] }]}
         >
-          <Sprite name="diamond" style={{ width: 14, height: 14 }} />
+          <Icon name="gem" size={16} />
           <T bold style={{ fontSize: 10, color: diamonds < (cost ?? 0) ? '#8a7a68' : '#2c1d0e' }}>
             {cost} {locked ? '해금' : '+1칸'}
           </T>
@@ -149,12 +133,12 @@ function ToolButton({ t, on, onPress, width }: { t: ToolDef; on: boolean; onPres
       accessibilityLabel={`${t.label}, 기력 ${t.cost}`}
       style={[styles.toolOuter, width ? { width, flexGrow: 0, flexShrink: 0, flexBasis: width } : null, on && styles.toolOuterOn]}
     >
-      <View style={[styles.tool, on ? styles.toolOn : styles.toolOff]}>
+      <Trim trim={on ? 2 : 0} trimColor="#fff6ad" lip={on ? 2 : 0} ink={on ? '#7b3a1d' : '#a8703c'} style={[styles.tool, on ? styles.toolOn : styles.toolOff]}>
         <Sprite name={t.id} style={styles.toolIcon} />
         <T bold={on} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.toolLabel}>
           {t.label}
         </T>
-      </View>
+      </Trim>
     </Pressable>
   )
 }
@@ -246,15 +230,15 @@ export default function Toolbar({ drag, tools, tool, setTool, readyCount, onSlee
         <Pressable
           onPress={() => setTool('sickle')}
           accessibilityRole="button"
-          style={({ pressed }) => [styles.readyWrap, drag.visible && { bottom: 78 }, pressed && { transform: [{ scale: 0.96 }] }]}
+          style={({ pressed }) => [styles.readyWrap, drag.visible && { bottom: 94 }, pressed && { transform: [{ scale: 0.96 }] }]}
         >
-          <Trim radius={20} style={styles.ready}>
+          <Trim lip={4} style={styles.ready}>
             <T bold style={styles.readyText}>수확 가능 {readyCount}</T>
           </Trim>
         </Pressable>
       )}
 
-      <Trim radius={14} border={3} trim={3} style={[styles.grid, { width: gridWidth }]}>
+      <Trim corner={2} lip={4} style={[styles.grid, { width: gridWidth }]}>
         <View style={{ flex: hoe.length, flexDirection: 'row' }}>
           {hoe.map((t) => (
             <ToolButton key={t.id} t={t} on={tool === t.id} onPress={() => setTool(t.id)} />
@@ -271,11 +255,8 @@ export default function Toolbar({ drag, tools, tool, setTool, readyCount, onSlee
       </Trim>
 
       <View style={styles.sleep}>
-        <BadgeButton label="하루 마치기" onPress={onSleep} unit={unit} bg="#4f5487" ribbonBg="#545586" overlap={0.1} pad={0.12}>
-          <Svg viewBox="0 0 50 50" width="100%" height="100%" fill="#ffe589">
-            <Path d="M22 4A21 21 0 1 0 46 31Q16 37 22 4" stroke="#814e32" strokeWidth={2.5} />
-            <Path d="M35 4L37 12L44 14L37 16L35 24L32 16L26 14L32 12Z" />
-          </Svg>
+        <BadgeButton label="하루 마치기" onPress={onSleep} unit={unit} bg="#4f5487" ribbonBg="#545586">
+          <Icon name="moon" size={48} />
         </BadgeButton>
       </View>
     </View>
@@ -289,35 +270,23 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     right: -2,
-    width: 13,
-    height: 13,
-    borderRadius: 7,
+    width: 12,
+    height: 12,
     backgroundColor: '#ff8a3d',
     borderWidth: 2,
     borderColor: '#fff6ea',
-    boxShadow: '0 1px 0 #b85a1c',
   },
-  ribbon: {
-    zIndex: 1,
-    alignSelf: 'stretch',
-    paddingVertical: 1,
-    paddingHorizontal: 6,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: colors.ink,
-    boxShadow: '0 2px 0 #603b27',
-    alignItems: 'center',
-  },
+  ribbon: { zIndex: 1, alignSelf: 'stretch', marginTop: -8, paddingVertical: 3, paddingHorizontal: 8, alignItems: 'center' },
   ribbonText: { fontSize: 10, color: '#fff6da', textShadowColor: '#503427', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
   grid: {
     flexDirection: 'row',
     alignItems: 'stretch',
-    padding: 5,
+    padding: 8,
+    paddingBottom: 6,
     backgroundColor: '#b8743c',
-    boxShadow: '0 4px 0 #603922, 0 7px 13px rgba(53,36,16,0.33)',
   },
-  toolOuter: { flex: 1, borderRadius: 10, borderWidth: 2, borderColor: 'transparent' },
-  divider: { width: 3, marginHorizontal: 5, marginVertical: 4, borderRadius: 2, backgroundColor: '#7a4a24', opacity: 0.55 },
+  toolOuter: { flex: 1 },
+  divider: { width: 2, marginHorizontal: 5, marginVertical: 4, backgroundColor: '#7a4a24' },
   // 고른 칸이 살짝 떠오르는 효과가 잘리지 않게 위쪽 여유를 준다.
   seedScroll: { marginTop: -5, flexGrow: 0 },
   seedContent: { gap: GAP, paddingTop: 5 },
@@ -326,42 +295,40 @@ const styles = StyleSheet.create({
     top: '50%',
     marginTop: -10,
     width: 16,
-    height: 20,
-    borderRadius: 8,
-    backgroundColor: 'rgba(96,57,34,0.75)',
+    height: 24,
+    backgroundColor: '#603922',
     alignItems: 'center',
     justifyContent: 'center',
   },
   moreText: { fontSize: 14, lineHeight: 16, color: '#fff6da' },
-  toolOuterOn: { borderColor: '#7b3a1d', transform: [{ translateY: -3 }, { rotate: '-2deg' }] },
-  tool: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1, paddingVertical: 2, borderRadius: 8, borderWidth: 2 },
-  toolOff: { borderColor: '#ac764c', backgroundColor: '#fff5da' },
-  toolOn: { borderColor: '#fff6ad', backgroundColor: '#ffdb6c', boxShadow: '1px 2px 0 #694735' },
-  toolIcon: { width: 30, height: 30 },
+  toolOuterOn: { transform: [{ translateY: -4 }] },
+  tool: { alignItems: 'center', paddingTop: 2, paddingBottom: 4 },
+  toolOff: { backgroundColor: '#fff5da' },
+  toolOn: { backgroundColor: '#ffdb6c' },
+  toolIcon: { marginBottom: -2 },
   toolLabel: { fontSize: 10 },
   sleep: { position: 'absolute', right: 0, bottom: 1 },
   readyWrap: { position: 'absolute', left: 0, bottom: 0 },
   dragWrap: { position: 'absolute', left: 0, bottom: 0 },
-  drag: { width: 108, gap: 4, padding: 6, backgroundColor: '#795137', boxShadow: '0 3px 0 rgba(97,56,30,0.85), 0 5px 8px rgba(76,52,35,0.23)' },
+  drag: { width: 116, gap: 4, padding: 8, backgroundColor: '#795137' },
   dragHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   dragTitle: { fontSize: 11, color: '#fff6da', textShadowColor: '#503427', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
-  dragSwitch: { marginLeft: 'auto', borderRadius: 6, paddingHorizontal: 4, paddingVertical: 1, backgroundColor: '#c9b48a' },
+  dragSwitch: { marginLeft: 'auto', paddingHorizontal: 4, paddingVertical: 1, backgroundColor: '#c9b48a' },
   dragSwitchOn: { backgroundColor: '#9fd86a' },
   pips: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  pip: { width: 9, height: 9, borderRadius: 3, borderWidth: 1.5, borderColor: '#3e2818', backgroundColor: '#5a3f2b' },
+  pip: { width: 8, height: 8, borderWidth: 2.5, borderColor: '#3e2818', backgroundColor: '#5a3f2b' },
   pipOn: { backgroundColor: '#ffd86a' },
   dragBuy: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 3,
-    borderRadius: 6,
-    borderWidth: 1.5,
+    borderWidth: 2.5,
     borderColor: '#3e2818',
     backgroundColor: '#ffd86a',
     paddingVertical: 2,
   },
   dragBuyPoor: { backgroundColor: '#d8c8ac' },
-  ready: { backgroundColor: '#795137', paddingVertical: 5, paddingHorizontal: 9, boxShadow: '0 3px 0 rgba(97,56,30,0.85), 0 5px 8px rgba(76,52,35,0.23)' },
+  ready: { backgroundColor: '#795137', paddingVertical: 7, paddingHorizontal: 10 },
   readyText: { fontSize: 11, color: '#fff6da', textShadowColor: '#503427', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
 })

@@ -2,25 +2,24 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { BackHandler, Pressable, StyleSheet, View, type GestureResponderEvent, type HostInstance } from 'react-native'
 import { CROPS, TOOLS, type CropId } from '../game/data'
 import { useFarmGame, type Float } from '../game/useFarmGame'
-import { colors } from '../theme'
+import { colors, snap } from '../theme'
 import { useStage } from '../useStage'
-import Farmyard from './Farmyard'
+import Farmyard, { BG_H } from './Farmyard'
 import { Calendar, Header } from './Header'
 import { DiscoveryModal, ExpandModal, NIGHT_HOLD_MS, NightTransition, Toast, UnlockModal } from './Overlays'
 import { TABS, TabPanel, type Tab } from './panels/Panels'
-import PlotTile, { type LockState } from './PlotTile'
+import PlotTile, { TILE_H, TILE_W, type LockState } from './PlotTile'
 import PopIn from './PopIn'
 import Sprite from './Sprite'
 import Toolbar, { BadgeButton } from './Toolbar'
 
 const NO_FLOATS: Float[] = []
 
-// 밭은 웹처럼 perspective + rotateX(25deg) 로 눕힌다. iOS 는 이 3D 평면과 형제 레이어들을 깊이(z)로
-// 정렬하기 때문에, 배경은 z 로 한참 뒤에, HUD·툴바·팝업은 한참 앞에 둬서 그리는 순서를 고정한다.
-// (z 이동만 있고 perspective 가 없어서 화면상 크기·위치는 변하지 않는다.)
-const zShift = (z: number) => ({ transform: [{ matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, z, 1] }] })
-const BACK = zShift(-1000)
-const FRONT = zShift(1000)
+const GAP = 4
+const FIELD_W = TILE_W * 5 + GAP * 4
+const FIELD_H = TILE_H * 3 + GAP * 2
+/** 툴바가 차지하는 높이 (아래 여백 제외). */
+const TOOLBAR_H = 78
 const TAB_BG: Partial<Record<Tab, string>> = { book: '#e4eec2', scroll: '#d5efff' }
 
 export default function GameScreen() {
@@ -88,7 +87,7 @@ export default function GameScreen() {
   const onPlot = useCallback((i: number) => actRef.current(i), [])
 
   /* ---------- 드래그 농사 ---------- */
-  // 밭이 3D 로 기울어져 있어서, 칸마다 화면상 위치(창 좌표)를 재 두고 손가락 위치와 비교한다.
+  // 칸마다 화면상 위치(창 좌표)를 재 두고 손가락 위치와 비교한다.
   const plotNodes = useRef<(HostInstance | null)[]>([])
   const plotRects = useRef<{ x: number; y: number; w: number; h: number }[]>([])
   const measurePlot = useCallback((i: number) => {
@@ -138,22 +137,25 @@ export default function GameScreen() {
   }
   const onDragMove = (e: GestureResponderEvent) => touchPlot(e.nativeEvent.pageX, e.nativeEvent.pageY)
 
-  const meadowBottom = Math.max(h * 0.27, edges.bottom + 68)
+  // 밭은 고정 크기. 배경 그림의 빈 잔디가 밭 자리와 맞아야 해서 배경도 밭 한가운데를 기준으로 놓는다.
+  // 배경보다 높은 화면(태블릿)에서는 배경을 바닥에 붙이고 위는 하늘색으로 잇는다.
+  const cx = snap(w / 2)
+  const cy = snap(Math.min(Math.max(h * 0.5 + 24, h - BG_H / 2), h - edges.bottom - TOOLBAR_H - 4 - FIELD_H / 2))
   const rows = [0, 1, 2].map((r) => g.plots.slice(r * 5, r * 5 + 5).map((p, c) => ({ p, i: r * 5 + c })))
 
   return (
     <View style={styles.root}>
       <View style={{ width: w, height: h, transform: [{ scale }] }}>
-        <View style={[StyleSheet.absoluteFill, BACK]} pointerEvents="box-none">
-          <Farmyard rain={g.rain} w={w} h={h} />
+        <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+          <Farmyard rain={g.rain} w={w} h={h} cx={cx} cy={cy} />
         </View>
 
         {/* 밭 */}
         <View style={StyleSheet.absoluteFill} pointerEvents={menuOpen ? 'none' : 'box-none'} accessibilityLabel="바람개비 언덕 3번지 밭">
-          <View style={[styles.meadow, { top: h * 0.32, left: w * 0.23, right: w * 0.23, bottom: meadowBottom }]}>
-            <View style={[styles.fields, { gap: Math.max(4, h * 0.009) }]}>
+          <View style={[styles.meadow, { left: cx - FIELD_W / 2, top: cy - FIELD_H / 2 }]}>
+            <View style={styles.fields}>
               {rows.map((row, r) => (
-                <View key={r} style={[styles.fieldRow, { gap: Math.max(4, h * 0.009) }]}>
+                <View key={r} style={[styles.fieldRow, g.floats.some((f) => Math.floor(f.idx / 5) === r) && styles.raised]}>
                   {row.map(({ p, i }) => {
                     const fl = g.floats.some((f) => f.idx === i) ? g.floats.filter((f) => f.idx === i) : NO_FLOATS
                     const locked = !g.opened.includes(i)
@@ -161,7 +163,7 @@ export default function GameScreen() {
                     return (
                       <View
                         key={i}
-                        style={styles.plotSlot}
+                        style={fl.length > 0 && styles.raised}
                         ref={(el) => {
                           plotNodes.current[i] = el
                         }}
@@ -188,8 +190,8 @@ export default function GameScreen() {
           )}
         </View>
 
-        {/* HUD · 툴바 · 팝업 (전부 z 앞쪽) */}
-        <View style={[StyleSheet.absoluteFill, FRONT]} pointerEvents="box-none">
+        {/* HUD · 툴바 · 팝업 */}
+        <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
           <View style={[styles.header, { top: edges.top + 5, left: edges.left, right: edges.right }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
             <Header unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} />
           </View>
@@ -198,7 +200,7 @@ export default function GameScreen() {
           </View>
 
           <View
-            style={[styles.journal, { right: edges.right, top: 0, bottom: 16, gap: h * 0.014 }]}
+            style={[styles.journal, { right: edges.right, top: 0, bottom: 16, gap: 8 }]}
             pointerEvents={menuOpen ? 'none' : 'box-none'}
           >
             {TABS.slice(1).map(({ id, label }) => (
@@ -210,7 +212,7 @@ export default function GameScreen() {
               bg={TAB_BG[id]}
               dot={id === 'scroll' && (g.unseen.requests || g.unseen.trades)}
             >
-                <Sprite name={id} style={{ width: '100%', height: '100%' }} />
+                <Sprite name={id} />
               </BadgeButton>
             ))}
           </View>
@@ -282,13 +284,14 @@ export default function GameScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.sky, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   meadow: { position: 'absolute' },
-  fields: { flex: 1, transform: [{ perspective: 800 }, { rotateX: '25deg' }] },
-  fieldRow: { flex: 1, flexDirection: 'row' },
-  plotSlot: { flex: 1 },
+  fields: { gap: GAP },
+  fieldRow: { flexDirection: 'row', gap: GAP },
+  // 효과와 글자가 옆 칸에 가리지 않게.
+  raised: { zIndex: 5 },
   header: { position: 'absolute' },
   journal: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   toolbar: { position: 'absolute' },
-  menuBg: { backgroundColor: 'rgba(48,33,25,0.35)', alignItems: 'center', justifyContent: 'center', zIndex: 30 },
+  menuBg: { backgroundColor: 'rgba(40,24,40,0.5)', alignItems: 'center', justifyContent: 'center', zIndex: 30 },
   menuCard: { width: '100%', maxWidth: 390, maxHeight: '100%' },
   // 창고는 작물별 카드 줄을 넓게 보여준다.
   menuCardWide: { maxWidth: 640 },

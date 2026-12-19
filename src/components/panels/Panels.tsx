@@ -38,9 +38,9 @@ function Panel({
   overlay?: ReactNode
 }) {
   return (
-    <Trim radius={23} border={3} trim={3} style={styles.paper}>
+    <Trim corner={2} lip={4} style={styles.paper}>
       <View style={styles.head}>
-        {icon && <Sprite name={icon} style={{ width: 28, height: 28 }} />}
+        {icon && <Sprite name={icon} size={24} />}
         <T bold style={styles.headText}>{title}</T>
       </View>
       {header}
@@ -48,7 +48,9 @@ function Panel({
         {children}
       </ScrollView>
       <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" hitSlop={8} style={styles.close}>
-        <T bold style={styles.closeText}>×</T>
+        <Trim style={styles.closeBox}>
+          <T bold style={styles.closeText}>×</T>
+        </Trim>
       </Pressable>
       {overlay}
     </Trim>
@@ -65,7 +67,7 @@ function Bar({ value, max, color, label }: { value: number; max: number; color: 
         </T>
       </View>
       <View style={styles.barTrack}>
-        <View style={{ height: '100%', borderRadius: 99, width: `${max ? Math.min(100, (value / max) * 100) : 100}%`, backgroundColor: color }} />
+        <View style={{ height: '100%', width: `${max ? Math.min(100, (value / max) * 100) : 100}%`, backgroundColor: color }} />
       </View>
     </View>
   )
@@ -93,9 +95,13 @@ export function YellowButton({ label, onPress }: { label: string; onPress: () =>
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.button, pressed && { transform: [{ translateY: 2 }], boxShadow: undefined, backgroundColor: '#ffdf87' }]}
+      style={styles.buttonWrap}
     >
-      <T bold style={{ fontSize: 14, color: '#2c1d0e' }}>{label}</T>
+      {({ pressed }) => (
+        <Trim lip={pressed ? 0 : 4} lipColor={colors.buttonInk} trimColor="#ffe9a8" style={[styles.button, pressed && { transform: [{ translateY: 4 }], backgroundColor: '#ffdf87' }]}>
+          <T bold style={{ fontSize: 14, color: '#2c1d0e' }}>{label}</T>
+        </Trim>
+      )}
     </Pressable>
   )
 }
@@ -146,7 +152,7 @@ function FarmerPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
     <Panel title="나의 농부" onClose={onClose}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={styles.portrait}>
-          <Sprite name="farmer" style={{ width: '100%', height: '100%' }} />
+          <Sprite name="farmer" size={72} />
         </View>
         <View style={{ alignItems: 'flex-start' }}>
           <T bold style={{ fontSize: 18 }}>한결</T>
@@ -222,7 +228,7 @@ function BagPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
           {rows.map((row) => (
             <View key={row.key} style={styles.bagRow}>
               <View style={styles.bagRowHead}>
-                <Sprite name={row.sprite} style={{ width: 30, height: 30 }} />
+                <Sprite name={row.sprite} size={24} />
                 <T bold style={{ fontSize: 11, color: '#5a4024' }}>{row.label}</T>
               </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bagRowCards}>
@@ -246,7 +252,7 @@ function BagCardView({ c }: { c: BagCard }) {
     <View style={[styles.bagCard, c.bg ? { backgroundColor: c.bg } : null]}>
       {c.grade !== undefined ? <GradeTag grade={c.grade} /> : <View style={{ height: 14 }} />}
       <View style={styles.bagIcon}>
-        <Sprite name={c.sprite} style={{ width: '100%', height: '100%' }} />
+        <Sprite name={c.sprite} />
         <View style={styles.bagCount}>
           <T bold style={{ fontSize: 10, color: '#fff6da' }}>{c.count}</T>
         </View>
@@ -295,7 +301,7 @@ function BookPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
               {/* 안쪽을 눌러도 배경 클릭으로 처리돼 닫히지 않게 막는다. */}
               <Pressable onPress={() => {}} style={styles.detailCard}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <Sprite name={selected as RareId} style={{ width: 48, height: 48 }} />
+                  <Sprite name={selected as RareId}  />
                   <View style={{ flex: 1 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <GradeTag grade={detail.grade} />
@@ -325,7 +331,7 @@ function BookPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
               style={[styles.rareCard, selected === id && styles.rareCardActive]}
             >
               <GradeTag grade={RARES[id].grade} />
-              <Sprite name={id} style={{ width: 48, height: 48, marginTop: 4 }} />
+              <Sprite name={id} style={{ marginTop: 4 }} />
               <T bold style={{ marginTop: 4, fontSize: 12, textAlign: 'center' }}>
                 {RARES[id].name}
               </T>
@@ -341,7 +347,7 @@ function BookPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {g.unlocked.map((id) => (
           <View key={id} style={styles.cropCard}>
-            <Sprite name={id} style={{ width: 44, height: 44 }} />
+            <Sprite name={id}  />
             <T bold style={{ fontSize: 14 }}>{CROPS[id].name}</T>
             <T style={{ fontSize: 12, color: '#806044' }}>{CROPS[id].days}일</T>
           </View>
@@ -464,8 +470,8 @@ function TradesTab({ g }: { g: FarmGame }) {
               <T style={{ fontSize: 11, color: o.daysLeft <= 1 ? '#b0452f' : colors.muted }}>{o.daysLeft}일 남음</T>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <View style={{ width: 36, height: 36 }}>
-                <Sprite name={o.grade === 0 ? o.crop : (gradeId(o.crop, o.grade) as SpriteName)} style={{ width: '100%', height: '100%' }} />
+              <View style={{ width: 48, height: 48 }}>
+                <Sprite name={o.grade === 0 ? o.crop : (gradeId(o.crop, o.grade) as SpriteName)} />
               </View>
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -539,9 +545,8 @@ const styles = StyleSheet.create({
   paper: {
     width: '100%',
     maxHeight: '100%',
-    overflow: 'hidden',
+    padding: 4,
     backgroundColor: colors.paper,
-    boxShadow: '0 4px 0 #603922, 0 7px 13px rgba(53,36,16,0.33)',
   },
   head: {
     flexDirection: 'row',
@@ -555,31 +560,18 @@ const styles = StyleSheet.create({
   },
   headText: { fontSize: 16, color: colors.sage, letterSpacing: 0.5 },
   body: { flexGrow: 0, flexShrink: 1 },
-  close: {
-    position: 'absolute',
-    top: 9,
-    right: 13,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#fffbeb',
-    borderWidth: 2,
-    borderColor: colors.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 2,
-  },
+  close: { position: 'absolute', top: 8, right: 12, zIndex: 2 },
+  closeBox: { width: 32, height: 32, backgroundColor: '#fffbeb', alignItems: 'center', justifyContent: 'center' },
   closeText: { fontSize: 20, lineHeight: 22, color: colors.ink },
   barHead: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
   barLabel: { fontSize: 12, color: '#6b5a3e' },
-  barTrack: { height: 10, overflow: 'hidden', borderRadius: 99, backgroundColor: '#fff5da', borderWidth: 1.5, borderColor: '#774731' },
+  barTrack: { height: 10, overflow: 'hidden', backgroundColor: '#fff5da', borderWidth: 2.5, borderColor: '#774731' },
   newDot: {
     position: 'absolute',
     width: 10,
     height: 10,
-    borderRadius: 5,
     backgroundColor: '#ff8a3d',
-    borderWidth: 1.5,
+    borderWidth: 2.5,
     borderColor: '#fff6ea',
   },
   tabBar: {
@@ -591,17 +583,16 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2,
     borderBottomColor: '#d8ac6b',
   },
-  tabItem: { flex: 1, alignItems: 'center', paddingVertical: 7, borderTopLeftRadius: 10, borderTopRightRadius: 10 },
+  tabItem: { flex: 1, alignItems: 'center', paddingVertical: 7,},
   tabItemOn: { backgroundColor: '#fff3d6' },
-  card: { gap: 8, borderRadius: 10, borderWidth: 1.5, borderColor: '#d6c39a', backgroundColor: '#fff8e6', padding: 12 },
+  card: { gap: 8, borderWidth: 2.5, borderColor: '#d6c39a', backgroundColor: '#fff8e6', padding: 12 },
   historyToggle: { alignSelf: 'flex-start', paddingVertical: 2 },
-  historyItem: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 6, backgroundColor: '#fbf1dc', padding: 6 },
-  moodTag: { borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
+  historyItem: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fbf1dc', padding: 6 },
+  moodTag: { paddingHorizontal: 5, paddingVertical: 1 },
   declineButton: {
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 20,
-    borderRadius: 8,
     borderWidth: 2,
     borderColor: '#b9a27a',
     backgroundColor: '#f3ead6',
@@ -614,46 +605,42 @@ const styles = StyleSheet.create({
     width: 112,
     alignItems: 'center',
     gap: 2,
-    borderRadius: 10,
-    borderWidth: 1.5,
+    borderWidth: 2.5,
     borderColor: '#d6c39a',
     backgroundColor: '#fff8e6',
     paddingVertical: 8,
     paddingHorizontal: 6,
   },
-  bagIcon: { width: 46, height: 46, marginVertical: 2 },
+  bagIcon: { width: 48, height: 48, marginVertical: 2 },
   bagCount: {
     position: 'absolute',
     right: -8,
     bottom: -4,
     minWidth: 20,
     paddingHorizontal: 4,
-    borderRadius: 10,
     backgroundColor: '#795137',
-    borderWidth: 1.5,
+    borderWidth: 2.5,
     borderColor: '#fff6da',
     alignItems: 'center',
   },
   bagBtns: { flexDirection: 'row', gap: 4, marginTop: 4, alignSelf: 'stretch' },
-  bagBtn: { flex: 1, alignItems: 'center', borderRadius: 6, borderWidth: 1.5, borderColor: '#b9a27a', backgroundColor: '#f3ead6', paddingVertical: 2 },
+  bagBtn: { flex: 1, alignItems: 'center', borderWidth: 2.5, borderColor: '#b9a27a', backgroundColor: '#f3ead6', paddingVertical: 2 },
   bagBtnAll: { borderColor: '#3e2818', backgroundColor: '#ffd86a' },
   bagBtnText: { fontSize: 10, color: '#2c1d0e' },
-  gradeTag: { borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
+  gradeTag: { paddingHorizontal: 5, paddingVertical: 1 },
   gradeTagText: { fontSize: 9, color: '#fff' },
-  stat: { flex: 1, borderRadius: 6, backgroundColor: '#e9efd4', paddingHorizontal: 8, paddingVertical: 6 },
+  stat: { flex: 1, backgroundColor: '#e9efd4', paddingHorizontal: 8, paddingVertical: 6 },
   portrait: {
     width: 80,
     height: 80,
-    borderRadius: 40,
     backgroundColor: '#fff2ac',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  tierBadge: { marginTop: 4, borderRadius: 4, backgroundColor: colors.sage, paddingHorizontal: 8, paddingVertical: 2 },
+  tierBadge: { marginTop: 4, backgroundColor: colors.sage, paddingHorizontal: 8, paddingVertical: 2 },
   resetButton: {
-    borderRadius: 8,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: '#d9a9a9',
     backgroundColor: '#fbe9e9',
     paddingHorizontal: 14,
@@ -661,8 +648,7 @@ const styles = StyleSheet.create({
   },
   resetConfirm: {
     width: '100%',
-    borderRadius: 10,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: '#d9a9a9',
     backgroundColor: '#fbe9e9',
     padding: 12,
@@ -670,8 +656,7 @@ const styles = StyleSheet.create({
   cancelButton: {
     flex: 1,
     alignItems: 'center',
-    borderRadius: 8,
-    borderWidth: 1.5,
+    borderWidth: 2.5,
     borderColor: '#b8a788',
     backgroundColor: '#fff8e6',
     paddingVertical: 8,
@@ -679,35 +664,26 @@ const styles = StyleSheet.create({
   resetConfirmButton: {
     flex: 1,
     alignItems: 'center',
-    borderRadius: 8,
-    borderWidth: 1.5,
+    borderWidth: 2.5,
     borderColor: '#7a2626',
     backgroundColor: '#c23c3c',
     paddingVertical: 8,
   },
-  tip: { borderRadius: 12, backgroundColor: '#fbebc9', padding: 12 },
-  button: {
-    alignItems: 'center',
-    paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: colors.buttonInk,
-    backgroundColor: colors.button,
-    boxShadow: '0 2px 0 #5a4024',
-  },
+  tip: { backgroundColor: '#fbebc9', padding: 12 },
+  buttonWrap: { paddingBottom: 4 },
+  button: { alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12, backgroundColor: colors.button },
   grid2: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   rareCard: {
     width: '48%',
     minHeight: 92,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 8,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: '#d6c39a',
     backgroundColor: '#fff8e6',
     padding: 8,
   },
-  cropCard: { flex: 1, alignItems: 'center', gap: 4, borderRadius: 8, backgroundColor: '#fff5da', paddingVertical: 12 },
+  cropCard: { flex: 1, alignItems: 'center', gap: 4, backgroundColor: '#fff5da', paddingVertical: 12 },
   rareCardActive: { borderColor: '#ebad49', borderWidth: 2, backgroundColor: '#fff2cf' },
   detailBackdrop: {
     position: 'absolute',
@@ -724,22 +700,19 @@ const styles = StyleSheet.create({
   detailCard: {
     width: '100%',
     maxWidth: 360,
-    borderRadius: 14,
     borderWidth: 2,
     borderColor: colors.ink,
     backgroundColor: '#fff8e6',
     padding: 16,
-    boxShadow: '0 4px 0 #603922, 0 7px 13px rgba(53,36,16,0.33)',
   },
   detailClose: {
     marginTop: 14,
     alignSelf: 'center',
     paddingHorizontal: 20,
     paddingVertical: 8,
-    borderRadius: 8,
     borderWidth: 2,
     borderColor: colors.buttonInk,
     backgroundColor: colors.button,
   },
-  logItem: { borderRadius: 8, borderLeftWidth: 4, paddingHorizontal: 12, paddingVertical: 8 },
+  logItem: { borderLeftWidth: 4, paddingHorizontal: 12, paddingVertical: 8 },
 })

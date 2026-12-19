@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { LinearGradient } from 'expo-linear-gradient'
 import Animated, {
   Easing,
   cancelAnimation,
@@ -11,24 +10,19 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated'
-import Svg, { Path } from 'react-native-svg'
+import { raysSheet } from '../assets'
 import { CROPS, GRADES, RARES, type CropId, type Grade, type RareId, type SpriteName } from '../game/data'
 import { colors } from '../theme'
 import { YellowButton } from './panels/Panels'
 import PopIn from './PopIn'
-import Sprite from './Sprite'
+import { PixelStrip } from './PixelStrip'
+import Sprite, { Icon } from './Sprite'
 import T from './T'
+import Trim from './Trim'
 
+/** 작물 뒤에서 두 프레임으로 돌아가는 빛살. */
 function Glow({ color }: { color: string }) {
-  const reduce = useReducedMotion()
-  const p = useSharedValue(0)
-  useEffect(() => {
-    if (reduce) return
-    p.value = withRepeat(withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.quad) }), -1, true)
-    return () => cancelAnimation(p)
-  }, [p, reduce])
-  const a = useAnimatedStyle(() => ({ opacity: 0.55 + p.value * 0.45, transform: [{ scale: 0.92 + p.value * 0.16 }] }))
-  return <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: 999, backgroundColor: color }, a]} />
+  return <PixelStrip source={raysSheet} frames={2} fps={3} w={60} h={60} loop tint={color} style={{ position: 'absolute' }} />
 }
 
 /** 고급 이상 작물을 처음 찾았을 때만 뜨는 발견 창 — two-column card so it fits a landscape phone without scrolling. */
@@ -38,12 +32,13 @@ export function DiscoveryModal({ id, first, onClose, onRecord }: { id: RareId; f
   return (
     <Pressable style={[StyleSheet.absoluteFill, styles.discoveryBg]} onPress={onClose} accessibilityLabel="닫기">
       <PopIn style={styles.card}>
-        <Pressable style={styles.cardInner} onPress={() => {}} accessibilityViewIsModal accessibilityLabel="희귀 작물 발견">
+        <Pressable onPress={() => {}} accessibilityViewIsModal accessibilityLabel="희귀 작물 발견">
+          <Trim corner={2} lip={4} style={styles.cardInner}>
           <View style={styles.left}>
             <T style={[styles.kicker, { color: GRADES[rare.grade].color }]}>{`${grade} · 새로운 발견`}</T>
             <View style={styles.glowBox}>
               <Glow color={rare.color} />
-              <Sprite name={id} style={{ width: 96, height: 96 }} />
+              <Sprite name={id} size={72} />
             </View>
             <T bold style={styles.name}>{rare.name}</T>
           </View>
@@ -52,7 +47,7 @@ export function DiscoveryModal({ id, first, onClose, onRecord }: { id: RareId; f
             <T style={styles.desc}>{rare.desc}</T>
             {first && (
               <View style={styles.unlock}>
-                <Sprite name="book" style={{ width: 30, height: 30 }} />
+                <Sprite name="book" size={24} />
                 <T bold style={{ fontSize: 13 }}>희귀 작물 도감 해금!</T>
               </View>
             )}
@@ -61,6 +56,7 @@ export function DiscoveryModal({ id, first, onClose, onRecord }: { id: RareId; f
             </View>
             <YellowButton label={first ? '첫 작물 기록하기' : '도감에 기록하기'} onPress={onRecord} />
           </View>
+          </Trim>
         </Pressable>
       </PopIn>
     </Pressable>
@@ -75,7 +71,7 @@ export function UnlockModal({ level, options, onChoose }: { level: number; optio
   return (
     <View style={[StyleSheet.absoluteFill, styles.discoveryBg]} accessibilityViewIsModal>
       <PopIn style={[styles.card, { maxWidth: 560 }]}>
-        <View style={[styles.cardInner, { flexDirection: 'column', alignItems: 'center', gap: 12 }]}>
+        <Trim corner={2} lip={4} style={[styles.cardInner, { flexDirection: 'column', alignItems: 'center', gap: 12 }]}>
           <T style={styles.kicker}>LV.{level} 달성</T>
           <T bold style={{ fontSize: 17, color: '#5a4024' }}>
             {single ? '새 씨앗을 받았어요!' : `심을 작물을 하나 골라 주세요 (${options.length}개 중 1개)`}
@@ -84,7 +80,7 @@ export function UnlockModal({ level, options, onChoose }: { level: number; optio
             {options.map((c) => (
               <View key={c} style={styles.option}>
                 <View style={styles.optionArt}>
-                  <Sprite name={c} style={{ width: 64, height: 64 }} />
+                  <Sprite name={c} size={72} />
                 </View>
                 <T bold style={{ fontSize: 15 }}>{CROPS[c].name}</T>
                 <T style={{ fontSize: 11, color: colors.muted }}>
@@ -95,7 +91,7 @@ export function UnlockModal({ level, options, onChoose }: { level: number; optio
             ))}
           </View>
           {!single && <T style={{ fontSize: 11, color: colors.muted }}>고르지 않은 작물은 나중에 종자 상점에서 만날 수 있어요.</T>}
-        </View>
+        </Trim>
       </PopIn>
     </View>
   )
@@ -119,7 +115,8 @@ export function ExpandModal({
   return (
     <Pressable style={[StyleSheet.absoluteFill, styles.discoveryBg]} onPress={onClose} accessibilityLabel="닫기">
       <PopIn style={[styles.card, { maxWidth: 320 }]}>
-        <Pressable style={[styles.cardInner, { flexDirection: 'column', alignItems: 'center', gap: 10 }]} onPress={() => {}} accessibilityViewIsModal>
+        <Pressable onPress={() => {}} accessibilityViewIsModal>
+          <Trim corner={2} lip={4} style={[styles.cardInner, { flexDirection: 'column', alignItems: 'center', gap: 10 }]}>
           <T style={styles.kicker}>밭 개간</T>
           <T bold style={{ fontSize: 17, color: '#5a4024' }}>밭 {count}칸을 새로 일굴까요?</T>
           <T style={{ fontSize: 13, color: '#6b5a3e' }}>
@@ -128,6 +125,7 @@ export function ExpandModal({
           <View style={{ alignSelf: 'stretch' }}>
             <YellowButton label={enough ? `${price}G로 개간하기` : '골드가 부족해요'} onPress={enough ? onConfirm : onClose} />
           </View>
+          </Trim>
         </Pressable>
       </PopIn>
     </Pressable>
@@ -137,18 +135,21 @@ export function ExpandModal({
 /** 화면이 까맣게 덮여 있는 동안(=NightTransition 의 show)의 길이. GameScreen 의 연출 타이밍과 맞춰 쓴다. */
 export const NIGHT_HOLD_MS = 1000
 
+/** 위에서 아래로 밤하늘 띠. */
+const NIGHT = ['#2a3470', '#232b62', '#1c2353', '#161b44', '#111536', '#0c0f29']
+
 type StarDef = { x: number; y: number; size: number; delay: number }
 /** 고정된 배치 + 지연 시간. 매번 랜덤으로 다시 뽑지 않아 리렌더에도 반짝임이 흐트러지지 않는다. */
 const STARS: StarDef[] = [
-  { x: 10, y: 16, size: 2.2, delay: 0 },
-  { x: 22, y: 46, size: 1.6, delay: 280 },
+  { x: 10, y: 16, size: 2, delay: 0 },
+  { x: 22, y: 46, size: 1, delay: 280 },
   { x: 33, y: 10, size: 2, delay: 560 },
-  { x: 46, y: 30, size: 1.6, delay: 140 },
-  { x: 60, y: 14, size: 2.4, delay: 420 },
-  { x: 72, y: 40, size: 1.6, delay: 700 },
+  { x: 46, y: 30, size: 1, delay: 140 },
+  { x: 60, y: 14, size: 2, delay: 420 },
+  { x: 72, y: 40, size: 1, delay: 700 },
   { x: 84, y: 20, size: 2, delay: 210 },
-  { x: 16, y: 68, size: 1.6, delay: 490 },
-  { x: 90, y: 60, size: 1.8, delay: 630 },
+  { x: 16, y: 68, size: 1, delay: 490 },
+  { x: 90, y: 60, size: 1, delay: 630 },
 ]
 
 /** 밤하늘에 흩뿌려진 별 하나. active 인 동안만 제각각 다른 타이밍으로 반짝인다. */
@@ -163,7 +164,7 @@ function Star({ def, active }: { def: StarDef; active: boolean }) {
   const style = useAnimatedStyle(() => ({ opacity: active ? p.value : 0 }))
   return (
     <Animated.View
-      style={[styles.star, { left: `${def.x}%`, top: `${def.y}%`, width: def.size * 2, height: def.size * 2, borderRadius: def.size }, style]}
+      style={[styles.star, { left: `${def.x}%`, top: `${def.y}%`, width: def.size * 2, height: def.size * 2,}, style]}
     />
   )
 }
@@ -193,21 +194,22 @@ export function NightTransition({ bgActive, show, day, rain }: { bgActive: boole
     if (show) bar.value = withTiming(1, { duration: reduce ? 0 : NIGHT_HOLD_MS, easing: Easing.linear })
     else bar.value = 0
   }, [show, bar, reduce])
-  const barStyle = useAnimatedStyle(() => ({ width: `${bar.value * 100}%` }))
+  const barStyle = useAnimatedStyle(() => ({ width: `${Math.floor(bar.value * 20) * 5}%` }))
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.nightWrap, bgStyle]} pointerEvents="none">
-      <LinearGradient colors={['#1b2350', '#0e1230', '#080a1c']} style={StyleSheet.absoluteFill} />
+      <View style={StyleSheet.absoluteFill}>
+        {NIGHT.map((c) => (
+          <View key={c} style={{ flex: 1, backgroundColor: c }} />
+        ))}
+      </View>
       {STARS.map((s, i) => (
         <Star key={i} def={s} active={bgActive} />
       ))}
       <Animated.View style={[{ alignItems: 'center' }, contentStyle]}>
-        <Svg viewBox="0 0 50 50" width={56} height={56} fill="#ffe589">
-          <Path d="M22 4A21 21 0 1 0 46 31Q16 37 22 4" stroke="#fff6da" strokeWidth={2} />
-          <Path d="M35 4L37 12L44 14L37 16L35 24L32 16L26 14L32 12Z" />
-        </Svg>
+        <Icon name="moon" size={72} />
         <T bold style={styles.nightDay}>Day {day}</T>
-        {rain && <T style={styles.nightRain}>밤새 비가 내려요 ☔</T>}
+        {rain && <T style={styles.nightRain}>밤새 비가 내려요</T>}
         <View style={styles.nightBarTrack}>
           <Animated.View style={[styles.nightBarFill, barStyle]} />
         </View>
@@ -224,7 +226,7 @@ export function Toast({ message, grade, icon, color }: { message: string; grade?
       <PopIn style={[styles.toast, accent ? { backgroundColor: accent, borderColor: '#3e2818', flexDirection: 'row', alignItems: 'center', gap: 6 } : null]}>
         {icon && (
           <View style={styles.toastIcon}>
-            <Sprite name={icon} style={{ width: '100%', height: '100%' }} />
+            <Sprite name={icon} size={24} />
           </View>
         )}
         <T bold={!!accent} style={[{ fontSize: 13, color: '#f6e7c0', textAlign: 'center' }, accent ? styles.toastAccentText : null]}>
@@ -246,28 +248,23 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     textShadowColor: 'rgba(10,8,30,0.7)',
     textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
+    textShadowRadius: 0,
   },
   nightRain: { fontSize: 13, color: '#b9c6f0' },
   nightBarTrack: {
     marginTop: 14,
     width: 140,
-    height: 6,
-    borderRadius: 99,
+    height: 8,
     overflow: 'hidden',
     backgroundColor: 'rgba(180,195,255,0.18)',
   },
-  nightBarFill: { height: '100%', borderRadius: 99, backgroundColor: '#ffe589' },
+  nightBarFill: { height: '100%', backgroundColor: '#ffe589' },
   card: { width: '100%', maxWidth: 540, maxHeight: '100%' },
   cardInner: {
     flexDirection: 'row',
     gap: 18,
     padding: 20,
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: '#694735',
     backgroundColor: '#fff9e9',
-    boxShadow: '3px 4px 0 #694735',
   },
   left: { width: 170, alignItems: 'center', justifyContent: 'center' },
   right: { flex: 1, justifyContent: 'center', gap: 10 },
@@ -275,14 +272,13 @@ const styles = StyleSheet.create({
   glowBox: { width: 120, height: 120, marginVertical: 10, alignItems: 'center', justifyContent: 'center' },
   name: { fontSize: 20, textAlign: 'center' },
   desc: { fontSize: 13, lineHeight: 20, color: '#6b5a3e' },
-  unlock: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 8, backgroundColor: '#ffe7a3', paddingVertical: 6 },
-  fame: { alignItems: 'center', borderRadius: 8, backgroundColor: colors.sage, paddingVertical: 7 },
+  unlock: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#ffe7a3', paddingVertical: 6 },
+  fame: { alignItems: 'center', backgroundColor: colors.sage, paddingVertical: 7 },
   option: {
     flex: 1,
     maxWidth: 160,
     alignItems: 'center',
     gap: 4,
-    borderRadius: 12,
     borderWidth: 2,
     borderColor: '#d6c39a',
     backgroundColor: '#fff3d6',
@@ -290,17 +286,15 @@ const styles = StyleSheet.create({
   },
   optionArt: { width: 72, height: 72, alignItems: 'center', justifyContent: 'center' },
   // 밭·툴바와 겹치지 않게 화면 위쪽(헤더 아래, 밭 위)에 띄운다.
-  toastIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#fff8e6', borderWidth: 1.5, borderColor: '#3e2818', padding: 2 },
-  toastAccentText: { color: '#ffffff', textShadowColor: 'rgba(40,20,10,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 1 },
+  toastIcon: { width: 28, height: 28, backgroundColor: '#fff8e6', borderWidth: 2.5, borderColor: '#3e2818', padding: 2 },
+  toastAccentText: { color: '#ffffff', textShadowColor: 'rgba(40,20,10,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
   toastWrap: { position: 'absolute', left: 0, right: 0, top: '19%', alignItems: 'center', zIndex: 40 },
   toast: {
     maxWidth: '85%',
-    borderRadius: 8,
     borderWidth: 2,
     borderColor: '#0f160d',
     backgroundColor: '#2c2416',
     paddingHorizontal: 16,
     paddingVertical: 8,
-    boxShadow: '0 6px 12px rgba(0,0,0,0.3)',
   },
 })
