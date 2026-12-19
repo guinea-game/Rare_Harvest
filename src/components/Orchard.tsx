@@ -128,7 +128,7 @@ export function Orchard({ g, scene, w, cx, cy, disabled, onPlant }: { g: FarmGam
           {!g.rain && scene !== 'winter' && <Butterflies />}
         </View>
       )}
-      {k === 1 && <Walker cx={cx} pathY={cy - 45 * PX} />}
+      {k === 1 && <Walker cx={cx} pathY={cy - 45 * PX} skin={g.extras.skin} />}
       {g.extras.orchard.trees.map((tree, i) => (
         <View key={i} style={{ position: 'absolute', left: cx + TREE_AT[i][0] - TREE_W / 2, top: cy + TREE_AT[i][1] - FOOT }} pointerEvents="box-none">
           <TreeSlot tree={tree} index={i} season={g.season} floats={g.floats.filter((f) => f.idx === TREE_FLOAT + i)} onPress={() => (tree ? g.pickTree(i) : onPlant(i))} />

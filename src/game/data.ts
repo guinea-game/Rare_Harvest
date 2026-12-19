@@ -2,7 +2,7 @@
 
 import type { Mood, NpcId } from './npcs'
 import { FRUITS, FRUIT_IDS, type FruitId } from './orchard'
-import type { DecoId } from './shop'
+import type { DecoId, DogId, SkinId } from './shop'
 
 export type CropId =
   | 'potato'
@@ -1094,6 +1094,8 @@ export type SpriteName =
   | 'orchard'
   | 'chick'
   | 'puppy'
+  | `puppy_${Exclude<DogId, 'mutt'>}`
+  | `skin_${Exclude<SkinId, 'straw'>}`
   | `npc_${NpcId | 'anon'}`
   | DecoId
 

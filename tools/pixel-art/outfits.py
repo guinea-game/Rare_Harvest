@@ -1,0 +1,157 @@
+"""농부 스킨과 강아지 종류.  python outfits.py <out dir> <work dir>
+
+농부: 16x22px, 6프레임 가로띠 (0~3 걷기, 4~5 허리 숙여 일하기). 스킨마다 모자(위 일곱 줄)와 색만 다르다.
+강아지: 20x15px, 4프레임 가로띠 (0~1 걷기, 2~3 멈춰서 꼬리 흔들기).
+"""
+import sys
+from pathlib import Path
+import numpy as np
+from PIL import Image
+
+out, work = Path(sys.argv[1]), Path(sys.argv[2])
+SCALE = 8
+hexc = lambda s: (*(int(s[i:i + 2], 16) for i in (1, 3, 5)), 255)
+
+
+def save(g, name):
+    im = Image.fromarray(g, 'RGBA')
+    im.resize((im.width * SCALE, im.height * SCALE), Image.NEAREST).save(out / f'{name}.png', optimize=True)
+    return im
+
+
+def paint(rows, pal, w, h):
+    g = np.zeros((h, w, 4), np.uint8)
+    for y, row in enumerate(rows[:h]):
+        for x, ch in enumerate(row[:w]):
+            if ch in pal:
+                g[y, x] = hexc(pal[ch])
+    return g
+
+
+def card(g, name, x, y):
+    """상점 카드용: 첫 프레임을 24px 칸에 앉힌다."""
+    c = np.zeros((24, 24, 4), np.uint8)
+    c[y:y + g.shape[0], x:x + g.shape[1]] = g
+    save(c, name)
+
+
+# ---------- 농부 ----------
+PAL = {'k': '#4a2a2c', 'y': '#ffd35e', 'Y': '#e0a038', 'r': '#e2503e', 'h': '#a0623a', 's': '#ffd2a6', 'S': '#eaa87e', 'e': '#3a1e26', 'p': '#f78fa4',
+       'w': '#fff4e0', 'b': '#5a9ede', 'B': '#3a74b4', 'g': '#ffd35e', 'o': '#b06a40'}
+FACE = ['..khhhhhhhhhk...', '..khhsshsshsk...', '..khsssesssek...', '..khsssesssek...', '..kSspssssspk...', '...kSsssssskk...']
+STRAW = ['.....kkkkk......', '....kyyyyyk.....', '....kyyyyyk.....', '....krrrrrk.....', '.kkkkrrrrrkkkk..', 'kyyyyyyyyyyyyyk.', '.kYYYYYYYYYYYk..']
+BODY = {
+    'a': ['...kwbwwwbwk....', '..kwkbbbbbkwk...', '..kskbbgbbksk...', '...kkbbbbbkk....'],
+    'b': ['...kwbwwwbwk....', '...kkbbbbbkwk...', '...skbbgbbkksk..', '...kkbbbbbkkk...'],
+    'c': ['...kwbwwwbwk....', '..kwkbbbbbkk....', '.kskkbbgbbks....', '..kkkbbbbbkk....'],
+    'd': ['...kwbwwwbwkk...', '....kbbbbwwwsk..', '....kbbgbbkksk..', '....kbbbbbk.k...'],
+}
+LEGS = {
+    'stand': ['....kBBBBBk.....', '....kBBkBBk.....', '....kookook.....', '....kkkkkkk.....'],
+    'left': ['....kBBBBBk.....', '....kkokBBk.....', '....kookook.....', '.....kkkkkk.....'],
+    'right': ['....kBBBBBk.....', '....kBBkokk.....', '....kookookk....', '....kkkk.kkk....'],
+}
+# 이름: (모자 일곱 줄, 바꿀 색, 얼굴 여섯 줄 또는 None)
+SKINS = {
+    'straw': (STRAW, {}, None),
+    'braid': (
+        ['.....kkkkk......', '....kyyyyyk.....', '....kyyyyyk.....', '....kvvvvvk.....', '.kkkkvvvvvkkkk..', 'kyyyyyyyyyyyyyk.', '.kYYYYYYYYYYYk..'],
+        {'v': '#8a6ad8', 'h': '#e8a848', 'b': '#e87aa0', 'B': '#c05480', 'H': '#c88428'},
+        ['..khhhhhhhhhk...', '.khhhsshsshhhk..', 'khHkhssesssekhk.', 'khhkhssesssekhk.', 'kvvkSspssssskvk.', '.kk.kSsssssskk..'],
+    ),
+    'berry': (
+        ['.......kk.......', '....kkkGGkkk....', '...kGGGGGGGGk...', '..kRGRRGRRGRRk..', '..kRRnRRRnRRRk..', '.kRnRRRnRRRnRRk.', '.kDDDDDDDDDDDDk.'],
+        {'G': '#6cb84a', 'R': '#f0485a', 'D': '#b82c44', 'n': '#ffe27a', 'b': '#7cc05a', 'B': '#4f8a3a', 'g': '#f0485a'}, None,
+    ),
+    'frog': (
+        ['...kkk...kkk....', '..kGwwk.kwwGk...', '..kGwekkkewGk...', '..kGGGGGGGGGk...', '..kGGGGGGGGGk...', '..kGGGGGGGGGk...', '..kDDDDDDDDDk...'],
+        {'G': '#7ccc50', 'D': '#4f9a38', 'h': '#7ccc50', 'b': '#7ccc50', 'B': '#4f9a38', 'w': '#f4ffe0', 'g': '#fff2a0', 'o': '#f0b030'}, None,
+    ),
+    'bee': (
+        ['..ky......ky....', '...k......k.....', '....kkkkkkk.....', '...kyyyyyyyk....', '..kyyyyyyyyyk...', '..kmmmmmmmmmk...', '..kyyyyyyyyyk...'],
+        {'m': '#4a3038', 'h': '#ffd35e', 'b': '#ffc83a', 'B': '#4a3038', 'g': '#4a3038', 'w': '#e8f6ff', 'o': '#4a3038'}, None,
+    ),
+    'wizard': (
+        ['.........kkk....', '.......kkPPk....', '......kPPPk.....', '.....kPPnPk.....', '....kPPPPPPk....', 'kkkkqqqqqqqqkkk.', 'kPPPPPPPPPPPPPk.'],
+        {'P': '#7a52c8', 'q': '#ffd35e', 'n': '#ffe27a', 'b': '#7a52c8', 'B': '#54349a', 'g': '#ffe27a', 'h': '#d8d0e8', 'w': '#c8b4f4', 'o': '#54349a'}, None,
+    ),
+    'santa': (
+        ['.......kkkk.....', '.....kkRRRRkk...', '....kRRRRRkwwk..', '...kRRRRRRkwwk..', '..kRRRRRRRRkk...', '.kwwwwwwwwwwwk..', '.kWWWWWWWWWWWk..'],
+        {'R': '#e8404c', 'w': '#ffffff', 'W': '#d4e0f0', 'b': '#e8404c', 'B': '#b02c3c', 'g': '#ffd35e', 'o': '#4a3038'}, None,
+    ),
+    'king': (
+        ['................', '...k...k...k....', '..kyk.kyk.kyk...', '..kyykyyykyyk...', '..kyjyyryyjyk...', '..kYYYYYYYYYk...', '..kcccccccccck..'],
+        {'j': '#6ac0ff', 'c': '#fff4e0', 'b': '#c83848', 'B': '#f4ecdc', 'w': '#c83848', 'g': '#ffd35e', 'o': '#ffc83a'}, None,
+    ),
+}
+
+
+def frame(top, pal, body, legs, dip=0, lean=0):
+    t = [('.' * lean + r)[:16] for r in top]
+    rows = ['.' * 16] * (1 + dip) + t + BODY[body] + LEGS[legs][dip:]
+    return paint(rows, pal, 16, 22)
+
+
+sheet = Image.new('RGBA', (1240, 1010), hexc('#a6d656'))
+for i, (name, (hat, colors, face)) in enumerate(SKINS.items()):
+    assert len(hat) == 7 and all(len(r) == 16 for r in hat + (face or FACE)), name
+    pal, top = {**PAL, **colors}, hat + (face or FACE)
+    up = lambda f: np.vstack([f[1:], np.zeros((1, 16, 4), np.uint8)])  # 발을 디딜 때 1px 떠오른다
+    walk = [frame(top, pal, 'a', 'stand'), up(frame(top, pal, 'b', 'left')), frame(top, pal, 'a', 'stand'), up(frame(top, pal, 'c', 'right')), frame(top, pal, 'd', 'stand', 1, 1), frame(top, pal, 'd', 'stand', 3, 2)]
+    strip = save(np.hstack(walk), 'farmer_walk' if name == 'straw' else f'farmer_walk_{name}')
+    if name != 'straw':
+        card(walk[0], f'skin_{name}', 4, 1)
+    sheet.alpha_composite(strip.resize((96 * 6, 22 * 6), Image.NEAREST), ((i % 2) * 620 + 10, (i // 2) * 140 + 6))
+
+# ---------- 강아지 ----------
+BASE = {'k': '#4a2a2c', 'd': '#e0a05a', 'D': '#b87838', 'c': '#fff0d8', 'p': '#ff8a9c'}
+PUP = ['...........kkkk.....', '..........kddddk....', '.........kDdddddk...', '.........kDkddkdkk..', '.k.......kDkdddcckk.', 'kdk......kDkdcccckk.', 'kdk.kkkkkkkdcccppk..', '.kdkdddddddddckkk...', '..kddddddddddk......', '..kdddddddcccdk.....', '..kDddddddccddk.....']
+FEET = [['..kdDkkkkkkddDk.....', '..kdk.kk..kdkkdk....', '...k.......k..k.....'], ['..kDddkkkkddDdk.....', '...kdkdk.kdkdk......', '....k.k...k.k.......']]
+WAG = {4: '....', 5: 'kk..', 6: 'kdk.', 7: '.kdk'}
+CURL = {3: '.kk.', 4: 'kddk', 5: 'kckd', 6: '.kdk', 7: '..kd'}
+CURL_WAG = {3: 'kk..', 4: 'cddk', 5: '.kdk', 6: '.kdk', 7: '..kd'}
+PRICK = {0: '..........k...k.....', 1: '.........kDk.kDk....', 2: '.........kddkddk....', 3: '.........kddddddkk..', 4: '.........kdkddkcckk.', 5: '.........kddkccckk..'}
+POODLE_HEAD = {0: '.........kkkkkk.....', 1: '........kddddddk....', 2: '........kdddddddk...', 3: '.......kDdkddkdkk...', 4: '.......kDDkdddcckk..', 5: '.......kDDkdcccck...'}
+
+
+def patch(rows, changes):
+    rows = list(rows)
+    for y, s in changes.items():
+        rows[y] = s + rows[y][len(s):]
+    return rows
+
+
+def dots(g, spots, color):
+    for x, y, w in spots:
+        for dx in range(w):
+            if g[y, x + dx, 3] and tuple(g[y, x + dx, :3]) != hexc(BASE['k'])[:3]:
+                g[y, x + dx] = hexc(color)
+
+
+# 이름: 색, 머리, (꼬리, 흔드는 꼬리), 짧은 다리, 무늬
+DOGS = {
+    'mutt': ({}, None, ({}, WAG), False, None),
+    'shiba': ({'d': '#f0a04c', 'D': '#c8702c', 'c': '#fffaf0'}, PRICK, (CURL, CURL_WAG), False, [((4, 9, 6), '#fffaf0'), ((5, 10, 6), '#fffaf0')]),
+    'corgi': ({'d': '#f2aa4e', 'D': '#c87c30', 'c': '#ffffff'}, PRICK, ({4: '....', 5: '....', 6: '.kk.', 7: '.kdk'}, {4: '....', 5: '.kk.', 6: 'kdk.', 7: '.kdk'}), True, [((10, 8, 3), '#ffffff'), ((10, 9, 4), '#ffffff')]),
+    'dalmatian': ({'d': '#fbfbff', 'D': '#4a4656', 'c': '#ffffff', 'p': '#ff9aac'}, None, ({}, WAG), False, [((4, 8, 2), '#4a4656'), ((8, 7, 1), '#4a4656'), ((7, 10, 2), '#4a4656'), ((10, 8, 1), '#4a4656'), ((12, 2, 1), '#4a4656'), ((3, 10, 1), '#4a4656')]),
+    'husky': ({'d': '#8e9ab2', 'D': '#5c6680', 'c': '#ffffff', 'p': '#f0a0b0'}, PRICK, (CURL, CURL_WAG), False, [((4, 9, 8), '#ffffff'), ((4, 10, 8), '#ffffff'), ((12, 4, 1), '#4ab4ff')]),
+    'poodle': ({'d': '#ffd0dc', 'D': '#f0a4ba', 'c': '#fff0f4', 'p': '#e8607c'}, POODLE_HEAD, ({3: '.kk.', 4: 'kddk', 5: 'kddk', 6: '.kk.', 7: '.kdk'}, {3: 'kk..', 4: 'ddk.', 5: 'ddk.', 6: 'kk..', 7: '.kdk'}), False, None),
+    'night': ({'d': '#4a4660', 'D': '#2e2a40', 'c': '#d89a5c', 'p': '#ff8a9c', 'k': '#1e1a2c'}, None, ({}, WAG), False, [((11, 2, 1), '#d89a5c')]),
+}
+for i, (name, (colors, head, (tail, wag), short, marks)) in enumerate(DOGS.items()):
+    pal, frames = {**BASE, **colors}, []
+    body = patch(PUP, head or {})
+    for tails, foot in ((tail, 0), (tail, 1), (tail, 0), (wag, 0)):
+        feet = FEET[foot]
+        rows = patch(body, tails) + (feet[:1] + feet[2:] if short else feet)
+        if short:  # 짧은 다리: 한 줄 빼고 그만큼 내려앉는다
+            rows = ['.' * 20] + rows
+        g = paint(rows, pal, 20, 15)
+        for (x, y, w), color in marks or []:
+            dots(g, [(x, y + short, w)], color)
+        # 띠 위에 1px 여유를 둔다 (예전 그림과 같은 자리)
+        frames.append(np.vstack([np.zeros((1, 20, 4), np.uint8), g[:14]]))
+    strip = save(np.hstack(frames), 'dog' if name == 'mutt' else f'dog_{name}')
+    card(frames[0], 'puppy' if name == 'mutt' else f'puppy_{name}', 2, 6)
+    sheet.alpha_composite(strip.resize((80 * 5, 15 * 5), Image.NEAREST), ((i % 3) * 412 + 6, 590 + (i // 3) * 90))
+sheet.convert('RGB').save(work / 'outfits.png')

@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View, type HostInstance } from 'reac
 import { ALL_GRADES, CROPS, GRADES, MANA_PRICE, PRODUCE, RARES, gradeId, produceName, sellPrice, type Grade, type ProduceId, type RareId, type SpriteName } from '../../game/data'
 import { NPCS, RUMOR_TABS, npcLabel, type NpcId, type RumorTab } from '../../game/npcs'
 import { EVENT_KINDS, EVENT_LABEL } from '../../game/events'
-import { BOOK_STAGES, EGG_PRICE, bookRow, claimable, cropTitle, seasonOf } from '../../game/shop'
+import { BOOK_STAGES, EGG_PRICE, bookRow, claimable, cropTitle, seasonOf, skinSprite } from '../../game/shop'
 import { DEV_GOLD, type FarmGame } from '../../game/useFarmGame'
 import { colors } from '../../theme'
 import { GoldCounter } from '../Header'
@@ -180,7 +180,7 @@ function FarmerPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
     <Panel title="나의 농부" onClose={onClose}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={styles.portrait}>
-          <Sprite name="farmer" size={72} />
+          <Sprite name={skinSprite(g.extras.skin)} size={72} />
         </View>
         <View style={{ flex: 1, alignItems: 'flex-start' }}>
           <T bold style={{ fontSize: 18 }}>한결</T>

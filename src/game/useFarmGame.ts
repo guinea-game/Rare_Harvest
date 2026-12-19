@@ -67,7 +67,8 @@ import {
   CHICKEN,
   CHICKEN_MAX,
   DECOS,
-  DOG,
+  DOGS,
+  SKINS,
   DOG_CHANCE,
   EGG_DAYS,
   EGG_PRICE,
@@ -76,9 +77,14 @@ import {
   claimable,
   cropTitle,
   emptyExtras,
+  loadExtras,
+  dogSprite,
+  skinSprite,
   inSeason,
   seedPrice,
   type DecoId,
+  type DogId,
+  type SkinId,
   type Extras,
   type Price,
 } from './shop'
@@ -147,7 +153,7 @@ export function useFarmGame() {
   const [dragSlots, setDragSlots] = useState(save?.dragSlots ?? 0)
   const [dragOn, setDragOn] = useState(false)
   /** 상점 · 도감 보상 · 장식 · 동물. */
-  const [extras, setExtras] = useState<Extras>(() => ({ ...emptyExtras(), ...save?.extras }))
+  const [extras, setExtras] = useState<Extras>(() => loadExtras(save?.extras))
   const [unlocked, setUnlocked] = useState<CropId[]>(save?.unlocked ?? START_CROPS)
   /** 끝낸 해금 단계 수 (UNLOCKS 앞에서부터). */
   const [unlockStage, setUnlockStage] = useState(save?.unlockStage ?? 0)
@@ -749,11 +755,29 @@ export function useFarmGame() {
     flash('닭이 마당에 왔어요!', { icon: 'chick', color: '#b87a2a' })
   }
 
-  const buyDog = () => {
-    if (extras.dog || !pay(DOG)) return
-    setExtras((x) => ({ ...x, dog: true }))
-    addLog({ day, who: '상점', text: '강아지를 데려왔다.', kind: 'system' })
-    flash('강아지가 새 식구가 됐어요!', { icon: 'puppy', color: '#b87a2a' })
+  const buyDog = (id: DogId) => {
+    const dog = DOGS.find((d) => d.id === id)
+    if (!dog || extras.dogs.includes(id) || !pay(dog.price)) return
+    setExtras((x) => ({ ...x, dog: true, dogs: [...x.dogs, id], dogNow: id }))
+    addLog({ day, who: '상점', text: `강아지를 데려왔다: ${dog.name}`, kind: 'system' })
+    flash(`새 식구가 왔어요! (${dog.name})`, { icon: dogSprite(id), color: '#b87a2a' })
+  }
+
+  /** 데려온 강아지 중 함께 다닐 강아지를 고른다. */
+  const callDog = (id: DogId) => {
+    if (extras.dogs.includes(id)) setExtras((x) => ({ ...x, dogNow: id }))
+  }
+
+  const buySkin = (id: SkinId) => {
+    const skin = SKINS.find((k) => k.id === id)
+    if (!skin || extras.skins.includes(id) || !pay(skin.price)) return
+    setExtras((x) => ({ ...x, skins: [...x.skins, id], skin: id }))
+    addLog({ day, who: '상점', text: `옷을 샀다: ${skin.name}`, kind: 'system' })
+    flash(`새 옷으로 갈아입었어요! (${skin.name})`, { icon: skinSprite(id), color: '#8a5ac0' })
+  }
+
+  const wearSkin = (id: SkinId) => {
+    if (extras.skins.includes(id)) setExtras((x) => ({ ...x, skin: id }))
   }
 
   /* ---------- 과수원섬 ---------- */
@@ -979,6 +1003,9 @@ export function useFarmGame() {
     takeDeco,
     buyChicken,
     buyDog,
+    callDog,
+    buySkin,
+    wearSkin,
     claimBook,
     openOrchard,
     plantTree,

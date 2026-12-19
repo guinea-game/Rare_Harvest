@@ -1,8 +1,22 @@
 import type { SpriteName } from './game/data'
+import type { DogId, SkinId } from './game/shop'
 
 // 픽셀 그림. tools/pixel-art/build.sh 로 만든다. Metro 는 문자열 그대로의 require 만 알아들어서 하나씩 적는다.
 // expo-image 에는 최근접 확대가 없어 원본 1px 을 8px 로 미리 키운 PNG 다 (작물 24px → 192px).
 export const sprites: Record<SpriteName, number> = {
+  skin_braid: require('../assets/pixel/skin_braid.png'),
+  skin_berry: require('../assets/pixel/skin_berry.png'),
+  skin_frog: require('../assets/pixel/skin_frog.png'),
+  skin_bee: require('../assets/pixel/skin_bee.png'),
+  skin_wizard: require('../assets/pixel/skin_wizard.png'),
+  skin_santa: require('../assets/pixel/skin_santa.png'),
+  skin_king: require('../assets/pixel/skin_king.png'),
+  puppy_shiba: require('../assets/pixel/puppy_shiba.png'),
+  puppy_corgi: require('../assets/pixel/puppy_corgi.png'),
+  puppy_dalmatian: require('../assets/pixel/puppy_dalmatian.png'),
+  puppy_husky: require('../assets/pixel/puppy_husky.png'),
+  puppy_poodle: require('../assets/pixel/puppy_poodle.png'),
+  puppy_night: require('../assets/pixel/puppy_night.png'),
   cherry_ripe: require('../assets/pixel/cherry_ripe.png'),
   cherry_top: require('../assets/pixel/cherry_top.png'),
   sakura_cherry: require('../assets/pixel/sakura_cherry.png'),
@@ -281,7 +295,27 @@ export const loops = {
   aura: { source: require('../assets/pixel/aura.png'), frames: 6, fps: 6, w: 32, h: 32 },
 }
 export const seasonSheets = { spring: require('../assets/pixel/season_spring.png'), autumn: require('../assets/pixel/season_autumn.png'), winter: require('../assets/pixel/season_winter.png') }
-export const farmerWalk = require('../assets/pixel/farmer_walk.png')
+/** 걷는 농부 (옷마다 한 띠). */
+export const farmerWalks: Record<SkinId, number> = {
+  straw: require('../assets/pixel/farmer_walk.png'),
+  braid: require('../assets/pixel/farmer_walk_braid.png'),
+  berry: require('../assets/pixel/farmer_walk_berry.png'),
+  frog: require('../assets/pixel/farmer_walk_frog.png'),
+  bee: require('../assets/pixel/farmer_walk_bee.png'),
+  wizard: require('../assets/pixel/farmer_walk_wizard.png'),
+  santa: require('../assets/pixel/farmer_walk_santa.png'),
+  king: require('../assets/pixel/farmer_walk_king.png'),
+}
+/** 강아지 종류별 띠. 크기와 프레임은 loops.dog 와 같다. */
+export const dogStrips: Record<DogId, number> = {
+  mutt: require('../assets/pixel/dog.png'),
+  shiba: require('../assets/pixel/dog_shiba.png'),
+  corgi: require('../assets/pixel/dog_corgi.png'),
+  dalmatian: require('../assets/pixel/dog_dalmatian.png'),
+  husky: require('../assets/pixel/dog_husky.png'),
+  poodle: require('../assets/pixel/dog_poodle.png'),
+  night: require('../assets/pixel/dog_night.png'),
+}
 export const rainSheet = require('../assets/pixel/rain.png')
 export const raysSheet = require('../assets/pixel/rays.png')
 

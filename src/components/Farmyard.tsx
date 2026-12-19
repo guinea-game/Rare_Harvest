@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, {
@@ -10,8 +11,8 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated'
-import { farmerWalk, loops, scenes, type Scene } from '../assets'
-import type { DecoId } from '../game/shop'
+import { dogStrips, farmerWalks, loops, scenes, type Scene } from '../assets'
+import type { DecoId, DogId, SkinId } from '../game/shop'
 import { GroundLife, SkyLife } from './Ambience'
 import { BG_H, BG_W, PX, snap } from '../theme'
 import Sprite, { Icon } from './Sprite'
@@ -52,7 +53,7 @@ function Heart({ pop, w }: { pop: SharedValue<number>; w: number }) {
   )
 }
 
-export function Walker({ cx, pathY }: { cx: number; pathY: number }) {
+export function Walker({ cx, pathY, skin }: { cx: number; pathY: number; skin: SkinId }) {
   const reduce = useReducedMotion()
   const walk = useLoop(WALK_MS, !reduce)
   const { jump, pop, poke } = useReaction()
@@ -79,7 +80,7 @@ export function Walker({ cx, pathY }: { cx: number; pathY: number }) {
         <View style={styles.shadow} />
         <Animated.View style={[{ width: FARMER_W, height: FARMER_H, overflow: 'hidden' }, face]}>
           <Animated.View style={[{ width: FARMER_W * FARMER_FRAMES, height: FARMER_H }, frame]}>
-            <Image source={farmerWalk} contentFit="fill" style={{ width: '100%', height: '100%' }} />
+            <Image source={farmerWalks[skin]} contentFit="fill" style={{ width: '100%', height: '100%' }} />
           </Animated.View>
         </Animated.View>
       </Pressable>
@@ -141,19 +142,24 @@ const DECO_AT = [
 ]
 
 /** (cx, cy): 밭 한가운데. 배경은 여기에 맞춰 놓이고 남는 가장자리는 잘린다. */
-type Props = { rain: boolean; scene: Scene; w: number; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; dog: boolean }
+type Props = { rain: boolean; scene: Scene; w: number; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void }
 
-export default function Farmyard({ rain, scene, w, cx, cy, decoSlots, chickens, dog }: Props) {
+export default function Farmyard({ rain, scene, w, cx, cy, decoSlots, chickens, dog, skin, onReady }: Props) {
   // 배경보다 넓은 화면에서는 정수배로 키운다.
   const k = Math.ceil(Math.max(1, w / BG_W) - 0.001)
+  const loaded = useRef(new Set<string>())
+  const onLoad = (layer: string) => {
+    loaded.current.add(layer)
+    if (loaded.current.size === (k === 1 ? 2 : 1)) onReady?.()
+  }
   const frame = { position: 'absolute', left: cx - (BG_W * k) / 2, top: cy - (BG_H * k) / 2, width: BG_W * k, height: BG_H * k } as const
   return (
     <View style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: SKY_TOP }]} pointerEvents="box-none">
-      <Image source={scenes[scene].back} contentFit="fill" style={frame} pointerEvents="none" />
+      <Image source={scenes[scene].back} onLoad={() => onLoad('back')} contentFit="fill" style={frame} pointerEvents="none" />
       {k === 1 && (
         <View style={frame} pointerEvents="none">
           <SkyLife rain={rain} />
-          <Image source={scenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
+          <Image source={scenes[scene].front} onLoad={() => onLoad('front')} contentFit="fill" style={StyleSheet.absoluteFill} />
           <GroundLife butterflies={!rain && scene !== 'winter'} />
         </View>
       )}
@@ -163,8 +169,8 @@ export default function Farmyard({ rain, scene, w, cx, cy, decoSlots, chickens, 
           {CHICKENS.slice(0, chickens).map((c) => (
             <Critter key={c.phase} {...c} cx={cx} cy={cy} />
           ))}
-          <Walker cx={cx} pathY={cy - PATH_UP} />
-          {dog && <Critter {...PUPPY} cx={cx} cy={cy} />}
+          <Walker cx={cx} pathY={cy - PATH_UP} skin={skin} />
+          {dog && <Critter {...PUPPY} strip={{ ...loops.dog, source: dogStrips[dog] }} cx={cx} cy={cy} />}
         </>
       )}
     </View>

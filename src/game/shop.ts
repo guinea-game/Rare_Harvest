@@ -66,9 +66,36 @@ export const CHICKEN_MAX = 3
 /** 닭 한 마리가 달걀 하나를 낳는 데 걸리는 날. */
 export const EGG_DAYS = 2
 export const EGG_PRICE = 10
-export const DOG: Price = { gold: 500 }
+/** 강아지는 종류가 달라도 하는 일은 같다. 여럿 데려와도 한 마리씩 함께 다닌다. */
+export type DogId = 'mutt' | 'shiba' | 'corgi' | 'dalmatian' | 'husky' | 'poodle' | 'night'
+export const DOGS: { id: DogId; name: string; price: Price }[] = [
+  { id: 'mutt', name: '누렁이', price: { gold: 500 } },
+  { id: 'shiba', name: '시바', price: { gold: 600 } },
+  { id: 'corgi', name: '코기', price: { gold: 600 } },
+  { id: 'dalmatian', name: '달마시안', price: { gold: 700 } },
+  { id: 'husky', name: '허스키', price: { gold: 700 } },
+  { id: 'poodle', name: '푸들', price: { gold: 800 } },
+  { id: 'night', name: '블랙탄', price: { gold: 800 } },
+]
+export const dogSprite = (id: DogId) => (id === 'mutt' ? 'puppy' : (`puppy_${id}` as const))
 /** 강아지가 하룻밤 사이 다이아를 물어 올 확률. */
 export const DOG_CHANCE = 0.03
+
+/* ---------- 농부 옷 ---------- */
+
+/** 겉모습만 바뀐다. 맨 앞은 처음부터 가진 옷. */
+export type SkinId = 'straw' | 'braid' | 'berry' | 'frog' | 'bee' | 'wizard' | 'santa' | 'king'
+export const SKINS: { id: SkinId; name: string; price: Price }[] = [
+  { id: 'straw', name: '밀짚모자', price: {} },
+  { id: 'braid', name: '땋은 머리', price: { gold: 200 } },
+  { id: 'berry', name: '딸기 모자', price: { gold: 400 } },
+  { id: 'frog', name: '개구리 우비', price: { gold: 500 } },
+  { id: 'bee', name: '꿀벌 옷', price: { gold: 500 } },
+  { id: 'wizard', name: '꼬마 마법사', price: { gold: 800 } },
+  { id: 'santa', name: '산타', price: { gold: 800 } },
+  { id: 'king', name: '작물의 왕', price: { diamonds: 10 } },
+]
+export const skinSprite = (id: SkinId) => (id === 'straw' ? 'farmer' : (`skin_${id}` as const))
 
 /* ---------- 저장 ---------- */
 
@@ -80,10 +107,22 @@ export type Extras = {
   decoSlots: (DecoId | null)[]
   /** 닭마다 마지막 달걀 뒤로 지난 날. */
   chickens: number[]
+  /** 강아지가 있는지. dogs: 데려온 종류, dogNow: 지금 함께 다니는 강아지. */
   dog: boolean
+  dogs: DogId[]
+  dogNow: DogId
+  /** 산 옷과 지금 입은 옷. */
+  skins: SkinId[]
+  skin: SkinId
   eggs: number
   orchard: OrchardState
   /** 오늘의 돌발 사건. */
   event: GameEvent | null
 }
-export const emptyExtras = (): Extras => ({ bookRewards: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, eggs: 0, orchard: emptyOrchard(), event: null })
+export const emptyExtras = (): Extras => ({ bookRewards: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), event: null })
+
+/** 저장된 값에 빠진 항목을 채운다. 종류가 생기기 전에 데려온 강아지는 누렁이다. */
+export function loadExtras(saved?: Partial<Extras>): Extras {
+  const x = { ...emptyExtras(), ...saved }
+  return x.dog && !x.dogs.length ? { ...x, dogs: ['mutt'], dogNow: 'mutt' } : x
+}

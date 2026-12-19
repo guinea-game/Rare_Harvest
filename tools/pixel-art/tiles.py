@@ -1,4 +1,4 @@
-"""밭 타일(44x26px) · 걷는 농부(16x22px, 6프레임 가로띠) · 비 · 빛살 · 앱 아이콘.  pixelize.py 다음에 실행한다.
+"""밭 타일(44x26px) · 비 · 빛살 · 앱 아이콘.  pixelize.py 다음에 실행한다.
   python tiles.py <out dir> <work dir>"""
 import math, random, sys
 from pathlib import Path
@@ -98,53 +98,6 @@ for name, pals in SEASONS.items():
         for i in (0, 1):
             save(grass(*pal, seed + i, 0), f'tile_{kind}_{name}_{i}')
 
-# ---------- 농부 ----------
-PAL = {'k': '#4a2a2c', 'y': '#ffd35e', 'Y': '#e0a038', 'r': '#e2503e', 'h': '#a0623a', 's': '#ffd2a6', 'S': '#eaa87e', 'e': '#3a1e26', 'p': '#f78fa4',
-       'w': '#fff4e0', 'b': '#5a9ede', 'B': '#3a74b4', 'g': '#ffd35e', 'o': '#b06a40'}
-TOP = '''
-.....kkkkk......
-....kyyyyyk.....
-....kyyyyyk.....
-....krrrrrk.....
-.kkkkrrrrrkkkk..
-kyyyyyyyyyyyyyk.
-.kYYYYYYYYYYYk..
-..khhhhhhhhhk...
-..khhsshsshsk...
-..khsssesssek...
-..khsssesssek...
-..kSspssssspk...
-...kSsssssskk...'''.split()
-BODY = {
-    'a': '...kwbwwwbwk....\n..kwkbbbbbkwk...\n..kskbbgbbksk...\n...kkbbbbbkk....'.split(),
-    'b': '...kwbwwwbwk....\n...kkbbbbbkwk...\n...skbbgbbkksk..\n...kkbbbbbkkk...'.split(),
-    'c': '...kwbwwwbwk....\n..kwkbbbbbkk....\n.kskkbbgbbks....\n..kkkbbbbbkk....'.split(),
-    'd': '...kwbwwwbwkk...\n....kbbbbwwwsk..\n....kbbgbbkksk..\n....kbbbbbk.k...'.split(),
-}
-LEGS = {
-    'stand': '....kBBBBBk.....\n....kBBkBBk.....\n....kookook.....\n....kkkkkkk.....'.split(),
-    'left': '....kBBBBBk.....\n....kkokBBk.....\n....kookook.....\n.....kkkkkk.....'.split(),
-    'right': '....kBBBBBk.....\n....kBBkokk.....\n....kookookk....\n....kkkk.kkk....'.split(),
-}
-EMPTY = '.' * 16
-
-
-def frame(body, legs, dip=0, lean=0):
-    top = [('.' * lean + r)[:16] for r in TOP] if lean else TOP
-    rows = [EMPTY] * (1 + dip) + top + BODY[body] + LEGS[legs][dip:]
-    g = np.zeros((22, 16, 4), np.uint8)
-    for y, row in enumerate(rows[:22]):
-        for x, ch in enumerate(row):
-            if ch in PAL:
-                g[y, x] = hexc(PAL[ch])
-    return g
-
-
-# 0~3 걷기, 4~5 허리 숙여 일하기
-walk = [frame('a', 'stand'), frame('b', 'left')[1:], frame('a', 'stand'), frame('c', 'right')[1:], frame('d', 'stand', 1, 1), frame('d', 'stand', 3, 2)]
-walk = [f if len(f) == 22 else np.vstack([f, np.zeros((1, 16, 4), np.uint8)]) for f in walk]
-strip = save(np.hstack(walk), 'farmer_walk')
-
 # ---------- 비: 세로로 이어지는 480x270 한 장 ----------
 r = random.Random(5)
 g = np.zeros((270, 480, 4), np.uint8)
@@ -184,5 +137,4 @@ tiny('farmer').resize((48, 48), Image.NEAREST).save(root / 'favicon.png')
 sheet = Image.new('RGBA', (6 * 46 * 4, 250 + 22 * 6), (140, 196, 84, 255))
 for i, im in enumerate(sheets):
     sheet.alpha_composite(im.resize((W * 4, H * 4), Image.NEAREST), ((i % 6) * 46 * 4 + 4, (i // 6) * 116 + 6))
-sheet.alpha_composite(strip.resize((96 * 6, 22 * 6), Image.NEAREST), (10, 242))
 sheet.save(work / 'tiles.png')

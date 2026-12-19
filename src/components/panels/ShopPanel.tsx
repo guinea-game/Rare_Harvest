@@ -1,7 +1,7 @@
 import { useState, type ReactNode, type Ref } from 'react'
 import { Pressable, StyleSheet, View, type HostInstance } from 'react-native'
 import { CROPS, lockedLeftovers, type SpriteName } from '../../game/data'
-import { CHICKEN, CHICKEN_MAX, DECOS, DECO_SLOTS, DOG, EGG_DAYS, EGG_PRICE, seasonOf, seedPrice, type Price } from '../../game/shop'
+import { CHICKEN, CHICKEN_MAX, DECOS, DECO_SLOTS, DOGS, EGG_DAYS, EGG_PRICE, SKINS, dogSprite, seasonOf, seedPrice, skinSprite, type Price } from '../../game/shop'
 import type { FarmGame } from '../../game/useFarmGame'
 import { colors } from '../../theme'
 import { GoldCounter } from '../Header'
@@ -10,11 +10,12 @@ import T from '../T'
 import Trim from '../Trim'
 import { Panel, PanelTabs } from './Panels'
 
-type ShopTab = 'seeds' | 'decos' | 'animals'
+type ShopTab = 'seeds' | 'decos' | 'animals' | 'skins'
 const SHOP_TABS: { id: ShopTab; label: string }[] = [
   { id: 'seeds', label: '씨앗' },
   { id: 'decos', label: '장식' },
   { id: 'animals', label: '동물' },
+  { id: 'skins', label: '옷' },
 ]
 
 /** 값이 적힌 사기 버튼. 모자라면 흐리게 보이지만, 누르면 얼마가 필요한지 알려 준다. */
@@ -125,15 +126,52 @@ function Decos({ g }: { g: FarmGame }) {
 }
 
 function Animals({ g }: { g: FarmGame }) {
-  const { chickens, dog } = g.extras
+  const { chickens, dogs, dogNow } = g.extras
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={styles.grid}>
+        <Card art={art('chick')} name="닭" lines={[`${EGG_DAYS}일에 한 번 달걀 (${EGG_PRICE}G)`, `${chickens.length} / ${CHICKEN_MAX}마리`]}>
+          {chickens.length < CHICKEN_MAX ? <BuyButton name="닭" price={CHICKEN} g={g} onPress={g.buyChicken} /> : <T bold style={styles.done}>모두 데려왔어요</T>}
+        </Card>
+        {DOGS.map((d) => (
+          <Card key={d.id} art={art(dogSprite(d.id))} name={d.name} lines={[]}>
+            {dogs.includes(d.id) ? (
+              <OwnedButton on={dogNow === d.id} now="함께 있어요" pick="부르기" label={`${d.name} 부르기`} onPress={() => g.callDog(d.id)} />
+            ) : (
+              <BuyButton name={d.name} price={d.price} g={g} onPress={() => g.buyDog(d.id)} />
+            )}
+          </Card>
+        ))}
+      </View>
+      <T style={styles.line}>강아지는 밤사이 가끔 다이아를 물어 오고 까마귀를 쫓아 줘요. 하는 일은 모두 같고, 한 마리씩 함께 다녀요.</T>
+    </View>
+  )
+}
+
+/** 이미 가진 것: 쓰고 있으면 표시만, 아니면 고르는 버튼. */
+function OwnedButton({ on, now, pick, label, onPress }: { on: boolean; now: string; pick: string; label: string; onPress: () => void }) {
+  return on ? (
+    <T bold style={styles.done}>{now}</T>
+  ) : (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={styles.pick}>
+      <T bold style={{ fontSize: 12, color: '#ffffff' }}>{pick}</T>
+    </Pressable>
+  )
+}
+
+function Skins({ g }: { g: FarmGame }) {
+  const { skins, skin } = g.extras
   return (
     <View style={styles.grid}>
-      <Card art={art('chick')} name="닭" lines={[`${EGG_DAYS}일에 한 번 달걀 (${EGG_PRICE}G)`, `${chickens.length} / ${CHICKEN_MAX}마리`]}>
-        {chickens.length < CHICKEN_MAX ? <BuyButton name="닭" price={CHICKEN} g={g} onPress={g.buyChicken} /> : <T bold style={styles.done}>모두 데려왔어요</T>}
-      </Card>
-      <Card art={art('puppy')} name="강아지" lines={['밤사이 가끔', '다이아를 물어 와요']}>
-        {dog ? <T bold style={styles.done}>함께 살아요</T> : <BuyButton name="강아지" price={DOG} g={g} onPress={g.buyDog} />}
-      </Card>
+      {SKINS.map((k) => (
+        <Card key={k.id} art={art(skinSprite(k.id))} name={k.name} lines={[]}>
+          {skins.includes(k.id) ? (
+            <OwnedButton on={skin === k.id} now="입는 중" pick="입기" label={`${k.name} 입기`} onPress={() => g.wearSkin(k.id)} />
+          ) : (
+            <BuyButton name={k.name} price={k.price} g={g} onPress={() => g.buySkin(k.id)} />
+          )}
+        </Card>
+      ))}
     </View>
   )
 }
@@ -152,7 +190,7 @@ export default function ShopPanel({ g, onClose, goldRef }: { g: FarmGame; onClos
       }
       header={<PanelTabs tabs={SHOP_TABS} tab={tab} onChange={setTab} />}
     >
-      {tab === 'seeds' ? <Seeds g={g} /> : tab === 'decos' ? <Decos g={g} /> : <Animals g={g} />}
+      {tab === 'seeds' ? <Seeds g={g} /> : tab === 'decos' ? <Decos g={g} /> : tab === 'animals' ? <Animals g={g} /> : <Skins g={g} />}
     </Panel>
   )
 }
@@ -165,6 +203,7 @@ const styles = StyleSheet.create({
   buyWrap: { alignSelf: 'stretch', marginTop: 4, paddingBottom: 2 },
   buy: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 6, backgroundColor: colors.button },
   place: { alignSelf: 'stretch', alignItems: 'center', marginTop: 4, paddingVertical: 4, backgroundColor: '#4f8a2a' },
+  pick: { alignSelf: 'stretch', alignItems: 'center', marginTop: 4, paddingVertical: 6, backgroundColor: '#5a78b8' },
   done: { fontSize: 11, color: '#4f8a2a', marginTop: 6 },
   map: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   slots: { flexDirection: 'row', gap: 4 },

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type Ref } from 'react'
 import { Pressable, StyleSheet, View, type HostInstance } from 'react-native'
 import type { IconName } from '../assets'
+import { skinSprite, type SkinId } from '../game/shop'
 import { MAX_STAMINA } from '../game/data'
 import { colors } from '../theme'
 import Medallion from './Medallion'
@@ -11,6 +12,7 @@ import Trim from './Trim'
 const chipText = { color: '#fff6da', textShadowColor: '#503427', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 }
 
 type Props = {
+  skin: SkinId
   unit: number
   level: number
   levelXp: number
@@ -26,7 +28,7 @@ type Props = {
   goldRef: Ref<HostInstance>
 }
 
-export function Header({ unit, level, levelXp, levelXpNeed, stamina, gold, diamonds, fame, onProfile, onSettings, goldRef }: Props) {
+export function Header({ skin, unit, level, levelXp, levelXpNeed, stamina, gold, diamonds, fame, onProfile, onSettings, goldRef }: Props) {
   return (
     <View style={styles.row} pointerEvents="box-none">
       <Pressable
@@ -55,7 +57,7 @@ export function Header({ unit, level, levelXp, levelXpNeed, stamina, gold, diamo
           </View>
         </Trim>
         <Medallion size={unit} style={[styles.portrait, { marginTop: -unit / 2 }]}>
-          <Sprite name="farmer" style={{ marginTop: -4 }} />
+          <Sprite name={skinSprite(skin)} style={{ marginTop: skin === 'straw' ? -4 : 0 }} />
         </Medallion>
       </Pressable>
 

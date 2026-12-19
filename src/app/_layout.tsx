@@ -8,6 +8,7 @@ import { fontAssets } from '../assets'
 import { loadSave } from '../game/storage'
 import { colors } from '../theme'
 
+// 스플래시는 농장 그림이 준비된 뒤 GameScreen 이 걷는다.
 SplashScreen.preventAutoHideAsync().catch(() => {})
 
 export default function RootLayout() {
@@ -20,10 +21,6 @@ export default function RootLayout() {
   }, [])
 
   const ready = (fontsLoaded || !!fontError) && saveLoaded
-
-  useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => {})
-  }, [ready])
 
   if (!ready) return null
 

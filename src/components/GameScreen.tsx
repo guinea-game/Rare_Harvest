@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BackHandler, Pressable, StyleSheet, View, type GestureResponderEvent, type HostInstance } from 'react-native'
+import * as SplashScreen from 'expo-splash-screen'
 import Animated from 'react-native-reanimated'
 import { orchardScenes, sceneOf, scenes } from '../assets'
 import { isRipe } from '../game/orchard'
@@ -70,6 +71,15 @@ export default function GameScreen() {
   const scene = sceneOf(g.season)
   /** 대기 화면(터치하여 시작)을 지났는지. 앱을 켤 때마다 한 번 보인다. */
   const [started, setStarted] = useState(false)
+  // 농장 그림이 준비될 때까지 스플래시를 걷지 않는다. 그림이 안 와도 3초 뒤에는 연다.
+  const [sceneReady, setSceneReady] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setSceneReady(true), 3000)
+    return () => clearTimeout(t)
+  }, [])
+  useEffect(() => {
+    if (sceneReady) SplashScreen.hideAsync().catch(() => {})
+  }, [sceneReady])
   const { orchard } = g.extras
   const [place, setPlace] = useState<'farm' | 'orchard'>('farm')
   // 세이브를 초기화하면 다리도 사라지므로 농장으로 돌아온다.
@@ -182,10 +192,14 @@ export default function GameScreen() {
       <View style={styles.root}>
         <View style={{ width: w, height: h, transform: [{ scale }] }}>
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
-            <Farmyard rain={g.rain} scene={scene} w={w} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog} />
+            <Farmyard rain={g.rain} scene={scene} w={w} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} onReady={() => setSceneReady(true)} />
             <Weather rain={g.rain} season={g.season} w={w} h={h} cx={cx} cy={cy} />
           </View>
+          {!sceneReady ? (
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.sky }]} />
+          ) : (
           <TitleScreen cy={cy} info={g.day > 1 ? `Lv.${g.level} · ${g.season} ${g.dayOfSeason}일째` : undefined} onStart={() => setStarted(true)} />
+          )}
         </View>
       </View>
     )
@@ -200,7 +214,7 @@ export default function GameScreen() {
         ) : (
         <>
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <Farmyard rain={g.rain} scene={scene} w={w} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog} />
+          <Farmyard rain={g.rain} scene={scene} w={w} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} />
         </View>
 
         <View style={StyleSheet.absoluteFill} pointerEvents={menuOpen ? 'none' : 'box-none'}>
@@ -263,7 +277,7 @@ export default function GameScreen() {
         {/* HUD · 툴바 · 팝업 */}
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
           <View style={[styles.header, { top: edges.top + 5, left: edges.left, right: edges.right }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
-            <Header unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} onSettings={() => setTab('settings')} goldRef={goldRef} />
+            <Header skin={g.extras.skin} unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} onSettings={() => setTab('settings')} goldRef={goldRef} />
           </View>
           <View style={{ position: 'absolute', top: edges.top + unit + 14, left: edges.left, flexDirection: 'row', gap: 6 }} pointerEvents="none">
             <Calendar season={g.season} dayOfSeason={g.dayOfSeason} rain={g.rain} />
