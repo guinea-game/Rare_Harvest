@@ -1,7 +1,7 @@
 import { Image, type ImageStyle } from 'expo-image'
 import { View, type StyleProp, type ViewStyle } from 'react-native'
 import { icons, loops, sprites, type IconName } from '../assets'
-import { GRADES, type Grade, type SpriteName } from '../game/data'
+import { GRADES, gradeRank, type Grade, type SpriteName } from '../game/data'
 import { PixelStrip } from './PixelStrip'
 
 /** 24px 스프라이트. px 가 고르게 보이도록 24 · 48 · 72 · 96 크기로 쓴다. */
@@ -13,7 +13,7 @@ export default function Sprite({ name, size = 48, style }: { name: SpriteName; s
 export function GradeSprite({ name, grade, style }: { name: SpriteName; grade?: Grade; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[{ width: 48, height: 48 }, style]} pointerEvents="none">
-      {grade !== undefined && grade >= 4 && <PixelStrip {...loops.aura} loop phase={(name.length * 0.37) % 1} tint={GRADES[grade].color} style={{ position: 'absolute', left: -8, top: -8 }} />}
+      {grade !== undefined && gradeRank(grade) >= gradeRank(4) && <PixelStrip {...loops.aura} loop phase={(name.length * 0.37) % 1} tint={GRADES[grade].color} style={{ position: 'absolute', left: -8, top: -8 }} />}
       <Sprite name={name} />
     </View>
   )

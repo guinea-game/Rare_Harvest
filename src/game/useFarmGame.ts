@@ -17,7 +17,7 @@ import {
   DEPLETE_EVERY,
   DIAMOND_CHANCE,
   DRAG_START,
-  DRAG_UNLOCK_COST,
+  DRAG_UNLOCK_LEVEL,
   dragSlotCost,
   FERTILIZER_PRICE,
   START_CROPS,
@@ -97,7 +97,7 @@ export type Toast = { msg: string; grade?: Grade; icon?: SpriteName; color?: str
 export type Show = { id: number; kind: 'levelUp' | 'coins' | 'shake'; level?: number }
 
 /** 등급별 수확 효과 (0 일반 … 7 태초). */
-const HARVEST_FX: Record<Grade, EffectName> = { 0: 'harvest', 1: 'burst', 2: 'burst', 3: 'beamRare', 4: 'beamLegend', 5: 'beamMythic', 6: 'beamCelestial', 7: 'beamPrimordial' }
+const HARVEST_FX: Record<Grade, EffectName> = { 0: 'harvest', 1: 'burst', 2: 'burst', 3: 'beamRare', 4: 'beamLegend', 5: 'beamMythic', 6: 'beamCelestial', 7: 'beamPrimordial', 8: 'burst', 9: 'beamRare', 10: 'beamLegend' }
 /** 처음 찾은 작물의 발견 창은 밭의 빛이 보인 뒤에 연다. */
 const DISCOVERY_DELAY = 900
 /** 밤 화면이 걷힌 뒤 작물이 자라는 연출을 시작한다 (GameScreen 의 밤 길이와 맞춤). */
@@ -150,8 +150,8 @@ export function useFarmGame() {
   /** 창고의 마나 송이 (땅 갈다 나오는 희귀물). */
   const [manaMushrooms, setManaMushrooms] = useState(save?.manaMushrooms ?? 0)
   /** 드래그 농사로 한 번에 적용할 수 있는 칸 수. 0 이면 아직 잠김. */
-  const [dragSlots, setDragSlots] = useState(save?.dragSlots ?? 0)
-  const [dragOn, setDragOn] = useState(false)
+  const [dragSlots, setDragSlots] = useState(save?.dragSlots || (levelFromXp(save?.xp ?? 0) >= DRAG_UNLOCK_LEVEL ? DRAG_START : 0))
+  const [dragOn, setDragOn] = useState(save?.dragOn ?? true)
   /** 상점 · 도감 보상 · 장식 · 동물. */
   const [extras, setExtras] = useState<Extras>(() => loadExtras(save?.extras))
   const [unlocked, setUnlocked] = useState<CropId[]>(save?.unlocked ?? START_CROPS)
@@ -194,8 +194,8 @@ export function useFarmGame() {
 
   /* ---------- 자동 저장 ---------- */
   const snapshot = useMemo<SaveData>(
-    () => ({ plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots, manaMushrooms, extras }),
-    [plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots, manaMushrooms, extras],
+    () => ({ plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots, dragOn, manaMushrooms, extras }),
+    [plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots, dragOn, manaMushrooms, extras],
   )
   const latest = useRef(snapshot)
 
@@ -297,6 +297,12 @@ export function useFarmGame() {
     if (after > before) {
       addLog({ day, who: '농사 일지', text: `레벨 업! Lv.${after}`, kind: 'system' })
       show('levelUp', after)
+      if (after >= DRAG_UNLOCK_LEVEL && dragSlots === 0) {
+        setDragSlots(DRAG_START)
+        setDragOn(true)
+        addLog({ day, who: '농사 일지', text: `드래그 농사가 열렸다! (한 번에 ${DRAG_START}칸)`, kind: 'system' })
+        flash('드래그 농사가 열렸어요! (밭을 쓸어 보세요)')
+      }
     }
   }
 
@@ -421,9 +427,24 @@ export function useFarmGame() {
     flash(startEvent(kind, plots, day, 300) ?? '지금은 일으킬 수 없어요. (까마귀는 다 자란 작물이 있어야 해요)')
   }
 
-  const act = (idx: number) => {
+  /** 지금 도구를 한 칸에 쓴다. 실제로 일을 했으면 true. quiet 면 '할 일이 없는 칸' 안내를 띄우지 않는다. */
+  const act = (idx: number, quiet = false): boolean => {
+    let worked = false
+    work(idx, quiet, () => {
+      worked = true
+    })
+    return worked
+  }
+
+  const work = (idx: number, quiet: boolean, onWork: () => void) => {
     if (!opened.includes(idx)) return tapLocked(idx)
-    if (extras.event?.kind === 'crow' && extras.event.plots.includes(idx)) return chaseCrow(idx)
+    if (extras.event?.kind === 'crow' && extras.event.plots.includes(idx)) {
+      onWork()
+      return chaseCrow(idx)
+    }
+    const skip = (msg: string) => {
+      if (!quiet) flash(msg)
+    }
     const plot = plots[idx]
     const cost = TOOLS.find((t) => t.id === tool)!.cost
     const spend = () => {
@@ -432,6 +453,7 @@ export function useFarmGame() {
         return false
       }
       setStamina((s) => s - cost)
+      onWork()
       return true
     }
     const update = (v: Partial<Plot>) => setPlots((p) => p.map((x, i) => (i === idx ? { ...x, ...v } : x)))
@@ -450,7 +472,7 @@ export function useFarmGame() {
         }
         return float(idx, plot.debris === 'stone' ? '돌을 치웠다' : '뿌리를 캐냈다', 'till')
       }
-      if (plot.tilled && !(bookUnlocked && plot.harvested)) return flash('이미 갈아둔 땅입니다.')
+      if (plot.tilled && !(bookUnlocked && plot.harvested)) return skip('이미 갈아둔 땅입니다.')
       if (!spend()) return
       update({ tilled: true, harvested: false })
       gainXp(XP.hoe)
@@ -462,7 +484,7 @@ export function useFarmGame() {
       return
     }
     if (tool === 'fertilizer') {
-      if (!plot.depleted) return flash('비료가 필요 없는 땅입니다.')
+      if (!plot.depleted) return skip('비료가 필요 없는 땅입니다.')
       if (gold < FERTILIZER_PRICE) return flash(`비료 값이 부족합니다. (${FERTILIZER_PRICE}G 필요)`)
       if (!spend()) return
       setGold((g) => g - FERTILIZER_PRICE)
@@ -471,22 +493,22 @@ export function useFarmGame() {
       return float(idx, `땅이 기름져졌다 (-${FERTILIZER_PRICE}G)`, 'sow')
     }
     if (tool === 'water') {
-      if (!plot.crop) return flash('물을 줄 작물이 없습니다.')
-      if (plot.watered) return flash('이미 촉촉합니다.')
+      if (!plot.crop) return skip('물을 줄 작물이 없습니다.')
+      if (plot.watered) return skip('이미 촉촉합니다.')
       if (!spend()) return
       update({ watered: true })
       gainXp(XP.water)
       return float(idx, '촉촉', 'sprinkle')
     }
     if (tool === 'sickle') {
-      if (!plot.crop) return flash('수확할 작물이 없습니다.')
+      if (!plot.crop) return skip('수확할 작물이 없습니다.')
       const c = CROPS[plot.crop]
-      if (plot.growth < c.days) return flash(`아직 덜 자랐습니다. (${plot.growth}/${c.days}일)`)
+      if (plot.growth < c.days) return skip(`아직 덜 자랐습니다. (${plot.growth}/${c.days}일)`)
       if (!spend()) return
       setHarvests((h) => h + 1)
       gainXp(XP.harvest)
       const crop = plot.crop
-      const grade = Math.max(plot.star ? 1 : 0, rollGrade(harvests, undefined, inSeason(crop, season) ? SEASON_BOOST : 1)) as Grade
+      const grade = Math.max(plot.star ? 1 : 0, rollGrade(crop, harvests, undefined, inSeason(crop, season) ? SEASON_BOOST : 1)) as Grade
       // 일반 · 고급 · 최상급은 창고로 (장터에서 판매)
       // 모든 등급이 창고로 간다 (고급 이상은 도감에도 기록).
       setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], [grade]: inv[crop][grade] + 1 } }))
@@ -513,11 +535,11 @@ export function useFarmGame() {
       return
     }
     // 씨앗
-    if (!plot.tilled) return flash('먼저 괭이로 땅을 갈아야 합니다.')
-    if (plot.crop) return flash('이미 무언가 자라고 있습니다.')
-    if (plot.debris) return flash(plot.debris === 'stone' ? '돌이 있어요. 괭이로 먼저 치워 주세요.' : '뿌리가 있어요. 괭이로 먼저 캐내 주세요.')
-    if (plot.depleted) return flash('땅이 황폐해요. 비료를 먼저 뿌려 주세요.')
-    if (!unlocked.includes(tool)) return flash('아직 심을 수 없는 작물입니다.')
+    if (!plot.tilled) return skip('먼저 괭이로 땅을 갈아야 합니다.')
+    if (plot.crop) return skip('이미 무언가 자라고 있습니다.')
+    if (plot.debris) return skip(plot.debris === 'stone' ? '돌이 있어요. 괭이로 먼저 치워 주세요.' : '뿌리가 있어요. 괭이로 먼저 캐내 주세요.')
+    if (plot.depleted) return skip('땅이 황폐해요. 비료를 먼저 뿌려 주세요.')
+    if (!unlocked.includes(tool)) return skip('아직 심을 수 없는 작물입니다.')
     if (!spend()) return
     update({ crop: tool, growth: 0, watered: rain, harvested: false })
     gainXp(XP.plant)
@@ -646,18 +668,17 @@ export function useFarmGame() {
     if (tomorrowRain) addLog({ day: next, who: '날씨', text: `밤새 ${nextSeason === '겨울' ? '눈이' : '비가'} 내려 밭이 촉촉해졌다.`, kind: 'system' })
   }
 
-  /** 드래그 농사 해금 (다이아 100) 또는 한 칸 늘리기 (다이아 100). */
+  /** 드래그 농사 한 칸 늘리기 (다이아). 해금은 Lv.10에 자동. */
   const upgradeDrag = () => {
-    const unlocking = dragSlots === 0
-    const cost = unlocking ? DRAG_UNLOCK_COST : dragSlotCost(dragSlots)
+    if (dragSlots === 0) return flash(`드래그 농사는 Lv.${DRAG_UNLOCK_LEVEL}에 열려요.`)
+    const cost = dragSlotCost(dragSlots)
     if (cost === null) return
     if (diamonds < cost) return flash(`다이아가 부족해요. (${cost}개 필요, 보유 ${diamonds}개)`)
     setDiamonds((d) => d - cost)
-    const next = unlocking ? DRAG_START : dragSlots + 1
+    const next = dragSlots + 1
     setDragSlots(next)
-    if (unlocking) setDragOn(true)
-    addLog({ day, who: '농사 일지', text: unlocking ? `드래그 농사를 해금했다! (한 번에 ${next}칸)` : `드래그 농사가 ${next}칸으로 늘었다.`, kind: 'system' })
-    flash(unlocking ? `드래그 농사 해금! 밭을 쓸어 보세요 (최대 ${next}칸)` : `드래그 농사 ${next}칸!`)
+    addLog({ day, who: '농사 일지', text: `드래그 농사가 ${next}칸으로 늘었다.`, kind: 'system' })
+    flash(`드래그 농사 ${next}칸!`)
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
   }
 
@@ -809,7 +830,7 @@ export function useFarmGame() {
     setHarvests((h) => h + 1)
     gainXp(XP.harvest)
     // 열매마다 등급을 따로 뽑는다. 제철 보너스는 개수(두 배)로 받으므로 확률은 그대로다.
-    const grades = Array.from({ length: pickCount(t.fruit, season) }, () => rollGrade(harvests)).sort((a, b) => b - a)
+    const grades = Array.from({ length: pickCount(t.fruit, season) }, () => rollGrade(t.fruit, harvests)).sort((a, b) => b - a)
     setInventory((inv) => {
       const row = { ...inv[t.fruit] }
       for (const gr of grades) row[gr]++

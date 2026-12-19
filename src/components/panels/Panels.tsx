@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode, type Ref } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import Constants from 'expo-constants'
-import { Pressable, ScrollView, StyleSheet, View, type HostInstance } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, View, type HostInstance, type ScrollViewInstance } from 'react-native'
 import { ALL_GRADES, CROPS, GRADES, MANA_PRICE, PRODUCE, RARES, gradeId, produceName, sellPrice, type Grade, type ProduceId, type RareId, type SpriteName } from '../../game/data'
 import { NPCS, RUMOR_TABS, npcLabel, type NpcId, type RumorTab } from '../../game/npcs'
 import { EVENT_KINDS, EVENT_LABEL } from '../../game/events'
@@ -45,6 +45,13 @@ export function Panel({
   /** 패널 전체 위에 덮어 띄우는 팝업 (예: 상세 설명). */
   overlay?: ReactNode
 }) {
+  // iOS 에서 창이 열린 직후 스크롤이 아래로 밀린 채 시작되는 경우가 있어서, 사용자가 직접
+  // 스크롤하기 전까지는 내용 크기가 바뀔 때마다 맨 위로 맞춘다.
+  const scrollRef = useRef<ScrollViewInstance>(null)
+  const touched = useRef(false)
+  const keepTop = () => {
+    if (!touched.current) scrollRef.current?.scrollTo({ x: 0, y: 0, animated: false })
+  }
   return (
     <Trim corner={2} lip={4} style={styles.paper}>
       <View style={styles.head}>
@@ -53,7 +60,19 @@ export function Panel({
         {extra && <View style={styles.headExtra}>{extra}</View>}
       </View>
       {header}
-      <ScrollView automaticallyAdjustContentInsets={false} contentInsetAdjustmentBehavior="never" style={styles.body} contentContainerStyle={{ padding: 16 }} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        ref={scrollRef}
+        onContentSizeChange={keepTop}
+        onLayout={keepTop}
+        onScrollBeginDrag={() => {
+          touched.current = true
+        }}
+        automaticallyAdjustContentInsets={false}
+        contentInsetAdjustmentBehavior="never"
+        style={styles.body}
+        contentContainerStyle={{ padding: 16 }}
+        showsVerticalScrollIndicator={false}
+      >
         {children}
       </ScrollView>
       <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" hitSlop={8} style={styles.close}>
@@ -355,14 +374,7 @@ function BagCardView({ c }: { c: BagCard }) {
 
 type BookPick = { selected: RareId | null; onSelect: (id: RareId | null) => void }
 
-function BookCell({ id, found, selected, onSelect }: BookPick & { id: RareId; found: boolean }) {
-  // 못 찾은 칸은 이름도 등급도 보여 주지 않는다 (스포 방지).
-  if (!found)
-    return (
-      <View style={[styles.bookCell, styles.bookUnknown]} accessibilityLabel="아직 찾지 못한 작물">
-        <T bold style={{ fontSize: 20, color: '#c8b48c' }}>?</T>
-      </View>
-    )
+function BookCell({ id, selected, onSelect }: BookPick & { id: RareId }) {
   const r = RARES[id]
   return (
     <Pressable onPress={() => onSelect(id)} accessibilityRole="button" accessibilityLabel={`${r.name} 설명 보기`} style={[styles.bookCell, selected === id && styles.rareCardActive]}>
@@ -373,9 +385,9 @@ function BookCell({ id, found, selected, onSelect }: BookPick & { id: RareId; fo
   )
 }
 
-/** 작물 하나의 도감 줄: 일곱 칸 + 모은 만큼 받는 보상. */
+/** 작물 하나의 도감 줄: 찾은 것만 + 모은 만큼 받는 보상. 몇 개가 더 있는지는 알려 주지 않는다 (스포 방지). */
 function BookRow({ g, crop, selected, onSelect }: BookPick & { g: FarmGame; crop: ProduceId }) {
-  const ids = bookRow(crop)
+  const ids = bookRow(crop).filter((id) => g.found[id] > 0)
   const claimed = g.extras.bookRewards[crop] ?? 0
   const ready = claimable(crop, g.found, claimed)
   const stage = BOOK_STAGES[claimed]
@@ -384,7 +396,7 @@ function BookRow({ g, crop, selected, onSelect }: BookPick & { g: FarmGame; crop
       <View style={styles.bookHead}>
         <T bold style={{ fontSize: 14, color: '#5a4024' }}>{PRODUCE[crop].name}</T>
         <T style={{ flex: 1, fontSize: 11, color: colors.muted }}>
-          {ids.filter((id) => g.found[id] > 0).length} / {ids.length} · 제철 {seasonOf(crop)}
+          {ids.length}종 발견 · 제철 {seasonOf(crop)}
         </T>
         {ready ? (
           <Pressable onPress={() => g.claimBook(crop)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${PRODUCE[crop].name} 도감 보상 받기`} style={styles.claim}>
@@ -394,10 +406,10 @@ function BookRow({ g, crop, selected, onSelect }: BookPick & { g: FarmGame; crop
           <T style={{ fontSize: 11, color: stage ? colors.muted : '#9a6a14' }}>{stage ? `${stage.hint} ${stage.reward}` : `칭호 「${cropTitle(crop)}」`}</T>
         )}
       </View>
-      <View style={{ flexDirection: 'row', gap: 6 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {ids.map((id) => (
-          <View key={id} style={{ flex: 1 }}>
-            <BookCell id={id} found={g.found[id] > 0} selected={selected} onSelect={onSelect} />
+          <View key={id} style={styles.bookSlot}>
+            <BookCell id={id} selected={selected} onSelect={onSelect} />
           </View>
         ))}
       </View>
@@ -452,12 +464,12 @@ function BookPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; 
       >
         <T style={{ fontSize: 12, color: colors.muted, marginBottom: 10 }}>수집한 작물 {found.length}종</T>
         <View style={{ gap: 14 }}>
-          {g.produce.map((crop) => (
+          {g.produce.filter((crop) => bookRow(crop).some((id) => g.found[id] > 0)).map((crop) => (
             <BookRow key={crop} g={g} crop={crop} selected={selected} onSelect={setSelected} />
           ))}
           {g.found.mana_mushroom > 0 && (
-            <View style={{ width: 80 }}>
-              <BookCell id="mana_mushroom" found selected={selected} onSelect={setSelected} />
+            <View style={styles.bookSlot}>
+              <BookCell id="mana_mushroom" selected={selected} onSelect={setSelected} />
             </View>
           )}
         </View>
@@ -840,7 +852,8 @@ const styles = StyleSheet.create({
   dev: { gap: 8, padding: 12, borderWidth: 2, borderColor: '#b0a2dc', backgroundColor: '#eee8ff' },
   bookHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 },
   bookCell: { height: 94, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#d6c39a', backgroundColor: '#fff8e6' },
-  bookUnknown: { borderColor: '#e2d4b4', backgroundColor: '#f6ecd2' },
+  // 한 줄에 일곱 칸. 넘치면 다음 줄로.
+  bookSlot: { width: '13%' },
   claim: { borderWidth: 2, borderColor: colors.buttonInk, backgroundColor: colors.button, paddingHorizontal: 10, paddingVertical: 3 },
   logItem: { flexDirection: 'row', alignItems: 'center', gap: 10, borderLeftWidth: 4, paddingHorizontal: 12, paddingVertical: 8 },
 })

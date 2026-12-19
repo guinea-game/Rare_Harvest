@@ -2,7 +2,7 @@
 
 import type { GameEvent } from './events'
 import { FRUITS, emptyOrchard, type OrchardState } from './orchard'
-import { CROPS, HIGH_TIERS, PRODUCE, type CropId, type ProduceId, type RareId } from './data'
+import { ALL_GRADES, CROPS, PRODUCE, gradeId, isQuick, type CropId, type Grade, type ProduceId, type RareId } from './data'
 
 /* ---------- 종자 상점 ---------- */
 
@@ -25,13 +25,11 @@ const cropSeason = (crop: CropId) => Object.keys(SEASON_CROPS).find((s) => inSea
 
 /* ---------- 도감 보상 ---------- */
 
-/** 작물 하나의 도감 칸 일곱 개 (고급 → 태초). */
-export const bookRow = (crop: ProduceId): RareId[] => {
-  const c = PRODUCE[crop]
-  return [c.ripe, c.top, c.rare, c.legend, ...HIGH_TIERS.map((t) => `${crop}_${t.tier}` as RareId)]
-}
+/** 작물 하나의 도감 항목, 낮은 등급부터. 빨리 자라는 작물은 깜짝 등급(8~10)이 사이에 낀다. */
+export const bookRow = (crop: ProduceId): RareId[] =>
+  ALL_GRADES.filter((gr): gr is Exclude<Grade, 0> => gr !== 0 && (gr < 8 || isQuick(crop))).map((gr) => gradeId(crop, gr))
 
-/** 앞에서부터 need 칸을 모두 찾으면 받는다. hint 는 아직 모르는 등급 이름을 흘리지 않게 쓴다. */
+/** 등급 번호 1 ~ need 를 모두 찾으면 받는다 (깜짝 등급은 세지 않음). 마지막 단계(title)는 도감 항목 전부. hint 는 아직 모르는 등급 이름을 흘리지 않게 쓴다. */
 export const BOOK_STAGES: { need: number; gold?: number; diamonds?: number; title?: boolean; hint: string; reward: string }[] = [
   { need: 3, gold: 100, hint: '희귀까지 모으면', reward: '100G' },
   { need: 4, diamonds: 3, hint: '전설까지 모으면', reward: '다이아 3개' },
@@ -42,7 +40,9 @@ export const cropTitle = (crop: ProduceId) => `${PRODUCE[crop].name}의 대가`
 /** 지금 받을 수 있는 보상 단계 (없으면 null). claimed = 이미 받은 단계 수. */
 export function claimable(crop: ProduceId, found: Record<RareId, number>, claimed: number) {
   const stage = BOOK_STAGES[claimed]
-  return stage && bookRow(crop).slice(0, stage.need).every((id) => found[id] > 0) ? stage : null
+  if (!stage) return null
+  const ids = stage.title ? bookRow(crop) : Array.from({ length: stage.need }, (_, i) => gradeId(crop, (i + 1) as Exclude<Grade, 0>))
+  return ids.every((id) => found[id] > 0) ? stage : null
 }
 
 /* ---------- 장식 ---------- */

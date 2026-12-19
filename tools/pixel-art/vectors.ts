@@ -554,18 +554,6 @@ const sproutCorn = svg(`
   <path d="M44 96 L56 96" stroke="${INK}" stroke-width="3"/>
   ${faceS(50, 64, 0.5)}`)
 
-const diamond = svg(`
-  <circle cx="50" cy="54" r="42" fill="#e3f6ff" opacity="0.8"/>
-  <path d="M28 30 L72 30 L88 46 L50 90 L12 46Z" fill="#9fdcff" stroke="${INK}" stroke-width="4"/>
-  <path d="M12 46 L88 46 M28 30 L38 46 L50 30 L62 46 L72 30 M38 46 L50 90 L62 46" fill="none" stroke="${INK}" stroke-width="2.4"/>
-  <path d="M28 30 L38 46 L12 46Z" fill="#c9eeff"/>
-  <path d="M50 30 L62 46 L38 46Z" fill="#e6f8ff"/>
-  <path d="M38 46 L50 90 L12 46Z" fill="#7cc8f2"/>
-  <path d="M28 30 L72 30 L88 46 L50 90 L12 46Z" fill="none" stroke="${INK}" stroke-width="4"/>
-  <path d="M30 40 L34 36" stroke="#ffffff" stroke-width="3"/>
-  ${sparkle(84, 20, 7, '#ffffff')}
-  ${sparkle(16, 22, 5, '#ffffff')}
-  ${sparkle(82, 80, 4.5, '#dff4ff')}`)
 
 /* ---------- 토마토 ---------- */
 
@@ -953,7 +941,6 @@ const lock = svg(`
 const lockOpen = svg(`
   <path d="M28 46 L28 24 C28 2 72 2 72 24 L72 30" fill="none" stroke="${INK}" stroke-width="21" stroke-linecap="butt"/>
   <path d="M28 46 L28 24 C28 2 72 2 72 24 L72 26" fill="none" stroke="#c8d2dc" stroke-width="9" stroke-linecap="butt"/>${lockBody}`)
-const drop = svg(`<path d="M50 4 C62 30 84 44 84 64 C84 84 68 96 50 96 C32 96 16 84 16 64 C16 44 38 30 50 4Z" fill="#62baff" stroke="#1f4a86" stroke-width="8"/>`)
 const dragHand = svg(`
   <path d="M6 72 L62 72 L62 92 L98 56 L62 20 L62 42 L6 42Z" fill="#fff0c8" stroke="${INK}" stroke-width="8"/>`)
 
@@ -962,7 +949,8 @@ const gear = svg(`
   <circle cx="50" cy="51" r="15" fill="#5c4234" stroke="${INK}" stroke-width="7"/>`)
 
 /** 16px 이하로 찍는 작은 아이콘. */
-export const ICONS = { coin, star, sun, rain_cloud: rainCloud, snow_cloud: snowCloud, moon, heart, lock, lock_open: lockOpen, drop, drag: dragHand, gear, gem: diamond } as const
+// icon_drop · icon_gem · diamond.png 은 직접 그린 도트라 여기서 만들지 않는다.
+export const ICONS = { coin, star, sun, rain_cloud: rainCloud, snow_cloud: snowCloud, moon, heart, lock, lock_open: lockOpen, drag: dragHand, gear } as const
 
 /* ---------- 손님 초상화 ---------- */
 
@@ -1245,7 +1233,6 @@ export const SPRITES = {
   sprout_pumpkin: sproutPumpkin,
   sprout_strawberry: sproutStrawberry,
   sprout_corn: sproutCorn,
-  diamond,
   tomato,
   tomato_ripe: tomatoRipe,
   tomato_top: tomatoTop,

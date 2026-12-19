@@ -175,7 +175,7 @@ function OpenPlot({ plot: p, scene, index: i, floats, onPress, crow }: Props) {
       )}
       {p.crop && !p.watered && !ready && (
         <View style={styles.drop} pointerEvents="none" accessibilityLabel="물 필요">
-          <Icon name="drop" size={24} />
+          <Icon name="drop" size={20} />
         </View>
       )}
       {crow && <PixelStrip {...loops.crow} loop phase={(i * 0.29) % 1} style={styles.crow} />}
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   crow: { position: 'absolute', left: TILE_W / 2 - 2, top: -14 },
   growthRow: { position: 'absolute', bottom: 4, left: 12, right: 12, flexDirection: 'row', gap: 2 },
   growthPip: { flex: 1, height: 4 },
-  drop: { position: 'absolute', right: 2, top: 0 },
+  drop: { position: 'absolute', right: 4, top: 2 },
   floatWrap: { position: 'absolute', top: 4, left: -40, right: -40, alignItems: 'center', zIndex: 5 },
   // 보석이 떠오르는 동안 글자가 가리지 않게 아래에서 시작한다.
   floatLow: { top: 52 },

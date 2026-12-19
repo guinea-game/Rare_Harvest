@@ -157,6 +157,8 @@ export default function GameScreen() {
     return best
   }
   const visited = useRef(new Set<number>())
+  /** 이번 드래그에서 실제로 일한 칸 수. 할 일이 없던 칸은 세지 않는다. */
+  const worked = useRef(0)
   const touchPlot = (px: number, py: number) => {
     const i = plotAt(px, py)
     if (i < 0 || visited.current.has(i)) return
@@ -170,12 +172,13 @@ export default function GameScreen() {
       }
       return
     }
-    if (visited.current.size >= slots) return
+    if (worked.current >= slots) return
     visited.current.add(i)
-    actRef.current(i)
+    if (actRef.current(i, !first)) worked.current += 1
   }
   const onDragStart = (e: GestureResponderEvent) => {
     visited.current = new Set()
+    worked.current = 0
     plotNodes.current.forEach((_, i) => measurePlot(i))
     touchPlot(e.nativeEvent.pageX, e.nativeEvent.pageY)
   }
@@ -215,10 +218,6 @@ export default function GameScreen() {
         <>
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
           <Farmyard rain={g.rain} scene={scene} w={w} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} />
-        </View>
-
-        <View style={StyleSheet.absoluteFill} pointerEvents={menuOpen ? 'none' : 'box-none'}>
-          <EventGuest event={event} cx={cx} cy={cy} onPress={() => (event?.kind === 'merchant' ? setMerchantOpen(true) : g.greetSnowman())} />
         </View>
 
         {/* 밭 */}
@@ -261,6 +260,10 @@ export default function GameScreen() {
           )}
         </View>
 
+        {/* 손님은 드래그 층보다 위에 있어야 눌린다. */}
+        <View style={StyleSheet.absoluteFill} pointerEvents={menuOpen ? 'none' : 'box-none'}>
+          <EventGuest event={event} cx={cx} cy={cy} onPress={() => (event?.kind === 'merchant' ? setMerchantOpen(true) : g.greetSnowman())} />
+        </View>
         </>
         )}
         </SlideIn>
@@ -408,7 +411,8 @@ export default function GameScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.sky, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  meadow: { position: 'absolute' },
+  // zIndex 0: 앞으로 올린 줄(raised)이 이 안에서만 겹치게 가둔다. 없으면 글자가 떠 있는 동안 드래그 층 위로 올라와 터치를 가로챈다.
+  meadow: { position: 'absolute', zIndex: 0 },
   fields: { gap: GAP },
   fieldRow: { flexDirection: 'row', gap: GAP },
   // 효과와 글자가 옆 칸에 가리지 않게.

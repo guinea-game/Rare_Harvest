@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native'
-import { CROPS, DRAG_MAX, DRAG_UNLOCK_COST, dragSlotCost, type TOOLS, type CropId, type Tool } from '../game/data'
+import { CROPS, DRAG_MAX, DRAG_UNLOCK_LEVEL, dragSlotCost, type TOOLS, type CropId, type Tool } from '../game/data'
 import { inSeason } from '../game/shop'
 import Medallion from './Medallion'
 import Sprite, { Icon } from './Sprite'
@@ -62,10 +62,10 @@ export type DragProps = {
   onUpgrade: () => void
 }
 
-/** 툴바 왼쪽 바깥: 드래그 농사 (다이아로 해금 · 칸 늘리기, 켜고 끄기). */
+/** 툴바 왼쪽 바깥: 드래그 농사 (Lv.10 해금, 다이아로 칸 늘리기, 켜고 끄기). */
 function DragPanel({ slots, on, diamonds, onToggle, onUpgrade }: DragProps) {
   const locked = slots === 0
-  const cost = locked ? DRAG_UNLOCK_COST : dragSlotCost(slots)
+  const cost = locked ? null : dragSlotCost(slots)
   const canUpgrade = cost !== null
   return (
     <Trim lip={4} style={styles.drag}>
@@ -73,6 +73,7 @@ function DragPanel({ slots, on, diamonds, onToggle, onUpgrade }: DragProps) {
         <View style={styles.dragHead}>
           <Icon name="drag" size={24} style={{ opacity: 0.6 }} />
           <T bold style={styles.dragTitle}>드래그 농사</T>
+          <T style={{ fontSize: 9, color: '#d8c3a4' }}>Lv.{DRAG_UNLOCK_LEVEL} 해금</T>
         </View>
       ) : (
         <Pressable onPress={onToggle} accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={`드래그 농사 ${on ? '켜짐' : '꺼짐'}, 한 번에 ${slots}칸`} style={styles.dragHead}>
@@ -95,12 +96,12 @@ function DragPanel({ slots, on, diamonds, onToggle, onUpgrade }: DragProps) {
         <Pressable
           onPress={onUpgrade}
           accessibilityRole="button"
-          accessibilityLabel={`${locked ? '해금' : '한 칸 늘리기'}, 다이아 ${cost}개`}
+          accessibilityLabel={`한 칸 늘리기, 다이아 ${cost}개`}
           style={({ pressed }) => [styles.dragBuy, diamonds < (cost ?? 0) && styles.dragBuyPoor, pressed && { transform: [{ translateY: 1 }] }]}
         >
           <Icon name="gem" size={16} />
           <T bold style={{ fontSize: 10, color: diamonds < (cost ?? 0) ? '#8a7a68' : '#2c1d0e' }}>
-            {cost} {locked ? '해금' : '+1칸'}
+            {cost} +1칸
           </T>
         </Pressable>
       )}

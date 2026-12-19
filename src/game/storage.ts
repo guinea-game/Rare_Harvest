@@ -53,6 +53,8 @@ export type SaveData = {
   unseen?: Unseen
   /** 드래그 농사 칸 수 (없으면 0 = 잠김). */
   dragSlots?: number
+  /** 드래그 농사 켜짐/꺼짐 (없으면 켜짐). */
+  dragOn?: boolean
   /** 창고의 마나 송이 (없으면 도감 개수로 채움). */
   manaMushrooms?: number
   /** 상점 · 도감 보상 · 장식 · 동물 (없으면 빈 값). */
@@ -181,6 +183,8 @@ export function bootSave(): SaveData | null {
 
 export function writeSave(data: SaveData) {
   if (!hydrated) return Promise.resolve()
+  // 개발 중 Fast Refresh 로 화면이 다시 뜰 때 앱을 켠 시점으로 되돌아가지 않게, 최신 저장을 들고 있는다.
+  loaded = data
   return AsyncStorage.setItem(KEY, JSON.stringify({ version: VERSION, data })).catch(() => {})
 }
 

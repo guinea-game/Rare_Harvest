@@ -23,6 +23,7 @@ export type Tool = 'hoe' | 'water' | 'fertilizer' | 'sickle' | CropId
 /** 도감에 기록되는 모든 발견물 (고급 이상 작물 + 마나 송이). 신화·천계·태초는 HighRareId. */
 export type RareId =
   | HighRareId
+  | QuirkId
   | 'potato_ripe'
   | 'potato_top'
   | 'wheat_ripe'
@@ -90,16 +91,19 @@ export type RareId =
   | 'sun_mandarin'
 
 /**
- * 희귀도 5단계. 수확할 때마다 한 단계가 정해진다 (rollGrade).
+ * 희귀도. 수확할 때마다 한 단계가 정해진다 (rollGrade).
+ * 8~10 은 빨리 자라는 작물에만 나오는 깜짝 등급. 저장 때문에 번호는 뒤에 붙였고, 높낮이 순서는 ALL_GRADES 를 따른다.
  * 0~2는 창고에 쌓여 장터에 팔고, 1 이상은 도감에도 기록된다.
  */
-export type Grade = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7
+export type Grade = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
 /** 창고에 들어가는 등급 (일반 · 잘익은 · 최상급). */
 /** 장터에서 한꺼번에 파는 등급 (일반 · 고급 · 최상급). 손님 의뢰도 이 등급만. */
 export type SellGrade = 0 | 1 | 2
 export const SELL_GRADES: SellGrade[] = [0, 1, 2]
-/** 창고에 쌓이는 모든 등급. */
-export const ALL_GRADES: Grade[] = [0, 1, 2, 3, 4, 5, 6, 7]
+/** 창고에 쌓이는 모든 등급, 낮은 순. */
+export const ALL_GRADES: Grade[] = [0, 1, 8, 2, 3, 9, 4, 10, 5, 6, 7]
+/** 등급의 높낮이 (번호가 아니라 이걸로 비교한다). */
+export const gradeRank = (grade: Grade) => ALL_GRADES.indexOf(grade)
 
 export const GRADES: Record<Grade, { label: string; color: string }> = {
   0: { label: '일반', color: '#8a7a62' },
@@ -110,7 +114,17 @@ export const GRADES: Record<Grade, { label: string; color: string }> = {
   5: { label: '신화', color: '#7a4fd8' },
   6: { label: '천계', color: '#2aa6c4' },
   7: { label: '태초', color: '#e07a1f' },
+  8: { label: '변종', color: '#2f9c84' },
+  9: { label: '영웅', color: '#c4552d' },
+  10: { label: '환상', color: '#d75fc0' },
 }
+
+/** 깜짝 등급이 나오는 작물: 3일 안에 자라는 것들. 그림은 tools/pixel-art/quirks.py. */
+export type QuickCrop = 'turnip' | 'potato' | 'carrot' | 'strawberry'
+const QUICK_CROPS: readonly ProduceId[] = ['turnip', 'potato', 'carrot', 'strawberry']
+export const isQuick = (crop: ProduceId): crop is QuickCrop => QUICK_CROPS.includes(crop)
+const QUIRKS = { 8: 'odd', 9: 'hero', 10: 'dream' } as const
+export type QuirkId = `${QuickCrop}_${(typeof QUIRKS)[keyof typeof QUIRKS]}`
 
 /**
  * 전설 위의 세 등급. 작물마다 `${작물}_${tier}` 항목이 자동으로 생기고, 그림은 작물 기본 그림에
@@ -324,8 +338,8 @@ export const DEPLETE_CHANCE = 0.5
 /** 돌/뿌리를 괭이로 치울 때 다이아몬드가 나올 확률. */
 export const DIAMOND_CHANCE = 0.1
 
-/** 드래그 농사: 다이아 15개로 해금하면 한 번 쓸 때 DRAG_START 칸, 다이아를 더 내면 한 칸씩 DRAG_MAX 칸까지. */
-export const DRAG_UNLOCK_COST = 15
+/** 드래그 농사: Lv.10이 되면 무료로 열려 한 번 쓸 때 DRAG_START 칸, 다이아를 내면 한 칸씩 DRAG_MAX 칸까지. */
+export const DRAG_UNLOCK_LEVEL = 10
 export const DRAG_START = 2
 export const DRAG_MAX = 5
 /** 칸 늘리기 비용: 2→3, 3→4, 4→5. */
@@ -397,15 +411,17 @@ export const lockedLeftovers = (unlocked: CropId[], stagesDone: number) =>
     .flatMap((u) => u.options)
     .filter((c) => !unlocked.includes(c))
 
-const PRICE_MUL: Record<Grade, number> = { 0: 1, 1: 2, 2: 5, 3: 12, 4: 30, 5: 60, 6: 120, 7: 250 }
+const PRICE_MUL: Record<Grade, number> = { 0: 1, 1: 2, 2: 5, 3: 12, 4: 30, 5: 60, 6: 120, 7: 250, 8: 3, 9: 18, 10: 45 }
 
 export const sellPrice = (crop: ProduceId, grade: Grade) => PRODUCE[crop].price * PRICE_MUL[grade]
 /** 마나 송이 판매가. */
 export const MANA_PRICE = 40
 
-/** 작물 + 등급(1~4)에 해당하는 도감 항목. */
+/** 작물 + 등급에 해당하는 도감 항목. */
 export function gradeId(crop: ProduceId, grade: Exclude<Grade, 0>): RareId {
   const c = PRODUCE[crop]
+  // 8~10 은 isQuick 작물에서만 나온다.
+  if (grade === 8 || grade === 9 || grade === 10) return `${crop as QuickCrop}_${QUIRKS[grade]}`
   if (grade >= 5) return `${crop}_${HIGH_TIERS[grade - 5].tier}`
   return grade === 1 ? c.ripe : grade === 2 ? c.top : grade === 3 ? c.rare : c.legend
 }
@@ -425,22 +441,35 @@ function gradeChances(harvests: number) {
   const rare = harvests >= 2 ? Math.min(0.02, 0.005 + harvests * 0.0001) : 0
   const top = Math.min(0.03, 0.012 + harvests * 0.0002)
   const ripe = Math.min(0.08, 1 / 30 + harvests * 0.0005)
-  return { primordial, celestial, mythic, legend, rare, top, ripe }
+  // 빨리 자라는 작물만: 변종 2%→최대 5% · 영웅 0.25%→최대 1% (5번째부터) · 환상 0.08%→최대 0.35% (15번째부터).
+  const odd = Math.min(0.05, 0.02 + harvests * 0.0003)
+  const hero = harvests >= 5 ? Math.min(0.01, 0.0025 + harvests * 0.00005) : 0
+  const dream = harvests >= 15 ? Math.min(0.0035, 0.0008 + harvests * 0.00002) : 0
+  return { primordial, celestial, mythic, legend, rare, top, ripe, odd, hero, dream }
 }
 
 /** boost: 고급 이상 모든 등급의 확률에 곱하는 값 (제철 작물). */
-export function rollGrade(harvests: number, r = Math.random(), boost = 1): Grade {
+export function rollGrade(crop: ProduceId, harvests: number, r = Math.random(), boost = 1): Grade {
   // 드문 등급부터 0 쪽에 차례로 놓여 있어서, r 을 나누면 모든 구간이 boost 배 넓어진다.
   r /= boost
-  const { primordial, celestial, mythic, legend, rare, top, ripe } = gradeChances(harvests)
-  if (r < primordial) return 7
-  if (r < primordial + celestial) return 6
-  if (r < primordial + celestial + mythic) return 5
-  r -= primordial + celestial + mythic
-  if (r < legend) return 4
-  if (r < legend + rare) return 3
-  if (r < legend + rare + top) return 2
-  if (r < legend + rare + top + ripe) return 1
+  const p = gradeChances(harvests)
+  const quick = isQuick(crop)
+  const slots: [Grade, number][] = [
+    [7, p.primordial],
+    [6, p.celestial],
+    [5, p.mythic],
+    [10, quick ? p.dream : 0],
+    [4, p.legend],
+    [9, quick ? p.hero : 0],
+    [3, p.rare],
+    [2, p.top],
+    [8, quick ? p.odd : 0],
+    [1, p.ripe],
+  ]
+  for (const [grade, chance] of slots) {
+    if (r < chance) return grade
+    r -= chance
+  }
   return 0
 }
 
@@ -466,7 +495,7 @@ export function orderDays(grade: SellGrade, qty: number, harvests: number, harve
 /** 창고: 작물별 · 등급별 개수 (모든 등급). */
 export type Inventory = Record<ProduceId, Record<Grade, number>>
 export const emptyInventory = (): Inventory =>
-  Object.fromEntries(PRODUCE_IDS.map((k) => [k, { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 }])) as Inventory
+  Object.fromEntries(PRODUCE_IDS.map((k) => [k, { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0 }])) as Inventory
 
 type RareInfo = { name: string; grade: Exclude<Grade, 0>; fame: number; color: string; desc: string; from: string }
 
@@ -990,6 +1019,102 @@ const BASE_RARES: Record<Exclude<RareId, HighRareId>, RareInfo> = {
     color: '#ff9a3d',
     desc: '시들어도 재 속에서 다시 싹을 틔운다. 부활 물약의 전설적인 재료.',
     from: '순무 수확 (전설)',
+  },
+  potato_odd: {
+    name: '룬무늬 감자',
+    grade: 8,
+    fame: 3,
+    color: '#5fd8cc',
+    desc: '껍질에 아무도 읽지 못하는 옛 글자가 새겨져 있다. 대현자가 한 자루를 통째로 사 갔다.',
+    from: '감자 수확 (변종)',
+  },
+  potato_hero: {
+    name: '단단한 감자',
+    grade: 9,
+    fame: 40,
+    color: '#8fa4c4',
+    desc: '기사 갑옷만큼 단단한 감자. 삶는 데 꼬박 하루가 걸리지만 그만큼 든든하다.',
+    from: '감자 수확 (영웅)',
+  },
+  potato_dream: {
+    name: '용비늘 감자',
+    grade: 10,
+    fame: 90,
+    color: '#45bfa6',
+    desc: '용이 낮잠을 자던 자리에서 자랐다. 껍질이 비늘처럼 겹겹이 빛나고 불에도 타지 않는다.',
+    from: '감자 수확 (환상)',
+  },
+  turnip_odd: {
+    name: '말랑한 순무',
+    grade: 8,
+    fame: 3,
+    color: '#8be06a',
+    desc: '슬라임만큼 말랑한 순무. 떨어뜨리면 통통 튀어서 잡으러 다녀야 한다.',
+    from: '순무 수확 (변종)',
+  },
+  turnip_hero: {
+    name: '광맥 순무',
+    grade: 9,
+    fame: 40,
+    color: '#d9a52c',
+    desc: '드워프 광산 위에서 자라 금맥이 스며들었다. 썰 때마다 곡괭이 부딪는 소리가 난다.',
+    from: '순무 수확 (영웅)',
+  },
+  turnip_dream: {
+    name: '오로라 순무',
+    grade: 10,
+    fame: 90,
+    color: '#7aa4f7',
+    desc: '북쪽 끝 하늘의 빛이 땅속까지 스며들었다. 밤이면 색이 천천히 흐른다.',
+    from: '순무 수확 (환상)',
+  },
+  carrot_odd: {
+    name: '울부짖는 당근',
+    grade: 8,
+    fame: 3,
+    color: '#a97a58',
+    desc: '만드라고라 옆에서 자란 탓에 뽑을 때 비명을 지른다. 맛은 의외로 순하다.',
+    from: '당근 수확 (변종)',
+  },
+  carrot_hero: {
+    name: '엘프숲의 당근',
+    grade: 9,
+    fame: 40,
+    color: '#4fae62',
+    desc: '엘프의 숲에서 날아온 씨앗이 자랐다. 잎맥이 새겨진 뿌리에서 숲 냄새가 난다.',
+    from: '당근 수확 (영웅)',
+  },
+  carrot_dream: {
+    name: '무지개 당근',
+    grade: 10,
+    fame: 90,
+    color: '#f0a8e0',
+    desc: '유니콘이 쉬어 간 풀밭에서만 자란다. 한 입마다 다른 색의 맛이 난다.',
+    from: '당근 수확 (환상)',
+  },
+  strawberry_odd: {
+    name: '핏빛 딸기',
+    grade: 8,
+    fame: 3,
+    color: '#a3203f',
+    desc: '흡혈귀 성의 뜰에서 자라던 품종. 해가 지면 빛깔이 더 짙어진다.',
+    from: '딸기 수확 (변종)',
+  },
+  strawberry_hero: {
+    name: '마력 깃든 딸기',
+    grade: 9,
+    fame: 40,
+    color: '#7768e4',
+    desc: '마법사의 탑 그늘에서 자랐다. 한 알이면 지팡이 없이도 작은 주문을 쓸 수 있다.',
+    from: '딸기 수확 (영웅)',
+  },
+  strawberry_dream: {
+    name: '요정정원의 딸기',
+    grade: 10,
+    fame: 90,
+    color: '#ff9fd0',
+    desc: '요정들이 가꾸는 정원에서만 열린다. 꼭지의 꽃은 따도 시들지 않는다.',
+    from: '딸기 수확 (환상)',
   },
 }
 

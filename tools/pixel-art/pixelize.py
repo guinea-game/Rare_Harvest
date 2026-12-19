@@ -226,7 +226,7 @@ def main():
     src, out, work = json.load(open(sys.argv[1], encoding='utf-8')), Path(sys.argv[2]), Path(sys.argv[3])
     out.mkdir(parents=True, exist_ok=True)
     work.mkdir(parents=True, exist_ok=True)
-    jobs = [(k, s, 24) for k, s in src['sprites'].items()] + [(f'icon_{k}', s, 24 if k == 'moon' else 12 if k in ('heart', 'lock', 'lock_open', 'drop', 'drag') else 16) for k, s in src['icons'].items()]
+    jobs = [(k, s, 24) for k, s in src['sprites'].items()] + [(f'icon_{k}', s, 24 if k == 'moon' else 12 if k in ('heart', 'lock', 'lock_open', 'drag') else 16) for k, s in src['icons'].items()]
     jobs += [(f'{c}@18', src['sprites'][c], 18) for c in CROPS]
     done = {}
     for (name, s, n), im in zip(jobs, raster([(s, n) for _, s, n in jobs], work)):
