@@ -10,7 +10,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated'
-import { farmBackdrop, farmFront, farmerWalk, loops } from '../assets'
+import { farmerWalk, loops, scenes, type Scene } from '../assets'
 import type { DecoId } from '../game/shop'
 import { GroundLife, SkyLife } from './Ambience'
 import { BG_H, BG_W, PX, snap } from '../theme'
@@ -141,20 +141,20 @@ const DECO_AT = [
 ]
 
 /** (cx, cy): 밭 한가운데. 배경은 여기에 맞춰 놓이고 남는 가장자리는 잘린다. */
-type Props = { rain: boolean; w: number; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; dog: boolean }
+type Props = { rain: boolean; scene: Scene; w: number; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; dog: boolean }
 
-export default function Farmyard({ rain, w, cx, cy, decoSlots, chickens, dog }: Props) {
+export default function Farmyard({ rain, scene, w, cx, cy, decoSlots, chickens, dog }: Props) {
   // 배경보다 넓은 화면에서는 정수배로 키운다.
   const k = Math.ceil(Math.max(1, w / BG_W) - 0.001)
   const frame = { position: 'absolute', left: cx - (BG_W * k) / 2, top: cy - (BG_H * k) / 2, width: BG_W * k, height: BG_H * k } as const
   return (
     <View style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: SKY_TOP }]} pointerEvents="box-none">
-      <Image source={farmBackdrop} contentFit="fill" style={frame} pointerEvents="none" />
+      <Image source={scenes[scene].back} contentFit="fill" style={frame} pointerEvents="none" />
       {k === 1 && (
         <View style={frame} pointerEvents="none">
           <SkyLife rain={rain} />
-          <Image source={farmFront} contentFit="fill" style={StyleSheet.absoluteFill} />
-          <GroundLife rain={rain} />
+          <Image source={scenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
+          <GroundLife butterflies={!rain && scene !== 'winter'} />
         </View>
       )}
       {decoSlots.map((id, i) => id && <Sprite key={i} name={id} style={{ position: 'absolute', left: cx + DECO_AT[i][0] - 24, top: cy + DECO_AT[i][1] - 48 }} />)}

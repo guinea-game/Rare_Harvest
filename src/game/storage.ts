@@ -31,6 +31,7 @@ export type SaveData = {
   stamina: number
   gold: number
   fame: number
+  /** 비 오는 날. 겨울에는 눈으로 보이지만 밭이 젖는 건 같다. */
   rain: boolean
   inventory: Inventory
   found: Record<RareId, number>

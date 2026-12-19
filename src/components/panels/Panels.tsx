@@ -441,7 +441,7 @@ function BookPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; 
         ))}
       </View>
       <T style={{ marginTop: 12, fontSize: 12, lineHeight: 18, color: '#806044' }}>
-        파란 물방울이 보이면 물을 주세요. 비가 오는 날은 물뿌리개를 쉬게 해도 돼요. 제철에 거두면 좋은 등급이 더 잘 나와요.
+        파란 물방울이 보이면 물을 주세요. 비나 눈이 오는 날은 물뿌리개를 쉬게 해도 돼요. 제철에 거두면 좋은 등급이 더 잘 나와요.
       </T>
     </Panel>
   )

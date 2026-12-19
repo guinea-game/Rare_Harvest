@@ -88,6 +88,16 @@ for i in (0, 1):
     sheets += [save(g, f'tile_dead_{i}'), save(grass(*GRASS, 11 + i, 2 if i else 0), f'tile_grass_{i}')]
     sheets += [save(grass(*LOCK, 21 + i, 0), f'tile_lock_{i}'), save(grass(*NEXT, 31 + i, 0), f'tile_next_{i}')]
 
+# 잔디 칸은 가을 · 겨울 배경에 맞춘 것이 따로 있다.
+SEASONS = {
+    'autumn': (('#a07a30', '#f6e690', '#dfc25a', '#b8923c', '#efd876', '#b08a38', '#8e6a2c'), ('#7c6434', '#c4a860', '#a68c4c', '#86703c', '#b89c58', '#7c6434', '#64502c'), ('#c8641e', '#fff6b8', '#ecd06a', '#c49c40', '#f8e48c', '#c08c34', '#9a6c24')),
+    'winter': (('#94aad0', '#ffffff', '#e9f3fc', '#b4c8e4', '#ffffff', '#b4c8e4', '#8ca2c8'), ('#6c80a8', '#c4d2e6', '#a6b8d4', '#8498bc', '#bccae0', '#8094b8', '#667aa2'), ('#c48a1e', '#fffbe0', '#f4f6f4', '#c4d2e2', '#ffffff', '#c4d0dc', '#9a9080')),
+}
+for name, pals in SEASONS.items():
+    for kind, pal, seed in zip(('grass', 'lock', 'next'), pals, (11, 21, 31)):
+        for i in (0, 1):
+            save(grass(*pal, seed + i, 0), f'tile_{kind}_{name}_{i}')
+
 # ---------- 농부 ----------
 PAL = {'k': '#4a2a2c', 'y': '#ffd35e', 'Y': '#e0a038', 'r': '#e2503e', 'h': '#a0623a', 's': '#ffd2a6', 'S': '#eaa87e', 'e': '#3a1e26', 'p': '#f78fa4',
        'w': '#fff4e0', 'b': '#5a9ede', 'B': '#3a74b4', 'g': '#ffd35e', 'o': '#b06a40'}

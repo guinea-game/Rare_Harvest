@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BackHandler, Pressable, StyleSheet, View, type GestureResponderEvent, type HostInstance } from 'react-native'
 import Animated from 'react-native-reanimated'
+import { sceneOf } from '../assets'
 import { CROPS, TOOLS, type CropId } from '../game/data'
 import { useFarmGame, type Float } from '../game/useFarmGame'
 import { BG_H, colors, snap } from '../theme'
@@ -61,6 +62,7 @@ export default function GameScreen() {
       }, 420),
     )
   }, [nightBg])
+  const scene = sceneOf(g.season)
   const goldRef = useRef<HostInstance>(null)
   const panelGoldRef = useRef<HostInstance>(null)
   /** 상단바의 재산 칸을 가리는 넓은 창. 제목줄에 재산 칸이 따로 있다. */
@@ -157,7 +159,7 @@ export default function GameScreen() {
       <View style={{ width: w, height: h, transform: [{ scale }] }}>
         <Animated.View style={[StyleSheet.absoluteFill, shake]} pointerEvents="box-none">
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <Farmyard rain={g.rain} w={w} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog} />
+          <Farmyard rain={g.rain} scene={scene} w={w} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog} />
         </View>
 
         {/* 밭 */}
@@ -179,7 +181,7 @@ export default function GameScreen() {
                         }}
                         onLayout={() => measurePlot(i)}
                       >
-                        <PlotTile index={i} plot={p} floats={fl} onPress={onPlot} locked={locked} lockTag={tag} lockState={tag ? lockState : undefined} />
+                        <PlotTile scene={scene} index={i} plot={p} floats={fl} onPress={onPlot} locked={locked} lockTag={tag} lockState={tag ? lockState : undefined} />
                       </View>
                     )
                   })}
@@ -292,7 +294,7 @@ export default function GameScreen() {
             />
           )}
 
-          <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} w={w} cx={cx} cy={cy} />
+          <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} scene={scene} w={w} cx={cx} cy={cy} />
           <Shows shows={g.shows} w={w} h={h} cx={cx} cy={cy} scale={scale} goldRef={wide ? panelGoldRef : goldRef} />
         </View>
       </View>

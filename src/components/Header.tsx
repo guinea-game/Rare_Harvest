@@ -111,9 +111,9 @@ function Counter({ label, value, icon }: { label: string; value: string; icon: I
 export function Calendar({ season, dayOfSeason, rain }: { season: string; dayOfSeason: number; rain: boolean }) {
   return (
     <Trim lip={4} style={styles.calendar}>
-      <Icon name={rain ? 'rain_cloud' : 'sun'} size={32} style={{ marginVertical: -4 }} />
+      <Icon name={!rain ? 'sun' : season === '겨울' ? 'snow_cloud' : 'rain_cloud'} size={32} style={{ marginVertical: -4 }} />
       <T bold style={styles.calendarText}>
-        {season} {dayOfSeason}일째 · {rain ? '비' : '맑음'}
+        {season} {dayOfSeason}일째 · {!rain ? '맑음' : season === '겨울' ? '눈' : '비'}
       </T>
     </Trim>
   )

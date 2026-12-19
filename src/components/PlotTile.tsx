@@ -2,7 +2,7 @@ import { memo, useEffect } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
-import { tiles, type TileKind } from '../assets'
+import { tiles, type Scene, type TileKind } from '../assets'
 import { CROPS, sproutOf, type CropId, type Plot } from '../game/data'
 import type { Float } from '../game/useFarmGame'
 import { PX, snap } from '../theme'
@@ -17,8 +17,11 @@ export const TILE_H = 26 * PX
 const SOIL_Y = TILE_H - 10
 const CROP = 48
 
-function Tile({ kind, index }: { kind: TileKind; index: number }) {
-  return <Image source={tiles[kind][index % 2]} contentFit="fill" style={StyleSheet.absoluteFill} pointerEvents="none" />
+/** 흙은 늘 같고, 잔디 칸만 계절을 탄다. */
+function Tile({ kind, index, scene }: { kind: 'dry' | 'wet' | 'dead' | 'grass' | 'lock' | 'next'; index: number; scene: Scene }) {
+  const turf = kind === 'grass' || kind === 'lock' || kind === 'next'
+  const name: TileKind = turf && scene !== 'green' ? `${kind}_${scene}` : kind
+  return <Image source={tiles[name][index % 2]} contentFit="fill" style={StyleSheet.absoluteFill} pointerEvents="none" />
 }
 
 /** 다 자란 작물은 1px 씩 까딱인다. 칸마다 박자가 달라 한꺼번에 뛰지 않는다. */
@@ -107,7 +110,7 @@ function ReadyGlow() {
 }
 
 /** 잠긴 밭. `tag`/`state` 는 바로 다음에 개간할 칸에만 붙는다. */
-function LockedPlot({ index: i, tag, state, onPress }: { index: number; tag?: string; state?: LockState; onPress: (i: number) => void }) {
+function LockedPlot({ index: i, tag, state, scene, onPress }: { index: number; scene: Scene; tag?: string; state?: LockState; onPress: (i: number) => void }) {
   const reachable = state === 'ready' || state === 'poor'
   return (
     <Pressable
@@ -116,7 +119,7 @@ function LockedPlot({ index: i, tag, state, onPress }: { index: number; tag?: st
       accessibilityLabel={`잠긴 밭 ${i + 1}${tag ? `, ${tag}` : ''}`}
       style={({ pressed }) => [styles.plot, pressed && styles.pressed]}
     >
-      <Tile kind={reachable ? 'next' : 'lock'} index={i} />
+      <Tile kind={reachable ? 'next' : 'lock'} index={i} scene={scene} />
       {state === 'ready' && <ReadyGlow />}
       <View style={styles.lockBox} pointerEvents="none">
         <Icon name={reachable ? 'lock_open' : 'lock'} size={24} />
@@ -132,6 +135,7 @@ function LockedPlot({ index: i, tag, state, onPress }: { index: number; tag?: st
 
 type Props = {
   plot: Plot
+  scene: Scene
   index: number
   floats: Float[]
   onPress: (i: number) => void
@@ -140,18 +144,18 @@ type Props = {
   lockState?: LockState
 }
 
-function PlotTile({ plot: p, index: i, floats, onPress, locked, lockTag, lockState }: Props) {
-  if (locked) return <LockedPlot index={i} tag={lockTag} state={lockState} onPress={onPress} />
-  return <OpenPlot plot={p} index={i} floats={floats} onPress={onPress} />
+function PlotTile({ plot: p, scene, index: i, floats, onPress, locked, lockTag, lockState }: Props) {
+  if (locked) return <LockedPlot scene={scene} index={i} tag={lockTag} state={lockState} onPress={onPress} />
+  return <OpenPlot scene={scene} plot={p} index={i} floats={floats} onPress={onPress} />
 }
 
-function OpenPlot({ plot: p, index: i, floats, onPress }: Props) {
+function OpenPlot({ plot: p, scene, index: i, floats, onPress }: Props) {
   const ready = !!p.crop && p.growth >= CROPS[p.crop].days
-  const kind: TileKind = !p.tilled ? 'grass' : p.depleted ? 'dead' : p.watered ? 'wet' : 'dry'
+  const kind = !p.tilled ? 'grass' : p.depleted ? 'dead' : p.watered ? 'wet' : 'dry'
 
   return (
     <Pressable onPress={() => onPress(i)} accessibilityRole="button" accessibilityLabel={`밭 ${i + 1}`} style={({ pressed }) => [styles.plot, pressed && styles.pressed]}>
-      <Tile kind={kind} index={i} />
+      <Tile kind={kind} index={i} scene={scene} />
       <View style={styles.cropBox} pointerEvents="none">
         {p.crop ? (
           <Hop active={floats.some((f) => f.fx === 'grow')}>

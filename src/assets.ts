@@ -153,6 +153,7 @@ export const icons = {
   lock_open: require('../assets/pixel/icon_lock_open.png'),
   moon: require('../assets/pixel/icon_moon.png'),
   rain_cloud: require('../assets/pixel/icon_rain_cloud.png'),
+  snow_cloud: require('../assets/pixel/icon_snow_cloud.png'),
   star: require('../assets/pixel/icon_star.png'),
   sun: require('../assets/pixel/icon_sun.png'),
 }
@@ -166,6 +167,12 @@ export const tiles = {
   lock: [require('../assets/pixel/tile_lock_0.png'), require('../assets/pixel/tile_lock_1.png')],
   next: [require('../assets/pixel/tile_next_0.png'), require('../assets/pixel/tile_next_1.png')],
   wet: [require('../assets/pixel/tile_wet_0.png'), require('../assets/pixel/tile_wet_1.png')],
+  grass_autumn: [require('../assets/pixel/tile_grass_autumn_0.png'), require('../assets/pixel/tile_grass_autumn_1.png')],
+  lock_autumn: [require('../assets/pixel/tile_lock_autumn_0.png'), require('../assets/pixel/tile_lock_autumn_1.png')],
+  next_autumn: [require('../assets/pixel/tile_next_autumn_0.png'), require('../assets/pixel/tile_next_autumn_1.png')],
+  grass_winter: [require('../assets/pixel/tile_grass_winter_0.png'), require('../assets/pixel/tile_grass_winter_1.png')],
+  lock_winter: [require('../assets/pixel/tile_lock_winter_0.png'), require('../assets/pixel/tile_lock_winter_1.png')],
+  next_winter: [require('../assets/pixel/tile_next_winter_0.png'), require('../assets/pixel/tile_next_winter_1.png')],
 } as const
 export type TileKind = keyof typeof tiles
 
@@ -189,10 +196,14 @@ export const effects = {
 } satisfies Record<string, Strip>
 export type EffectName = keyof typeof effects
 
-export const farmBackdrop = require('../assets/pixel/farm.webp')
-/** farm 에서 하늘만 도려낸 앞 그림. 사이로 구름과 새가 지나간다. */
-export const farmFront = require('../assets/pixel/farm_front.webp')
-export const farmNight = require('../assets/pixel/farm_night.webp')
+/** 계절별 농장. front 는 하늘만 도려낸 앞 그림 (사이로 구름과 새가 지나간다), night 는 같은 농장의 밤. */
+export const scenes = {
+  green: { back: require('../assets/pixel/farm.webp'), front: require('../assets/pixel/farm_front.webp'), night: require('../assets/pixel/farm_night.webp') },
+  autumn: { back: require('../assets/pixel/farm_autumn.webp'), front: require('../assets/pixel/farm_front_autumn.webp'), night: require('../assets/pixel/farm_night_autumn.webp') },
+  winter: { back: require('../assets/pixel/farm_winter.webp'), front: require('../assets/pixel/farm_front_winter.webp'), night: require('../assets/pixel/farm_night_winter.webp') },
+}
+export type Scene = keyof typeof scenes
+export const sceneOf = (season: string): Scene => (season === '가을' ? 'autumn' : season === '겨울' ? 'winter' : 'green')
 export const clouds = [require('../assets/pixel/cloud_0.png'), require('../assets/pixel/cloud_1.png'), require('../assets/pixel/cloud_2.png')]
 export const boltImage = require('../assets/pixel/bolt.png')
 /** 계속 도는 작은 띠. */

@@ -76,13 +76,13 @@ function Butterfly({ x, y, ms, phase }: (typeof BUTTERFLIES)[number]) {
 }
 
 /** 섬 위: 굴뚝 연기, 폭포, 나비. */
-export function GroundLife({ rain }: { rain: boolean }) {
+export function GroundLife({ butterflies }: { butterflies: boolean }) {
   const still = useReducedMotion()
   return (
     <View style={{ position: 'absolute' }}>
       <PixelStrip {...loops.smoke} loop style={{ position: 'absolute', left: (242 - 8) * PX, top: (27 - 38) * PX }} />
       <PixelStrip {...loops.waterfall} loop style={{ position: 'absolute', left: 73 * PX, top: 197 * PX }} />
-      {!rain && !still && BUTTERFLIES.map((b) => <Butterfly key={b.x} {...b} />)}
+      {butterflies && !still && BUTTERFLIES.map((b) => <Butterfly key={b.x} {...b} />)}
     </View>
   )
 }

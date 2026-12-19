@@ -522,7 +522,7 @@ export function useFarmGame() {
     else if (gem) later(() => flash('강아지가 다이아몬드를 물어 왔어요!', { icon: 'diamond', color: '#4aa8e0' }), morning)
     else if (laid) later(() => flash(`달걀 ${laid}개를 주웠어요! (창고)`, { icon: 'egg', color: '#b87a2a' }), morning)
 
-    if (tomorrowRain) addLog({ day: next, who: '날씨', text: '밤새 비가 내려 밭이 촉촉해졌다.', kind: 'system' })
+    if (tomorrowRain) addLog({ day: next, who: '날씨', text: `밤새 ${nextSeason === '겨울' ? '눈이' : '비가'} 내려 밭이 촉촉해졌다.`, kind: 'system' })
   }
 
   /** 드래그 농사 해금 (다이아 100) 또는 한 칸 늘리기 (다이아 100). */

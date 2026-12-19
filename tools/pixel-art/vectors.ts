@@ -937,6 +937,9 @@ const sun = svg(`
 const rainCloud = svg(`
   <path d="M28 70 L22 92 M52 70 L46 92 M76 70 L70 92" stroke="#3f8ede" stroke-width="9"/>
   <path d="M22 66 C2 66 2 40 20 40 C22 14 62 8 68 32 C96 28 100 66 78 66Z" fill="#dcecf8" stroke="#4a6a94" stroke-width="7"/>`)
+const snowCloud = svg(`
+  <circle cx="26" cy="82" r="8" fill="#ffffff" stroke="#6a8ab4" stroke-width="5"/><circle cx="52" cy="88" r="8" fill="#ffffff" stroke="#6a8ab4" stroke-width="5"/><circle cx="77" cy="82" r="8" fill="#ffffff" stroke="#6a8ab4" stroke-width="5"/>
+  <path d="M22 66 C2 66 2 40 20 40 C22 14 62 8 68 32 C96 28 100 66 78 66Z" fill="#f2f8ff" stroke="#4a6a94" stroke-width="7"/>`)
 const moon = svg(`
   <path d="M46 8 A42 42 0 1 0 92 62 Q34 72 46 8Z" fill="#ffe27a" stroke="${INK}" stroke-width="4"/>
   <path d="M${starPath(74, 28, 17)}Z" fill="#fff6c4"/>`)
@@ -955,7 +958,7 @@ const dragHand = svg(`
   <path d="M6 72 L62 72 L62 92 L98 56 L62 20 L62 42 L6 42Z" fill="#fff0c8" stroke="${INK}" stroke-width="8"/>`)
 
 /** 16px 이하로 찍는 작은 아이콘. */
-export const ICONS = { coin, star, sun, rain_cloud: rainCloud, moon, heart, lock, lock_open: lockOpen, drop, drag: dragHand, gem: diamond } as const
+export const ICONS = { coin, star, sun, rain_cloud: rainCloud, snow_cloud: snowCloud, moon, heart, lock, lock_open: lockOpen, drop, drag: dragHand, gem: diamond } as const
 
 /* ---------- 손님 초상화 ---------- */
 

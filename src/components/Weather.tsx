@@ -59,13 +59,21 @@ function Firefly({ x, y, ms, phase }: (typeof FIREFLIES)[number]) {
   )
 }
 
-/** 밭 위로 내리는 것: 비(+ 튀는 물방울 · 번개) 또는 계절 입자. 터치는 그대로 흘려보낸다. */
+/** 밭 위로 내리는 것: 비(+ 튀는 물방울 · 번개), 겨울이면 함박눈, 맑은 날엔 계절 입자. 터치는 그대로 흘려보낸다. */
 function Weather({ rain, season, w, h, cx, cy }: { rain: boolean; season: string; w: number; h: number; cx: number; cy: number }) {
   const still = useReducedMotion()
   const left = cx - BG_W / 2
   return (
     <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} pointerEvents="none">
-      {rain ? (
+      {rain && season === '겨울' ? (
+        // 겨울에는 비 대신 함박눈: 가까운 눈과 먼 눈 두 겹이 빠르게 내린다.
+        <>
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(96,116,160,0.24)' }]} />
+          <Falling key="snow-far" source={seasonSheets.winter} ms={9000} left={left} height={h} slant={150} sway={8} />
+          <Falling key="snow-mid" source={seasonSheets.winter} ms={6200} left={left - 170} height={h} slant={230} sway={12} />
+          <Falling key="snow-near" source={seasonSheets.winter} ms={4600} left={left - 90} height={h} slant={270} sway={16} />
+        </>
+      ) : rain ? (
         <>
           <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(48,62,104,0.26)' }]} />
           <Falling key="rain" source={rainSheet} ms={900} left={left} height={h} slant={BG_H / 4} />
