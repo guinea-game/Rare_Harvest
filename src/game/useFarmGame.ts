@@ -42,7 +42,6 @@ import {
   type CropId,
   type ProduceId,
   type Grade,
-  type SpriteName,
   type Inventory,
   type LogEntry,
   type Plot,
@@ -62,6 +61,7 @@ import {
   type RumorTab,
   type Unseen,
 } from './npcs'
+import { makeToasts, type Toast } from './toasts'
 import { AUCTION_NIGHTS, AUCTION_SLOTS, nightBid, startBid } from './auction'
 import { TOOL_TIERS, toolCost, toolName, toolSprite, type ToolId } from './tools'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
@@ -96,7 +96,6 @@ import {
 import type { EffectName } from '../assets'
 import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './storage'
 
-export type Toast = { msg: string; grade?: Grade; icon?: SpriteName; color?: string }
 
 /** 화면 전체 연출. levelUp: 레벨 업, coins: 돈이 들어옴, shake: 최고 등급 수확. */
 export type Show = { id: number; kind: 'levelUp' | 'coins' | 'shake'; level?: number }
@@ -188,16 +187,17 @@ export function useFarmGame() {
   const [discovery, setDiscovery] = useState<RareId | null>(null)
   /** 토스트. grade/icon 이 있으면 등급 색과 작물 아이콘을 넣은 발견 알림으로 보인다. */
   const [toast, setToast] = useState<Toast | null>(null)
+  /** 빨리 이어서 와도 하나씩 읽을 수 있게 줄 세워 보여 준다. 같은 발견은 하나로 합친다. */
+  const [toasts] = useState(() => makeToasts(setToast))
+  useEffect(() => toasts.clear, [toasts])
 
   const uid = useRef(Math.max(10, ...(save?.log ?? []).map((e) => e.id)))
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
 
   useEffect(() => {
     const pending = timers.current
     return () => {
       pending.forEach(clearTimeout)
-      clearTimeout(toastTimer.current)
     }
   }, [])
 
@@ -269,11 +269,7 @@ export function useFarmGame() {
 
   const markSeen = useCallback((tab: RumorTab) => setUnseen((u) => (u[tab] ? { ...u, [tab]: false } : u)), [])
 
-  const flash = (msg: string, extra?: Omit<Toast, 'msg'>) => {
-    setToast({ msg, ...extra })
-    clearTimeout(toastTimer.current)
-    toastTimer.current = setTimeout(() => setToast(null), 1800)
-  }
+  const flash = toasts.flash
 
   const float = (idx: number, text: string, fx?: EffectName, rare?: boolean) => {
     const id = ++uid.current
@@ -352,7 +348,7 @@ export function useFarmGame() {
     if (r.grade === 7) show('shake')
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
     if (!found[id]) later(() => setDiscovery(id), DISCOVERY_DELAY)
-    else flash(`${label} · ${r.name} 발견! (명성 +${r.fame + bonusFame})`, { grade: r.grade, icon: id })
+    else flash(`${label} · ${r.name} 발견! (명성 +${r.fame + bonusFame})`, { grade: r.grade, icon: id, key: `found:${id}`, add: r.fame + bonusFame, merge: (n, sum) => `${label} · ${r.name} ${n}개 발견! (명성 +${sum})` })
   }
 
   /** 잠긴 밭을 눌렀을 때: 바로 다음 칸이면 개간 창, 아니면 안내. */
@@ -582,13 +578,16 @@ export function useFarmGame() {
       const debris = cycles % DEBRIS_EVERY === 0 ? (Math.random() < 0.5 ? 'stone' : 'root') : undefined
       const depleted = cycles % DEPLETE_EVERY === 0 && Math.random() < DEPLETE_CHANCE
       update({ crop: null, growth: 0, watered: false, harvested: true, star: undefined, cycles, ...(debris && { debris }), ...(depleted && { depleted }) })
-      if (debris) later(() => flash(debris === 'stone' ? '밭에 돌이 남았어요. 괭이로 치워 주세요.' : '억센 뿌리가 남았어요. 괭이로 캐내 주세요.'), 900)
-      if (depleted) {
-        if (!fertilizerUnlocked) {
-          setFertilizerUnlocked(true)
-          addLog({ day, who: '농사 일지', text: '땅이 황폐해졌다. 이제 비료를 쓸 수 있다!', kind: 'system' })
-        }
-        later(() => flash('땅이 황폐해졌어요. 비료를 뿌려 주세요.'), debris ? 2700 : 900)
+      // 돌 · 뿌리 · 황폐화는 처음 한 번만 알린다. 그 뒤로는 밭 칸 그림과 눌렀을 때 안내로 충분하다.
+      const firstDebris = debris && !extras.seen.includes(debris)
+      if (firstDebris) {
+        setExtras((x) => (x.seen.includes(debris) ? x : { ...x, seen: [...x.seen, debris] }))
+        later(() => flash(debris === 'stone' ? '밭에 돌이 남았어요. 괭이로 치워 주세요.' : '억센 뿌리가 남았어요. 괭이로 캐내 주세요.'), 900)
+      }
+      if (depleted && !fertilizerUnlocked) {
+        setFertilizerUnlocked(true)
+        addLog({ day, who: '농사 일지', text: '땅이 황폐해졌다. 이제 비료를 쓸 수 있다!', kind: 'system' })
+        later(() => flash('땅이 황폐해졌어요. 비료를 뿌려 주세요.'), firstDebris ? 2700 : 900)
       }
       return
     }
@@ -1148,7 +1147,7 @@ export function useFarmGame() {
     setFloats([])
     setShows([])
     setDiscovery(null)
-    setToast(null)
+    toasts.clear()
     setDiamonds(0)
     setManaMushrooms(0)
     setDragSlots(0)

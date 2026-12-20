@@ -130,8 +130,10 @@ export type Extras = {
   auction: Lot[]
   /** 오늘의 돌발 사건. */
   event: GameEvent | null
+  /** 한 번 띄운 안내 알림 (돌 · 뿌리). 처음 한 번만 알린다. */
+  seen: string[]
 }
-export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), ranch: emptyRanch(), tools: startTools(), auction: [], event: null })
+export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [] })
 
 /**
  * 저장된 값에 빠진 항목을 채운다. 종류가 생기기 전에 데려온 강아지는 누렁이다.
@@ -142,6 +144,8 @@ export function loadExtras(saved?: Partial<Extras>, harvests = 0, crops: Produce
   // 나무 자리가 늘었으면 빈자리를 채운다.
   const { trees } = x.orchard
   if (trees.length < TREE_SLOTS) x.orchard = { ...x.orchard, trees: [...trees, ...Array<null>(TREE_SLOTS - trees.length).fill(null)] }
+  // 안내를 기록하기 전의 저장: 어느 정도 수확했으면 돌 · 뿌리는 이미 본 것으로 친다.
+  if (saved && !saved.seen && harvests >= 10) x.seen = ['stone', 'root']
   if (!saved?.grown) x.grown = Object.fromEntries(crops.map((c) => [c, Math.floor(harvests / crops.length)]))
   return x.dog && !x.dogs.length ? { ...x, dogs: ['mutt'], dogNow: 'mutt' } : x
 }
