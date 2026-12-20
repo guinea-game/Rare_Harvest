@@ -5,7 +5,7 @@ import { ALL_GRADES, CROPS, GRADES, MANA_PRICE, PRODUCE, RARES, gradeId, produce
 import { NPCS, RUMOR_TABS, npcLabel, type NpcId, type RumorTab } from '../../game/npcs'
 import { EVENT_KINDS, EVENT_LABEL } from '../../game/events'
 import { BOOK_STAGES, EGG_PRICE, bookRow, claimable, cropTitle, seasonOf, skinSprite } from '../../game/shop'
-import { DEV_GOLD, type FarmGame } from '../../game/useFarmGame'
+import { DEV_GOLD, DEV_LEVEL, type FarmGame } from '../../game/useFarmGame'
 import { colors } from '../../theme'
 import { GoldCounter } from '../Header'
 import PopIn from '../PopIn'
@@ -245,6 +245,7 @@ function SettingsPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
           <View style={styles.dev}>
             <T bold style={{ fontSize: 12, color: '#5a4a8a' }}>개발자 전용</T>
             <YellowButton label={`골드 +${DEV_GOLD.toLocaleString()}`} onPress={g.addDevGold} />
+            <YellowButton label={g.level >= DEV_LEVEL ? `이미 Lv.${g.level}` : `레벨 ${DEV_LEVEL}로 만들기`} onPress={g.setDevLevel} />
             <T style={{ fontSize: 11, color: '#5a4a8a' }}>돌발 사건 일으키기</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {EVENT_KINDS.map((k) => (

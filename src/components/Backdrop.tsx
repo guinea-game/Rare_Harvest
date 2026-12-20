@@ -1,7 +1,7 @@
 import { Image } from 'expo-image'
 import { StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
-import { deck, isleArt, sails, sky, type Island, type Scene } from '../assets'
+import { bridgeIn, deck, isleArt, sails, sky, type Island, type Scene } from '../assets'
 import { BG_H, BG_W, PX, SIDE_W, SKY_UP, snap } from '../theme'
 import { PixelStrip } from './PixelStrip'
 import { useLoop } from './useLoop'
@@ -26,7 +26,18 @@ const FAR: Record<Island, { id: Isle; x: number; y: number; ms: number }[]> = {
     { id: 'home', x: -4, y: 4, ms: 8600 },
     { id: 'castle', x: 388, y: -44, ms: 11000 },
   ],
+  ranch: [
+    { id: 'mill', x: -4, y: -18, ms: 8600 },
+    { id: 'home', x: 392, y: 6, ms: 9400 },
+  ],
+  fishery: [
+    { id: 'castle', x: -30, y: -40, ms: 11000 },
+    { id: 'mill', x: 386, y: -18, ms: 8600 },
+  ],
 }
+/** 섬마다 그림 밖으로 이어지는 다리: 'out' 은 그림 밖 하늘 위, 'in' 은 그림 안쪽까지 새로 덧대는 다리. */
+type Links = { left?: 'out' | 'in'; right?: 'out' | 'in' }
+const LINKS: Record<Island, Links> = { ranch: { right: 'out' }, orchard: { right: 'out', left: 'in' }, farm: {}, plaza: { left: 'out', right: 'in' }, fishery: { left: 'out' } }
 /** 날개 축이 풍차 그림의 (48, 22) 에 온다. */
 const SAILS = { left: (48 - 30) * PX, top: (22 - 30) * PX }
 
@@ -44,9 +55,14 @@ function FarIsle({ id, x, y, ms, scene, time }: (typeof FAR)[Island][number] & {
 }
 
 /** 섬 뒤의 하늘과 먼 섬들. 하늘 그림보다 높은 곳은 맨 윗줄 색으로 이어 칠해, 작게 줄이거나 화면이 커도 끝이 보이지 않는다. */
-export default function Backdrop({ island, scene, night, cx, cy, onLoad }: { island: Island; scene: Scene; night?: boolean; cx: number; cy: number; onLoad?: () => void }) {
+export default function Backdrop({ island, scene, night, cx, cy, onLoad, open = {} }: { island: Island; scene: Scene; night?: boolean; cx: number; cy: number; onLoad?: () => void; /** 새로 놓은 다리 (과수원 왼쪽, 광장 오른쪽). */ open?: { left?: boolean; right?: boolean } }) {
   const time = night ? 'night' : 'day'
-  const bridge = deck[scene === 'winter' ? 'winter' : 'plain'][time]
+  const kind = scene === 'winter' ? 'winter' : 'plain'
+  const bridge = deck[kind][time]
+  const links = LINKS[island]
+  const shown = (side: 'left' | 'right') => links[side] === 'out' || (links[side] === 'in' && open[side])
+  // 덱 그림은 다리가 왼쪽으로 나가는 모양이다. 오른쪽에 둘 때는 뒤집는다.
+  const flip = { transform: [{ scaleX: -1 }] }
   return (
     <View style={backdropFrame(cx, cy)} pointerEvents="none">
       <View style={{ position: 'absolute', left: -BG_W * 2, right: -BG_W * 2, top: -SKY_UP - BG_H * 4, height: BG_H * 4 + PX, backgroundColor: sky[time].top }} />
@@ -54,9 +70,15 @@ export default function Backdrop({ island, scene, night, cx, cy, onLoad }: { isl
       {FAR[island].map((f) => (
         <FarIsle key={f.id} {...f} scene={scene} time={time} />
       ))}
-      {island !== 'farm' && (
-        <Image source={bridge} contentFit="fill" style={[{ position: 'absolute', top: 106 * PX, width: SIDE_W + PX, height: 46 * PX }, island === 'plaza' ? { left: -SIDE_W } : { left: BG_W - PX, transform: [{ scaleX: -1 }] }]} />
-      )}
+      {shown('left') && <Image source={bridge} contentFit="fill" style={[styles.deck, { left: -SIDE_W }]} />}
+      {shown('right') && <Image source={bridge} contentFit="fill" style={[styles.deck, { left: BG_W - PX }, flip]} />}
+      {links.left === 'in' && open.left && <Image source={bridgeIn[kind][time]} contentFit="fill" style={[styles.inner, { left: 0 }]} />}
+      {links.right === 'in' && open.right && <Image source={bridgeIn[kind][time]} contentFit="fill" style={[styles.inner, { left: BG_W - 61 * PX }, flip]} />}
     </View>
   )
 }
+
+const styles = StyleSheet.create({
+  deck: { position: 'absolute', top: 106 * PX, width: SIDE_W + PX, height: 46 * PX },
+  inner: { position: 'absolute', top: 106 * PX, width: 61 * PX, height: 46 * PX },
+})

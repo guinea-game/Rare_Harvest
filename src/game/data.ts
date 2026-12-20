@@ -1,7 +1,9 @@
 // Ported verbatim from the Figma Make web prototype (code/src/App.tsx).
 
 import type { Mood, NpcId } from './npcs'
+import { FISH, FISH_IDS, FISH_RARES, type FishId, type FishRareId } from './fishery'
 import { FRUITS, FRUIT_IDS, type FruitId } from './orchard'
+import { GOODS, GOOD_IDS, GOOD_RARES, type GoodId, type GoodRareId } from './ranch'
 import type { DecoId, DogId, SkinId } from './shop'
 
 export type CropId =
@@ -17,13 +19,15 @@ export type CropId =
   | 'sweetpotato'
   | 'watermelon'
   | 'grape'
-/** 거두는 모든 것: 밭작물과 과수원 과일. 등급 · 창고 · 도감 · 의뢰가 똑같이 다룬다. */
-export type ProduceId = CropId | FruitId
+/** 거두는 모든 것: 밭작물, 과수원 과일, 어장 물고기, 목장 산물. 등급 · 창고 · 도감 · 의뢰가 똑같이 다룬다. */
+export type ProduceId = CropId | FruitId | FishId | GoodId
 export type Tool = 'hoe' | 'water' | 'fertilizer' | 'sickle' | CropId
 /** 도감에 기록되는 모든 발견물 (고급 이상 작물 + 마나 송이). 신화·천계·태초는 HighRareId. */
 export type RareId =
   | HighRareId
   | QuirkId
+  | FishRareId
+  | GoodRareId
   | 'potato_ripe'
   | 'potato_top'
   | 'wheat_ripe'
@@ -320,8 +324,8 @@ export const CROPS: Record<
 }
 
 export const CROP_IDS = Object.keys(CROPS) as CropId[]
-export const PRODUCE: Record<ProduceId, { name: string; price: number; ripe: RareId; top: RareId; rare: RareId; legend: RareId }> = { ...CROPS, ...FRUITS }
-export const PRODUCE_IDS: ProduceId[] = [...CROP_IDS, ...FRUIT_IDS]
+export const PRODUCE: Record<ProduceId, { name: string; price: number; ripe: RareId; top: RareId; rare: RareId; legend: RareId }> = { ...CROPS, ...FRUITS, ...FISH, ...GOODS }
+export const PRODUCE_IDS: ProduceId[] = [...CROP_IDS, ...FRUIT_IDS, ...FISH_IDS, ...GOOD_IDS]
 
 /* ---------- 레벨 · 작물 해금 ---------- */
 
@@ -517,6 +521,8 @@ export const emptyInventory = (): Inventory =>
 type RareInfo = { name: string; grade: Exclude<Grade, 0>; fame: number; color: string; desc: string; from: string }
 
 const BASE_RARES: Record<Exclude<RareId, HighRareId>, RareInfo> = {
+  ...FISH_RARES,
+  ...GOOD_RARES,
   cherry_ripe: {
     name: '잘익은 체리',
     grade: 1,
@@ -1235,7 +1241,14 @@ export type SpriteName =
   | `${'hoe' | 'water' | 'sickle'}_${1 | 2 | 3}`
   | 'egg'
   | FruitId
+  | FishId
+  | GoodId
   | 'orchard'
+  | 'fishery'
+  | 'ranch'
+  | 'hay'
+  | `bait_${'worm' | 'shiny' | 'magic'}`
+  | `animal_${'cow' | 'sheep' | 'goat' | 'unicorn' | 'griffin'}`
   | 'chick'
   | 'puppy'
   | `puppy_${Exclude<DogId, 'mutt'>}`

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import * as Haptics from 'expo-haptics'
 import {
+  gradeRank,
   CROPS,
   MAX_STAMINA,
   RARES,
@@ -63,7 +64,9 @@ import {
 } from './npcs'
 import { AUCTION_NIGHTS, AUCTION_SLOTS, nightBid, startBid } from './auction'
 import { TOOL_TIERS, toolCost, toolName, toolSprite, type ToolId } from './tools'
-import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, MERCHANT_MUL, SNOWMAN_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
+import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
+import { BAITS, FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, PULL_COST, TRAP_NIGHTS, catchCount, catchFish, growTrap, isFull, type BaitId, type FisheryState } from './fishery'
+import { ANIMALS, COLLECT_COST, GOODS, GOOD_IDS, HAY_PER_WHEAT, HAY_PRICE, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, loveBoost, newPen, nightPen, type AnimalId, type RanchState } from './ranch'
 import { FRUITS, ORCHARD_LEVEL, ORCHARD_PRICE, PICK_COST, TREE_DAYS, TREE_PRICE, FRUIT_DAYS, FRUIT_IDS, bearing, fruitOrderDays, growTree, isRipe, pickCount, type FruitId, type OrchardState } from './orchard'
 import {
   CHICKEN,
@@ -106,8 +109,13 @@ const DISCOVERY_DELAY = 900
 const GROW_DELAY = 1250
 /** 개발용 버튼이 한 번에 주는 골드. */
 export const DEV_GOLD = 100000
+/** 개발용 버튼이 올려 주는 레벨. */
+export const DEV_LEVEL = 100
 /** 과수원 나무의 글자는 밭 칸 번호와 겹치지 않게 이 번호부터 쓴다. */
 export const TREE_FLOAT = 100
+/** 어장 통발 · 목장 우리의 글자 번호. */
+export const TRAP_FLOAT = 200
+export const PEN_FLOAT = 300
 
 export type Float = { id: number; idx: number; text: string; rare?: boolean; fx?: EffectName }
 
@@ -223,7 +231,10 @@ export function useFarmGame() {
   const firstDiscovery = discovery !== null && totalFound === 1
   const season = SEASONS[Math.floor((day - 1) / 28) % 4]
   /** 창고와 도감에 줄이 있는 것: 해금한 작물 + (다리를 놓았으면) 과일. */
-  const produce = useMemo<ProduceId[]>(() => [...unlocked, ...(extras.orchard.open ? FRUIT_IDS : [])], [unlocked, extras.orchard.open])
+  const produce = useMemo<ProduceId[]>(
+    () => [...unlocked, ...(extras.orchard.open ? FRUIT_IDS : []), ...(extras.fishery.open ? FISH_IDS : []), ...(extras.ranch.open ? GOOD_IDS : [])],
+    [unlocked, extras.orchard.open, extras.fishery.open, extras.ranch.open],
+  )
   /** 받을 수 있는 도감 보상이 있는지 (도감 버튼의 점). */
   const canClaim = produce.some((c) => claimable(c, found, extras.bookRewards[c] ?? 0))
   const dayOfSeason = ((day - 1) % 28) + 1
@@ -246,6 +257,8 @@ export function useFarmGame() {
   }
 
   const setOrchard = (v: Partial<OrchardState>) => setExtras((x) => ({ ...x, orchard: { ...x.orchard, ...v } }))
+  const setFishery = (v: Partial<FisheryState>) => setExtras((x) => ({ ...x, fishery: { ...x.fishery, ...v } }))
+  const setRanch = (v: Partial<RanchState>) => setExtras((x) => ({ ...x, ranch: { ...x.ranch, ...v } }))
 
   const setEvent = (event: GameEvent | null) => setExtras((x) => ({ ...x, event }))
 
@@ -381,6 +394,9 @@ export function useFarmGame() {
       meteor: '밤사이 밭에 별똥별이 떨어졌어요!',
       merchant: ev.kind === 'merchant' ? `떠돌이 상인이 왔어요! 오늘은 ${PRODUCE[ev.crop].name} 값이 ${MERCHANT_MUL}배!` : '',
       snowman: '눈사람이 놀러 왔어요!',
+      goldfish: '어장에 황금 물고기가 나타났어요! 잡아 보세요.',
+      wolf: '목장 울타리 밖에 늑대가 어슬렁거려요! 쫓아 주세요.',
+      lostSheep: '목장 양 한 마리가 농장까지 걸어왔어요!',
     }[kind]
     addLog({ day: on, who: EVENT_LABEL[kind], text, kind: 'system' })
     return text
@@ -426,6 +442,33 @@ export function useFarmGame() {
     setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], [grade]: inv[crop][grade] - n } }))
     addLog({ day, who: EVENT_LABEL.merchant, text: `${produceName(crop, grade)} ${n}개를 팔아 ${total}G를 벌었다.`, kind: 'system' })
     flash(`+${total}G`)
+  }
+
+  const catchGoldfish = () => {
+    if (extras.event?.kind !== 'goldfish') return
+    setEvent(null)
+    if (Math.random() < 0.2) {
+      setDiamonds((d) => d + 1)
+      flash('황금 물고기가 다이아를 뱉었어요! +1', { icon: 'diamond', color: '#4aa8e0' })
+    } else {
+      earn(GOLDFISH_GOLD)
+      flash(`황금 물고기를 잡았어요! +${GOLDFISH_GOLD}G`, { color: '#c98a1e' })
+    }
+    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+  }
+  const chaseWolf = () => {
+    if (extras.event?.kind !== 'wolf') return
+    setEvent(null)
+    earn(WOLF_GOLD)
+    flash(`늑대를 쫓았어요! 동물들이 고마워해요. +${WOLF_GOLD}G`, { color: '#6a7a9a' })
+    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium))
+  }
+  const returnSheep = () => {
+    if (extras.event?.kind !== 'lostSheep') return
+    setEvent(null)
+    setInventory((inv) => ({ ...inv, wool: { ...inv.wool, 0: inv.wool[0] + SHEEP_WOOL } }))
+    flash(`양을 목장으로 돌려보냈어요! 양털 +${SHEEP_WOOL}`, { icon: 'wool', color: '#8a7a5a' })
+    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
   }
 
   /** 개발용: 사건을 바로 일으킨다. */
@@ -615,6 +658,17 @@ export function useFarmGame() {
     // 과수원: 하루 자란다.
     const trees = extras.orchard.trees.map((t) => t && growTree(t))
     if (trees.some(Boolean)) setOrchard({ trees })
+    // 어장: 통발에 물고기가 든다. 목장: 먹은 동물이 산물을 내놓는다 (못 쫓은 늑대가 먹이 하나를 훔쳐 먹었다).
+    const traps = extras.fishery.traps.map((t) => t && growTrap(t))
+    const filled = traps.filter((t, i) => t && isFull(t) && !isFull(extras.fishery.traps[i]!)).length
+    if (traps.some(Boolean)) setFishery({ traps })
+    const robbed = extras.event?.kind === 'wolf' ? extras.ranch.pens.findIndex((p) => p?.fed) : -1
+    const pens = extras.ranch.pens.map((p, i) => p && nightPen(i === robbed ? { ...p, fed: false } : p))
+    const laidGoods = pens.filter((p, i) => p?.ready && !extras.ranch.pens[i]?.ready).length
+    if (pens.some(Boolean)) setRanch({ pens })
+    if (robbed >= 0) addLog({ day: next, who: '목장', text: `늑대가 ${ANIMALS[pens[robbed]!.animal].name}의 먹이를 훔쳐 먹었다.`, kind: 'system' })
+    if (filled) addLog({ day: next, who: '어장', text: `통발 ${filled}개에 물고기가 들었다.`, kind: 'system' })
+    if (laidGoods) addLog({ day: next, who: '목장', text: `동물 ${laidGoods}마리가 산물을 내놓았다.`, kind: 'system' })
     // 의뢰: 기한을 하루 줄이고, 거래 중인 손님은 의뢰가 없으면 새로 보낼 수 있다.
     const kept = orders.map((o) => ({ ...o, daysLeft: o.daysLeft - 1 })).filter((o) => {
       if (o.daysLeft > 0) return true
@@ -629,11 +683,18 @@ export function useFarmGame() {
       const known = unlocked.flatMap((c) => pref.grades.filter((gr) => gr === 0 || found[gradeId(c, gr)] > 0).map((gr) => ({ crop: c, grade: gr })))
       if (!known.length) continue
       // 과일은 다 자란 나무가 있는 것만, 일반 등급으로. 4일에 한 번 열리니 수량과 기한을 따로 잡는다.
-      const fruits = pref.grades.includes(0) ? FRUIT_IDS.filter((f) => bearing(trees, f) > 0) : []
-      if (fruits.length && Math.random() < fruits.length / (fruits.length + known.length)) {
-        const fruit = pick(fruits)
+      // 섬 산물도 일반 등급으로: 열매가 열리는 과일, 통발을 놓은 어장의 물고기, 기르는 동물의 산물.
+      const side: { crop: ProduceId; days: (qty: number) => number }[] = !pref.grades.includes(0)
+        ? []
+        : [
+            ...FRUIT_IDS.filter((f) => bearing(trees, f) > 0).map((f) => ({ crop: f, days: (q: number) => fruitOrderDays(q, bearing(trees, f)) })),
+            ...(traps.some(Boolean) ? FISH_IDS.filter((f) => !FISH[f].magic).map((f) => ({ crop: f, days: (q: number) => q * TRAP_NIGHTS + 4 })) : []),
+            ...GOOD_IDS.filter((gd) => pens.some((p) => p && ANIMALS[p.animal].good === gd)).map((gd) => ({ crop: gd, days: (q: number) => q * 2 + 3 })),
+          ]
+      if (side.length && Math.random() < side.length / (side.length + known.length)) {
+        const s = pick(side)
         const qty = randInt(1, 3)
-        fresh.push({ id: ++uid.current, npc: id, crop: fruit, grade: 0, qty, reward: Math.round(sellPrice(fruit, 0) * qty * pref.rewardMul), fame: 2, daysLeft: fruitOrderDays(qty, bearing(trees, fruit)) })
+        fresh.push({ id: ++uid.current, npc: id, crop: s.crop, grade: 0, qty, reward: Math.round(sellPrice(s.crop, 0) * qty * pref.rewardMul), fame: 2, daysLeft: s.days(qty) })
         continue
       }
       const { crop, grade } = pick(known)
@@ -678,7 +739,7 @@ export function useFarmGame() {
     const turned = day % 28 === 0
     if (turned) addLog({ day: next, who: '날씨', text: `${nextSeason}이 왔다. 제철 작물: ${SEASON_CROPS[nextSeason].map((c) => CROPS[c].name).join(', ')}`, kind: 'system' })
     const morning = asker ? 2500 : 1300
-    const kind = rollEvent({ day: next, winter: nextSeason === '겨울', plots: field, opened, produce, inventory, scarecrow: extras.decoSlots.includes('deco_scarecrow'), dog: extras.dog })
+    const kind = rollEvent({ day: next, winter: nextSeason === '겨울', plots: field, opened, produce, inventory, scarecrow: extras.decoSlots.includes('deco_scarecrow'), dog: extras.dog, fishery: extras.fishery.open, ranch: pens.some(Boolean), sheep: pens.some((p) => p?.animal === 'sheep') })
     const news = kind && startEvent(kind, field, next, GROW_DELAY)
     if (!news) setEvent(null)
     if (stolenCrop) later(() => flash(`까마귀가 ${CROPS[stolenCrop].name} 하나를 물어 갔어요!`, { icon: stolenCrop, color: '#5c5a86' }), morning)
@@ -687,6 +748,8 @@ export function useFarmGame() {
     else if (sold.length) later(() => flash(`경매장에서 ${sold.length}개가 팔렸어요! +${soldGold}G`, { icon: 'gavel', color: '#8658b8' }), morning)
     else if (gem) later(() => flash('강아지가 다이아몬드를 물어 왔어요!', { icon: 'diamond', color: '#4aa8e0' }), morning)
     else if (bore) later(() => flash('과수원에 열매가 열렸어요!', { icon: 'orchard', color: '#5d9a3a' }), morning)
+    else if (filled) later(() => flash('어장 통발에 물고기가 들었어요!', { icon: 'fishery', color: '#3a8ac8' }), morning)
+    else if (laidGoods) later(() => flash('목장 동물들이 산물을 내놓았어요!', { icon: 'ranch', color: '#c8503c' }), morning)
     else if (laid) later(() => flash(`달걀 ${laid}개를 주웠어요! (창고)`, { icon: 'egg', color: '#b87a2a' }), morning)
 
     if (tomorrowRain) addLog({ day: next, who: '날씨', text: `밤새 ${nextSeason === '겨울' ? '눈이' : '비가'} 내려 밭이 촉촉해졌다.`, kind: 'system' })
@@ -904,6 +967,141 @@ export function useFarmGame() {
     discover(gradeId(t.fruit, best), TREE_FLOAT + slot, bonus)
   }
 
+  /** 섬에서 거둔 것 (물고기 · 산물): 등급마다 창고에 넣고, 고급 이상은 도감에 기록한다. */
+  const gather = (crop: ProduceId, grades: Grade[], idx: number, label: string) => {
+    setHarvests((h) => h + 1)
+    gainXp(XP.harvest)
+    grades.sort((a, b) => gradeRank(b) - gradeRank(a))
+    countGrown(crop, grades.length)
+    setInventory((inv) => {
+      const row = { ...inv[crop] }
+      for (const gr of grades) row[gr]++
+      return { ...inv, [crop]: row }
+    })
+    const [best, ...rest] = grades
+    if (best === 0) {
+      gainFame(1)
+      float(idx, `+${grades.length} ${label}`, 'harvest')
+      return haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
+    }
+    let bonus = 0
+    for (const gr of rest) {
+      if (gr === 0) continue
+      const id = gradeId(crop, gr)
+      bonus += RARES[id].fame
+      setFound((x) => ({ ...x, [id]: x[id] + 1 }))
+      addLog({ day, who: '발견', text: `${GRADES[gr].label} · ${RARES[id].name} 발견!`, kind: 'rare' })
+    }
+    discover(gradeId(crop, best), idx, bonus)
+  }
+
+  /* ---------- 어장섬 ---------- */
+
+  const openFishery = () => {
+    if (extras.fishery.open || level < FISHERY_LEVEL || !pay({ gold: FISHERY_PRICE })) return false
+    setFishery({ open: true })
+    addLog({ day, who: '농사 일지', text: `어장섬으로 다리를 놓았다! (-${FISHERY_PRICE}G)`, kind: 'system' })
+    return true
+  }
+  const buyBait = (id: BaitId, n = 1) => {
+    const p = BAITS[id].price
+    if (!pay({ gold: (p.gold ?? 0) * n, diamonds: (p.diamonds ?? 0) * n })) return
+    setExtras((x) => ({ ...x, fishery: { ...x.fishery, bait: { ...x.fishery.bait, [id]: x.fishery.bait[id] + n } } }))
+    flash(`${BAITS[id].name} ${n}개를 샀어요.`, { icon: `bait_${id}`, color: '#3a8ac8' })
+  }
+  /** 빈 통발에 미끼를 넣는다. buy: 가진 미끼가 없으면 하나 사서 바로 넣는다. */
+  const setTrap = (slot: number, bait: BaitId, buy = false) => {
+    const f = extras.fishery
+    if (f.traps[slot]) return false
+    const have = f.bait[bait] > 0
+    if (!have && !buy) {
+      flash(`${BAITS[bait].name}가 없어요. 광장 상점에서 살 수 있어요.`)
+      return false
+    }
+    if (!have && !pay(BAITS[bait].price)) return false
+    setFishery({ traps: f.traps.map((t, i) => (i === slot ? { bait, nights: 0 } : t)), bait: { ...f.bait, [bait]: have ? f.bait[bait] - 1 : 0 } })
+    float(TRAP_FLOAT + slot, '퐁당!')
+    return true
+  }
+  /** 물고기가 든 통발을 걷는다. 아직이면 며칠 남았는지 알려 준다. */
+  const pullTrap = (slot: number) => {
+    const { traps } = extras.fishery
+    const t = traps[slot]
+    if (!t) return
+    if (!isFull(t)) return flash(`물고기가 들려면 ${TRAP_NIGHTS - t.nights}밤 남았어요.`)
+    if (stamina < PULL_COST) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
+    setStamina((v) => v - PULL_COST)
+    setFishery({ traps: traps.map((x, i) => (i === slot ? null : x)) })
+    const fish = catchFish(t.bait, season)
+    const grades = Array.from({ length: catchCount(fish, season) }, () => rollGrade(fish, harvests, extras.grown[fish] ?? 0, undefined, BAITS[t.bait].boost))
+    gather(fish, grades, TRAP_FLOAT + slot, FISH[fish].name)
+  }
+
+  /* ---------- 목장섬 ---------- */
+
+  const openRanch = () => {
+    if (extras.ranch.open || level < RANCH_LEVEL || !pay({ gold: RANCH_PRICE })) return false
+    setRanch({ open: true })
+    addLog({ day, who: '농사 일지', text: `목장섬으로 다리를 놓았다! (-${RANCH_PRICE}G)`, kind: 'system' })
+    return true
+  }
+  const buyAnimal = (slot: number, animal: AnimalId) => {
+    const a = ANIMALS[animal]
+    if (extras.ranch.pens[slot]) return false
+    if (level < a.level) {
+      flash(`${a.name}는 Lv.${a.level}부터 들일 수 있어요.`)
+      return false
+    }
+    if (!pay(a.price)) return false
+    setRanch({ pens: extras.ranch.pens.map((p, i) => (i === slot ? newPen(animal) : p)) })
+    addLog({ day, who: '목장', text: `${a.name}를 들였다.`, kind: 'system' })
+    float(PEN_FLOAT + slot, '반가워요!')
+    return true
+  }
+  const buyHay = (n = 10) => {
+    if (!pay({ gold: HAY_PRICE * n })) return
+    setRanch({ hay: extras.ranch.hay + n })
+    flash(`건초 ${n}개를 샀어요.`, { icon: 'hay', color: '#b8902a' })
+  }
+  /** 밀 하나를 건초 셋으로 바꾼다. */
+  const wheatToHay = () => {
+    if (!inventory.wheat[0]) return flash('창고에 밀이 없어요.')
+    setInventory((inv) => ({ ...inv, wheat: { ...inv.wheat, 0: inv.wheat[0] - 1 } }))
+    setRanch({ hay: extras.ranch.hay + HAY_PER_WHEAT })
+    flash(`밀 1개로 건초 ${HAY_PER_WHEAT}개를 만들었어요.`, { icon: 'hay', color: '#b8902a' })
+  }
+  /** 여물통: 오늘 아직 안 먹은 동물 모두에게 건초를 하나씩 준다. */
+  const feed = () => {
+    const { pens, hay } = extras.ranch
+    const hungry = pens.flatMap((p, i) => (p && !p.fed ? [i] : []))
+    if (!hungry.length) return flash(pens.some(Boolean) ? '모두 배불러요. 내일 또 주세요.' : '우리에 동물이 없어요.')
+    if (hay < hungry.length) return flash(`건초가 모자라요. (${hungry.length}개 필요, 보유 ${hay}개) 광장 상점에서 사거나 밀로 만들 수 있어요.`)
+    setRanch({ hay: hay - hungry.length, pens: pens.map((p) => p && { ...p, fed: true }) })
+    for (const i of hungry) float(PEN_FLOAT + i, '냠냠')
+    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
+  }
+  /** 동물을 누르면: 산물이 있으면 거두고, 아니면 쓰다듬는다 (하루 한 번 애정 +1). */
+  const tapPen = (slot: number) => {
+    const { pens } = extras.ranch
+    const p = pens[slot]
+    if (!p) return
+    const a = ANIMALS[p.animal]
+    if (p.ready) {
+      if (stamina < COLLECT_COST) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
+      setStamina((v) => v - COLLECT_COST)
+      setRanch({ pens: pens.map((x, i) => (i === slot ? { ...p, ready: false } : x)) })
+      const good = a.good
+      gather(good, [rollGrade(good, harvests, extras.grown[good] ?? 0, undefined, loveBoost(p))], PEN_FLOAT + slot, GOODS[good].name)
+      return
+    }
+    if (!p.petted) {
+      setRanch({ pens: pens.map((x, i) => (i === slot ? { ...p, petted: true, love: Math.min(LOVE_MAX, p.love + 1) } : x)) })
+      float(PEN_FLOAT + slot, p.love + 1 >= LOVE_MAX ? '♥ 최고예요!' : '♥')
+      return haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
+    }
+    flash(p.fed ? `${a.name}가 배불러요. 내일 아침 산물을 내놓아요.` : `${a.name}가 배고파 보여요. 여물통에 건초를 넣어 주세요.`)
+  }
+
   const claimBook = (crop: ProduceId) => {
     const claimed = extras.bookRewards[crop] ?? 0
     const stage = claimable(crop, found, claimed)
@@ -953,6 +1151,12 @@ export function useFarmGame() {
   /** 개발용: 출시 빌드(__DEV__ = false)에서는 아무 일도 하지 않는다. */
   const addDevGold = () => {
     if (__DEV__) earn(DEV_GOLD)
+  }
+  /** 개발용: 레벨을 바로 올린다. 넘어가는 레벨의 보상(넓은 밭, 드래그 농사, 작물 해금)은 그대로 받는다. */
+  const setDevLevel = () => {
+    if (!__DEV__ || level >= DEV_LEVEL) return
+    gainXp(xpForLevel(DEV_LEVEL) - xp)
+    flash(`Lv.${DEV_LEVEL}이 되었어요!`)
   }
 
   const sell = () => {
@@ -1081,8 +1285,22 @@ export function useFarmGame() {
     openOrchard,
     plantTree,
     pickTree,
+    openFishery,
+    buyBait,
+    setTrap,
+    pullTrap,
+    openRanch,
+    buyAnimal,
+    buyHay,
+    wheatToHay,
+    feed,
+    tapPen,
+    catchGoldfish,
+    chaseWolf,
+    returnSheep,
     resetGame,
     addDevGold,
+    setDevLevel,
     startDevEvent,
     catchButterfly,
     missButterfly,

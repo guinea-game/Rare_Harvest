@@ -12,6 +12,12 @@ export type GameEvent =
   | { kind: 'merchant'; crop: ProduceId }
   /** given: 선물을 이미 받았는지. */
   | { kind: 'snowman'; given: boolean }
+  /** 어장 물 위로 뛰어오르는 황금 물고기. */
+  | { kind: 'goldfish' }
+  /** 목장 울타리 밖 늑대. 밤까지 안 쫓으면 우리 하나의 먹이를 훔쳐 먹는다. */
+  | { kind: 'wolf' }
+  /** 목장에서 빠져나와 농장으로 온 양. */
+  | { kind: 'lostSheep' }
 export type EventKind = GameEvent['kind']
 
 export const EVENT_LABEL: Record<EventKind, string> = {
@@ -20,6 +26,9 @@ export const EVENT_LABEL: Record<EventKind, string> = {
   meteor: '별똥별',
   merchant: '떠돌이 상인',
   snowman: '눈사람',
+  goldfish: '황금 물고기',
+  wolf: '늑대',
+  lostSheep: '길 잃은 양',
 }
 export const EVENT_KINDS = Object.keys(EVENT_LABEL) as EventKind[]
 
@@ -33,6 +42,10 @@ export const CROW_GOLD = 5
 export const BUTTERFLY_GOLD = 50
 export const SNOWMAN_GOLD = 30
 export const MERCHANT_MUL = 1.5
+export const GOLDFISH_GOLD = 60
+export const WOLF_GOLD = 20
+/** 길 잃은 양을 돌려보내면 받는 양털. */
+export const SHEEP_WOOL = 2
 
 const isGrown = (p: Plot) => !!p.crop && p.growth >= CROPS[p.crop].days
 
@@ -46,6 +59,10 @@ export type Morning = {
   inventory: Inventory
   scarecrow: boolean
   dog: boolean
+  /** 어장 다리를 놓았는지, 목장에 동물이 있는지, 양이 있는지. */
+  fishery?: boolean
+  ranch?: boolean
+  sheep?: boolean
 }
 
 type Rnd = () => number
@@ -58,6 +75,9 @@ export function rollEvent(m: Morning, rnd: Rnd = Math.random): EventKind | null 
   const pool: EventKind[] = ['butterfly', 'meteor', 'merchant']
   if (m.plots.some(isGrown)) pool.push('crow')
   if (m.winter) pool.push('snowman')
+  if (m.fishery) pool.push('goldfish')
+  if (m.ranch) pool.push('wolf')
+  if (m.sheep) pool.push('lostSheep')
   const kind = pick(pool, rnd)
   // 허수아비가 서 있으면 까마귀는 절반만 온다.
   return kind === 'crow' && m.scarecrow && rnd() < 0.5 ? null : kind

@@ -2,6 +2,8 @@ import { useState, type ReactNode, type Ref } from 'react'
 import { Pressable, StyleSheet, View, type HostInstance } from 'react-native'
 import { CROPS, lockedLeftovers, type SpriteName } from '../../game/data'
 import { CHICKEN, CHICKEN_MAX, DECOS, DECO_SLOTS, DOGS, EGG_DAYS, EGG_PRICE, SKINS, dogSprite, seasonOf, seedPrice, skinSprite, type Price } from '../../game/shop'
+import { BAITS, BAIT_IDS } from '../../game/fishery'
+import { HAY_PER_WHEAT, HAY_PRICE } from '../../game/ranch'
 import type { FarmGame } from '../../game/useFarmGame'
 import { colors } from '../../theme'
 import { GoldCounter } from '../Header'
@@ -10,12 +12,13 @@ import T from '../T'
 import Trim from '../Trim'
 import { Panel, PanelTabs } from './Panels'
 
-type ShopTab = 'seeds' | 'decos' | 'animals' | 'skins'
+type ShopTab = 'seeds' | 'decos' | 'animals' | 'skins' | 'islands'
 const SHOP_TABS: { id: ShopTab; label: string }[] = [
   { id: 'seeds', label: '씨앗' },
   { id: 'decos', label: '장식' },
   { id: 'animals', label: '동물' },
   { id: 'skins', label: '옷' },
+  { id: 'islands', label: '미끼·건초' },
 ]
 
 /** 값이 적힌 사기 버튼. 모자라면 흐리게 보이지만, 누르면 얼마가 필요한지 알려 준다. */
@@ -149,6 +152,36 @@ function Animals({ g }: { g: FarmGame }) {
 }
 
 /** 이미 가진 것: 쓰고 있으면 표시만, 아니면 고르는 버튼. */
+/** 어장 미끼와 목장 건초. 다리를 놓은 섬 것만 판다. */
+function IslandGoods({ g }: { g: FarmGame }) {
+  const { fishery, ranch } = g.extras
+  if (!fishery.open && !ranch.open) return <T style={styles.empty}>어장섬이나 목장섬으로 다리를 놓으면 미끼와 건초를 팔아요.</T>
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={styles.grid}>
+        {fishery.open &&
+          BAIT_IDS.map((id) => (
+            <Card key={id} art={art(`bait_${id}`)} name={BAITS[id].name} lines={[BAITS[id].desc, `가진 것 ${fishery.bait[id]}개`]}>
+              <BuyButton name={BAITS[id].name} price={BAITS[id].price} g={g} onPress={() => g.buyBait(id)} />
+            </Card>
+          ))}
+        {ranch.open && (
+          <Card art={art('hay')} name="건초 10개" lines={[`하루 한 마리에 하나`, `가진 것 ${ranch.hay}개`]}>
+            <BuyButton name="건초" price={{ gold: HAY_PRICE * 10 }} g={g} onPress={() => g.buyHay(10)} />
+          </Card>
+        )}
+        {ranch.open && (
+          <Card art={art('wheat')} name="건초 만들기" lines={[`밀 1개 → 건초 ${HAY_PER_WHEAT}개`, `창고의 밀 ${g.inventory.wheat[0]}개`]}>
+            <Pressable onPress={g.wheatToHay} accessibilityRole="button" accessibilityLabel="밀로 건초 만들기" style={styles.pick}>
+              <T bold style={{ fontSize: 12, color: '#ffffff' }}>만들기</T>
+            </Pressable>
+          </Card>
+        )}
+      </View>
+    </View>
+  )
+}
+
 function OwnedButton({ on, now, pick, label, onPress }: { on: boolean; now: string; pick: string; label: string; onPress: () => void }) {
   return on ? (
     <T bold style={styles.done}>{now}</T>
@@ -190,7 +223,7 @@ export default function ShopPanel({ g, onClose, goldRef }: { g: FarmGame; onClos
       }
       header={<PanelTabs tabs={SHOP_TABS} tab={tab} onChange={setTab} />}
     >
-      {tab === 'seeds' ? <Seeds g={g} /> : tab === 'decos' ? <Decos g={g} /> : tab === 'animals' ? <Animals g={g} /> : <Skins g={g} />}
+      {tab === 'seeds' ? <Seeds g={g} /> : tab === 'decos' ? <Decos g={g} /> : tab === 'animals' ? <Animals g={g} /> : tab === 'skins' ? <Skins g={g} /> : <IslandGoods g={g} />}
     </Panel>
   )
 }

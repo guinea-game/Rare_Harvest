@@ -1143,7 +1143,220 @@ const fountain = svg(`
   <path d="M6 72 C6 62 94 62 94 72 L88 94 C80 98 20 98 12 94Z" fill="#c4ccda" stroke="${INK}" stroke-width="4"/>
   <path d="M14 72 C20 66 80 66 86 72 C80 78 20 78 14 72Z" fill="#5ab4f0"/>`)
 
+
+/* ---------- 어장 물고기 ---------- */
+
+type Deco = { back?: string; on?: string; front?: string }
+/** 왼쪽을 보는 통통한 물고기. 꼬리는 오른쪽. */
+const fishArt = (body: string, belly: string, fin: string, o: Deco = {}) => svg(`
+  ${o.back ?? ''}
+  <path d="M74 52 L96 30 L92 54 L96 80 Z" fill="${fin}" stroke="${INK}" stroke-width="4"/>
+  <path d="M34 32 C40 18 58 18 64 30Z" fill="${fin}" stroke="${INK}" stroke-width="4"/>
+  <path d="M6 56 C6 34 30 26 50 26 C70 26 82 42 82 56 C82 72 68 86 46 86 C24 86 6 76 6 56Z" fill="${body}" stroke="${INK}" stroke-width="4"/>
+  <path d="M14 66 C24 80 56 82 72 68 C62 78 30 82 14 66Z" fill="${belly}"/>
+  <path d="M58 40 C64 48 64 62 58 72" fill="none" stroke="${fin}" stroke-width="4"/>
+  ${o.on ?? ''}
+  ${faceS(32, 56, 0.85)}
+  ${o.front ?? ''}`)
+/** 몸을 S 자로 꼰 바다뱀. */
+const drakeArt = (body: string, belly: string, fin: string, o: Deco = {}) => svg(`
+  ${o.back ?? ''}
+  <path d="M84 88 C96 70 70 62 56 70 C40 80 22 74 30 58" fill="none" stroke="${INK}" stroke-width="22"/>
+  <path d="M84 88 C96 70 70 62 56 70 C40 80 22 74 30 58" fill="none" stroke="${body}" stroke-width="14"/>
+  <path d="M84 88 C96 70 70 62 56 70 C40 80 22 74 30 58" fill="none" stroke="${belly}" stroke-width="4" stroke-dasharray="6 6"/>
+  <path d="M36 14 L46 4 L50 18 L60 8 L60 24Z" fill="${fin}" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M14 40 C14 22 30 14 46 18 C64 22 66 46 54 56 C42 66 14 60 14 40Z" fill="${body}" stroke="${INK}" stroke-width="4"/>
+  <path d="M14 44 C20 52 34 56 46 54 C36 60 18 58 14 44Z" fill="${belly}"/>
+  ${o.on ?? ''}
+  ${faceS(34, 38, 0.75)}
+  ${o.front ?? ''}`)
+const scales = (c: string) => `<path d="M30 46 C34 40 40 40 42 46 M46 42 C50 36 56 36 58 42 M38 60 C42 54 48 54 50 60 M54 58 C58 52 64 52 66 58" fill="none" stroke="${c}" stroke-width="3"/>`
+const stripe = (c: string) => `<path d="M14 54 C30 48 60 48 80 54 C60 58 30 60 14 54Z" fill="${c}"/>`
+const bolt = (x: number, y: number, c: string) => `<path d="M${x} ${y} L${x - 8} ${y + 16} L${x} ${y + 16} L${x - 6} ${y + 30} L${x + 10} ${y + 10} L${x + 2} ${y + 10} L${x + 8} ${y}Z" fill="${c}" stroke="${INK}" stroke-width="2.5"/>`
+const crescent = (x: number, y: number, c: string) => `<path d="M${x} ${y - 12} C${x - 16} ${y - 8} ${x - 16} ${y + 10} ${x} ${y + 12} C${x - 8} ${y + 4} ${x - 8} ${y - 4} ${x}  ${y - 12}Z" fill="${c}" stroke="${INK}" stroke-width="2.5"/>`
+const starOf = (x: number, y: number, r: number, c: string) => `<path d="M${starPath(x, y, r)}Z" fill="${c}" stroke="${INK}" stroke-width="2.5"/>`
+const leaf = (x: number, y: number, c: string) => `<path d="M${x} ${y - 12} L${x + 4} ${y - 4} L${x + 12} ${y - 6} L${x + 8} ${y + 2} L${x + 12} ${y + 8} L${x + 2} ${y + 6} L${x} ${y + 14} L${x - 2} ${y + 6} L${x - 12} ${y + 8} L${x - 8} ${y + 2} L${x - 12} ${y - 6} L${x - 4} ${y - 4}Z" fill="${c}" stroke="${INK}" stroke-width="2.5"/>`
+const crown3 = (x: number, y: number) => `<path d="M${x - 12} ${y + 8} L${x - 12} ${y - 6} L${x - 6} ${y + 2} L${x} ${y - 8} L${x + 6} ${y + 2} L${x + 12} ${y - 6} L${x + 12} ${y + 8}Z" fill="#ffd84a" stroke="${INK}" stroke-width="3"/>`
+const note = (x: number, y: number, c: string) => `<path d="M${x} ${y} L${x} ${y - 18} L${x + 10} ${y - 14}" fill="none" stroke="${INK}" stroke-width="6"/><path d="M${x} ${y} L${x} ${y - 18} L${x + 10} ${y - 14}" fill="none" stroke="${c}" stroke-width="2.5"/><circle cx="${x - 4}" cy="${y}" r="5" fill="${c}" stroke="${INK}" stroke-width="2.5"/>`
+const drops = (c: string) => `<circle cx="12" cy="20" r="5" fill="${c}" stroke="${INK}" stroke-width="2.5"/><circle cx="88" cy="14" r="4" fill="${c}" stroke="${INK}" stroke-width="2.5"/><circle cx="22" cy="92" r="4" fill="${c}" stroke="${INK}" stroke-width="2.5"/>`
+const rainbow = `<path d="M14 54 C30 46 60 46 80 54" fill="none" stroke="#ff7f7f" stroke-width="4"/><path d="M14 60 C30 52 60 52 80 60" fill="none" stroke="#ffe36e" stroke-width="4"/><path d="M16 66 C30 58 60 58 78 66" fill="none" stroke="#7cc0ff" stroke-width="4"/>`
+
+const carp = fishArt('#d8a050', '#f4d890', '#b07830')
+const carpRipe = fishArt('#c88838', '#f0c878', '#a06828', { front: sparkle(88, 14, 5.5, '#ffe7a0') })
+const carpTop = fishArt('#ffc83a', '#fff0a0', '#e09a20', { back: aura('#fff1b0'), on: scales('#ffe890'), front: sparkle(10, 22, 6, '#fff8c8') + sparkle(90, 90, 5, '#fff8c8') })
+const carpSakura = fishArt('#ffb0c8', '#ffe0ea', '#f080a8', { front: petal5(14, 18) + petal5(84, 90) + sparkle(90, 14, 5, '#fff0f6') })
+const carpDragon = fishArt('#5ad0d8', '#c8f4f0', '#2a98b0', { back: aura('#d8f8f4'), on: '<path d="M16 64 C4 74 4 88 14 94 M22 66 C16 80 22 92 30 94" fill="none" stroke="#ffd84a" stroke-width="3"/>', front: sparkle(88, 14, 6, '#ffffff') + sparkle(10, 20, 5, '#c8f4ff') })
+const trout = fishArt('#a8b48a', '#e8ecd0', '#7a8a60', { on: stripe('#f0a0a8') })
+const troutRipe = fishArt('#98a878', '#e0e8c0', '#6a7a50', { on: stripe('#e87a8a'), front: sparkle(88, 14, 5.5, '#ffe0e8') })
+const troutTop = fishArt('#c8d0b8', '#f4f4ec', '#8a9a70', { back: aura('#ffe8f4'), on: rainbow, front: sparkle(10, 22, 6, '#ffffff') + sparkle(90, 88, 5, '#ffffff') })
+const troutFalls = fishArt('#7cc8f8', '#dcf4ff', '#4a98d8', { on: stripe('#ffffff'), front: drops('#a4dcfa') })
+const troutMoon = fishArt('#c8d8ff', '#f4f8ff', '#8aa0e0', { back: aura('#e8eeff'), on: stripe('#ffffff'), front: crescent(88, 16, '#fff4b0') + sparkle(10, 20, 5, '#ffffff') })
+const salmon = fishArt('#f08a5a', '#ffd0b0', '#c86040')
+const salmonRipe = fishArt('#e8703c', '#ffc098', '#b04c30', { on: '<path d="M30 44 L40 70 M44 42 L54 72 M58 44 L66 68" fill="none" stroke="#ffd8c0" stroke-width="3"/>', front: sparkle(88, 14, 5.5, '#ffe0d0') })
+const salmonTop = fishArt('#d8e4f0', '#ffffff', '#98aac0', { back: aura('#eef4fa'), on: scales('#ffffff'), front: sparkle(10, 22, 6, '#ffffff') + sparkle(90, 88, 5, '#ffffff') })
+const salmonMaple = fishArt('#e8603c', '#ffb890', '#b03c28', { front: leaf(14, 20, '#ff9a2a') + leaf(86, 90, '#e8402c') })
+const salmonGold = fishArt('#ffd23a', '#fff4b0', '#e8961e', { back: aura('#fff1b0') + `<path d="${sunRays}" fill="none" stroke="#ffb63a" stroke-width="5"/>`, on: scales('#fff0a0'), front: sparkle(90, 12, 6, '#fff8c8') })
+const smeltArt = (body: string, belly: string, fin: string, o: Deco = {}) => fishArt(body, belly, fin, { ...o, on: `<path d="M20 56 L76 56" stroke="${fin}" stroke-width="3"/>${o.on ?? ''}` })
+const smelt = smeltArt('#d8ecf8', '#ffffff', '#9cc4dc')
+const smeltRipe = smeltArt('#c4e4f8', '#ffffff', '#88b4d4', { front: sparkle(88, 14, 5.5, '#ffffff') })
+const smeltTop = smeltArt('#9ce0ff', '#e8faff', '#5ab4e0', { back: aura('#e4f8ff'), on: snowflake(56, 44, 6), front: sparkle(10, 22, 6, '#ffffff') + sparkle(90, 88, 5, '#ffffff') })
+const smeltAurora = smeltArt('#8af0c8', '#e0fff4', '#5ab8c8', { on: '<path d="M16 48 C30 40 60 40 78 48" fill="none" stroke="#c8a0ff" stroke-width="5"/>', front: sparkle(88, 14, 5, '#e0fff4') + sparkle(12, 90, 5, '#c8a0ff') })
+const smeltStar = smeltArt('#fff0a0', '#fffbe0', '#e8c048', { back: aura('#fff8d0'), front: starOf(88, 18, 11, '#ffe36e') + sparkle(10, 22, 5, '#ffffff') })
+const merfish = fishArt('#8ad8e8', '#e0f8ff', '#4aa8c8', { on: scales('#d0f4ff') })
+const merfishRipe = fishArt('#6ac8e0', '#d8f4ff', '#3a98b8', { on: scales('#c0f0ff'), front: sparkle(88, 14, 5.5, '#ffffff') })
+const merfishTop = fishArt('#f4ecff', '#ffffff', '#c8b0e8', { back: aura('#f8f0ff'), on: '<circle cx="36" cy="44" r="3.5" fill="#ffffff" stroke="#c8b0e8" stroke-width="1.5"/><circle cx="50" cy="40" r="3.5" fill="#ffffff" stroke="#c8b0e8" stroke-width="1.5"/><circle cx="62" cy="46" r="3.5" fill="#ffffff" stroke="#c8b0e8" stroke-width="1.5"/>', front: sparkle(90, 88, 5, '#ffffff') + sparkle(10, 20, 6, '#ffffff') })
+const merfishSiren = fishArt('#b48aff', '#ecdcff', '#7a52d0', { on: scales('#e0ccff'), front: note(86, 24, '#ffe0f4') + sparkle(10, 20, 5, '#e8d8ff') })
+const merfishMermaid = fishArt('#ff9ad0', '#ffe4f2', '#e060a8', { back: aura('#ffe8f4'), on: scales('#ffd0e8'), front: crown3(48, 16) + sparkle(90, 88, 5.5, '#ffffff') })
+const seadrake = drakeArt('#5ab890', '#c8f0d8', '#2a8868')
+const seadrakeRipe = drakeArt('#48a880', '#b8e8c8', '#207858', { front: sparkle(88, 18, 5.5, '#e0ffe8') })
+const seadrakeTop = drakeArt('#3a8ce8', '#b8dcff', '#2a5ab8', { back: aura('#dcecff'), front: sparkle(88, 18, 6, '#ffffff') + sparkle(10, 86, 5, '#ffffff') })
+const seadrakeStorm = drakeArt('#8a9ad8', '#dce4ff', '#4a5aa8', { front: bolt(84, 10, '#ffe36e') + bolt(14, 70, '#ffe36e') })
+const seadrakeLeviathan = drakeArt('#2c5ab8', '#8ab4f0', '#183a80', { back: aura('#c8dcff', 47, 56), front: crown3(40, 10) + sparkle(90, 20, 6, '#ffffff') })
+
+/* ---------- 목장 산물 ---------- */
+
+const bottleArt = (milk: string, cap: string, o: Deco = {}) => svg(`
+  ${o.back ?? ''}
+  <path d="M34 8 L66 8 L66 22 L34 22Z" fill="${cap}" stroke="${INK}" stroke-width="4"/>
+  <path d="M38 22 L62 22 L62 32 C78 38 82 48 82 60 L82 86 C82 92 78 96 72 96 L28 96 C22 96 18 92 18 86 L18 60 C18 48 22 38 38 32Z" fill="#eaf4fa" stroke="${INK}" stroke-width="4"/>
+  <path d="M22 54 C22 48 78 48 78 54 L78 86 C78 90 76 92 72 92 L28 92 C24 92 22 90 22 86Z" fill="${milk}"/>
+  <path d="M26 40 L28 80" stroke="#ffffff" stroke-width="4"/>
+  ${o.on ?? ''}
+  ${faceS(50, 72, 0.7)}
+  ${o.front ?? ''}`)
+const milk = bottleArt('#ffffff', '#5aa0e0')
+const milkRipe = bottleArt('#fff8e8', '#4a88d0', { on: '<path d="M22 54 C34 46 66 46 78 54 C66 60 34 60 22 54Z" fill="#fff0c8"/>', front: sparkle(88, 20, 5.5, '#ffffff') })
+const milkTop = bottleArt('#ffe08a', '#e8a020', { back: aura('#fff1b0'), front: sparkle(10, 24, 6, '#fff8c8') + sparkle(90, 22, 5, '#fff8c8') })
+const milkCloud = bottleArt('#e8f4ff', '#7cc0f0', { front: '<path d="M4 90 C4 80 14 78 18 84 C22 74 36 76 36 86 C44 84 44 98 36 98 L12 98 C6 98 4 94 4 90Z M64 30 C64 22 72 20 76 26 C80 18 94 20 94 28 C98 34 92 38 88 38 L70 38 C66 38 64 34 64 30Z" fill="#ffffff" stroke="' + INK + '" stroke-width="3.5"/>' + sparkle(10, 20, 5, '#ffffff') })
+const starCream = svg(`
+  ${aura('#fff4c0', 47, 56)}
+  <path d="M30 50 C24 30 42 20 50 30 C56 14 80 22 72 42 C86 42 86 58 72 58 L28 58 C14 58 16 44 30 50Z" fill="#fffbe8" stroke="${INK}" stroke-width="4"/>
+  <path d="M10 56 L90 56 C88 80 72 94 50 94 C28 94 12 80 10 56Z" fill="#8ab4e8" stroke="${INK}" stroke-width="4"/>
+  ${starOf(50, 22, 12, '#ffe36e')}
+  ${faceS(50, 74, 0.7)}
+  ${sparkle(12, 24, 6, '#fff8c8')}${sparkle(90, 30, 5, '#ffffff')}`)
+const yarnArt = (fill: string, line: string, o: Deco = {}) => svg(`
+  ${o.back ?? ''}
+  <path d="M50 12 C74 10 92 30 90 54 C88 80 70 94 48 92 C24 90 8 72 10 50 C12 28 28 14 50 12Z" fill="${fill}" stroke="${INK}" stroke-width="4"/>
+  <path d="M20 34 C34 30 44 40 42 54 M64 18 C56 32 62 44 80 46 M18 66 C32 62 48 70 54 86 M60 60 C70 58 80 66 82 74" fill="none" stroke="${line}" stroke-width="4"/>
+  ${o.on ?? ''}
+  ${faceS(50, 58, 0.75)}
+  ${o.front ?? ''}`)
+const wool = yarnArt('#fff6ea', '#e4d4c0')
+const woolRipe = yarnArt('#ffffff', '#e8dcc8', { front: sparkle(90, 18, 5.5, '#ffffff') })
+const woolTop = yarnArt('#ffe0f0', '#f4b0d0', { back: aura('#fff0f8'), front: sparkle(10, 20, 6, '#ffffff') + sparkle(90, 86, 5, '#ffffff') })
+const woolCloud = yarnArt('#d8ecff', '#a8ccf0', { front: '<path d="M2 88 C2 78 12 76 16 82 C20 72 34 74 34 84 C42 82 42 96 34 96 L10 96 C4 96 2 92 2 88Z" fill="#ffffff" stroke="' + INK + '" stroke-width="3.5"/>' + sparkle(90, 18, 5.5, '#ffffff') })
+const woolGolden = yarnArt('#ffcc30', '#e89a18', { back: aura('#fff1b0') + `<path d="${sunRays}" fill="none" stroke="#ffb63a" stroke-width="5"/>`, front: sparkle(10, 20, 6, '#fff8c8') })
+const jugArt = (fill: string, body: string, o: Deco = {}) => svg(`
+  ${o.back ?? ''}
+  <path d="M74 36 C92 36 92 70 74 70" fill="none" stroke="${INK}" stroke-width="12"/><path d="M74 36 C92 36 92 70 74 70" fill="none" stroke="${body}" stroke-width="5"/>
+  <path d="M28 14 L72 14 L66 26 C80 34 82 52 80 70 C78 88 66 96 50 96 C34 96 22 88 20 70 C18 52 20 34 34 26Z" fill="${body}" stroke="${INK}" stroke-width="4"/>
+  <path d="M24 50 C40 44 60 44 78 50 C80 70 74 90 50 92 C30 92 22 76 24 50Z" fill="${fill}"/>
+  ${o.on ?? ''}
+  ${faceS(50, 70, 0.7)}
+  ${o.front ?? ''}`)
+const goatmilk = jugArt('#fff8e8', '#c8a070')
+const goatmilkRipe = jugArt('#fff0d0', '#b88a58', { front: sparkle(88, 18, 5.5, '#ffffff') })
+const goatmilkTop = jugArt('#ffe8c8', '#e0a8c8', { back: aura('#fff0f4'), front: bloom(80, 16, '#ff9ac0') + sparkle(10, 22, 5, '#ffffff') })
+const cheeseArt = (fill: string, hole: string, o: Deco = {}) => svg(`
+  ${o.back ?? ''}
+  <path d="M8 44 L80 20 L92 48 L92 84 L8 84Z" fill="${fill}" stroke="${INK}" stroke-width="4"/>
+  <path d="M8 44 L92 48" fill="none" stroke="${INK}" stroke-width="4"/>
+  <circle cx="30" cy="72" r="6" fill="${hole}"/><circle cx="72" cy="66" r="5" fill="${hole}"/><circle cx="56" cy="34" r="4" fill="${hole}"/>
+  ${o.on ?? ''}
+  ${faceS(50, 64, 0.7)}
+  ${o.front ?? ''}`)
+const herbCheese = cheeseArt('#e8f0a0', '#b8c860', { on: '<path d="M16 58 L22 52 M80 76 L86 70 M44 76 L48 70" stroke="#6cb84a" stroke-width="4"/>', front: sparkle(12, 20, 5, '#f4ffd8') })
+const ancientCheese = cheeseArt('#f0a838', '#c07820', { back: aura('#fff0c8', 47, 56), front: sparkle(90, 14, 6, '#fff8c8') + sparkle(10, 20, 5, '#fff8c8') })
+const maneArt = (cols: string[], o: Deco = {}) => svg(`
+  ${o.back ?? ''}
+  ${cols.map((c, i) => `<path d="M${30 + i * 10} 10 C${10 + i * 10} 36 ${60 + i * 8} 56 ${36 + i * 10} 94" fill="none" stroke="${INK}" stroke-width="14"/>`).join('')}
+  ${cols.map((c, i) => `<path d="M${30 + i * 10} 10 C${10 + i * 10} 36 ${60 + i * 8} 56 ${36 + i * 10} 94" fill="none" stroke="${c}" stroke-width="7"/>`).join('')}
+  <path d="M26 6 L72 6 L68 20 L30 20Z" fill="#ffd84a" stroke="${INK}" stroke-width="4"/>
+  ${o.on ?? ''}
+  ${o.front ?? ''}`)
+const mane = maneArt(['#fff0fa', '#ffe4f4', '#fff0fa', '#ffe4f4'])
+const maneRipe = maneArt(['#ffe0f4', '#ffffff', '#ffe0f4', '#ffffff'], { front: sparkle(88, 40, 5.5, '#ffffff') })
+const maneTop = maneArt(['#ff8a8a', '#ffe36e', '#7cd88a', '#7cc0ff'], { back: aura('#fff0fa'), front: sparkle(88, 40, 6, '#ffffff') + sparkle(12, 60, 5, '#ffffff') })
+const maneMoon = maneArt(['#c8d0ff', '#e8ecff', '#c8d0ff', '#e8ecff'], { front: crescent(86, 50, '#fff4b0') + sparkle(12, 60, 5, '#ffffff') })
+const maneDream = maneArt(['#d8a8ff', '#ffb0e0', '#a8c8ff', '#d8a8ff'], { back: aura('#f0e0ff'), front: starOf(86, 46, 9, '#fff0a0') + starOf(14, 70, 7, '#fff0a0') })
+const featherArt = (fill: string, vein: string, o: Deco = {}) => svg(`
+  ${o.back ?? ''}
+  <path d="M80 8 C96 30 78 64 46 80 L26 88 L30 68 C40 34 58 14 80 8Z" fill="${fill}" stroke="${INK}" stroke-width="4"/>
+  <path d="M14 96 L70 22" fill="none" stroke="${INK}" stroke-width="10"/><path d="M14 96 L70 22" fill="none" stroke="${vein}" stroke-width="4"/>
+  <path d="M50 54 L70 50 M42 66 L58 66 M58 42 L78 36" fill="none" stroke="${vein}" stroke-width="3"/>
+  ${o.on ?? ''}
+  ${faceS(52, 46, 0.6)}
+  ${o.front ?? ''}`)
+const feather = featherArt('#e8d0a8', '#b08a5a')
+const featherRipe = featherArt('#e0c088', '#a07040', { front: sparkle(14, 20, 5.5, '#fff4d8') })
+const featherTop = featherArt('#ffd23a', '#e09a18', { back: aura('#fff1b0'), front: sparkle(14, 20, 6, '#fff8c8') + sparkle(90, 86, 5, '#fff8c8') })
+const featherStorm = featherArt('#8ab4e8', '#4a78c0', { front: bolt(20, 14, '#ffe36e') + sparkle(90, 86, 5, '#ffffff') })
+const featherSun = featherArt('#ff8a3a', '#d04c1c', { back: aura('#fff0c8') + `<path d="${sunRays}" fill="none" stroke="#ffb63a" stroke-width="5"/>`, front: sparkle(14, 18, 6, '#fff8c8') })
+
+/* ---------- 섬 버튼 · 미끼 · 건초 · 동물 ---------- */
+
+const trap = svg(`
+  <path d="M18 40 C18 20 82 20 82 40 L82 78 C82 92 18 92 18 78Z" fill="#c8a070" stroke="${INK}" stroke-width="4"/>
+  <path d="M18 52 L82 52 M18 66 L82 66 M34 26 L34 88 M50 22 L50 90 M66 26 L66 88" fill="none" stroke="#8a6040" stroke-width="3"/>
+  <path d="M50 6 L50 22" stroke="${INK}" stroke-width="4"/><circle cx="50" cy="8" r="7" fill="#ff5a4a" stroke="${INK}" stroke-width="3"/>
+  <path d="M30 62 C34 54 46 54 50 62 C46 70 34 70 30 62Z M50 62 L58 56 L58 68Z" fill="#7cc8f8" stroke="${INK}" stroke-width="2.5"/>`)
+const barn = svg(`
+  <path d="M10 44 L50 12 L90 44 L90 94 L10 94Z" fill="#d84a3c" stroke="${INK}" stroke-width="4"/>
+  <path d="M4 46 L50 8 L96 46" fill="none" stroke="#fff4e0" stroke-width="6"/>
+  <path d="M34 94 L34 58 L66 58 L66 94Z" fill="#fff4e0" stroke="${INK}" stroke-width="4"/>
+  <path d="M34 58 L66 94 M66 58 L34 94" stroke="#d84a3c" stroke-width="4"/>
+  <path d="M42 30 L58 30 L58 44 L42 44Z" fill="#ffe68a" stroke="${INK}" stroke-width="3"/>`)
+const hay = svg(`
+  <path d="M10 34 C10 22 90 22 90 34 L90 80 C90 92 10 92 10 80Z" fill="#f0cc5a" stroke="${INK}" stroke-width="4"/>
+  <path d="M10 34 C10 46 90 46 90 34" fill="none" stroke="${INK}" stroke-width="4"/>
+  <path d="M30 40 L30 88 M70 40 L70 88" stroke="#b06a30" stroke-width="6"/>
+  <path d="M18 56 L24 62 M46 54 L50 60 M58 70 L62 76 M80 58 L84 52" stroke="#c89a30" stroke-width="3"/>`)
+const baitWorm = svg(`
+  <path d="M10 80 C10 50 40 60 50 44 C60 28 86 36 84 58 C82 76 60 70 54 84" fill="none" stroke="${INK}" stroke-width="20"/>
+  <path d="M10 80 C10 50 40 60 50 44 C60 28 86 36 84 58 C82 76 60 70 54 84" fill="none" stroke="#f0908a" stroke-width="12"/>
+  <path d="M26 60 L30 66 M44 50 L48 56 M70 38 L70 46" stroke="#d06a64" stroke-width="3"/>
+  ${faceS(80, 52, 0.5)}`)
+const baitShiny = svg(`
+  ${aura('#fff4c0', 40, 52)}
+  <path d="M30 20 C60 14 80 40 70 70 C60 92 30 88 26 66Z" fill="#ffd23a" stroke="${INK}" stroke-width="4"/>
+  <path d="M38 34 C52 32 62 46 58 62" fill="none" stroke="#fff8c8" stroke-width="5"/>
+  <path d="M26 66 L18 88 L30 80" fill="none" stroke="${INK}" stroke-width="5"/>
+  <circle cx="50" cy="14" r="6" fill="#ffffff" stroke="${INK}" stroke-width="3"/>
+  ${sparkle(88, 24, 6, '#ffffff')}${sparkle(12, 40, 5, '#ffffff')}`)
+const baitMagic = svg(`
+  ${aura('#ecdcff', 44, 54)}
+  <path d="M50 10 L72 42 L50 92 L28 42Z" fill="#b48aff" stroke="${INK}" stroke-width="4"/>
+  <path d="M28 42 L72 42 M50 10 L42 42 L50 92 L58 42Z" fill="none" stroke="#e8d8ff" stroke-width="3"/>
+  ${sparkle(86, 20, 6, '#ffffff')}${sparkle(14, 74, 5, '#e8d8ff')}`)
+const head = (base: string, o: { ears?: string; horn?: string; mane?: string; spots?: string; snout?: string; beak?: boolean } = {}) => svg(`
+  ${o.mane ?? ''}
+  ${o.ears ?? `<path d="M14 36 L4 24 L22 26Z M86 36 L96 24 L78 26Z" fill="${base}" stroke="${INK}" stroke-width="4"/>`}
+  ${o.horn ?? ''}
+  <path d="M50 14 C76 14 86 34 86 54 C86 80 70 94 50 94 C30 94 14 80 14 54 C14 34 24 14 50 14Z" fill="${base}" stroke="${INK}" stroke-width="4"/>
+  ${o.spots ?? ''}
+  ${o.beak ? '<path d="M36 62 L64 62 L50 86Z" fill="#ffb63a" stroke="' + INK + '" stroke-width="4"/>' : `<path d="M28 66 C28 56 72 56 72 66 C72 82 28 82 28 66Z" fill="${o.snout ?? '#ffc8c8'}" stroke="${INK}" stroke-width="4"/><circle cx="42" cy="68" r="3" fill="${INK}"/><circle cx="58" cy="68" r="3" fill="${INK}"/>`}
+  ${faceS(50, 46, 0.75)}`)
+const animalCow = head('#ffffff', { spots: '<path d="M60 18 C76 20 84 34 80 44 C70 44 60 34 60 18Z M18 46 C26 40 34 46 30 56 C22 58 16 54 18 46Z" fill="#4a3038"/>', horn: '<path d="M26 22 L18 6 L32 16Z M74 22 L82 6 L68 16Z" fill="#fff0c8" stroke="' + INK + '" stroke-width="3"/>' })
+const animalSheep = head('#fff0e0', { mane: '<path d="M12 40 C2 30 10 10 26 14 C30 0 54 0 58 10 C70 0 92 10 86 26 C100 34 94 56 84 56 L16 56 C4 56 2 44 12 40Z" fill="#ffffff" stroke="' + INK + '" stroke-width="4"/>', snout: '#ffd8c0' })
+const animalGoat = head('#e8d4b0', { horn: '<path d="M30 20 C20 8 10 12 8 22 M70 20 C80 8 90 12 92 22" fill="none" stroke="' + INK + '" stroke-width="10"/><path d="M30 20 C20 8 10 12 8 22 M70 20 C80 8 90 12 92 22" fill="none" stroke="#a08060" stroke-width="4"/>', snout: '#f4e4c8', spots: '<path d="M42 84 L50 98 L58 84Z" fill="#fff8e8" stroke="' + INK + '" stroke-width="3"/>' })
+const animalUnicorn = head('#ffffff', { horn: '<path d="M44 18 L50 -4 L56 18Z" fill="#ffd84a" stroke="' + INK + '" stroke-width="3"/>', mane: '<path d="M70 14 C90 20 96 44 90 64 M76 20 C92 34 92 52 84 70" fill="none" stroke="#ff9ad0" stroke-width="10"/><path d="M80 24 C90 40 88 56 80 74" fill="none" stroke="#7cc0ff" stroke-width="6"/>', snout: '#ffe0ec' })
+const animalGriffin = head('#ffcc4a', { beak: true, ears: '<path d="M18 30 L6 8 L30 20Z M82 30 L94 8 L70 20Z" fill="#e8962a" stroke="' + INK + '" stroke-width="4"/>', spots: '<path d="M20 74 C30 84 40 90 50 90 C60 90 70 84 80 74 L80 92 L20 92Z" fill="#fff0c8"/>' })
+
 export const SPRITES = {
+  carp, carp_ripe: carpRipe, carp_top: carpTop, sakura_carp: carpSakura, dragon_carp: carpDragon,
+  trout, trout_ripe: troutRipe, trout_top: troutTop, falls_trout: troutFalls, moon_trout: troutMoon,
+  salmon, salmon_ripe: salmonRipe, salmon_top: salmonTop, maple_salmon: salmonMaple, gold_salmon: salmonGold,
+  smelt, smelt_ripe: smeltRipe, smelt_top: smeltTop, aurora_smelt: smeltAurora, star_smelt: smeltStar,
+  merfish, merfish_ripe: merfishRipe, merfish_top: merfishTop, siren_fish: merfishSiren, mermaid_fish: merfishMermaid,
+  seadrake, seadrake_ripe: seadrakeRipe, seadrake_top: seadrakeTop, storm_drake: seadrakeStorm, leviathan: seadrakeLeviathan,
+  milk, milk_ripe: milkRipe, milk_top: milkTop, cloud_milk: milkCloud, star_cream: starCream,
+  wool, wool_ripe: woolRipe, wool_top: woolTop, cloud_wool: woolCloud, golden_fleece: woolGolden,
+  goatmilk, goatmilk_ripe: goatmilkRipe, goatmilk_top: goatmilkTop, herb_cheese: herbCheese, ancient_cheese: ancientCheese,
+  mane, mane_ripe: maneRipe, mane_top: maneTop, moon_mane: maneMoon, dream_mane: maneDream,
+  feather, feather_ripe: featherRipe, feather_top: featherTop, storm_feather: featherStorm, sun_feather: featherSun,
+  fishery: trap, ranch: barn, hay, bait_worm: baitWorm, bait_shiny: baitShiny, bait_magic: baitMagic,
+  animal_cow: animalCow, animal_sheep: animalSheep, animal_goat: animalGoat, animal_unicorn: animalUnicorn, animal_griffin: animalGriffin,
   cherry,
   peach,
   apple,

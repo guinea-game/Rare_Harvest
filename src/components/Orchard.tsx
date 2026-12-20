@@ -4,6 +4,7 @@ import { Image } from 'expo-image'
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated'
 import { fruitDrops, fruitsOn, orchardScenes, treeArt, treeSceneOf, treeSpots, type Scene } from '../assets'
 import { FRUITS, FRUIT_DAYS, FRUIT_IDS, ORCHARD_LEVEL, ORCHARD_PRICE, TREE_DAYS, TREE_PRICE, isRipe, type FruitId, type Tree } from '../game/orchard'
+import type { SpriteName } from '../game/data'
 import { TREE_FLOAT, type FarmGame, type Float } from '../game/useFarmGame'
 import { PX, colors, snap } from '../theme'
 import { Butterflies, SkyLife } from './Ambience'
@@ -121,7 +122,7 @@ export function Orchard({ g, scene, cx, cy, disabled, onPlant }: { g: FarmGame; 
   const frame = backdropFrame(cx, cy)
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents={disabled ? 'none' : 'box-none'}>
-      <Backdrop island="orchard" scene={scene} cx={cx} cy={cy} />
+      <Backdrop island="orchard" scene={scene} cx={cx} cy={cy} open={{ left: g.extras.ranch.open }} />
       <View style={frame} pointerEvents="none">
         <SkyLife rain={g.rain} />
         <Image source={orchardScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
@@ -155,19 +156,22 @@ export function Modal({ maxWidth, onClose, children }: { maxWidth: number; onClo
 }
 
 /** 다리 놓기: 레벨과 골드가 모자라면 무엇이 더 필요한지 보여 준다. */
-export function BridgeModal({ level, gold, onConfirm, onClose }: { level: number; gold: number; onConfirm: () => void; onClose: () => void }) {
-  const high = level >= ORCHARD_LEVEL
-  const rich = gold >= ORCHARD_PRICE
+export type Bridge = { sprite: SpriteName; name: string; note: string; need: number; price: number }
+const ORCHARD_BRIDGE: Bridge = { sprite: 'orchard', name: '과수원섬', note: '나무는 물을 주지 않아도 자라고, 한 번 심으면 계속 열매를 맺어요.', need: ORCHARD_LEVEL, price: ORCHARD_PRICE }
+export function BridgeModal({ level, gold, onConfirm, onClose, to = ORCHARD_BRIDGE }: { level: number; gold: number; onConfirm: () => void; onClose: () => void; to?: Bridge }) {
+  const { sprite, name, note, need, price } = to
+  const high = level >= need
+  const rich = gold >= price
   return (
     <Modal maxWidth={340} onClose={onClose}>
-      <Sprite name="orchard" size={96} />
-      <T bold style={{ fontSize: 17, color: '#5a4024' }}>과수원섬으로 다리를 놓을까요?</T>
-      <T style={styles.note}>나무는 물을 주지 않아도 자라고, 한 번 심으면 계속 열매를 맺어요.</T>
+      <Sprite name={sprite} size={96} />
+      <T bold style={{ fontSize: 17, color: '#5a4024' }}>{name}으로 다리를 놓을까요?</T>
+      <T style={styles.note}>{note}</T>
       <T bold style={{ fontSize: 12, color: high && rich ? '#4f8a2a' : '#b0452f' }}>
-        Lv.{ORCHARD_LEVEL} (지금 Lv.{level}) · {ORCHARD_PRICE}G (보유 {gold}G)
+        Lv.{need} (지금 Lv.{level}) · {price}G (보유 {gold}G)
       </T>
       <View style={{ alignSelf: 'stretch' }}>
-        <YellowButton label={!high ? `Lv.${ORCHARD_LEVEL}부터 갈 수 있어요` : rich ? `${ORCHARD_PRICE}G로 다리 놓기` : '골드가 부족해요'} onPress={high && rich ? onConfirm : onClose} />
+        <YellowButton label={!high ? `Lv.${need}부터 갈 수 있어요` : rich ? `${price}G로 다리 놓기` : '골드가 부족해요'} onPress={high && rich ? onConfirm : onClose} />
       </View>
     </Modal>
   )

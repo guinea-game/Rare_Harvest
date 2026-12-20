@@ -171,7 +171,7 @@ function Star({ def, active }: { def: StarDef; active: boolean }) {
 }
 
 /** 하루가 바뀔 때 화면이 잠깐 밤하늘로 덮였다 돌아오는 전환 연출. bgActive 동안 화면을 덮고, show 동안만 달/글자/로딩바를 보여준다. */
-export function NightTransition({ bgActive, show, day, rain, scene, island, night, pan, cx, cy }: { scene: Scene; island: Island; /** 지금 있는 섬의 밤 그림. */ night: number; /** 섬을 옮기고 확대한 만큼. */ pan: ReturnType<typeof usePan>['style']; bgActive: boolean; show: boolean; day: number; rain: boolean; cx: number; cy: number }) {
+export function NightTransition({ bgActive, show, day, rain, scene, island, night, pan, cx, cy, open }: { scene: Scene; island: Island; /** 새로 놓은 다리. */ open?: { left?: boolean; right?: boolean }; /** 지금 있는 섬의 밤 그림. */ night: number; /** 섬을 옮기고 확대한 만큼. */ pan: ReturnType<typeof usePan>['style']; bgActive: boolean; show: boolean; day: number; rain: boolean; cx: number; cy: number }) {
   const reduce = useReducedMotion()
   const bg = useSharedValue(bgActive ? 1 : 0)
   useEffect(() => {
@@ -201,7 +201,7 @@ export function NightTransition({ bgActive, show, day, rain, scene, island, nigh
     <Animated.View style={[StyleSheet.absoluteFill, styles.nightWrap, bgStyle]} pointerEvents="none">
       {/* 낮 배경과 같은 자리에 놓아, 농장이 그대로 밤이 되는 것처럼 보인다. */}
       <Animated.View style={[StyleSheet.absoluteFill, pan]}>
-        <Backdrop island={island} scene={scene} night cx={cx} cy={cy} />
+        <Backdrop island={island} scene={scene} night cx={cx} cy={cy} open={open} />
         <Image source={night} contentFit="fill" style={backdropFrame(cx, cy)} />
       </Animated.View>
       {rain && <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(14,18,48,0.35)' }]} />}

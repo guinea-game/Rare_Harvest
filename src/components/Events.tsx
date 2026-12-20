@@ -78,6 +78,12 @@ function chipText(event: GameEvent | null) {
       return `상인 · ${PRODUCE[event.crop].name} ${MERCHANT_MUL}배`
     case 'snowman':
       return event.given ? null : '눈사람이 왔어요'
+    case 'goldfish':
+      return '어장에 황금 물고기!'
+    case 'wolf':
+      return '목장에 늑대!'
+    case 'lostSheep':
+      return '길 잃은 양'
     default:
       return null
   }

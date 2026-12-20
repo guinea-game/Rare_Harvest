@@ -3,7 +3,9 @@
 import type { Lot } from './auction'
 import type { GameEvent } from './events'
 import { startTools, type ToolLevels } from './tools'
+import { FISH, emptyFishery, type FisheryState } from './fishery'
 import { FRUITS, emptyOrchard, type OrchardState } from './orchard'
+import { emptyRanch, type RanchState } from './ranch'
 import { ALL_GRADES, CROPS, PRODUCE, gradeId, isQuick, type CropId, type Grade, type ProduceId, type RareId } from './data'
 
 /* ---------- 종자 상점 ---------- */
@@ -22,7 +24,8 @@ export const SEASON_CROPS: Record<string, CropId[]> = {
 /** 제철 작물은 고급 이상이 나올 확률이 이만큼 곱해진다. 제철이 아니어도 손해는 없다. */
 export const SEASON_BOOST = 1.5
 export const inSeason = (crop: CropId, season: string) => SEASON_CROPS[season].includes(crop)
-export const seasonOf = (crop: ProduceId) => (crop in FRUITS ? FRUITS[crop as keyof typeof FRUITS].season : cropSeason(crop as CropId))
+export const seasonOf = (crop: ProduceId) =>
+  crop in FRUITS ? FRUITS[crop as keyof typeof FRUITS].season : crop in FISH ? FISH[crop as keyof typeof FISH].season : crop in CROPS ? cropSeason(crop as CropId) : ''
 const cropSeason = (crop: CropId) => Object.keys(SEASON_CROPS).find((s) => inSeason(crop, s)) ?? ''
 
 /* ---------- 도감 보상 ---------- */
@@ -120,13 +123,15 @@ export type Extras = {
   skin: SkinId
   eggs: number
   orchard: OrchardState
+  fishery: FisheryState
+  ranch: RanchState
   /** 도구 강화 단계와 경매장에 맡긴 작물. */
   tools: ToolLevels
   auction: Lot[]
   /** 오늘의 돌발 사건. */
   event: GameEvent | null
 }
-export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), tools: startTools(), auction: [], event: null })
+export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), ranch: emptyRanch(), tools: startTools(), auction: [], event: null })
 
 /**
  * 저장된 값에 빠진 항목을 채운다. 종류가 생기기 전에 데려온 강아지는 누렁이다.
