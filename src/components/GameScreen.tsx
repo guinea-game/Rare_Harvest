@@ -15,7 +15,7 @@ import Dim from './Dim'
 import Farmyard from './Farmyard'
 import { EventChip, EventGuest, GoldenButterfly, MerchantModal } from './Events'
 import { AnimalModal, BaitModal, FISHERY_BRIDGE, Fishery, LostSheep, RANCH_BRIDGE, Ranch } from './Islands'
-import { BridgeModal, Orchard, PlantModal } from './Orchard'
+import { BridgeModal, Orchard, PlantModal, type OrchardTool } from './Orchard'
 import { Shows, useShake } from './Shows'
 import TitleScreen from './TitleScreen'
 import Weather from './Weather'
@@ -30,7 +30,7 @@ import PopIn from './PopIn'
 import Signpost from './Signpost'
 import Sprite from './Sprite'
 import SlideIn from './SlideIn'
-import Toolbar, { BadgeButton, SleepButton } from './Toolbar'
+import Toolbar, { BadgeButton, OrchardToolbar, SleepButton } from './Toolbar'
 
 const NO_FLOATS: Float[] = []
 
@@ -44,6 +44,8 @@ const FIELD_UP = 70
 const PINCH_WAIT_MS = 90
 /** 툴바가 차지하는 높이 (아래 여백 제외). */
 const TOOLBAR_H = 78
+/** 과수원 앞줄 나무의 열매 수 표 아래 끝 (cy 에서). 과수원에서는 여기까지 도구바 위로 보이게 한다. */
+const ORCHARD_FRONT = 140
 const TAB_BG: Partial<Record<Tab, string>> = { book: '#e4eec2' }
 
 export default function GameScreen() {
@@ -114,6 +116,7 @@ export default function GameScreen() {
   const away = here !== 'farm'
   /** 과수원 창: 다리 놓기, 또는 묘목을 심을 자리 번호. */
   const [orchardAsk, setOrchardAsk] = useState<'bridge' | number | null>(null)
+  const [orchardTool, setOrchardTool] = useState<OrchardTool>('picker')
   const { event } = g.extras
   const [merchantOpen, setMerchantOpen] = useState(false)
   const goldRef = useRef<HostInstance>(null)
@@ -129,6 +132,7 @@ export default function GameScreen() {
     setMoved(true)
     setSide(PLACES.indexOf(to) > PLACES.indexOf(here) ? 1 : -1)
     if (to === 'farm') seeFarm()
+    else if (to === 'orchard') pan.showField(ORCHARD_FRONT, h - edges.bottom - TOOLBAR_H - 4)
     else pan.reset()
     setPlace(to)
   }
@@ -281,7 +285,7 @@ export default function GameScreen() {
           </>
         ) : here === 'orchard' ? (
           <>
-            <Orchard g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onPlant={setOrchardAsk} />
+            <Orchard g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} tool={orchardTool} onPlant={setOrchardAsk} />
             {/* 농장으로 건너가는 줄다리 앞. */}
             <Signpost label="농장" x={Math.min(cx + 290, w - edges.right - unit - 36)} y={cy + 32} onPress={() => go('farm')} />
             <Signpost label="목장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 4} old={!ranch.open} dot={ranch.pens.some((p) => p?.ready)} onPress={() => (ranch.open ? go('ranch') : setRanchAsk('bridge'))} />
@@ -382,7 +386,9 @@ export default function GameScreen() {
           </View>
 
           <View style={[styles.toolbar, { left: edges.left, right: edges.right, bottom: edges.bottom }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
-            {away ? (
+            {here === 'orchard' ? (
+              <OrchardToolbar tool={orchardTool} setTool={setOrchardTool} season={g.season} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} />
+            ) : away ? (
               <View style={{ alignItems: 'flex-end', paddingBottom: 1 }} pointerEvents="box-none">
                 <SleepButton unit={unit} onPress={handleSleep} />
               </View>

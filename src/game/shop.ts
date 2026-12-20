@@ -4,7 +4,7 @@ import type { Lot } from './auction'
 import type { GameEvent } from './events'
 import { startTools, type ToolLevels } from './tools'
 import { FISH, emptyFishery, type FisheryState } from './fishery'
-import { FRUITS, emptyOrchard, type OrchardState } from './orchard'
+import { FRUITS, TREE_SLOTS, emptyOrchard, type OrchardState } from './orchard'
 import { emptyRanch, type RanchState } from './ranch'
 import { ALL_GRADES, CROPS, PRODUCE, gradeId, isQuick, type CropId, type Grade, type ProduceId, type RareId } from './data'
 
@@ -139,6 +139,9 @@ export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStoc
  */
 export function loadExtras(saved?: Partial<Extras>, harvests = 0, crops: ProduceId[] = []): Extras {
   const x = { ...emptyExtras(), ...saved }
+  // 나무 자리가 늘었으면 빈자리를 채운다.
+  const { trees } = x.orchard
+  if (trees.length < TREE_SLOTS) x.orchard = { ...x.orchard, trees: [...trees, ...Array<null>(TREE_SLOTS - trees.length).fill(null)] }
   if (!saved?.grown) x.grown = Object.fromEntries(crops.map((c) => [c, Math.floor(harvests / crops.length)]))
   return x.dog && !x.dogs.length ? { ...x, dogs: ['mutt'], dogNow: 'mutt' } : x
 }

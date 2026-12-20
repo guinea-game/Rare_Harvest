@@ -50,6 +50,8 @@ export const sprites: Record<SpriteName, number> = {
   apple: require('../assets/pixel/apple.png'),
   mandarin: require('../assets/pixel/mandarin.png'),
   orchard: require('../assets/pixel/orchard.png'),
+  picker: require('../assets/pixel/picker.png'),
+  shears: require('../assets/pixel/shears.png'),
   shop: require('../assets/pixel/shop.png'),
   egg: require('../assets/pixel/egg.png'),
   chick: require('../assets/pixel/chick.png'),
@@ -468,18 +470,21 @@ export const plazaArt = {
   winter: { shop: require('../assets/pixel/plaza_shop_winter.png'), tools: require('../assets/pixel/plaza_tools_winter.png'), auction: require('../assets/pixel/plaza_auction_winter.png'), fountain: require('../assets/pixel/plaza_fountain_winter.png') },
 }
 
-/** 과수원 나무 60×64px. 꽃 피는 봄과 여름이 달라서 배경보다 계절이 하나 더 많다. */
+/** 과수원 나무 60×64px. grow0~4: 하루에 한 단계씩 자라는 묘목. 꽃 피는 봄과 여름이 달라서 배경보다 계절이 하나 더 많다. */
 export const treeArt = {
-  sapling: { spring: require('../assets/pixel/tree_sapling_spring.png'), summer: require('../assets/pixel/tree_sapling_summer.png'), autumn: require('../assets/pixel/tree_sapling_autumn.png'), winter: require('../assets/pixel/tree_sapling_winter.png') },
-  young: { spring: require('../assets/pixel/tree_young_spring.png'), summer: require('../assets/pixel/tree_young_summer.png'), autumn: require('../assets/pixel/tree_young_autumn.png'), winter: require('../assets/pixel/tree_young_winter.png') },
+  grow0: { spring: require('../assets/pixel/tree_grow0_spring.png'), summer: require('../assets/pixel/tree_grow0_summer.png'), autumn: require('../assets/pixel/tree_grow0_autumn.png'), winter: require('../assets/pixel/tree_grow0_winter.png') },
+  grow1: { spring: require('../assets/pixel/tree_grow1_spring.png'), summer: require('../assets/pixel/tree_grow1_summer.png'), autumn: require('../assets/pixel/tree_grow1_autumn.png'), winter: require('../assets/pixel/tree_grow1_winter.png') },
+  grow2: { spring: require('../assets/pixel/tree_grow2_spring.png'), summer: require('../assets/pixel/tree_grow2_summer.png'), autumn: require('../assets/pixel/tree_grow2_autumn.png'), winter: require('../assets/pixel/tree_grow2_winter.png') },
+  grow3: { spring: require('../assets/pixel/tree_grow3_spring.png'), summer: require('../assets/pixel/tree_grow3_summer.png'), autumn: require('../assets/pixel/tree_grow3_autumn.png'), winter: require('../assets/pixel/tree_grow3_winter.png') },
+  grow4: { spring: require('../assets/pixel/tree_grow4_spring.png'), summer: require('../assets/pixel/tree_grow4_summer.png'), autumn: require('../assets/pixel/tree_grow4_autumn.png'), winter: require('../assets/pixel/tree_grow4_winter.png') },
   cherry: { spring: require('../assets/pixel/tree_cherry_spring.png'), summer: require('../assets/pixel/tree_cherry_summer.png'), autumn: require('../assets/pixel/tree_cherry_autumn.png'), winter: require('../assets/pixel/tree_cherry_winter.png') },
   peach: { spring: require('../assets/pixel/tree_peach_spring.png'), summer: require('../assets/pixel/tree_peach_summer.png'), autumn: require('../assets/pixel/tree_peach_autumn.png'), winter: require('../assets/pixel/tree_peach_winter.png') },
   apple: { spring: require('../assets/pixel/tree_apple_spring.png'), summer: require('../assets/pixel/tree_apple_summer.png'), autumn: require('../assets/pixel/tree_apple_autumn.png'), winter: require('../assets/pixel/tree_apple_winter.png') },
   mandarin: { spring: require('../assets/pixel/tree_mandarin_spring.png'), summer: require('../assets/pixel/tree_mandarin_summer.png'), autumn: require('../assets/pixel/tree_mandarin_autumn.png'), winter: require('../assets/pixel/tree_mandarin_winter.png') },
 }
+/** 열매를 다 따고 남은 밑동. */
+export const treeStumps = { plain: require('../assets/pixel/tree_stump.png'), winter: require('../assets/pixel/tree_stump_winter.png') }
 export const treeSceneOf = (season: string) => (season === '봄' ? 'spring' : season === '여름' ? 'summer' : season === '가을' ? 'autumn' : 'winter')
-/** 나무 위에 겹쳐 그리는 익은 열매. */
-export const fruitsOn = { cherry: require('../assets/pixel/fruits_cherry.png'), peach: require('../assets/pixel/fruits_peach.png'), apple: require('../assets/pixel/fruits_apple.png'), mandarin: require('../assets/pixel/fruits_mandarin.png') }
 export const fruitDrops = { cherry: require('../assets/pixel/fruit_drop_cherry.png'), peach: require('../assets/pixel/fruit_drop_peach.png'), apple: require('../assets/pixel/fruit_drop_apple.png'), mandarin: require('../assets/pixel/fruit_drop_mandarin.png') }
 export const treeSpots = { soil: require('../assets/pixel/tree_spot.png'), winter: require('../assets/pixel/tree_spot_winter.png') }
 

@@ -1238,6 +1238,8 @@ export type SpriteName =
   | 'diamond'
   | 'shop'
   | 'gavel'
+  | 'picker'
+  | 'shears'
   | `${'hoe' | 'water' | 'sickle'}_${1 | 2 | 3}`
   | 'egg'
   | FruitId

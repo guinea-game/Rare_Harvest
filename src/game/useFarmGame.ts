@@ -67,7 +67,7 @@ import { TOOL_TIERS, toolCost, toolName, toolSprite, type ToolId } from './tools
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
 import { BAITS, FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, PULL_COST, TRAP_NIGHTS, catchCount, catchFish, growTrap, isFull, type BaitId, type FisheryState } from './fishery'
 import { ANIMALS, COLLECT_COST, GOODS, GOOD_IDS, HAY_PER_WHEAT, HAY_PRICE, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, loveBoost, newPen, nightPen, type AnimalId, type RanchState } from './ranch'
-import { FRUITS, ORCHARD_LEVEL, ORCHARD_PRICE, PICK_COST, TREE_DAYS, TREE_PRICE, FRUIT_DAYS, FRUIT_IDS, bearing, fruitOrderDays, growTree, isRipe, pickCount, type FruitId, type OrchardState } from './orchard'
+import { FRUITS, ORCHARD_LEVEL, ORCHARD_PRICE, PICK_COST, PRUNE_AGE, PRUNE_COST, TREE_DAYS, TREE_PRICE, FRUIT_IDS, bearing, canPrune, fruitLeft, fruitOrderDays, growTree, isRipe, ripen, type FruitId, type OrchardState, type Tree } from './orchard'
 import {
   CHICKEN,
   CHICKEN_MAX,
@@ -655,8 +655,9 @@ export function useFarmGame() {
     }
     setNpcs(nextNpcs)
 
-    // 과수원: 하루 자란다.
-    const trees = extras.orchard.trees.map((t) => t && growTree(t))
+    // 과수원: 하루 자란다. 열매가 열리면 열매마다 등급을 정해 둔다 (새 날의 계절로).
+    const daySeason = SEASONS[Math.floor(day / 28) % 4]
+    const trees = extras.orchard.trees.map((t) => t && ripen(growTree(t), daySeason, (boost) => rollGrade(t.fruit, harvests, extras.grown[t.fruit] ?? 0, Math.random(), boost)))
     if (trees.some(Boolean)) setOrchard({ trees })
     // 어장: 통발에 물고기가 든다. 목장: 먹은 동물이 산물을 내놓는다 (못 쫓은 늑대가 먹이 하나를 훔쳐 먹었다).
     const traps = extras.fishery.traps.map((t) => t && growTrap(t))
@@ -682,8 +683,7 @@ export function useFarmGame() {
       // 스포 방지: 이미 아는 것만 요청한다. 일반은 해금한 작물, 고급·최상급은 한 번이라도 발견한 것만.
       const known = unlocked.flatMap((c) => pref.grades.filter((gr) => gr === 0 || found[gradeId(c, gr)] > 0).map((gr) => ({ crop: c, grade: gr })))
       if (!known.length) continue
-      // 과일은 다 자란 나무가 있는 것만, 일반 등급으로. 4일에 한 번 열리니 수량과 기한을 따로 잡는다.
-      // 섬 산물도 일반 등급으로: 열매가 열리는 과일, 통발을 놓은 어장의 물고기, 기르는 동물의 산물.
+      // 섬 산물도 일반 등급으로: 심어 둔 나무의 과일, 통발을 놓은 어장의 물고기, 기르는 동물의 산물.
       const side: { crop: ProduceId; days: (qty: number) => number }[] = !pref.grades.includes(0)
         ? []
         : [
@@ -922,49 +922,59 @@ export function useFarmGame() {
     return true
   }
 
+  /** 빈자리나 밑동에 묘목을 심는다. */
   const plantTree = (slot: number, fruit: FruitId) => {
-    if (extras.orchard.trees[slot] || !pay({ gold: TREE_PRICE })) return false
+    if ((extras.orchard.trees[slot] && !extras.orchard.trees[slot]!.stump) || !pay({ gold: TREE_PRICE })) return false
     setOrchard({ trees: extras.orchard.trees.map((t, i) => (i === slot ? { fruit, age: 0, rest: 0 } : t)) })
     addLog({ day, who: '과수원', text: `${FRUITS[fruit].tree}를 심었다. (-${TREE_PRICE}G)`, kind: 'system' })
     return true
   }
 
-  /** 다 익은 나무면 열매를 딴다. 아니면 며칠 남았는지 알려 준다. */
+  /** 열매를 한 알 딴다 (열매마다 등급이 정해져 있다). 마지막 한 알을 따면 밑동만 남는다. 안 익었으면 며칠 남았는지 알려 준다. */
   const pickTree = (slot: number) => {
     const { trees } = extras.orchard
-    const t = trees[slot]
-    if (!t) return
-    const f = FRUITS[t.fruit]
-    if (!isRipe(t)) return flash(t.age < TREE_DAYS ? `${f.tree}가 다 자라려면 ${TREE_DAYS - t.age}일 남았어요.` : `열매가 열리려면 ${FRUIT_DAYS - t.rest}일 남았어요.`)
+    const t0 = trees[slot]
+    if (!t0 || t0.stump) return
+    const f = FRUITS[t0.fruit]
+    if (!isRipe(t0)) return flash(`${f.tree}에 열매가 열리려면 ${TREE_DAYS - t0.age}일 남았어요.`)
     if (stamina < PICK_COST) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
+    // 옛 세이브처럼 등급이 아직 없으면 지금 정한다.
+    const t = ripen(t0, season, (boost) => rollGrade(t0.fruit, harvests, extras.grown[t0.fruit] ?? 0, Math.random(), boost))
+    const grade = t.grades![t.picked ?? 0]
+    const last = fruitLeft(t) <= 1
+    const next: Tree = last ? { fruit: t.fruit, age: 0, stump: true } : { ...t, picked: (t.picked ?? 0) + 1 }
     setStamina((v) => v - PICK_COST)
-    setOrchard({ trees: trees.map((x, i) => (i === slot ? { ...t, rest: 0 } : x)) })
+    setOrchard({ trees: trees.map((x, i) => (i === slot ? next : x)) })
     setHarvests((h) => h + 1)
     gainXp(XP.harvest)
-    // 열매마다 등급을 따로 뽑는다. 제철 보너스는 개수(두 배)로 받으므로 확률은 그대로다.
-    const grades = Array.from({ length: pickCount(t.fruit, season) }, () => rollGrade(t.fruit, harvests, extras.grown[t.fruit] ?? 0)).sort((a, b) => b - a)
-    countGrown(t.fruit, grades.length)
+    countGrown(t.fruit, 1)
     setInventory((inv) => {
       const row = { ...inv[t.fruit] }
-      for (const gr of grades) row[gr]++
+      row[grade]++
       return { ...inv, [t.fruit]: row }
     })
-    const [best, ...rest] = grades
-    if (best === 0) {
+    if (last) addLog({ day, who: '과수원', text: `${f.tree}의 열매를 다 땄다. 밑동에 새 묘목을 심을 수 있다.`, kind: 'system' })
+    if (grade === 0) {
       gainFame(1)
-      float(TREE_FLOAT + slot, `+${grades.length} ${f.name}`, 'harvest')
+      float(TREE_FLOAT + slot, `+1 ${f.name}`, 'harvest')
       return haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
     }
-    // 둘 다 고급 이상이면 가장 좋은 것만 크게 알리고, 나머지도 도감 · 명성 · 기록에는 남긴다.
-    let bonus = 0
-    for (const gr of rest) {
-      if (gr === 0) continue
-      const id = gradeId(t.fruit, gr)
-      bonus += RARES[id].fame
-      setFound((x) => ({ ...x, [id]: x[id] + 1 }))
-      addLog({ day, who: '발견', text: `${GRADES[gr].label} · ${RARES[id].name} 발견!`, kind: 'rare' })
-    }
-    discover(gradeId(t.fruit, best), TREE_FLOAT + slot, bonus)
+    discover(gradeId(t.fruit, grade), TREE_FLOAT + slot)
+  }
+
+  /** 가지치기: 자라는 동안 한 번. 열매가 더 많이 열리고 좋은 등급이 더 잘 나온다. */
+  const pruneTree = (slot: number) => {
+    const t = extras.orchard.trees[slot]
+    if (!t || t.stump) return
+    if (isRipe(t)) return flash('열매가 열린 나무는 가지치기를 할 수 없어요.')
+    if (t.pruned) return flash('이미 가지치기를 했어요.')
+    if (!canPrune(t)) return flash(`가지치기는 심고 ${PRUNE_AGE}일이 지나야 할 수 있어요.`)
+    if (stamina < PRUNE_COST) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
+    setStamina((v) => v - PRUNE_COST)
+    setOrchard({ trees: extras.orchard.trees.map((x, i) => (i === slot ? { ...t, pruned: true } : x)) })
+    gainXp(XP.harvest)
+    float(TREE_FLOAT + slot, '가지치기!')
+    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
   }
 
   /** 섬에서 거둔 것 (물고기 · 산물): 등급마다 창고에 넣고, 고급 이상은 도감에 기록한다. */
@@ -1298,6 +1308,8 @@ export function useFarmGame() {
     catchGoldfish,
     chaseWolf,
     returnSheep,
+    pruneTree,
+    flash,
     resetGame,
     addDevGold,
     setDevLevel,

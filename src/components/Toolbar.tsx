@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native'
 import { CROPS, DRAG_UNLOCK_LEVEL, dragSlotCost, type TOOLS, type CropId, type SpriteName, type Tool } from '../game/data'
+import { FRUITS, FRUIT_IDS, PICK_COST, PRUNE_COST, TREE_PRICE, type FruitId } from '../game/orchard'
 import { inSeason } from '../game/shop'
+import type { OrchardTool } from './Orchard'
 import Medallion from './Medallion'
 import Sprite, { Icon } from './Sprite'
 import T from './T'
@@ -106,19 +108,21 @@ const GAP = 3
 
 /** sprite: 강화한 도구 그림. */
 export type ToolDef = (typeof TOOLS)[number] & { sprite?: SpriteName }
+/** 도구 칸 하나. price: 기력 대신 골드가 드는 칸 (묘목). */
+type Slot = { id: string; label: string; cost: number; sprite?: SpriteName; price?: number }
 
 /** ripe: 지금이 제철인 작물. */
-function ToolButton({ t, on, onPress, width, ripe }: { t: ToolDef; on: boolean; onPress: () => void; width?: number; ripe?: boolean }) {
+function ToolButton({ t, on, onPress, width, ripe }: { t: Slot; on: boolean; onPress: () => void; width?: number; ripe?: boolean }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
-      accessibilityLabel={`${t.label}, 기력 ${t.cost}${ripe ? ', 제철' : ''}`}
+      accessibilityLabel={`${t.label}, ${t.price ? `${t.price}G` : `기력 ${t.cost}`}${ripe ? ', 제철' : ''}`}
       style={[styles.toolOuter, width ? { width, flexGrow: 0, flexShrink: 0, flexBasis: width } : null, on && styles.toolOuterOn]}
     >
       <Trim trim={on ? 2 : 0} trimColor="#fff6ad" lip={on ? 2 : 0} ink={on ? '#7b3a1d' : '#a8703c'} style={[styles.tool, on ? styles.toolOn : styles.toolOff]}>
-        <Sprite name={t.sprite ?? t.id} style={styles.toolIcon} />
+        <Sprite name={t.sprite ?? (t.id as SpriteName)} style={styles.toolIcon} />
         <T bold={on} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.toolLabel}>
           {t.label}
         </T>
@@ -136,8 +140,8 @@ function Divider() {
   return <View style={styles.divider} />
 }
 
-/** 씨앗 묶음: 3칸 너비, 넘치면 가로 스크롤 + 양 끝 ‹ › 표시. 고른 씨앗이 안 보이면 그 칸까지 스크롤한다. */
-function SeedStrip({ seeds, tool, setTool, season }: { seeds: ToolDef[]; tool: Tool; setTool: (t: Tool) => void; season: string }) {
+/** 씨앗 · 묘목 묶음: 3칸 너비, 넘치면 가로 스크롤 + 양 끝 ‹ › 표시. 고른 칸이 안 보이면 그 칸까지 스크롤한다. what: 넘기기 버튼 이름 (씨앗 · 묘목). */
+function SeedStrip({ seeds, tool, setTool, ripe, what = '씨앗' }: { seeds: Slot[]; tool: string; setTool: (id: string) => void; ripe: (id: string) => boolean; what?: string }) {
   const [boxW, setBoxW] = useState(0)
   const [x, setX] = useState(0)
   const ref = useRef<ScrollViewInstance>(null)
@@ -177,15 +181,15 @@ function SeedStrip({ seeds, tool, setTool, season }: { seeds: ToolDef[]; tool: T
             contentContainerStyle={styles.seedContent}
           >
             {itemW > 0 &&
-              seeds.map((t) => <ToolButton key={t.id} t={t} on={tool === t.id} onPress={() => setTool(t.id)} width={itemW} ripe={inSeason(t.id as CropId, season)} />)}
+              seeds.map((t) => <ToolButton key={t.id} t={t} on={tool === t.id} onPress={() => setTool(t.id)} width={itemW} ripe={ripe(t.id)} />)}
           </ScrollView>
           {x > 2 && (
-            <Pressable onPress={() => scrollBy(-1)} accessibilityRole="button" accessibilityLabel="이전 씨앗" style={[styles.more, { left: -2 }]}>
+            <Pressable onPress={() => scrollBy(-1)} accessibilityRole="button" accessibilityLabel={`이전 ${what}`} style={[styles.more, { left: -2 }]}>
               <T bold style={styles.moreText}>‹</T>
             </Pressable>
           )}
           {x < maxX - 2 && (
-            <Pressable onPress={() => scrollBy(1)} accessibilityRole="button" accessibilityLabel="다음 씨앗" style={[styles.more, { right: -2 }]}>
+            <Pressable onPress={() => scrollBy(1)} accessibilityRole="button" accessibilityLabel={`다음 ${what}`} style={[styles.more, { right: -2 }]}>
               <T bold style={styles.moreText}>›</T>
             </Pressable>
           )}
@@ -193,7 +197,7 @@ function SeedStrip({ seeds, tool, setTool, season }: { seeds: ToolDef[]; tool: T
       ) : (
         <View style={{ flex: 1, flexDirection: 'row', gap: GAP }}>
           {seeds.map((t) => (
-            <ToolButton key={t.id} t={t} on={tool === t.id} onPress={() => setTool(t.id)} ripe={inSeason(t.id as CropId, season)} />
+            <ToolButton key={t.id} t={t} on={tool === t.id} onPress={() => setTool(t.id)} ripe={ripe(t.id)} />
           ))}
         </View>
       )}
@@ -240,7 +244,7 @@ export default function Toolbar({ drag, tools, tool, setTool, season, readyCount
           ))}
         </View>
         <Divider />
-        <SeedStrip seeds={seeds} tool={tool} setTool={setTool} season={season} />
+        <SeedStrip seeds={seeds} tool={tool} setTool={(id) => setTool(id as Tool)} ripe={(id) => inSeason(id as CropId, season)} />
         <Divider />
         <View style={{ flex: care.length, flexDirection: 'row', gap: GAP }}>
           {care.map((t) => (
@@ -249,6 +253,33 @@ export default function Toolbar({ drag, tools, tool, setTool, season, readyCount
         </View>
       </Trim>
 
+      <View style={styles.sleep}>
+        <SleepButton unit={unit} onPress={onSleep} />
+      </View>
+    </View>
+  )
+}
+
+const ORCHARD_TOOLS: Slot[] = [
+  { id: 'shears', label: '가지치기', cost: PRUNE_COST },
+  { id: 'picker', label: '과일 따기', cost: PICK_COST },
+]
+const SAPLINGS: Slot[] = FRUIT_IDS.map((id) => ({ id, label: FRUITS[id].tree, cost: 0, price: TREE_PRICE }))
+
+/** 과수원 도구바: 키우는 순서대로 묘목 (3칸, 빈자리나 밑동을 누르면 바로 심는다) | 가지치기 · 과일 따기. */
+export function OrchardToolbar({ tool, setTool, season, onSleep, unit, width }: { tool: OrchardTool; setTool: (t: OrchardTool) => void; season: string; onSleep: () => void; unit: number; width: number }) {
+  const gridWidth = Math.min(width * 0.7, width - 168, 445)
+  return (
+    <View style={styles.bar} pointerEvents="box-none">
+      <Trim corner={2} lip={4} style={[styles.grid, { width: gridWidth }]}>
+        <SeedStrip seeds={SAPLINGS} what="묘목" tool={tool} setTool={(id) => setTool(id as OrchardTool)} ripe={(id) => FRUITS[id as FruitId].season === season} />
+        <Divider />
+        <View style={{ flex: ORCHARD_TOOLS.length, flexDirection: 'row', gap: GAP }}>
+          {ORCHARD_TOOLS.map((t) => (
+            <ToolButton key={t.id} t={t} on={tool === t.id} onPress={() => setTool(t.id as OrchardTool)} />
+          ))}
+        </View>
+      </Trim>
       <View style={styles.sleep}>
         <SleepButton unit={unit} onPress={onSleep} />
       </View>
