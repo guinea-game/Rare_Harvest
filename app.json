@@ -31,14 +31,19 @@
       [
         "expo-font",
         {
-          "fonts": ["./assets/fonts/Maplestory-Bold.ttf", "./assets/fonts/Maplestory-Light.ttf"]
+          "fonts": [
+            "./assets/fonts/Maplestory-Bold.ttf",
+            "./assets/fonts/Maplestory-Light.ttf"
+          ]
         }
       ],
       "expo-router",
       "expo-image",
       [
         "expo-screen-orientation",
-        { "initialOrientation": "LANDSCAPE" }
+        {
+          "initialOrientation": "LANDSCAPE"
+        }
       ],
       [
         "expo-splash-screen",
@@ -48,7 +53,8 @@
           "resizeMode": "contain",
           "imageWidth": 200
         }
-      ]
+      ],
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true

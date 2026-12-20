@@ -5,6 +5,7 @@ import * as ScreenOrientation from 'expo-screen-orientation'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { fontAssets } from '../assets'
+import Bgm from '../components/Bgm'
 import { loadSave } from '../game/storage'
 import { colors } from '../theme'
 
@@ -27,6 +28,7 @@ export default function RootLayout() {
   return (
     <>
       <StatusBar hidden />
+      <Bgm />
       <Stack
         screenOptions={{
           headerShown: false,

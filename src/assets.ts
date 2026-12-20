@@ -543,3 +543,5 @@ export const fontAssets = {
   'Maplestory-Bold': require('../assets/fonts/Maplestory-Bold.ttf'),
   'Maplestory-Light': require('../assets/fonts/Maplestory-Light.ttf'),
 }
+
+export const bgmSound = require('../assets/audio/harvest_lullaby.mp3')
