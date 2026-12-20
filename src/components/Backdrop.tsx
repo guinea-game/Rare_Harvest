@@ -1,21 +1,62 @@
 import { Image } from 'expo-image'
-import { sidesOf, type Island, type Scene } from '../assets'
-import { BG_H, BG_W, PX, SIDE_W } from '../theme'
+import { StyleSheet, View } from 'react-native'
+import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
+import { deck, isleArt, sails, sky, type Island, type Scene } from '../assets'
+import { BG_H, BG_W, PX, SIDE_W, SKY_UP, snap } from '../theme'
+import { PixelStrip } from './PixelStrip'
+import { useLoop } from './useLoop'
 
 /** 배경 그림이 놓이는 자리. 밭 한가운데(cx, cy)에 그림 한가운데를 맞추고, 크기는 늘 그대로다. */
 export const backdropFrame = (cx: number, cy: number) => ({ position: 'absolute', left: cx - BG_W / 2, top: cy - BG_H / 2, width: BG_W, height: BG_H }) as const
 
-/** 배경 그림. 양옆에 섬 없는 하늘을 덧대어, 화면이 넓거나 섬을 옆으로 끌어도 가장자리가 비지 않는다. */
-export default function Backdrop({ source, island, scene, night, cx, cy, onLoad }: { source: number; island: Island; scene: Scene; night?: boolean; cx: number; cy: number; onLoad?: () => void }) {
-  const frame = backdropFrame(cx, cy)
-  const { left, right, flip } = sidesOf(island, scene, night)
-  // 원본 1px 겹쳐서 이음매에 하늘색 줄이 비치지 않게 한다.
-  const side = (x: number) => [frame, { left: x, width: SIDE_W }, flip && { transform: [{ scaleX: -1 }] }]
+type Isle = keyof typeof isleArt
+/** 그림 크기 (원본 px). */
+const SIZE: Record<Isle, [number, number]> = { castle: [114, 164], mill: [94, 114], home: [92, 84] }
+/** 섬마다 멀리 보이는 작은 섬의 왼쪽 위 자리 (배경 그림 기준 원본 px). */
+const FAR: Record<Island, { id: Isle; x: number; y: number; ms: number }[]> = {
+  farm: [
+    { id: 'castle', x: -30, y: -40, ms: 11000 },
+    { id: 'mill', x: 386, y: -18, ms: 8600 },
+  ],
+  orchard: [
+    { id: 'castle', x: -30, y: -40, ms: 11000 },
+    { id: 'home', x: 392, y: 6, ms: 8600 },
+  ],
+  plaza: [
+    { id: 'home', x: -4, y: 4, ms: 8600 },
+    { id: 'castle', x: 388, y: -44, ms: 11000 },
+  ],
+}
+/** 날개 축이 풍차 그림의 (48, 22) 에 온다. */
+const SAILS = { left: (48 - 30) * PX, top: (22 - 30) * PX }
+
+/** 아주 천천히 오르내리는 먼 섬. */
+function FarIsle({ id, x, y, ms, scene, time }: (typeof FAR)[Island][number] & { scene: Scene; time: 'day' | 'night' }) {
+  const t = useLoop(ms, !useReducedMotion())
+  const bob = useAnimatedStyle(() => ({ transform: [{ translateY: snap(Math.sin(t.value * Math.PI * 2) * 2 * PX) }] }))
+  const [w, h] = SIZE[id]
   return (
-    <>
-      <Image source={left} contentFit="fill" style={side(frame.left - SIDE_W + PX)} pointerEvents="none" />
-      <Image source={right} contentFit="fill" style={side(frame.left + BG_W - PX)} pointerEvents="none" />
-      <Image source={source} onLoad={onLoad} contentFit="fill" style={frame} pointerEvents="none" />
-    </>
+    <Animated.View style={[{ position: 'absolute', left: x * PX, top: y * PX, width: w * PX, height: h * PX }, bob]}>
+      <Image source={isleArt[id][scene][time]} contentFit="fill" style={StyleSheet.absoluteFill} />
+      {id === 'mill' && <PixelStrip {...sails[time]} loop style={[{ position: 'absolute' }, SAILS]} />}
+    </Animated.View>
+  )
+}
+
+/** 섬 뒤의 하늘과 먼 섬들. 하늘 그림보다 높은 곳은 맨 윗줄 색으로 이어 칠해, 작게 줄이거나 화면이 커도 끝이 보이지 않는다. */
+export default function Backdrop({ island, scene, night, cx, cy, onLoad }: { island: Island; scene: Scene; night?: boolean; cx: number; cy: number; onLoad?: () => void }) {
+  const time = night ? 'night' : 'day'
+  const bridge = deck[scene === 'winter' ? 'winter' : 'plain'][time]
+  return (
+    <View style={backdropFrame(cx, cy)} pointerEvents="none">
+      <View style={{ position: 'absolute', left: -BG_W * 2, right: -BG_W * 2, top: -SKY_UP - BG_H * 4, height: BG_H * 4 + PX, backgroundColor: sky[time].top }} />
+      <Image source={sky[time].source} onLoad={onLoad} contentFit="fill" style={{ position: 'absolute', left: -SIDE_W, top: -SKY_UP, width: BG_W + SIDE_W * 2, height: BG_H + SKY_UP }} />
+      {FAR[island].map((f) => (
+        <FarIsle key={f.id} {...f} scene={scene} time={time} />
+      ))}
+      {island !== 'farm' && (
+        <Image source={bridge} contentFit="fill" style={[{ position: 'absolute', top: 106 * PX, width: SIDE_W + PX, height: 46 * PX }, island === 'plaza' ? { left: -SIDE_W } : { left: BG_W - PX, transform: [{ scaleX: -1 }] }]} />
+      )}
+    </View>
   )
 }

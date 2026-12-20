@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { PixelRatio, type GestureResponderEvent } from 'react-native'
 import { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
-import { BG_H, BG_W, PX, SIDE_W, snap } from './theme'
+import { BG_H, BG_W, PX, SIDE_W, SKY_UP, snap } from './theme'
 
 /** 원래 크기에서 섬을 좌우로 끌 수 있는 거리. 확대하면 가려진 만큼 더 끌 수 있다. */
 const PAN_X = 140
@@ -33,11 +33,11 @@ export function usePan({ w, h, cx, cy, scale }: { w: number; h: number; cx: numb
   const step = dot < 4 ? dot * 2 : dot
   const zoom = { min: Math.ceil(ZOOM.min * step) / step, max: Math.floor(ZOOM.max * step) / step }
 
-  /** 배경 그림 밖이 보이지 않는 자리로 맞춘다. */
+  /** 배경 그림 밖이 보이지 않는 자리로 맞춘다. 위로는 하늘을 조금 더 올려다볼 수 있다. */
   const fit = (v: View): View => {
     const side = Math.max(0, Math.min(PAN_X + Math.max(0, v.z - 1) * (w / 2), (BG_W / 2 + SIDE_W - PX) * v.z - w / 2))
     const low = Math.ceil((h - cy - (BG_H / 2) * v.z) / 2) * 2
-    const high = Math.max(low, Math.floor(((BG_H / 2) * v.z - cy) / 2) * 2)
+    const high = Math.max(low, Math.floor(((BG_H / 2 + SKY_UP * 0.7) * v.z - cy) / 2) * 2)
     return { x: clamp(v.x, -Math.floor(side / 2) * 2, Math.floor(side / 2) * 2), y: clamp(v.y, low, high), z: v.z }
   }
   const show = (v: View, ms = 0) => {

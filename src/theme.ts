@@ -24,6 +24,8 @@ export const BG_W = 480 * PX
 export const BG_H = 270 * PX
 /** 배경 양옆에 덧대는 하늘 그림의 폭. */
 export const SIDE_W = 180 * PX
+/** 배경 그림보다 위로 더 그려 둔 하늘의 높이. */
+export const SKY_UP = 90 * PX
 export const snap = (v: number) => {
   'worklet'
   return Math.round(v / 2) * 2

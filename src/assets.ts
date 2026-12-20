@@ -267,38 +267,76 @@ export const effects = {
 } satisfies Record<string, Strip>
 export type EffectName = keyof typeof effects
 
-/** 계절별 농장. front 는 하늘만 도려낸 앞 그림 (사이로 구름과 새가 지나간다), night 는 같은 농장의 밤. */
+/** 계절별 농장. 하늘은 비어 있고(sky 가 뒤에 깔린다), night 는 같은 농장의 밤. */
 export const scenes = {
-  green: { back: require('../assets/pixel/farm.webp'), front: require('../assets/pixel/farm_front.webp'), night: require('../assets/pixel/farm_night.webp') },
-  autumn: { back: require('../assets/pixel/farm_autumn.webp'), front: require('../assets/pixel/farm_front_autumn.webp'), night: require('../assets/pixel/farm_night_autumn.webp') },
-  winter: { back: require('../assets/pixel/farm_winter.webp'), front: require('../assets/pixel/farm_front_winter.webp'), night: require('../assets/pixel/farm_night_winter.webp') },
+  green: { front: require('../assets/pixel/farm_front.webp'), night: require('../assets/pixel/farm_night.webp') },
+  autumn: { front: require('../assets/pixel/farm_front_autumn.webp'), night: require('../assets/pixel/farm_night_autumn.webp') },
+  winter: { front: require('../assets/pixel/farm_front_winter.webp'), night: require('../assets/pixel/farm_night_winter.webp') },
 }
 export type Scene = keyof typeof scenes
 export const sceneOf = (season: string): Scene => (season === '가을' ? 'autumn' : season === '겨울' ? 'winter' : 'green')
 export const orchardScenes = {
-  green: { back: require('../assets/pixel/orchard.webp'), front: require('../assets/pixel/orchard_front.webp'), night: require('../assets/pixel/orchard_night.webp') },
-  autumn: { back: require('../assets/pixel/orchard_autumn.webp'), front: require('../assets/pixel/orchard_front_autumn.webp'), night: require('../assets/pixel/orchard_night_autumn.webp') },
-  winter: { back: require('../assets/pixel/orchard_winter.webp'), front: require('../assets/pixel/orchard_front_winter.webp'), night: require('../assets/pixel/orchard_night_winter.webp') },
+  green: { front: require('../assets/pixel/orchard_front.webp'), night: require('../assets/pixel/orchard_night.webp') },
+  autumn: { front: require('../assets/pixel/orchard_front_autumn.webp'), night: require('../assets/pixel/orchard_night_autumn.webp') },
+  winter: { front: require('../assets/pixel/orchard_front_winter.webp'), night: require('../assets/pixel/orchard_night_winter.webp') },
 }
 
-/** 배경 양옆으로 이어지는 하늘. bridge 는 다리가 왼쪽 밖으로 이어진다 (다리에만 눈이 쌓인다). */
-const daySides = { left: require('../assets/pixel/side_left.webp'), right: require('../assets/pixel/side_right.webp'), bridge: require('../assets/pixel/side_bridge.webp') }
-const nightSides = { left: require('../assets/pixel/side_left_night.webp'), right: require('../assets/pixel/side_right_night.webp'), bridge: require('../assets/pixel/side_bridge_night.webp') }
-const snowBridge = { day: require('../assets/pixel/side_bridge_winter.webp'), night: require('../assets/pixel/side_bridge_night_winter.webp') }
-export type Island = 'farm' | 'orchard' | 'plaza'
-/** 섬마다 왼쪽 · 오른쪽에 덧댈 하늘. 과수원은 배경을 좌우로 뒤집은 그림이라 하늘도 뒤집는다. */
-export function sidesOf(island: Island, scene: Scene, night = false) {
-  const { left, right, bridge } = night ? nightSides : daySides
-  const deck = scene === 'winter' ? snowBridge[night ? 'night' : 'day'] : bridge
-  if (island === 'orchard') return { left: right, right: deck, flip: true }
-  return { left: island === 'plaza' ? deck : left, right, flip: false }
+/** 세 섬이 함께 쓰는 하늘 840×360px. 섬 그림 480×270 의 양옆으로 180px, 위로 90px 더 넓다. top: 맨 윗줄 색. */
+export const sky = {
+  day: { source: require('../assets/pixel/sky.webp'), top: '#2c78c8' },
+  night: { source: require('../assets/pixel/sky_night.webp'), top: '#090b28' },
 }
+/** 멀리 떠 있는 작은 섬들. 자리와 크기는 Backdrop.tsx 에 있다. */
+export const isleArt = {
+  castle: {
+    green: { day: require('../assets/pixel/isle_castle.webp'), night: require('../assets/pixel/isle_castle_night.webp') },
+    autumn: { day: require('../assets/pixel/isle_castle_autumn.webp'), night: require('../assets/pixel/isle_castle_autumn_night.webp') },
+    winter: { day: require('../assets/pixel/isle_castle_winter.webp'), night: require('../assets/pixel/isle_castle_winter_night.webp') },
+  },
+  mill: {
+    green: { day: require('../assets/pixel/isle_mill.webp'), night: require('../assets/pixel/isle_mill_night.webp') },
+    autumn: { day: require('../assets/pixel/isle_mill_autumn.webp'), night: require('../assets/pixel/isle_mill_autumn_night.webp') },
+    winter: { day: require('../assets/pixel/isle_mill_winter.webp'), night: require('../assets/pixel/isle_mill_winter_night.webp') },
+  },
+  home: {
+    green: { day: require('../assets/pixel/isle_home.webp'), night: require('../assets/pixel/isle_home_night.webp') },
+    autumn: { day: require('../assets/pixel/isle_home_autumn.webp'), night: require('../assets/pixel/isle_home_autumn_night.webp') },
+    winter: { day: require('../assets/pixel/isle_home_winter.webp'), night: require('../assets/pixel/isle_home_winter_night.webp') },
+  },
+}
+/** 풍차 날개 (90도를 여덟 장에 나눠서 이어진다). */
+const sail = { frames: 8, fps: 5, w: 60, h: 60 }
+export const sails = { day: { source: require('../assets/pixel/sails.png'), ...sail }, night: { source: require('../assets/pixel/sails_night.png'), ...sail } }
+/** 섬 그림 밖으로 이어지는 출렁다리 181×46px. 광장은 왼쪽, 과수원은 뒤집어서 오른쪽에 놓는다. */
+export const deck = {
+  plain: { day: require('../assets/pixel/deck.png'), night: require('../assets/pixel/deck_night.png') },
+  winter: { day: require('../assets/pixel/deck_winter.png'), night: require('../assets/pixel/deck_winter_night.png') },
+}
+export type Island = 'farm' | 'orchard' | 'plaza'
 
 /** 광장섬 배경. 낮 그림에는 건물이 없고(따로 얹는다), 밤 그림에는 있다. */
 export const plazaScenes = {
-  green: { back: require('../assets/pixel/plaza.webp'), front: require('../assets/pixel/plaza_front.webp'), night: require('../assets/pixel/plaza_night.webp') },
-  autumn: { back: require('../assets/pixel/plaza_autumn.webp'), front: require('../assets/pixel/plaza_front_autumn.webp'), night: require('../assets/pixel/plaza_night_autumn.webp') },
-  winter: { back: require('../assets/pixel/plaza_winter.webp'), front: require('../assets/pixel/plaza_front_winter.webp'), night: require('../assets/pixel/plaza_night_winter.webp') },
+  green: { front: require('../assets/pixel/plaza_front.webp'), night: require('../assets/pixel/plaza_night.webp') },
+  autumn: { front: require('../assets/pixel/plaza_front_autumn.webp'), night: require('../assets/pixel/plaza_night_autumn.webp') },
+  winter: { front: require('../assets/pixel/plaza_front_winter.webp'), night: require('../assets/pixel/plaza_night_winter.webp') },
+}
+/** 광장 사람들 16×24px, 6프레임 (0~3 걷기, 4~5 제자리). */
+export const folk = {
+  knight: require('../assets/pixel/folk_knight.png'),
+  mage: require('../assets/pixel/folk_mage.png'),
+  merchant: require('../assets/pixel/folk_merchant.png'),
+  lady: require('../assets/pixel/folk_lady.png'),
+  child: require('../assets/pixel/folk_child.png'),
+  bard: require('../assets/pixel/folk_bard.png'),
+  smith: require('../assets/pixel/folk_smith.png'),
+  guard: require('../assets/pixel/folk_guard.png'),
+}
+export type FolkId = keyof typeof folk
+
+/** 화덕 불과 분수 물. 건물 그림 위에 겹쳐 그린다. */
+export const plazaLife = {
+  fire: { source: require('../assets/pixel/plaza_fire.png'), frames: 6, fps: 9, w: 18, h: 16 },
+  water: { source: require('../assets/pixel/plaza_water.png'), frames: 8, fps: 10, w: 64, h: 48 },
 }
 export const plazaArt = {
   plain: { shop: require('../assets/pixel/plaza_shop.png'), tools: require('../assets/pixel/plaza_tools.png'), auction: require('../assets/pixel/plaza_auction.png'), fountain: require('../assets/pixel/plaza_fountain.png') },

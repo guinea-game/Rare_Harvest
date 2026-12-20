@@ -22,8 +22,6 @@ import Sprite, { Icon } from './Sprite'
 import T from './T'
 import { useLoop } from './useLoop'
 
-/** 배경 맨 윗줄 색. */
-export const SKY_TOP = '#4ba3ea'
 /** 집 앞 오솔길의 발 높이 (밭 한가운데에서 위로). */
 const PATH_UP = 45 * PX
 /** 오솔길을 오가는 폭 (한가운데 기준 좌우). */
@@ -180,8 +178,8 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
   }
   const frame = backdropFrame(cx, cy)
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: SKY_TOP }]} pointerEvents="box-none">
-      <Backdrop source={scenes[scene].back} onLoad={() => onLoad('back')} island="farm" scene={scene} cx={cx} cy={cy} />
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <Backdrop onLoad={() => onLoad('back')} island="farm" scene={scene} cx={cx} cy={cy} />
       <View style={frame} pointerEvents="none">
         <SkyLife rain={rain} />
         <Image source={scenes[scene].front} onLoad={() => onLoad('front')} contentFit="fill" style={StyleSheet.absoluteFill} />

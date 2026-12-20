@@ -89,7 +89,6 @@ const STAGES = [
     cloudField(P, { top: 170, bottom: 290, cover: 0.72, cell: [74, 34], tones, light: [-0.6, -1], belly: 6, seed: seed + 2 });
     P.flush(L, CLOUD);
   } },
-  { name: 'isles', paint(ctx) { const L = ctx.layers[far]; isle(L, 42, 92, 24, 3, 'castle'); isle(L, 440, 78, 17, 5, 'mill'); } },
   { name: 'cliff', paint(ctx) {
     const L = ctx.layers[play], seed = ctx.seed, pts = [];
     for (let x = CX - 212; x <= CX + 212; x += 6) { const u = (x - CX) / 213, y = 139 + 72 * Math.pow(Math.max(0, 1 - Math.abs(u) ** 2.6), 1 / 2.6); pts.push(x, y - 3); }

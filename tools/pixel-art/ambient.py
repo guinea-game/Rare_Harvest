@@ -1,4 +1,4 @@
-"""계속 움직이는 배경 요소와 밤 풍경.  python ambient.py <out dir> <work dir>   (farm.webp 가 먼저 있어야 한다)"""
+"""계속 움직이는 배경 요소와 밤 풍경.  python ambient.py <out dir> <work dir>   (농장 그림은 farm-scene/farm.png)"""
 import math, random, sys
 from pathlib import Path
 import numpy as np
@@ -27,7 +27,7 @@ def stamp(g, rows, pal, x, y, flip=False):
 
 
 # ---------- 하늘을 도려낸 앞 그림: 뒤로 구름이 지나간다 ----------
-land = Land(np.array(Image.open(out / 'farm.webp').convert('RGB').resize((W, H), Image.NEAREST)).astype(int), water=(71, 93))
+land = Land(np.array(Image.open(Path(__file__).parent / 'farm-scene/farm.png').convert('RGB')).astype(int), water=(71, 93), pockets=((129, 63, 142, 72), (149, 61, 166, 70), (276, 57, 290, 67)))
 farm, sky = land.farm, land.sky
 front = np.dstack([farm, np.where(sky, 0, 255)]).astype(np.uint8)
 save(front, 'farm_front')
@@ -198,13 +198,12 @@ strip(frames, 'aura')
 # ---------- 밤 · 가을 · 겨울 ----------
 WINDOWS = ((198, 65, 6, 7), (239, 65, 6, 7), (222, 54, 5, 4))
 TREES = [(146, 55, 0), (106, 62, 1), (78, 85, 2), (384, 60, 1), (412, 88, 0)]
-opaque = np.full((H, W), 255)
-save(np.dstack([land.night(farm, WINDOWS), opaque]).astype(np.uint8), 'farm_night')
+solid = np.where(sky, 0, 255)  # 하늘은 sky.webp 가 따로 있다
+save(np.dstack([land.night(farm, WINDOWS), solid]).astype(np.uint8), 'farm_night')
 autumn = land.autumn(TREES, TREES + [(60, 150, 0), (420, 165, 1), (130, 196, 2), (350, 196, 0)], (120, 360, 92, 180))
 for name, scene in (('autumn', autumn), ('winter', land.winter())):
-    save(np.dstack([scene, opaque]).astype(np.uint8), f'farm_{name}')
-    save(np.dstack([scene, np.where(sky, 0, 255)]).astype(np.uint8), f'farm_front_{name}')
-    save(np.dstack([land.night(scene, WINDOWS), opaque]).astype(np.uint8), f'farm_night_{name}')
+    save(np.dstack([scene, solid]).astype(np.uint8), f'farm_front_{name}')
+    save(np.dstack([land.night(scene, WINDOWS), solid]).astype(np.uint8), f'farm_night_{name}')
 
 Image.open(out / 'farm_night.webp').resize((960, 540), Image.NEAREST).convert('RGB').save(work / 'night.png')
 sheet = Image.new('RGBA', (1500, 620), hexc('#7cc4f6'))

@@ -9,7 +9,7 @@ import { PX, colors, snap } from '../theme'
 import { Butterflies, SkyLife } from './Ambience'
 import Backdrop, { backdropFrame } from './Backdrop'
 import Dim from './Dim'
-import { SKY_TOP, Walker } from './Farmyard'
+import { Walker } from './Farmyard'
 import { YellowButton } from './panels/Panels'
 import { Effect } from './PixelStrip'
 import { FloatText } from './PlotTile'
@@ -120,8 +120,8 @@ function TreeSlot({ tree, index, season, floats, onPress }: { tree: Tree | null;
 export function Orchard({ g, scene, cx, cy, disabled, onPlant }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; onPlant: (slot: number) => void }) {
   const frame = backdropFrame(cx, cy)
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: SKY_TOP }]} pointerEvents={disabled ? 'none' : 'box-none'}>
-      <Backdrop source={orchardScenes[scene].back} island="orchard" scene={scene} cx={cx} cy={cy} />
+    <View style={StyleSheet.absoluteFill} pointerEvents={disabled ? 'none' : 'box-none'}>
+      <Backdrop island="orchard" scene={scene} cx={cx} cy={cy} />
       <View style={frame} pointerEvents="none">
         <SkyLife rain={g.rain} />
         <Image source={orchardScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />

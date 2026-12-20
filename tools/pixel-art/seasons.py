@@ -18,8 +18,8 @@ KIND = {
 
 
 class Land:
-    def __init__(self, farm, water):
-        """water: 폭포가 있는 x 범위 (없으면 None). 하늘색이지만 하늘이 아니다."""
+    def __init__(self, farm, water, pockets=()):
+        """water: 폭포가 있는 x 범위 (없으면 None). 하늘색이지만 하늘이 아니다. pockets: 나무나 난간 사이에 갇힌 하늘 (x0, y0, x1, y1)."""
         self.farm, self.water = farm, water
         r, g_, b = farm[..., 0], farm[..., 1], farm[..., 2]
         skyish = (b >= 205) & (b >= g_ - 2) & (g_ >= r - 2)
@@ -32,6 +32,8 @@ class Land:
             if 0 <= y < H and 0 <= x < W and skyish[y, x] and not sky[y, x]:
                 sky[y, x] = True
                 todo += [(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)]
+        for x0, y0, x1, y1 in pockets:
+            sky[y0:y1 + 1, x0:x1 + 1] |= skyish[y0:y1 + 1, x0:x1 + 1]
         self.sky = sky
         self.bright = farm @ np.array([0.3, 0.59, 0.11]) / 255
         code = r << 16 | g_ << 8 | b

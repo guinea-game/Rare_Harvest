@@ -1,3 +1,4 @@
+import { Image } from 'expo-image'
 import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, {
@@ -14,7 +15,7 @@ import { raysSheet, type Island, type Scene } from '../assets'
 import { CROPS, GRADES, RARES, type CropId, type Grade, type RareId, type SpriteName } from '../game/data'
 import { colors } from '../theme'
 import type { usePan } from '../usePan'
-import Backdrop from './Backdrop'
+import Backdrop, { backdropFrame } from './Backdrop'
 import Dim from './Dim'
 import { YellowButton } from './panels/Panels'
 import PopIn from './PopIn'
@@ -200,7 +201,8 @@ export function NightTransition({ bgActive, show, day, rain, scene, island, nigh
     <Animated.View style={[StyleSheet.absoluteFill, styles.nightWrap, bgStyle]} pointerEvents="none">
       {/* 낮 배경과 같은 자리에 놓아, 농장이 그대로 밤이 되는 것처럼 보인다. */}
       <Animated.View style={[StyleSheet.absoluteFill, pan]}>
-        <Backdrop source={night} island={island} scene={scene} night cx={cx} cy={cy} />
+        <Backdrop island={island} scene={scene} night cx={cx} cy={cy} />
+        <Image source={night} contentFit="fill" style={backdropFrame(cx, cy)} />
       </Animated.View>
       {rain && <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(14,18,48,0.35)' }]} />}
       {STARS.map((s, i) => (

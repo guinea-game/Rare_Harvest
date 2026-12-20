@@ -23,13 +23,12 @@ def save(g, name, k=4):
 
 
 # ---------- 배경 ----------
-land = Land(np.array(Image.open(src).convert('RGB')).astype(int), water=None)
+land = Land(np.array(Image.open(src).convert('RGB')).astype(int), water=None, pockets=((0, 120, 61, 141),))
 WINDOWS = ((227, 45, 5, 5),)
 DROPS = [(150, 100, 0), (240, 100, 1), (330, 100, 2), (150, 160, 1), (240, 160, 2), (330, 160, 0)]
 for name, g in (('', land.farm), ('_autumn', land.autumn([], DROPS, None)), ('_winter', land.winter())):
-    solid = np.full(land.sky.shape, 255)
-    save(np.dstack([g, solid]).astype(np.uint8), f'orchard{name}')
-    save(np.dstack([g, np.where(land.sky, 0, 255)]).astype(np.uint8), f'orchard_front{name}')
+    solid = np.where(land.sky, 0, 255)  # 하늘은 sky.webp 가 따로 있다
+    save(np.dstack([g, solid]).astype(np.uint8), f'orchard_front{name}')
     save(np.dstack([land.night(g, WINDOWS), solid]).astype(np.uint8), f'orchard_night{name}')
 
 # ---------- 나무 (60x64, 밑동이 (30, 61)) ----------
@@ -196,6 +195,6 @@ for j, scene in enumerate(SCENES):
         sheet.alpha_composite(im, (i * TW * 3, j * TH * 3))
 sheet.convert('RGB').save(work / 'trees.png')
 lands = Image.new('RGB', (1448, 1220))
-for i, n in enumerate(('orchard_autumn', 'orchard_winter', 'orchard_night', 'orchard_night_winter')):
+for i, n in enumerate(('orchard_front_autumn', 'orchard_front_winter', 'orchard_night', 'orchard_night_winter')):
     lands.paste(Image.open(out / f'{n}.webp').convert('RGB').resize((720, 405), Image.NEAREST), ((i % 2) * 728, (i // 2) * 410))
 lands.crop((0, 0, 1448, 816)).save(work / 'lands.png')

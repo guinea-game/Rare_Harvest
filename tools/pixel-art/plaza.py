@@ -1,15 +1,16 @@
-"""광장섬: 계절별 배경 · 밤, 건물 셋과 분수, 강화한 도구, 경매 망치.  python plaza.py <orchard.png> <out dir> [work dir]
+"""광장섬: 계절별 배경 · 밤, 건물 셋과 분수, 화덕 불과 분수 물, 강화한 도구, 경매 망치.  python plaza.py <out dir> [work dir]
 
-배경은 과수원 원본(orchard-scene/orchard.png, 다리가 왼쪽)에서 헛간을 지우고 돌바닥을 깐 것이다.
-건물 글씨는 게임이 얹는다 (src/components/Plaza.tsx). 건물 자리(AT)는 거기 BUILDINGS 와 같아야 한다.
+배경은 plaza-scene/, 건물은 shops-scene/ (pixelcore 장면)을 480x270 으로 찍은 것이다.
+건물 글씨는 게임이 얹는다 (src/components/Plaza.tsx). 건물 자리(AT)와 간판(SIGNS)은 거기 BUILDINGS 와 같아야 한다.
 """
-import sys
+import math, random, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
+import seasons
 from seasons import Land, rgb
 
-src, out = Path(sys.argv[1]), Path(sys.argv[2])
+out = Path(sys.argv[1])
 INK = '#4a2a2c'
 
 
@@ -50,20 +51,6 @@ class Art:
                 self.g[p] = INK
         return self
 
-    def snow(self):
-        """지붕과 처마 위에 쌓인 눈."""
-        s = Art(self.w, self.h)
-        s.g = dict(self.g)
-        for x in range(self.w):
-            ys = [y for y in range(self.h) if (x, y) in self.g]
-            if not ys or ys[0] > self.h * 0.72:
-                continue
-            y = ys[0] + 1
-            for k in range(3 + (x * 5 // 3) % 3):
-                if s.g.get((x, y + k)) and s.g[x, y + k] != INK:
-                    s.g[x, y + k] = '#ffffff' if k < 3 else '#d0e0f2'
-        return s
-
     def image(self):
         im = Image.new('RGBA', (self.w, self.h))
         for p, c in self.g.items():
@@ -71,208 +58,149 @@ class Art:
         return im
 
 
-WALL, WALL2 = '#f6e4b8', '#dcc08c'
-WOOD, WOOD2, WOOD3 = '#c98a4e', '#a8703c', '#7a4a24'
-STONE, STONE2, STONE3 = '#c4ccda', '#9ca1c5', '#777c9e'
-GLOW, GLASS = '#ffe9a0', '#8ad0f4'
-SIGN = '#fff6da'
-
-
-def window(a, x, y, w=10, h=9):
-    a.box(x, y, w, h, GLASS)
-    a.r(x + 1, y + 1, w - 2, 2, '#c4ecff')
-    a.r(x + w // 2, y + 1, 1, h - 2, INK)
-
-
-def shop():
-    a = Art(66, 60)
-    a.r(6, 26, 54, 33, WALL)
-    a.r(6, 54, 54, 5, WALL2)
-    a.r(57, 26, 3, 33, WALL2)
-    a.slope(3, 63, 2, 18, 44, ('#ff8a6c', '#e8604c', '#b8403c'))
-    a.box(15, 5, 36, 12, SIGN)  # 간판
-    for i in range(10):  # 줄무늬 차양
-        c = ('#fff7e7', '#e8505a')[i % 2]
-        a.r(3 + i * 6, 19, 6, 9, c)
-        a.r(4 + i * 6, 28, 4, 2, c)
-        a.r(3 + i * 6, 27, 6, 1, '#d8c4a4' if i % 2 == 0 else '#b02f44')
-    a.r(3, 18, 60, 1, INK)
-    a.box(26, 34, 14, 26, WOOD)  # 문
-    a.r(32, 35, 1, 24, WOOD2)
-    a.box(28, 37, 10, 8, GLASS)
-    a.r(36, 48, 2, 2, '#ffd86a')
-    window(a, 43, 35, 14, 11)
-    a.box(5, 46, 20, 8, WOOD)  # 좌판 위 작물
-    a.r(6, 50, 18, 1, WOOD2)
-    for x, c, d in ((7, '#ff5a6a', '#ffb0a0'), (12, '#f9942c', '#ffd08a'), (17, '#8cc95e', '#c9e0a2')):
-        a.box(x - 1, 41, 6, 6, c)
-        a.r(x, 42, 2, 1, d)
-    a.r(7, 54, 2, 5, WOOD3)
-    a.r(21, 54, 2, 5, WOOD3)
-    a.box(46, 50, 9, 10, '#d89a67')  # 씨앗 자루
-    a.r(47, 51, 7, 2, '#8cc95e')
-    return a.outline()
-
-
-def tools():
-    a = Art(66, 60)
-    a.r(48, 2, 8, 18, STONE2)  # 굴뚝
-    a.r(48, 2, 8, 2, STONE)
-    a.r(54, 4, 2, 14, STONE3)
-    a.r(6, 24, 54, 35, STONE)
-    for y in range(26, 59, 5):  # 돌벽
-        a.r(6, y + 4, 54, 1, STONE2)
-        for x in range(6 + (y // 5 % 2) * 5, 60, 10):
-            a.r(x, y, 1, 4, STONE2)
-    a.slope(3, 63, 6, 26, 42, ('#8ab4e8', '#5a86c8', '#3c5c9a'))
-    a.box(15, 11, 36, 12, SIGN)
-    a.r(2, 26, 62, 2, WOOD2)
-    a.r(2, 28, 62, 1, INK)
-    a.box(9, 33, 20, 27, '#3a2226')  # 화덕
-    a.r(12, 47, 14, 12, '#b8342c')
-    a.r(14, 44, 10, 13, '#f07a2c')
-    a.r(16, 48, 6, 9, '#ffd35a')
-    a.r(10, 57, 18, 2, STONE3)
-    a.box(34, 32, 23, 14, WOOD)  # 걸어 둔 연장
-    a.r(35, 38, 21, 1, WOOD2)
-    a.r(38, 34, 5, 3, '#eef4fa')
-    a.r(40, 37, 1, 7, WOOD3)
-    a.r(47, 34, 1, 10, WOOD3)
-    a.r(45, 34, 5, 2, '#a9b4c2')
-    a.r(52, 35, 2, 8, '#ffd86a')
-    a.r(36, 50, 18, 3, '#5c6488')  # 모루
-    a.r(36, 50, 18, 1, '#9ca1c5')
-    a.r(32, 51, 4, 1, '#5c6488')
-    a.r(41, 53, 8, 3, '#464c6c')
-    a.r(38, 56, 14, 3, WOOD2)
-    for x, y in ((35, 49), (55, 49), (35, 53)):
-        a.g.pop((x, y), None) if y > 59 else None
-    return a.outline()
-
-
-def auction():
-    a = Art(92, 66)
-    purple = ('#b48ae0', '#8658b8', '#5e3a8c')
-    a.r(45, 1, 1, 8, WOOD3)  # 깃발
-    a.r(46, 1, 9, 5, '#ffd35a')
-    a.r(46, 5, 6, 1, '#e8a83a')
-    a.slope(4, 88, 9, 27, 30, purple)
-    a.r(2, 27, 88, 4, '#e8d4a4')
-    a.r(2, 30, 88, 1, '#bc9c68')
-    a.box(24, 13, 44, 13, SIGN)
-    a.r(6, 31, 80, 25, WALL)
-    a.r(6, 31, 80, 2, WALL2)
-    for x in (8, 24, 61, 77):  # 기둥
-        a.box(x, 31, 7, 26, '#fff9e9')
-        a.r(x + 4, 33, 2, 22, '#dcd0bc')
-        a.r(x - 1, 53, 9, 3, '#e8d4a4')
-    for x in (15, 68):  # 휘장
-        a.box(x, 33, 9, 17, '#c8405c')
-        a.r(x + 1, 34, 2, 15, '#f0707c')
-        a.r(x + 3, 39, 3, 3, '#ffd35a')
-    a.box(33, 33, 26, 24, WOOD2)  # 큰 문
-    a.r(34, 34, 11, 22, WOOD)
-    a.r(47, 34, 11, 22, WOOD)
-    a.r(45, 34, 2, 22, INK)
-    for x in (36, 49):
-        a.box(x, 36, 7, 8, GLOW)
-    a.r(42, 47, 2, 3, '#ffd35a')
-    a.r(48, 47, 2, 3, '#ffd35a')
-    for i, c in enumerate(('#e6ecf4', STONE, STONE2)):  # 계단
-        a.r(6 - i * 2, 56 + i * 3, 80 + i * 4, 3, c)
-    a.r(34, 56, 24, 9, '#c8405c')
-    a.r(34, 58, 24, 1, '#9a2c48')
-    a.r(34, 61, 24, 1, '#9a2c48')
-    return a.outline()
-
-
-def fountain():
-    a = Art(48, 40)
-
-    def oval(cx, cy, rx, ry, c):
-        for y in range(40):
-            for x in range(48):
-                if ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1:
-                    a.g[x, y] = c
-
-    oval(24, 30, 22, 9, STONE3)
-    oval(24, 28, 22, 9, STONE)
-    oval(24, 27.5, 19, 6.5, INK)
-    oval(24, 28, 18, 6, '#5ab4f0')
-    oval(21, 27, 11, 3, '#9fe6f6')
-    a.r(21, 12, 6, 17, STONE)
-    a.r(25, 12, 2, 17, STONE2)
-    oval(24, 13, 11, 4, STONE2)
-    oval(24, 12, 11, 4, STONE)
-    oval(24, 12, 9, 2.4, '#7cc8f8')
-    a.r(22, 3, 4, 9, '#c4ecff')
-    a.r(23, 1, 2, 5, '#ffffff')
-    for x in (11, 12, 35, 36):  # 떨어지는 물
-        a.r(x, 13, 1, 13, '#c4ecff' if x % 2 else '#8ad0f4')
-    a.r(17, 10, 2, 3, '#ffffff')
-    a.r(29, 10, 2, 3, '#ffffff')
-    return a.outline()
-
-
-# 이름: (그림, 밑동 x, 밑동 y) — 배경 480x270 기준
-AT = {'fountain': (fountain(), 240, 186), 'shop': (shop(), 144, 162), 'tools': (tools(), 336, 162), 'auction': (auction(), 240, 122)}
+WOOD, WOOD2 = '#c98a4e', '#a8703c'
 
 
 def save(im, name, k=8):
     im.resize((im.width * k, im.height * k), Image.NEAREST).quantize(255, method=Image.Quantize.FASTOCTREE).save(out / f'{name}.png', optimize=True)
 
 
-for name, (a, _, _) in AT.items():
-    save(a.image(), f'plaza_{name}')
-    save(a.snow().image(), f'plaza_{name}_winter')
+# ---------- 건물 (원본은 shops-scene/shops.png, 모두 밑동이 y=130) ----------
+# 이름: (그림 안의 자리 x0, y0, x1, y1), 광장에서 왼쪽 위가 놓일 자리
+AT = {
+    'auction': ((242, 38, 358, 138), (182, 34)),
+    'shop': ((18, 55, 102, 133), (100, 91)),
+    'tools': ((128, 50, 212, 133), (296, 86)),
+    'fountain': ((388, 86, 452, 134), (208, 138)),
+}
+SIGNS = ((40, 75, 40), (150, 76, 40), (276, 68, 48))
+FIRE = (145, 111, 18, 16)  # 화덕 불
+here = Path(__file__).parent
+shops = np.array(Image.open(here / 'shops-scene/shops.png').convert('RGB')).astype(int)
+# 남색 · 보라 지붕에도 눈이 쌓이게, 지붕 자리의 그 색들을 지붕으로 친다.
+for x0, x1, y0, y1 in ((132, 208, 66, 96), (246, 354, 43, 84)):
+    part = shops[y0:y1, x0:x1].reshape(-1, 3)
+    part = part[(part[:, 2] > part[:, 1] + 12) & (part[:, 2] > part[:, 0] - 10) & (part[:, 2] < 235)]
+    seasons.KIND['ROOF'] += ''.join(' %02x%02x%02x' % tuple(c) for c in np.unique(part, axis=0))
+made = Land(shops, None)
+yy, xx = np.mgrid[0:270, 0:480]
+made.sky[((xx - 420) / 30) ** 2 + ((yy - 115) / 9.5) ** 2 < 1] = False  # 분수 물은 하늘이 아니다
+for x, y, w in SIGNS:  # 간판 아래로는 눈이 흘러내리지 않는다
+    made.ROOF[y:, x - 2:x + w + 2] = False
+ART = {'': shops, '_winter': made.winter()}
+for season, g in ART.items():
+    g = np.dstack([g, np.where(made.sky, 0, 255)]).astype(np.uint8)
+    for name, ((x0, y0, x1, y1), _) in AT.items():
+        save(Image.fromarray(g[y0:y1, x0:x1]), f'plaza_{name}{season}', 4)
 
-# ---------- 배경 ----------
-base = np.array(Image.open(src).convert('RGB')).astype(int)
-# 헛간과 궤짝을 지운다: 하늘은 줄마다 헛간 양옆의 색으로 메우고, 땅은 잔디로 덮는다.
-hut = (base[..., 2] < 205) | (base[..., 2] < base[..., 1] - 2)
-for y in range(28, 69):
-    xs = [x for x in range(197, 262) if hut[y, x]]
-    if xs:
-        l, r = xs[0] - 1, xs[-1] + 1
-        for x in range(l + 1, r):
-            base[y, x] = base[y, l if x < (l + r) // 2 else r]
-base[69:84, 186:290] = rgb('#ade766')
-base[68, 188:286:3] = rgb('#ade766')
-# 돌바닥: 오솔길과 같은 색이라 계절이 바뀌면 함께 바뀐다.
-P, Q, R = rgb('#edd994'), rgb('#dcbe7e'), rgb('#c9a46b')
-for y in range(100, 204):
-    for x in range(96, 385):
-        d = ((x - 240) / 138) ** 2 + ((y - 154) / 46) ** 2
-        if d > 1:
+# ---------- 움직이는 것: 화덕 불 (18×16, 여섯 장), 분수 물 (64×48, 여덟 장) ----------
+fire = np.zeros((16, 18 * 6, 4), np.uint8)
+for f in range(6):
+    for x in range(18):
+        a = f / 6 * math.tau
+        tall = (13 - 0.11 * (x - 8.5) ** 2) * (0.78 + 0.16 * math.sin(a + x * 1.1) + 0.1 * math.sin(2 * a - x * 0.7))
+        for y in range(16):
+            t = (15 - y) / max(1, tall)
+            c = '#ffe98a' if t < 0.34 and 4 < x < 13 else '#ffb82e' if t < 0.6 else '#f08030' if t < 0.82 else '#e03c3c' if t < 1 else '#40222c'
+            fire[y, f * 18 + x] = (*rgb(c), 255)
+save(Image.fromarray(fire), 'plaza_fire', 4)
+water = np.zeros((48, 64 * 8, 4), np.uint8)
+
+
+def drop(f, x, y, c, h=1, w=1):
+    x, y = round(x), round(y)
+    if 0 <= x < 64 and 0 <= y < 48:
+        water[y:y + h, f * 64 + x:min(f * 64 + x + w, f * 64 + 64)] = (*rgb(c), 255)
+
+
+for f in range(8):
+    p = f / 8
+    for k in range(5):  # 꼭대기에서 솟아 윗그릇으로 떨어지는 물
+        t = (k + p) / 5
+        for s in (-1, 1):
+            drop(f, 31.5 + s * (1 + 8 * t), 3 - 16 * t * (0.55 - t) * 1.6 + 4 * t, '#ffffff' if k % 2 else '#c4ecff', 2)
+    drop(f, 31, 1 + f // 2 % 2, '#ffffff', 5, 2)
+    for side, x0 in ((-1, 18), (1, 45)):  # 윗그릇 가장자리에서 떨어지는 물줄기
+        for n, dx in enumerate((0, 2, 5)):
+            for y in range(15 + n, 30 + n * 2):
+                wet = (y * 2 - f * 2 + n * 5) % 16
+                if wet < 12:
+                    drop(f, x0 - side * dx, y, '#ffffff' if wet < 3 else '#a4dcfa' if wet < 8 else '#c4ecff')
+            for s in (-1, 1):  # 튀는 물
+                drop(f, x0 - side * dx + s * (1 + f % 4), 30 + n * 2 - (f % 4) % 3, '#ffffff')
+    for n, (cx, cy) in enumerate(((19, 31), (45, 31), (32, 34))):  # 번지는 물결
+        r = 2 + (p + n / 3) % 1 * 8
+        for a in range(0, 360, 14):
+            x, y = cx + r * math.cos(math.radians(a)), cy + r * 0.28 * math.sin(math.radians(a))
+            if r < 8.5 and ((x - 32) / 24) ** 2 + ((y - 31.5) / 5) ** 2 < 1:
+                drop(f, x, y, '#a4dcfa')
+save(Image.fromarray(water), 'plaza_water', 4)
+
+# ---------- 배경 (원본은 plaza-scene/plaza.png) ----------
+base = np.array(Image.open(here / 'plaza-scene/plaza.png').convert('RGB')).astype(int)
+P0 = rgb('#edd994')
+# 돌바닥 이음매: 분수를 둘러싼 동심원. 물건과 그림자는 건드리지 않고 바닥색인 곳에만 새긴다.
+CY, EDGES = 156, (0, 30, 45, 52, 66, 80, 94, 101, 115, 128, 138.5)
+lot = random.Random(5)
+tone = [[lot.random() for _ in range(80)] for _ in EDGES]
+
+
+def stone(x, y):
+    r = math.hypot(x - 240, (y - CY) * 3)
+    k = next((i for i in range(10) if EDGES[i] <= r < EDGES[i + 1]), None)
+    if k is None:
+        return None
+    n = max(8, round((EDGES[k] + EDGES[k + 1]) * math.pi / 24))
+    return k, int((math.atan2((y - CY) * 3, x - 240) / math.tau + 1 + (k % 2) * 0.5 / n) % 1 * n)
+
+
+for y in range(CY - 47, CY + 48):
+    for x in range(101, 380):
+        s = stone(x, y)
+        if s is None or tuple(base[y, x]) != P0:
             continue
-        row = (y - 100) // 6
-        joint = (y - 100) % 6 == 5 or (x + row * 7) % 14 == 0
-        base[y, x] = R if d > 0.965 else Q if joint or d > 0.93 else P
-for y in range(90, 112):  # 오솔길과 잇는다
-    for x in range(228, 253):
-        base[y, x] = Q if x in (228, 252) else P
-land = Land(base, water=None)
+        band, t = s[0] in (2, 6), tone[s[0]][s[1]]
+        if stone(x + 1, y) != s or stone(x, y + 1) != s:
+            c = '#c9a46b' if band or s[0] == 9 else '#dcbe7e'
+        elif band:
+            c = '#d2b078' if t > 0.5 else '#dcbe7e'
+        elif s[0] == 9:
+            c = '#f4e6b4' if t > 0.4 else '#edd994'
+        elif stone(x, y - 1) != s and t > 0.3:
+            c = '#f4e6b4'
+        else:
+            c = '#e4cc88' if t > 0.78 else '#edd994'
+        base[y, x] = rgb(c)
+seasons.KIND['PATH'] += ' d2b078 f4e6b4 e4cc88'
+land = Land(base, water=None, pockets=((0, 120, 61, 141),))
 DROPS = [(130, 90, 0), (240, 80, 1), (350, 90, 2), (110, 160, 1), (370, 160, 0)]
-work = Path(sys.argv[3]) if len(sys.argv) > 3 else None
-for name, g in (('', land.farm), ('_autumn', land.autumn([], DROPS, (100, 380, 106, 200))), ('_winter', land.winter())):
-    solid = np.full((270, 480), 255)
-
-    def put(arr, suffix, alpha=solid):
-        im = Image.fromarray(np.dstack([arr, alpha]).astype(np.uint8), 'RGBA')
+work = Path(sys.argv[2]) if len(sys.argv) > 2 else None
+LAMPS = ((204, 161, 5, 5), (272, 161, 5, 5))
+# 불 켜지는 창 (shops.png 안의 자리)
+LIT = {'auction': ((290, 99, 4, 8), (302, 99, 4, 8), (266, 100, 2, 4), (331, 100, 2, 4)), 'shop': ((33, 110, 18, 11), (75, 110, 12, 8), (59, 111, 6, 6)), 'tools': ((168, 108, 2, 4), (148, 118, 12, 8)), 'fountain': ()}
+for name, g in (('', land.farm), ('_autumn', land.autumn([], DROPS, (100, 380, 106, 203))), ('_winter', land.winter())):
+    def put(arr, suffix):
+        im = Image.fromarray(np.dstack([arr, np.where(land.sky, 0, 255)]).astype(np.uint8), 'RGBA')
         im.resize((1920, 1080), Image.NEAREST).save(out / f'plaza{suffix}.webp', lossless=True, method=6)
 
-    put(g, name)
-    put(g, f'_front{name}', np.where(land.sky, 0, 255))
-    full, sky = g.copy(), land.sky.copy()  # 밤 그림에는 건물까지 그려 넣는다
-    for key in ('auction', 'shop', 'tools', 'fountain'):
-        a, bx, by = AT[key]
-        a = a.snow() if name == '_winter' else a
-        for (x, y), c in a.g.items():
-            full[by - a.h + y, bx - a.w // 2 + x] = rgb(c)
-            land.sky[by - a.h + y, bx - a.w // 2 + x] = False
-    if work and name != '_autumn':
-        Image.fromarray(full.astype(np.uint8)).resize((1440, 810), Image.NEAREST).save(work / f'plaza{name}.png')
-    put(land.night(full, ((231, 93, 5, 6), (244, 93, 5, 6), (155, 138, 12, 9))), f'_night{name}')
+    put(g, f'_front{name}')
+    full, sky, lit = g.copy(), land.sky.copy(), list(LAMPS)  # 밤 그림에는 건물까지 그려 넣는다
+    for key, ((x0, y0, x1, y1), (ax, ay)) in AT.items():
+        solid = ~made.sky[y0:y1, x0:x1]
+        full[ay:ay + y1 - y0, ax:ax + x1 - x0][solid] = ART['_winter' if name == '_winter' else ''][y0:y1, x0:x1][solid]
+        land.sky[ay:ay + y1 - y0, ax:ax + x1 - x0] &= ~solid
+        lit += [(x - x0 + ax, y - y0 + ay, w, h) for x, y, w, h in LIT[key]]
+    if work:
+        Image.fromarray(np.where(land.sky[..., None], np.array([112, 188, 243]), full).astype(np.uint8)).resize((1440, 810), Image.NEAREST).save(work / f'plaza{name}.png')
+    dark = land.night(full, lit)
+    (x0, y0, _, _), (ax, ay) = AT['tools']  # 화덕 불은 밤에도 그대로 밝다
+    fx, fy = FIRE[0] - x0 + ax, FIRE[1] - y0 + ay
+    flame = fire[:, :18]
+    hot = flame[..., 0] > 100
+    dark[fy:fy + 16, fx:fx + 18][hot] = flame[hot][:, :3]
+    put(dark, f'_night{name}')
+    if work:
+        Image.fromarray(dark.astype(np.uint8)).resize((1440, 810), Image.NEAREST).save(work / f'plaza_night{name}.png')
     land.sky = sky
 
 # ---------- 강화한 도구 · 경매 망치 (24px) ----------
