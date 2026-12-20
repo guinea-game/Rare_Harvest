@@ -9,6 +9,7 @@ import {
   UNLOCKS,
   emptyFound,
   emptyInventory,
+  initialPlots,
   xpForLevel,
   type CropId,
   type Inventory,
@@ -73,7 +74,7 @@ function isSave(v: unknown): v is SaveData {
   return (
     !!s &&
     Array.isArray(s.plots) &&
-    s.plots.length === 15 &&
+    s.plots.length >= 15 &&
     typeof s.day === 'number' &&
     typeof s.stamina === 'number' &&
     typeof s.gold === 'number' &&
@@ -133,18 +134,24 @@ function adoptOldRumors(data: SaveData): SaveData {
   return { ...data, log, npcs }
 }
 
+/** 알아볼 수 없는 저장은 지우지 않고 따로 옮겨 둔 뒤 새 게임을 시작한다. */
+async function setAside(raw: string) {
+  await AsyncStorage.setItem(`${KEY}/unreadable`, raw)
+  return null
+}
+
 /** Reads the save once; the root layout awaits this before hiding the splash screen. */
 export function loadSave(): Promise<SaveData | null> {
   loading ??= AsyncStorage.getItem(KEY)
     .then((raw) => {
       if (!raw) return null
       const parsed = JSON.parse(raw)
-      if (!isSave(parsed?.data)) return null
+      if (!isSave(parsed?.data)) return setAside(raw)
       let data = parsed.data as SaveData
       if (parsed.version === 1) data = migrateV1(data)
       if (parsed.version <= 2) data = migrateV2(data)
       if (parsed.version <= 3) data = migrateV3(data)
-      else if (parsed.version !== VERSION) return null
+      else if (parsed.version !== VERSION) return setAside(raw)
       // 작물·도감 항목이 늘어나도 예전 저장의 빠진 칸은 0으로 채운다.
       const inventory = emptyInventory()
       for (const k of PRODUCE_IDS) {
@@ -158,14 +165,17 @@ export function loadSave(): Promise<SaveData | null> {
       }
       if (data.manaMushrooms === undefined) data = { ...data, manaMushrooms: data.found.mana_mushroom ?? 0 }
       data = adoptOldRumors(data)
-      const opened = data.opened ?? Array.from({ length: data.openPlots ?? START_PLOTS }, (_, i) => i)
-      return (loaded = { ...data, inventory, found: { ...emptyFound(), ...data.found }, opened })
+      const opened = (data.opened ?? Array.from({ length: data.openPlots ?? START_PLOTS }, (_, i) => i)).filter((i) => i < PLOT_COUNT)
+      // 밭 칸 수가 달라졌으면 맞춘다. 늘어난 칸은 잠겨 있어 개간해야 쓴다.
+      const plots = [...data.plots, ...initialPlots().slice(data.plots.length)].slice(0, PLOT_COUNT)
+      return (loaded = { ...data, plots, inventory, found: { ...emptyFound(), ...data.found }, opened })
     })
-    .catch(() => null)
     .then((v) => {
       hydrated = true
       return v
     })
+    // 읽다가 실패하면 hydrated 를 켜지 않는다. 새 게임으로 열리더라도 남아 있는 저장을 덮어쓰지 않는다.
+    .catch(() => null)
   return loading
 }
 

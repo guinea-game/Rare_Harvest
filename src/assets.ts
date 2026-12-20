@@ -281,6 +281,19 @@ export const orchardScenes = {
   winter: { back: require('../assets/pixel/orchard_winter.webp'), front: require('../assets/pixel/orchard_front_winter.webp'), night: require('../assets/pixel/orchard_night_winter.webp') },
 }
 
+/** 배경 양옆으로 이어지는 하늘. bridge 는 다리가 왼쪽 밖으로 이어진다 (다리에만 눈이 쌓인다). */
+const daySides = { left: require('../assets/pixel/side_left.webp'), right: require('../assets/pixel/side_right.webp'), bridge: require('../assets/pixel/side_bridge.webp') }
+const nightSides = { left: require('../assets/pixel/side_left_night.webp'), right: require('../assets/pixel/side_right_night.webp'), bridge: require('../assets/pixel/side_bridge_night.webp') }
+const snowBridge = { day: require('../assets/pixel/side_bridge_winter.webp'), night: require('../assets/pixel/side_bridge_night_winter.webp') }
+export type Island = 'farm' | 'orchard' | 'plaza'
+/** 섬마다 왼쪽 · 오른쪽에 덧댈 하늘. 과수원은 배경을 좌우로 뒤집은 그림이라 하늘도 뒤집는다. */
+export function sidesOf(island: Island, scene: Scene, night = false) {
+  const { left, right, bridge } = night ? nightSides : daySides
+  const deck = scene === 'winter' ? snowBridge[night ? 'night' : 'day'] : bridge
+  if (island === 'orchard') return { left: right, right: deck, flip: true }
+  return { left: island === 'plaza' ? deck : left, right, flip: false }
+}
+
 /** 광장섬 배경. 낮 그림에는 건물이 없고(따로 얹는다), 밤 그림에는 있다. */
 export const plazaScenes = {
   green: { back: require('../assets/pixel/plaza.webp'), front: require('../assets/pixel/plaza_front.webp'), night: require('../assets/pixel/plaza_night.webp') },
@@ -328,7 +341,7 @@ export const loops = {
   dog: { source: require('../assets/pixel/dog.png'), frames: 4, fps: 6, w: 20, h: 15 },
   crow: { source: require('../assets/pixel/crow.png'), frames: 4, fps: 4, w: 16, h: 14 },
   goldButterfly: { source: require('../assets/pixel/gold_butterfly.png'), frames: 4, fps: 10, w: 25, h: 21 },
-  starTile: { source: require('../assets/pixel/star_tile.png'), frames: 4, fps: 5, w: 44, h: 26 },
+  starTile: { source: require('../assets/pixel/star_tile.png'), frames: 4, fps: 5, w: 36, h: 22 },
   merchant: { source: require('../assets/pixel/merchant.png'), frames: 2, fps: 2, w: 58, h: 46 },
   coin: { source: require('../assets/pixel/coin_spin.png'), frames: 4, fps: 12, w: 13, h: 13 },
   aura: { source: require('../assets/pixel/aura.png'), frames: 6, fps: 6, w: 32, h: 32 },

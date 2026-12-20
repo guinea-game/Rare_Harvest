@@ -10,9 +10,9 @@ import { Effect, PixelStrip } from './PixelStrip'
 import Sprite, { Icon } from './Sprite'
 import T from './T'
 
-/** 타일 원본 44×26px. */
-export const TILE_W = 44 * PX
-export const TILE_H = 26 * PX
+/** 타일 원본 36×22px. 일곱 칸이 섬 가운데 빈 잔디에 들어가는 크기. */
+export const TILE_W = 36 * PX
+export const TILE_H = 22 * PX
 /** 작물 밑동이 닿는 흙 높이. */
 const SOIL_Y = TILE_H - 10
 const CROP = 48
@@ -192,9 +192,9 @@ const styles = StyleSheet.create({
   pressed: { transform: [{ translateY: -PX }] },
   cropBox: { position: 'absolute', left: (TILE_W - CROP) / 2, top: SOIL_Y - CROP + 2, width: CROP, height: CROP },
   crow: { position: 'absolute', left: TILE_W / 2 - 2, top: -14 },
-  growthRow: { position: 'absolute', bottom: 4, left: 12, right: 12, flexDirection: 'row', gap: 2 },
+  growthRow: { position: 'absolute', bottom: 4, left: 10, right: 10, flexDirection: 'row', gap: 2 },
   growthPip: { flex: 1, height: 4 },
-  drop: { position: 'absolute', right: 4, top: 2 },
+  drop: { position: 'absolute', right: 0, top: 0 },
   floatWrap: { position: 'absolute', top: 4, left: -40, right: -40, alignItems: 'center', zIndex: 5 },
   // 보석이 떠오르는 동안 글자가 가리지 않게 아래에서 시작한다.
   floatLow: { top: 52 },

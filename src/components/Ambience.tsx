@@ -2,22 +2,23 @@ import { Image } from 'expo-image'
 import { View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
 import { clouds, loops } from '../assets'
-import { BG_W, PX, snap } from '../theme'
+import { BG_W, PX, SIDE_W, snap } from '../theme'
 import { PixelStrip } from './PixelStrip'
 import { useLoop } from './useLoop'
 
-// 좌표는 모두 배경 그림(BG_W × BG_H) 기준.
+// 좌표는 모두 배경 그림(BG_W × BG_H) 기준. 구름과 새는 양옆에 덧댄 하늘까지 지나간다.
+const SKY_W = BG_W + SIDE_W * 2
 
 const CLOUDS = [
-  { i: 0, w: 84, h: 30, y: 66, ms: 150000, phase: 0.15 },
-  { i: 1, w: 58, h: 22, y: 104, ms: 110000, phase: 0.62 },
-  { i: 2, w: 40, h: 16, y: 84, ms: 130000, phase: 0.4 },
-  { i: 1, w: 58, h: 22, y: 380, ms: 90000, phase: 0.05 },
+  { i: 0, w: 84, h: 30, y: 66, ms: 260000, phase: 0.15 },
+  { i: 1, w: 58, h: 22, y: 104, ms: 190000, phase: 0.62 },
+  { i: 2, w: 40, h: 16, y: 84, ms: 225000, phase: 0.4 },
+  { i: 1, w: 58, h: 22, y: 380, ms: 155000, phase: 0.05 },
 ]
 
 function Cloud({ i, w, h, y, ms, phase }: (typeof CLOUDS)[number]) {
   const t = useLoop(ms, !useReducedMotion())
-  const a = useAnimatedStyle(() => ({ transform: [{ translateX: snap(((t.value + phase) % 1) * (BG_W + w * PX)) - w * PX }] }))
+  const a = useAnimatedStyle(() => ({ transform: [{ translateX: snap(((t.value + phase) % 1) * (SKY_W + w * PX)) - w * PX - SIDE_W }] }))
   return (
     <Animated.View style={[{ position: 'absolute', top: y }, a]}>
       <Image source={clouds[i]} contentFit="fill" style={{ width: w * PX, height: h * PX }} />
@@ -27,10 +28,10 @@ function Cloud({ i, w, h, y, ms, phase }: (typeof CLOUDS)[number]) {
 
 /** 새 두 마리가 한참에 한 번 하늘을 가로지른다. */
 function Bird({ y, phase }: { y: number; phase: number }) {
-  const t = useLoop(26000, true)
+  const t = useLoop(45000, true)
   const a = useAnimatedStyle(() => {
     const u = ((t.value + phase) % 1) / 0.45
-    return { opacity: u < 1 ? 1 : 0, transform: [{ translateX: snap(u * (BG_W + 60)) - 40 }, { translateY: snap(Math.sin(u * 14) * 8) }] }
+    return { opacity: u < 1 ? 1 : 0, transform: [{ translateX: snap(u * (SKY_W + 60)) - 40 - SIDE_W }, { translateY: snap(Math.sin(u * 14) * 8) }] }
   })
   return (
     <Animated.View style={[{ position: 'absolute', top: y }, a]}>

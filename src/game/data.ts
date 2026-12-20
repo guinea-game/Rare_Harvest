@@ -379,19 +379,31 @@ export const START_CROPS: CropId[] = ['potato']
 
 /* ---------- 밭 개간 ---------- */
 
-export const PLOT_COUNT = 15
-/** 처음 열린 밭 (윗줄 5칸, 인덱스 0~4). */
+export const PLOT_COUNT = 28
+/** 이 레벨부터 밭이 5×3 에서 7×4 로 넓어진다. 16번째 칸을 개간할 수 있는 레벨과 같다. */
+export const WIDE_FIELD_LEVEL = 12
+/** 처음 열린 밭 (윗줄 왼쪽 5칸, 인덱스 0~4). */
 export const START_PLOTS = 5
 /** 나머지는 인덱스 순서대로 2칸씩 한 단계로 묶여 함께 표시되고, 구매는 한 칸씩 고른다. */
 export const EXPAND_STEP = 2
-/** 개간 단계별 필요 레벨과 칸당 비용. 5단계 × 2칸이면 15칸이 다 열린다. */
+/** 개간 단계별 필요 레벨과 칸당 비용. 마지막 단계는 한 칸만 남는다. */
 export const EXPANSIONS: { level: number; price: number }[] = [
   { level: 2, price: 30 },
   { level: 3, price: 60 },
   { level: 5, price: 100 },
   { level: 7, price: 160 },
   { level: 9, price: 240 },
+  { level: WIDE_FIELD_LEVEL, price: 500 },
+  { level: 15, price: 800 },
+  { level: 18, price: 1200 },
+  { level: 20, price: 1600 },
+  { level: 22, price: 2000 },
+  { level: 24, price: 2500 },
+  { level: 26, price: 3000 },
 ]
+
+/** 밭의 열과 줄. 번호는 윗줄 왼쪽부터 차례로이고, 개간도 이 순서로 열린다. 넓어지면 같은 번호가 새 자리로 옮겨 간다. */
+export const fieldOf = (level: number) => (level >= WIDE_FIELD_LEVEL ? { cols: 7, rows: 4 } : { cols: 5, rows: 3 })
 
 export const startOpened = () => Array.from({ length: START_PLOTS }, (_, i) => i)
 
@@ -428,31 +440,36 @@ export function gradeId(crop: ProduceId, grade: Exclude<Grade, 0>): RareId {
 
 export const produceName = (crop: ProduceId, grade: Grade) => (grade === 0 ? PRODUCE[crop].name : RARES[gradeId(crop, grade)].name)
 
+/** 희귀보다 높은 등급이 나오기 시작하는 횟수. 작물마다 그 작물을 거둔 횟수로 따로 센다. 초반에 비싼 작물이 나와 균형이 깨지지 않게 한다. */
+const GRADE_FROM = { hero: 50, legend: 100, dream: 150, mythic: 200, celestial: 350, primordial: 500 }
+
 /**
- * 수확 등급 뽑기. 누적 수확이 늘수록 조금씩 오른다. 희귀는 3번째 수확부터, 전설은 10번째 수확부터.
- * 고급 1/30(3.3%)→최대 8% · 최상급 1.2%→최대 3% · 희귀 0.5%→최대 2% · 전설 0.1%→최대 0.5%, 나머지는 일반.
+ * 수확 등급 뽑기. 희귀까지는 전체 수확(harvests)이 늘수록 조금씩 오른다 (희귀는 3번째 수확부터).
+ * 그 위 등급은 그 작물을 GRADE_FROM 번 거둔 다음부터 나오고, 그 작물을 거둘수록(grown) 오른다.
+ * 고급 15%→최대 25% · 최상급 3%→최대 6% · 희귀 0.5%→최대 2%, 나머지는 일반.
  */
-function gradeChances(harvests: number) {
-  // 신화 · 천계 · 태초: 각각 20 · 40 · 60번째 수확부터, 아주 낮은 확률.
-  const primordial = harvests >= 60 ? Math.min(0.0005, 0.0001 + harvests * 0.000002) : 0
-  const celestial = harvests >= 40 ? Math.min(0.001, 0.0002 + harvests * 0.000004) : 0
-  const mythic = harvests >= 20 ? Math.min(0.002, 0.0005 + harvests * 0.00001) : 0
-  const legend = harvests >= 10 ? Math.min(0.005, 0.001 + harvests * 0.00003) : 0
+function gradeChances(harvests: number, grown = 0) {
+  /** 풀린 순간 first 에서 시작해 수확할 때마다 step 씩, max 까지 오른다. */
+  const after = (from: number, first: number, step: number, max: number) => (grown >= from ? Math.min(max, first + (grown - from) * step) : 0)
+  const primordial = after(GRADE_FROM.primordial, 0.0001, 0.000002, 0.0005)
+  const celestial = after(GRADE_FROM.celestial, 0.0002, 0.000004, 0.001)
+  const mythic = after(GRADE_FROM.mythic, 0.0005, 0.00001, 0.002)
+  const legend = after(GRADE_FROM.legend, 0.001, 0.00003, 0.005)
   const rare = harvests >= 2 ? Math.min(0.02, 0.005 + harvests * 0.0001) : 0
-  const top = Math.min(0.03, 0.012 + harvests * 0.0002)
-  const ripe = Math.min(0.08, 1 / 30 + harvests * 0.0005)
-  // 빨리 자라는 작물만: 변종 2%→최대 5% · 영웅 0.25%→최대 1% (5번째부터) · 환상 0.08%→최대 0.35% (15번째부터).
-  const odd = Math.min(0.05, 0.02 + harvests * 0.0003)
-  const hero = harvests >= 5 ? Math.min(0.01, 0.0025 + harvests * 0.00005) : 0
-  const dream = harvests >= 15 ? Math.min(0.0035, 0.0008 + harvests * 0.00002) : 0
+  const top = Math.min(0.06, 0.03 + harvests * 0.0003)
+  const ripe = Math.min(0.25, 0.15 + harvests * 0.001)
+  // 빨리 자라는 작물만: 변종 5%→최대 9% · 영웅 0.25%→최대 1% · 환상 0.08%→최대 0.35%.
+  const odd = Math.min(0.09, 0.05 + harvests * 0.0004)
+  const hero = after(GRADE_FROM.hero, 0.0025, 0.00005, 0.01)
+  const dream = after(GRADE_FROM.dream, 0.0008, 0.00002, 0.0035)
   return { primordial, celestial, mythic, legend, rare, top, ripe, odd, hero, dream }
 }
 
-/** boost: 고급 이상 모든 등급의 확률에 곱하는 값 (제철 작물). */
-export function rollGrade(crop: ProduceId, harvests: number, r = Math.random(), boost = 1): Grade {
+/** harvests: 전체 수확 횟수, grown: 이 작물을 거둔 횟수. boost: 고급 이상 모든 등급의 확률에 곱하는 값 (제철 작물). */
+export function rollGrade(crop: ProduceId, harvests: number, grown: number, r = Math.random(), boost = 1): Grade {
   // 드문 등급부터 0 쪽에 차례로 놓여 있어서, r 을 나누면 모든 구간이 boost 배 넓어진다.
   r /= boost
-  const p = gradeChances(harvests)
+  const p = gradeChances(harvests, grown)
   const quick = isQuick(crop)
   const slots: [Grade, number][] = [
     [7, p.primordial],
@@ -1190,7 +1207,7 @@ export const SEASONS = ['봄', '여름', '가을', '겨울']
 export const empty = (): Plot => ({ tilled: false, crop: null, growth: 0, watered: false })
 
 export function initialPlots(): Plot[] {
-  return Array.from({ length: 15 }, empty)
+  return Array.from({ length: PLOT_COUNT }, empty)
 }
 
 export function tierIndex(fame: number) {

@@ -104,6 +104,8 @@ export const skinSprite = (id: SkinId) => (id === 'straw' ? 'farmer' : (`skin_${
 export type Extras = {
   /** 작물별로 받은 도감 보상 단계 수. */
   bookRewards: Partial<Record<ProduceId, number>>
+  /** 작물마다 거둔 횟수. 높은 등급이 나오기 시작하는 기준이 된다. */
+  grown: Partial<Record<ProduceId, number>>
   /** 사 두고 아직 놓지 않은 장식. */
   decoStock: Partial<Record<DecoId, number>>
   decoSlots: (DecoId | null)[]
@@ -124,10 +126,14 @@ export type Extras = {
   /** 오늘의 돌발 사건. */
   event: GameEvent | null
 }
-export const emptyExtras = (): Extras => ({ bookRewards: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), tools: startTools(), auction: [], event: null })
+export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), tools: startTools(), auction: [], event: null })
 
-/** 저장된 값에 빠진 항목을 채운다. 종류가 생기기 전에 데려온 강아지는 누렁이다. */
-export function loadExtras(saved?: Partial<Extras>): Extras {
+/**
+ * 저장된 값에 빠진 항목을 채운다. 종류가 생기기 전에 데려온 강아지는 누렁이다.
+ * 작물별로 세기 전의 저장은 전체 수확(harvests)을 가진 작물(crops)에 똑같이 나눠 준다.
+ */
+export function loadExtras(saved?: Partial<Extras>, harvests = 0, crops: ProduceId[] = []): Extras {
   const x = { ...emptyExtras(), ...saved }
+  if (!saved?.grown) x.grown = Object.fromEntries(crops.map((c) => [c, Math.floor(harvests / crops.length)]))
   return x.dog && !x.dogs.length ? { ...x, dogs: ['mutt'], dogNow: 'mutt' } : x
 }

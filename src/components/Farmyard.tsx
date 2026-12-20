@@ -154,20 +154,23 @@ function Board({ crops, style }: { crops: SpriteName[]; style: StyleProp<ViewSty
   )
 }
 
+/** 출렁다리 마디. 0 이 섬에 닿은 것, 뒤로 갈수록 바깥. */
+const SPANS = [0, 1, 2, 3, 4]
+
 /** 장식 자리 (밭 한가운데에서 장식 밑동까지). 차례는 game/shop.ts 의 DECO_SLOTS 와 같다. */
 const DECO_AT = [
-  [-260, -30],
-  [-284, 20],
-  [-260, 68],
-  [260, -30],
-  [284, 20],
-  [260, 68],
+  [-296, -30],
+  [-302, 20],
+  [-296, 70],
+  [296, -30],
+  [302, 20],
+  [296, 70],
 ]
 
 /** (cx, cy): 밭 한가운데. 배경은 여기에 맞춰 놓이고 남는 가장자리는 잘린다. */
-type Props = { rain: boolean; scene: Scene; w: number; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void }
+type Props = { rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void }
 
-export default function Farmyard({ rain, scene, w, cx, cy, decoSlots, chickens, dog, skin, bridge, boardCrops, boardDot, onBoard, onReady }: Props) {
+export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, boardCrops, boardDot, onBoard, onReady }: Props) {
   const [boardDown, setBoardDown] = useState(false)
   const board = { position: 'absolute', left: cx + BOARD_X - BOARD_W / 2, top: cy - BOARD_UP - BOARD_H, width: BOARD_W, height: BOARD_H } as const
   const loaded = useRef(new Set<string>())
@@ -178,14 +181,14 @@ export default function Farmyard({ rain, scene, w, cx, cy, decoSlots, chickens, 
   const frame = backdropFrame(cx, cy)
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: SKY_TOP }]} pointerEvents="box-none">
-      <Backdrop source={scenes[scene].back} onLoad={() => onLoad('back')} w={w} cx={cx} cy={cy} />
+      <Backdrop source={scenes[scene].back} onLoad={() => onLoad('back')} island="farm" scene={scene} cx={cx} cy={cy} />
       <View style={frame} pointerEvents="none">
         <SkyLife rain={rain} />
         <Image source={scenes[scene].front} onLoad={() => onLoad('front')} contentFit="fill" style={StyleSheet.absoluteFill} />
-        {/* 왼쪽은 과수원섬, 오른쪽은 광장섬. 화면이 배경보다 넓을 때를 위해 바깥에도 뒤집어 이어 붙인다. */}
-        {bridge && [0, -47].map((x) => <Image key={x} source={bridgeImages[scene]} contentFit="fill" style={[styles.bridge, { left: x * PX }, x < 0 && styles.flip]} />)}
-        {[432, 479].map((x) => (
-          <Image key={x} source={bridgeImages[scene]} contentFit="fill" style={[styles.bridge, { left: x * PX }, x === 432 && styles.flip]} />
+        {/* 왼쪽은 과수원섬, 오른쪽은 광장섬. 덧댄 하늘까지 뒤집어 가며 이어 붙인다. */}
+        {bridge && SPANS.map((k) => <Image key={k} source={bridgeImages[scene]} contentFit="fill" style={[styles.bridge, { left: -k * 47 * PX }, k % 2 === 1 && styles.flip]} />)}
+        {SPANS.map((k) => (
+          <Image key={k} source={bridgeImages[scene]} contentFit="fill" style={[styles.bridge, { left: (432 + k * 47) * PX }, k % 2 === 0 && styles.flip]} />
         ))}
         <GroundLife butterflies={!rain && scene !== 'winter'} />
       </View>

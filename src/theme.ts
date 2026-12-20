@@ -22,6 +22,8 @@ export const PX = 2
 /** 배경 원본 480×270px. 밭 한가운데가 (240, 135) 에 오도록 그려져 있다. */
 export const BG_W = 480 * PX
 export const BG_H = 270 * PX
+/** 배경 양옆에 덧대는 하늘 그림의 폭. */
+export const SIDE_W = 180 * PX
 export const snap = (v: number) => {
   'worklet'
   return Math.round(v / 2) * 2

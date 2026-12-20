@@ -16,4 +16,5 @@ python outfits.py ../../assets/pixel "$work"
 python events.py ../../assets/pixel "$work"
 python orchard.py orchard-scene/orchard.png ../../assets/pixel "$work"
 python plaza.py orchard-scene/orchard.png ../../assets/pixel "$work"
+python sides.py ../../assets/pixel
 echo "미리보기: $work/contact.png, $work/tiles.png"

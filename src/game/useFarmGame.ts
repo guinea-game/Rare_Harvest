@@ -25,6 +25,7 @@ import {
   lockedLeftovers,
   UNLOCKS,
   XP,
+  WIDE_FIELD_LEVEL,
   levelFromXp,
   xpForLevel,
   emptyFound,
@@ -153,7 +154,7 @@ export function useFarmGame() {
   /** 드래그 농사로 한 번에 적용할 수 있는 칸 수. 0 이면 아직 잠김. */
   const [dragSlots, setDragSlots] = useState(save?.dragSlots || (levelFromXp(save?.xp ?? 0) >= DRAG_UNLOCK_LEVEL ? DRAG_START : 0))
   /** 상점 · 도감 보상 · 장식 · 동물. */
-  const [extras, setExtras] = useState<Extras>(() => loadExtras(save?.extras))
+  const [extras, setExtras] = useState<Extras>(() => loadExtras(save?.extras, save?.harvests, save?.unlocked))
   const [unlocked, setUnlocked] = useState<CropId[]>(save?.unlocked ?? START_CROPS)
   /** 끝낸 해금 단계 수 (UNLOCKS 앞에서부터). */
   const [unlockStage, setUnlockStage] = useState(save?.unlockStage ?? 0)
@@ -297,6 +298,10 @@ export function useFarmGame() {
     if (after > before) {
       addLog({ day, who: '농사 일지', text: `레벨 업! Lv.${after}`, kind: 'system' })
       show('levelUp', after)
+      if (before < WIDE_FIELD_LEVEL && after >= WIDE_FIELD_LEVEL) {
+        addLog({ day, who: '농사 일지', text: '밭터가 넓어졌다! (7칸씩 4줄)', kind: 'system' })
+        flash('밭터가 넓어졌어요! 새 칸을 개간해 보세요.')
+      }
       if (after >= DRAG_UNLOCK_LEVEL && dragSlots === 0) {
         setDragSlots(DRAG_START)
         addLog({ day, who: '농사 일지', text: `드래그 농사가 열렸다! (한 번에 ${DRAG_START}칸)`, kind: 'system' })
@@ -304,6 +309,9 @@ export function useFarmGame() {
       }
     }
   }
+
+  /** 작물마다 거둔 횟수를 센다 (과일은 딴 개수). */
+  const countGrown = (crop: ProduceId, n: number) => setExtras((x) => ({ ...x, grown: { ...x.grown, [crop]: (x.grown[crop] ?? 0) + n } }))
 
   const setTool = (t: Tool) => {
     if (t in CROPS && !unlocked.includes(t as CropId)) return
@@ -507,7 +515,8 @@ export function useFarmGame() {
       setHarvests((h) => h + 1)
       gainXp(XP.harvest)
       const crop = plot.crop
-      const grade = Math.max(plot.star ? 1 : 0, rollGrade(crop, harvests, undefined, inSeason(crop, season) ? SEASON_BOOST : 1)) as Grade
+      const grade = Math.max(plot.star ? 1 : 0, rollGrade(crop, harvests, extras.grown[crop] ?? 0, undefined, inSeason(crop, season) ? SEASON_BOOST : 1)) as Grade
+      countGrown(crop, 1)
       // 일반 · 고급 · 최상급은 창고로 (장터에서 판매)
       // 모든 등급이 창고로 간다 (고급 이상은 도감에도 기록).
       // 금 낫은 가끔 일반 작물을 하나 더 거둔다.
@@ -870,7 +879,8 @@ export function useFarmGame() {
     setHarvests((h) => h + 1)
     gainXp(XP.harvest)
     // 열매마다 등급을 따로 뽑는다. 제철 보너스는 개수(두 배)로 받으므로 확률은 그대로다.
-    const grades = Array.from({ length: pickCount(t.fruit, season) }, () => rollGrade(t.fruit, harvests)).sort((a, b) => b - a)
+    const grades = Array.from({ length: pickCount(t.fruit, season) }, () => rollGrade(t.fruit, harvests, extras.grown[t.fruit] ?? 0)).sort((a, b) => b - a)
+    countGrown(t.fruit, grades.length)
     setInventory((inv) => {
       const row = { ...inv[t.fruit] }
       for (const gr of grades) row[gr]++

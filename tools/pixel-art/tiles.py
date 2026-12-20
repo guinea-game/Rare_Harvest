@@ -1,11 +1,11 @@
-"""밭 타일(44x26px) · 비 · 빛살 · 앱 아이콘.  pixelize.py 다음에 실행한다.
+"""밭 타일(36x22px) · 비 · 빛살 · 앱 아이콘.  pixelize.py 다음에 실행한다.
   python tiles.py <out dir> <work dir>"""
 import math, random, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
 
-W, H, SCALE = 44, 26, 8
+W, H, SCALE = 36, 22, 8
 out, work = Path(sys.argv[1]), Path(sys.argv[2])
 hexc = lambda s: (*(int(s[i:i + 2], 16) for i in (1, 3, 5)), 255)
 
@@ -37,17 +37,17 @@ def soil(border, rim, body, lo, hi, speck, lip, lip2, seed):
     """이랑 세 줄: 밝은 등 · 몸 · 어두운 골. 골은 2px 이상 덩어리로 끊어 자로 그은 줄을 피한다."""
     r = random.Random(seed)
     g = slab(border, rim, body, lip, lip2)
-    for y0 in (3, 9, 15):
+    for y0 in (3, 8, 13):
         x = 2
         while x < W - 3:
             n = min(r.randint(5, 11), W - 3 - x)
             dy = r.choice((0, 0, 1))
             g[y0 + dy, x:x + n] = hexc(hi)
-            g[y0 + 4, x:x + n] = hexc(lo)
-            g[y0 + 5 if y0 < 15 else y0 + 4, x + 1:x + max(2, n - 1)] = hexc(lo)
+            g[y0 + 3, x:x + n] = hexc(lo)
+            g[y0 + 4, x + 1:x + max(2, n - 1)] = hexc(lo)
             x += n + r.randint(0, 1)
         for _ in range(4):
-            x, y = r.randint(3, W - 6), y0 + r.randint(1, 3)
+            x, y = r.randint(3, W - 6), y0 + r.randint(1, 2)
             g[y, x:x + 2] = hexc(speck)
     return g
 
@@ -58,7 +58,7 @@ def grass(border, rim, body, lo, hi, lip, lip2, seed, flowers):
     for x in range(1, W - 1):  # 아래로 늘어진 풀 끝
         if (x * 7 + seed) % 5 < 2:
             g[H - 4, x] = hexc(body)
-    for _ in range(9):
+    for _ in range(6):
         x, y = r.randint(3, W - 7), r.randint(5, H - 7)
         g[y, x] = g[y, x + 2] = g[y + 1, x + 1] = hexc(lo)
         g[y - 1, x] = hexc(hi)
@@ -82,7 +82,7 @@ sheets = []
 for i in (0, 1):
     sheets += [save(soil(*DRY, 3 + i), f'tile_dry_{i}'), save(soil(*WET, 3 + i), f'tile_wet_{i}')]
     g = soil(*DEAD, 3 + i)
-    crack = [(10, 5), (11, 6), (11, 7), (12, 8), (13, 8), (14, 9), (14, 10), (15, 11), (16, 11), (31, 4), (30, 5), (30, 6), (29, 7), (30, 8), (31, 9), (32, 9), (24, 14), (25, 15), (26, 15), (27, 16), (28, 16), (29, 17), (8, 16), (9, 17), (10, 17), (11, 18)]
+    crack = [(7, 4), (8, 5), (8, 6), (9, 7), (10, 7), (11, 8), (11, 9), (12, 10), (27, 3), (26, 4), (26, 5), (25, 6), (26, 7), (27, 8), (28, 8), (19, 11), (20, 12), (21, 12), (22, 13), (23, 13), (24, 14), (6, 13), (7, 14), (8, 14), (9, 15)]
     for x, y in crack:
         g[y, x if i == 0 else W - 1 - x] = hexc('#5e544c')
     sheets += [save(g, f'tile_dead_{i}'), save(grass(*GRASS, 11 + i, 2 if i else 0), f'tile_grass_{i}')]

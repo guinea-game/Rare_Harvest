@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import Animated, {
   Easing,
   cancelAnimation,
@@ -10,10 +10,12 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated'
-import { raysSheet, type Scene } from '../assets'
+import { raysSheet, type Island, type Scene } from '../assets'
 import { CROPS, GRADES, RARES, type CropId, type Grade, type RareId, type SpriteName } from '../game/data'
 import { colors } from '../theme'
+import type { usePan } from '../usePan'
 import Backdrop from './Backdrop'
+import Dim from './Dim'
 import { YellowButton } from './panels/Panels'
 import PopIn from './PopIn'
 import { PixelStrip } from './PixelStrip'
@@ -31,9 +33,9 @@ export function DiscoveryModal({ id, first, onClose, onRecord }: { id: RareId; f
   const rare = RARES[id]
   const grade = GRADES[rare.grade].label
   return (
-    <Pressable style={[StyleSheet.absoluteFill, styles.discoveryBg]} onPress={onClose} accessibilityLabel="닫기">
+    <Dim style={styles.discoveryBg} onClose={onClose}>
       <PopIn style={styles.card}>
-        <Pressable onPress={() => {}} accessibilityViewIsModal accessibilityLabel="희귀 작물 발견">
+        <View accessibilityViewIsModal accessibilityLabel="희귀 작물 발견">
           <Trim corner={2} lip={4} style={styles.cardInner}>
           <View style={styles.left}>
             <T style={[styles.kicker, { color: GRADES[rare.grade].color }]}>{`${grade} · 새로운 발견`}</T>
@@ -58,9 +60,9 @@ export function DiscoveryModal({ id, first, onClose, onRecord }: { id: RareId; f
             <YellowButton label={first ? '첫 작물 기록하기' : '도감에 기록하기'} onPress={onRecord} />
           </View>
           </Trim>
-        </Pressable>
+        </View>
       </PopIn>
-    </Pressable>
+    </Dim>
   )
 }
 
@@ -114,9 +116,9 @@ export function ExpandModal({
 }) {
   const enough = gold >= price
   return (
-    <Pressable style={[StyleSheet.absoluteFill, styles.discoveryBg]} onPress={onClose} accessibilityLabel="닫기">
+    <Dim style={styles.discoveryBg} onClose={onClose}>
       <PopIn style={[styles.card, { maxWidth: 320 }]}>
-        <Pressable onPress={() => {}} accessibilityViewIsModal>
+        <View accessibilityViewIsModal>
           <Trim corner={2} lip={4} style={[styles.cardInner, { flexDirection: 'column', alignItems: 'center', gap: 10 }]}>
           <T style={styles.kicker}>밭 개간</T>
           <T bold style={{ fontSize: 17, color: '#5a4024' }}>밭 {count}칸을 새로 일굴까요?</T>
@@ -127,9 +129,9 @@ export function ExpandModal({
             <YellowButton label={enough ? `${price}G로 개간하기` : '골드가 부족해요'} onPress={enough ? onConfirm : onClose} />
           </View>
           </Trim>
-        </Pressable>
+        </View>
       </PopIn>
-    </Pressable>
+    </Dim>
   )
 }
 
@@ -168,7 +170,7 @@ function Star({ def, active }: { def: StarDef; active: boolean }) {
 }
 
 /** 하루가 바뀔 때 화면이 잠깐 밤하늘로 덮였다 돌아오는 전환 연출. bgActive 동안 화면을 덮고, show 동안만 달/글자/로딩바를 보여준다. */
-export function NightTransition({ bgActive, show, day, rain, scene, night, w, cx, cy }: { scene: Scene; /** 지금 있는 섬의 밤 그림. */ night: number; bgActive: boolean; show: boolean; day: number; rain: boolean; w: number; cx: number; cy: number }) {
+export function NightTransition({ bgActive, show, day, rain, scene, island, night, pan, cx, cy }: { scene: Scene; island: Island; /** 지금 있는 섬의 밤 그림. */ night: number; /** 섬을 옮기고 확대한 만큼. */ pan: ReturnType<typeof usePan>['style']; bgActive: boolean; show: boolean; day: number; rain: boolean; cx: number; cy: number }) {
   const reduce = useReducedMotion()
   const bg = useSharedValue(bgActive ? 1 : 0)
   useEffect(() => {
@@ -197,7 +199,9 @@ export function NightTransition({ bgActive, show, day, rain, scene, night, w, cx
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.nightWrap, bgStyle]} pointerEvents="none">
       {/* 낮 배경과 같은 자리에 놓아, 농장이 그대로 밤이 되는 것처럼 보인다. */}
-      <Backdrop source={night} w={w} cx={cx} cy={cy} />
+      <Animated.View style={[StyleSheet.absoluteFill, pan]}>
+        <Backdrop source={night} island={island} scene={scene} night cx={cx} cy={cy} />
+      </Animated.View>
       {rain && <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(14,18,48,0.35)' }]} />}
       {STARS.map((s, i) => (
         <Star key={i} def={s} active={bgActive} />

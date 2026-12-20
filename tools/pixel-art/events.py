@@ -87,17 +87,17 @@ for f, rows in enumerate((FLY[0], FLY[1], FLY[2], FLY[1])):
     frames.append(g)
 save(np.hstack(frames), 'gold_butterfly')
 
-# ---------- 별이 떨어진 칸 (44x26, 4프레임) ----------
+# ---------- 별이 떨어진 칸 (36x22, 4프레임) ----------
 frames = []
 for f in range(4):
-    g = blank(44, 26)
-    for x in range(1, 43):
-        for y in (1, 22):
+    g = blank(36, 22)
+    for x in range(1, 35):
+        for y in (1, 18):
             g[y, x] = hexc('#fff6b0' if (x + f * 3) % 12 < 5 else '#ffcb3a')
-    for y in range(2, 22):
-        for x in (1, 42):
+    for y in range(2, 18):
+        for x in (1, 34):
             g[y, x] = hexc('#fff6b0' if (y + f * 3) % 12 < 5 else '#ffcb3a')
-    for k, (x, y) in enumerate(((6, 6), (37, 5), (8, 17), (36, 17), (22, 4), (21, 19))):
+    for k, (x, y) in enumerate(((6, 5), (29, 4), (7, 14), (29, 14), (18, 4), (17, 15))):
         arm = (2, 1, 0, 1)[(f + k) % 4]
         for j in range(arm + 1):
             for dx, dy in ((j, 0), (-j, 0), (0, j), (0, -j)):

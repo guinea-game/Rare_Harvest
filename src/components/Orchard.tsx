@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated'
 import { fruitDrops, fruitsOn, orchardScenes, treeArt, treeSceneOf, treeSpots, type Scene } from '../assets'
@@ -8,6 +8,7 @@ import { TREE_FLOAT, type FarmGame, type Float } from '../game/useFarmGame'
 import { PX, colors, snap } from '../theme'
 import { Butterflies, SkyLife } from './Ambience'
 import Backdrop, { backdropFrame } from './Backdrop'
+import Dim from './Dim'
 import { SKY_TOP, Walker } from './Farmyard'
 import { YellowButton } from './panels/Panels'
 import { Effect } from './PixelStrip'
@@ -116,11 +117,11 @@ function TreeSlot({ tree, index, season, floats, onPress }: { tree: Tree | null;
   )
 }
 
-export function Orchard({ g, scene, w, cx, cy, disabled, onPlant }: { g: FarmGame; scene: Scene; w: number; cx: number; cy: number; disabled: boolean; onPlant: (slot: number) => void }) {
+export function Orchard({ g, scene, cx, cy, disabled, onPlant }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; onPlant: (slot: number) => void }) {
   const frame = backdropFrame(cx, cy)
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: SKY_TOP }]} pointerEvents={disabled ? 'none' : 'box-none'}>
-      <Backdrop source={orchardScenes[scene].back} w={w} cx={cx} cy={cy} />
+      <Backdrop source={orchardScenes[scene].back} island="orchard" scene={scene} cx={cx} cy={cy} />
       <View style={frame} pointerEvents="none">
         <SkyLife rain={g.rain} />
         <Image source={orchardScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
@@ -138,13 +139,18 @@ export function Orchard({ g, scene, w, cx, cy, disabled, onPlant }: { g: FarmGam
 
 export function Modal({ maxWidth, onClose, children }: { maxWidth: number; onClose: () => void; children: ReactNode }) {
   return (
-    <Pressable style={[StyleSheet.absoluteFill, styles.backdrop]} onPress={onClose} accessibilityLabel="닫기">
-      <PopIn style={{ width: '100%', maxWidth }}>
-        <Pressable onPress={() => {}} accessibilityViewIsModal>
-          <Trim corner={2} lip={4} style={styles.modal}>{children}</Trim>
-        </Pressable>
+    <Dim style={styles.backdrop} onClose={onClose}>
+      <PopIn style={{ width: '100%', maxWidth, maxHeight: '100%' }}>
+        <View accessibilityViewIsModal style={{ maxHeight: '100%' }}>
+          <Trim corner={2} lip={4} style={styles.modal}>
+            {/* 작은 화면이나 카드가 많을 때만 스크롤된다. */}
+            <ScrollView alwaysBounceVertical={false} showsVerticalScrollIndicator={false} style={styles.modalScroll} contentContainerStyle={styles.modalBody}>
+              {children}
+            </ScrollView>
+          </Trim>
+        </View>
       </PopIn>
-    </Pressable>
+    </Dim>
   )
 }
 
@@ -198,7 +204,9 @@ const styles = StyleSheet.create({
   plantTag: { position: 'absolute', top: FOOT - SPOT_H + 14, paddingHorizontal: 5, paddingVertical: 1, backgroundColor: '#3f7a22' },
   wait: { position: 'absolute', top: FOOT + 2, flexDirection: 'row', gap: 4, paddingHorizontal: 4, paddingVertical: 1, backgroundColor: 'rgba(58,32,34,0.85)' },
   backdrop: { backgroundColor: 'rgba(11,15,31,0.7)', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 50 },
-  modal: { alignItems: 'center', gap: 10, padding: 18, backgroundColor: '#fff9e9' },
+  modal: { maxHeight: '100%', padding: 4, backgroundColor: '#fff9e9' },
+  modalScroll: { flexGrow: 0, flexShrink: 1 },
+  modalBody: { alignItems: 'center', gap: 10, padding: 14 },
   card: { flex: 1, alignItems: 'center', gap: 2, borderWidth: 2, borderColor: '#d6c39a', backgroundColor: '#fff3d6', padding: 8 },
   line: { fontSize: 11, color: colors.muted },
   note: { fontSize: 12, lineHeight: 18, color: '#6b5a3e', textAlign: 'center' },

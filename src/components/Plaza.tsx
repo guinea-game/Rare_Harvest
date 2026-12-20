@@ -19,14 +19,14 @@ const BUILDINGS: { id: PlazaShop; label: string; w: number; h: number; x: number
 ]
 
 /** 광장섬: 건물을 누르면 가게 창이 열린다. */
-export default function Plaza({ rain, scene, w, cx, cy, skin, onOpen }: { rain: boolean; scene: Scene; w: number; cx: number; cy: number; skin: SkinId; onOpen: (id: PlazaShop) => void }) {
+export default function Plaza({ rain, scene, cx, cy, skin, onOpen }: { rain: boolean; scene: Scene; cx: number; cy: number; skin: SkinId; onOpen: (id: PlazaShop) => void }) {
   const frame = backdropFrame(cx, cy)
   const art = plazaArt[scene === 'winter' ? 'winter' : 'plain']
   /** 배경 그림의 (x, y)를 밑동으로 하는 자리. */
   const at = (x: number, y: number, aw: number, ah: number) => ({ position: 'absolute', left: frame.left + (x - aw / 2) * PX, top: frame.top + (y - ah) * PX, width: aw * PX, height: ah * PX }) as const
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: SKY_TOP }]} pointerEvents="box-none">
-      <Backdrop source={plazaScenes[scene].back} w={w} cx={cx} cy={cy} />
+      <Backdrop source={plazaScenes[scene].back} island="plaza" scene={scene} cx={cx} cy={cy} />
       <View style={frame} pointerEvents="none">
         <SkyLife rain={rain} />
         <Image source={plazaScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />

@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { BackHandler, Pressable, StyleSheet, View, type GestureResponderEvent, type HostInstance } from 'react-native'
+import { BackHandler, StyleSheet, View, type GestureResponderEvent, type HostInstance } from 'react-native'
 import * as SplashScreen from 'expo-splash-screen'
 import Animated from 'react-native-reanimated'
-import { orchardScenes, plazaScenes, sceneOf, scenes } from '../assets'
+import { orchardScenes, plazaScenes, sceneOf, scenes, type Island } from '../assets'
 import { isRipe } from '../game/orchard'
-import { CROPS, TOOLS, gradeId, type CropId, type SpriteName } from '../game/data'
+import { CROPS, TOOLS, fieldOf, gradeId, type CropId, type SpriteName } from '../game/data'
 import { toolCost, toolSprite } from '../game/tools'
 import { useFarmGame, type Float } from '../game/useFarmGame'
 import { BG_H, colors, snap } from '../theme'
 import { usePan } from '../usePan'
 import { useStage } from '../useStage'
+import Dim from './Dim'
 import Farmyard from './Farmyard'
 import { EventChip, EventGuest, GoldenButterfly, MerchantModal } from './Events'
 import { BridgeModal, Orchard, PlantModal } from './Orchard'
@@ -32,12 +33,13 @@ import Toolbar, { BadgeButton, SleepButton } from './Toolbar'
 const NO_FLOATS: Float[] = []
 
 /** 섬들, 왼쪽부터. */
-const PLACES = ['orchard', 'farm', 'plaza'] as const
-type Place = (typeof PLACES)[number]
+const PLACES: Island[] = ['orchard', 'farm', 'plaza']
 
 const GAP = 4
-const FIELD_W = TILE_W * 5 + GAP * 4
-const FIELD_H = TILE_H * 3 + GAP * 2
+/** 밭 한가운데(cy)라고 부르는 높이에서 밭 윗변까지. 배경 그림이 이 자리에 맞춰 그려져 있다. */
+const FIELD_UP = 70
+/** 밭을 누른 뒤 두 번째 손가락을 기다리는 시간. */
+const PINCH_WAIT_MS = 90
 /** 툴바가 차지하는 높이 (아래 여백 제외). */
 const TOOLBAR_H = 78
 const TAB_BG: Partial<Record<Tab, string>> = { book: '#e4eec2' }
@@ -48,8 +50,13 @@ export default function GameScreen() {
   // 밭은 고정 크기. 배경 그림의 빈 잔디가 밭 자리와 맞아야 해서 배경도 밭 한가운데를 기준으로 놓는다.
   // 배경보다 높은 화면(태블릿)에서는 배경을 바닥에 붙이고 위는 하늘색으로 잇는다.
   const cx = snap(w / 2)
-  const cy = snap(Math.min(Math.max(h * 0.5 + 24, h - BG_H / 2), h - edges.bottom - TOOLBAR_H - 4 - FIELD_H / 2))
-  const pan = usePan({ h, cy, scale })
+  const cy = snap(Math.min(Math.max(h * 0.5 + 24, h - BG_H / 2), h - edges.bottom - TOOLBAR_H - 4 - FIELD_UP))
+  const pan = usePan({ w, h, cx, cy, scale })
+  const { cols, rows } = fieldOf(g.level)
+  const fieldW = TILE_W * cols + GAP * (cols - 1)
+  const fieldH = TILE_H * rows + GAP * (rows - 1)
+  /** 농장의 처음 자리. 좁은 밭은 원래 크기로 다 보이고, 넓은 밭은 앞줄이 도구 막대에 가리지 않게 조금 줄인다. */
+  const seeFarm = (ms?: number) => (rows > 3 ? pan.showField(fieldH - FIELD_UP, h - edges.bottom - TOOLBAR_H - 4, ms) : pan.reset(ms))
   const [tab, setTab] = useState<Tab | null>(null)
 
   const showUnlock = Boolean(g.pendingUnlock && !g.discovery)
@@ -82,11 +89,6 @@ export default function GameScreen() {
       }, 420),
     )
   }, [nightBg])
-  const sleep = () => {
-    // 밤 배경은 제자리에 그려지므로 어두워지는 동안 섬도 되돌린다.
-    pan.reset(300)
-    handleSleep()
-  }
   const scene = sceneOf(g.season)
   /** 대기 화면(터치하여 시작)을 지났는지. 앱을 켤 때마다 한 번 보인다. */
   const [started, setStarted] = useState(false)
@@ -100,7 +102,7 @@ export default function GameScreen() {
     if (sceneReady) SplashScreen.hideAsync().catch(() => {})
   }, [sceneReady])
   const { orchard } = g.extras
-  const [place, setPlace] = useState<Place>('farm')
+  const [place, setPlace] = useState<Island>('farm')
   // 세이브를 초기화하면 다리도 사라지므로 농장으로 돌아온다.
   const here = place === 'orchard' && !orchard.open ? 'farm' : place
   const away = here !== 'farm'
@@ -117,10 +119,11 @@ export default function GameScreen() {
   const [moved, setMoved] = useState(false)
   /** 새 섬이 들어오는 쪽: 1 이면 오른쪽에서. */
   const [side, setSide] = useState(1)
-  const go = (to: Place) => {
+  const go = (to: Island) => {
     setMoved(true)
     setSide(PLACES.indexOf(to) > PLACES.indexOf(here) ? 1 : -1)
-    pan.reset(0)
+    if (to === 'farm') seeFarm()
+    else pan.reset()
     setPlace(to)
   }
   const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || merchantOpen || nightBg)
@@ -159,14 +162,15 @@ export default function GameScreen() {
   useLayoutEffect(() => {
     dragState.current = { slots: g.dragSlots, opened: g.opened }
   })
-  /** 창 좌표에 있는 밭 칸 번호 (없으면 -1). 섬을 옮긴 만큼 빼고 센다. */
+  /** 창 좌표에 있는 밭 칸 번호 (없으면 -1). */
   const plotAt = (px: number, py: number) => {
-    const x = px / scale - pan.offset.current.x - (cx - FIELD_W / 2)
-    const y = py / scale - pan.offset.current.y - (cy - FIELD_H / 2)
+    const at = pan.locate(px, py)
+    const x = at.x - (cx - fieldW / 2)
+    const y = at.y - (cy - FIELD_UP)
     const c = Math.floor(x / (TILE_W + GAP))
     const r = Math.floor(y / (TILE_H + GAP))
-    if (c < 0 || c > 4 || r < 0 || r > 2 || x - c * (TILE_W + GAP) > TILE_W || y - r * (TILE_H + GAP) > TILE_H) return -1
-    return r * 5 + c
+    if (c < 0 || c >= cols || r < 0 || r >= rows || x - c * (TILE_W + GAP) > TILE_W || y - r * (TILE_H + GAP) > TILE_H) return -1
+    return r * cols + c
   }
   const visited = useRef(new Set<number>())
   /** 이번 드래그에서 실제로 일한 칸 수. 할 일이 없던 칸은 세지 않는다. */
@@ -188,14 +192,41 @@ export default function GameScreen() {
     visited.current.add(i)
     if (actRef.current(i, !first)) worked.current += 1
   }
+  /** 첫 칸은 두 번째 손가락(확대)이 오지 않는지 잠깐 보고 일한다. 움직이거나 떼면 바로 일한다. */
+  const firstTouch = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null)
+  const dropFirst = () => {
+    const f = firstTouch.current
+    if (f) clearTimeout(f.timer)
+    firstTouch.current = null
+    return f
+  }
+  const workFirst = () => {
+    const f = dropFirst()
+    if (f) touchPlot(f.x, f.y)
+  }
+  // 밭 모양이 바뀌면(레벨 업 · 초기화) 다시 맞춰 보인다. 쓸던 중이면 칸이 옮겨 갔으므로 그 드래그는 멈춘다.
+  // 다음 손가락 움직임보다 먼저 멈춰야 해서 useLayoutEffect 를 쓴다.
+  const shape = useRef(cols)
+  useLayoutEffect(() => {
+    if (shape.current === cols) return
+    shape.current = cols
+    worked.current = Infinity
+    if (started && here === 'farm') seeFarm(500)
+  })
   const onDragStart = (e: GestureResponderEvent) => {
     visited.current = new Set()
     worked.current = 0
-    touchPlot(e.nativeEvent.pageX, e.nativeEvent.pageY)
+    dropFirst()
+    const { pageX: x, pageY: y } = e.nativeEvent
+    firstTouch.current = { x, y, timer: setTimeout(workFirst, PINCH_WAIT_MS) }
   }
-  const onDragMove = (e: GestureResponderEvent) => touchPlot(e.nativeEvent.pageX, e.nativeEvent.pageY)
-
-  const rows = [0, 1, 2].map((r) => g.plots.slice(r * 5, r * 5 + 5).map((p, c) => ({ p, i: r * 5 + c })))
+  const onDragMove = (e: GestureResponderEvent) => {
+    const { pageX: x, pageY: y } = e.nativeEvent
+    const f = firstTouch.current
+    if (f && Math.hypot(x - f.x, y - f.y) < 8) return
+    workFirst()
+    touchPlot(x, y)
+  }
 
   const boardCrops = g.orders.map((o) => (o.grade === 0 ? o.crop : (gradeId(o.crop, o.grade) as SpriteName)))
 
@@ -203,8 +234,8 @@ export default function GameScreen() {
   // 광장은 오른쪽 다리 옆, 오른쪽 버튼들 바로 위.
   const signs = (
     <>
-      <Signpost label="과수원" left x={Math.max(cx - 336, edges.left + 26)} y={cy - 10} old={!orchard.open} dot={orchard.trees.some((t) => t && isRipe(t))} onPress={() => (orchard.open ? go('orchard') : setOrchardAsk('bridge'))} />
-      <Signpost label="광장" x={Math.min(cx + 336, w - edges.right - 22)} y={Math.min(cy - 76, (h - 16) / 2 - 62)} onPress={() => go('plaza')} />
+      <Signpost label="과수원" left x={Math.max(cx - 350, edges.left + 18)} y={cy - 10} old={!orchard.open} dot={orchard.trees.some((t) => t && isRipe(t))} onPress={() => (orchard.open ? go('orchard') : setOrchardAsk('bridge'))} />
+      <Signpost label="광장" x={Math.min(cx + 350, w - edges.right - 22)} y={Math.min(cy - 76, (h - 16) / 2 - 62)} onPress={() => go('plaza')} />
     </>
   )
 
@@ -213,14 +244,17 @@ export default function GameScreen() {
       <View style={styles.root}>
         <View style={{ width: w, height: h, transform: [{ scale }] }}>
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
-            <Farmyard rain={g.rain} scene={scene} w={w} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} boardCrops={boardCrops} onReady={() => setSceneReady(true)} />
+            <Farmyard rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} boardCrops={boardCrops} onReady={() => setSceneReady(true)} />
             {signs}
             <Weather rain={g.rain} season={g.season} w={w} h={h} cx={cx} cy={cy} />
           </View>
           {!sceneReady ? (
             <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.sky }]} />
           ) : (
-          <TitleScreen cy={cy} info={g.day > 1 ? `Lv.${g.level} · ${g.season} ${g.dayOfSeason}일째` : undefined} onStart={() => setStarted(true)} />
+          <TitleScreen cy={cy} info={g.day > 1 ? `Lv.${g.level} · ${g.season} ${g.dayOfSeason}일째` : undefined} onStart={() => {
+            setStarted(true)
+            seeFarm(500)
+          }} />
           )}
         </View>
       </View>
@@ -234,50 +268,45 @@ export default function GameScreen() {
         <SlideIn key={here} from={side * w} skip={!moved}>
         {here === 'plaza' ? (
           <>
-            <Plaza rain={g.rain} scene={scene} w={w} cx={cx} cy={cy} skin={g.extras.skin} onOpen={setTab} />
+            <Plaza rain={g.rain} scene={scene} cx={cx} cy={cy} skin={g.extras.skin} onOpen={setTab} />
             <Signpost label="농장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 40} onPress={() => go('farm')} />
           </>
         ) : here === 'orchard' ? (
           <>
-            <Orchard g={g} scene={scene} w={w} cx={cx} cy={cy} disabled={menuOpen} onPlant={setOrchardAsk} />
+            <Orchard g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onPlant={setOrchardAsk} />
             {/* 농장으로 건너가는 줄다리 앞. */}
             <Signpost label="농장" x={Math.min(cx + 290, w - edges.right - unit - 36)} y={cy + 32} onPress={() => go('farm')} />
           </>
         ) : (
         <>
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <Farmyard rain={g.rain} scene={scene} w={w} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} />
+          <Farmyard rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} />
         </View>
 
         {/* 밭 */}
         <View style={StyleSheet.absoluteFill} pointerEvents={menuOpen ? 'none' : 'box-none'} accessibilityLabel="바람개비 언덕 3번지 밭">
-          <View style={[styles.meadow, { left: cx - FIELD_W / 2, top: cy - FIELD_H / 2 }]}>
-            <View style={styles.fields}>
-              {rows.map((row, r) => (
-                <View key={r} style={[styles.fieldRow, g.floats.some((f) => Math.floor(f.idx / 5) === r) && styles.raised]}>
-                  {row.map(({ p, i }) => {
-                    const fl = g.floats.some((f) => f.idx === i) ? g.floats.filter((f) => f.idx === i) : NO_FLOATS
-                    const locked = !g.opened.includes(i)
-                    const tag = locked && ex?.plots.includes(i) ? lockTag : undefined
-                    return (
-                      <View
-                        key={i}
-                        style={fl.length > 0 && styles.raised}
-                      >
-                        <PlotTile crow={event?.kind === 'crow' && event.plots.includes(i)} scene={scene} index={i} plot={p} floats={fl} onPress={onPlot} locked={locked} lockTag={tag} lockState={tag ? lockState : undefined} />
-                      </View>
-                    )
-                  })}
+          <View style={[styles.meadow, { left: cx - fieldW / 2, top: cy - FIELD_UP, width: fieldW, height: fieldH }]}>
+            {g.plots.slice(0, cols * rows).map((p, i) => {
+              const fl = g.floats.some((f) => f.idx === i) ? g.floats.filter((f) => f.idx === i) : NO_FLOATS
+              const locked = !g.opened.includes(i)
+              const tag = locked && ex?.plots.includes(i) ? lockTag : undefined
+              return (
+                <View key={i} style={[{ position: 'absolute', left: (i % cols) * (TILE_W + GAP), top: Math.floor(i / cols) * (TILE_H + GAP) }, fl.length > 0 && styles.raised]}>
+                  <PlotTile crow={event?.kind === 'crow' && event.plots.includes(i)} scene={scene} index={i} plot={p} floats={fl} onPress={onPlot} locked={locked} lockTag={tag} lockState={tag ? lockState : undefined} />
                 </View>
-              ))}
-            </View>
+              )
+            })}
           </View>
           {/* 드래그 농사가 열려 있으면 밭 위 터치를 이 층이 받아, 쓸고 지나간 칸에 지금 도구를 적용한다. 밭 밖을 잡으면 섬이 움직인다. */}
           {g.dragSlots > 0 && !menuOpen && (
             <View
-              style={{ position: 'absolute', left: cx - FIELD_W / 2 - GAP, top: cy - FIELD_H / 2 - GAP, width: FIELD_W + GAP * 2, height: FIELD_H + GAP * 2 }}
-              onStartShouldSetResponder={() => true}
-              onResponderTerminationRequest={() => false}
+              style={{ position: 'absolute', left: cx - fieldW / 2, top: cy - FIELD_UP, width: fieldW, height: fieldH }}
+              // 밭 칸이 아닌 곳은 흘려보내 섬을 잡게 한다.
+              onStartShouldSetResponder={(e) => plotAt(e.nativeEvent.pageX, e.nativeEvent.pageY) >= 0}
+              // 두 손가락이면 확대 · 축소에 넘긴다.
+              onResponderTerminationRequest={(e) => e.nativeEvent.touches.length > 1}
+              onResponderTerminate={dropFirst}
+              onResponderRelease={workFirst}
               onResponderGrant={onDragStart}
               onResponderMove={onDragMove}
               accessibilityLabel="드래그 농사 영역"
@@ -335,7 +364,7 @@ export default function GameScreen() {
           <View style={[styles.toolbar, { left: edges.left, right: edges.right, bottom: edges.bottom }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
             {away ? (
               <View style={{ alignItems: 'flex-end', paddingBottom: 1 }} pointerEvents="box-none">
-                <SleepButton unit={unit} onPress={sleep} />
+                <SleepButton unit={unit} onPress={handleSleep} />
               </View>
             ) : (
             <Toolbar
@@ -350,7 +379,7 @@ export default function GameScreen() {
               season={g.season}
               setTool={g.setTool}
               readyCount={g.readyCount}
-              onSleep={sleep}
+              onSleep={handleSleep}
               unit={unit}
               width={w - edges.left - edges.right}
             />
@@ -359,13 +388,9 @@ export default function GameScreen() {
 
           {/* 메뉴 패널 */}
           {tab && (
-            <Pressable
-              style={[StyleSheet.absoluteFill, styles.menuBg, { paddingTop: edges.top, paddingBottom: edges.bottom, paddingLeft: edges.left, paddingRight: edges.right }]}
-              onPress={() => setTab(null)}
-              accessibilityLabel="닫기"
-            >
+            <Dim style={[styles.menuBg, { paddingTop: edges.top, paddingBottom: edges.bottom, paddingLeft: edges.left, paddingRight: edges.right }]} onClose={() => setTab(null)}>
               <PopIn style={[styles.menuCard, wide && styles.menuCardWide]}>
-                <Pressable onPress={() => {}} accessibilityViewIsModal style={{ maxHeight: '100%' }}>
+                <View accessibilityViewIsModal style={{ maxHeight: '100%' }}>
                   {tab === 'shop' ? (
                     <ShopPanel g={g} onClose={() => setTab(null)} goldRef={panelGoldRef} />
                   ) : tab === 'tools' ? (
@@ -375,9 +400,9 @@ export default function GameScreen() {
                   ) : (
                     <TabPanel tab={tab} g={g} onClose={() => setTab(null)} panelGoldRef={panelGoldRef} />
                   )}
-                </Pressable>
+                </View>
               </PopIn>
-            </Pressable>
+            </Dim>
           )}
 
           {g.toast && <Toast key={g.toast.msg} message={g.toast.msg} grade={g.toast.grade} icon={g.toast.icon} color={g.toast.color} />}
@@ -418,7 +443,7 @@ export default function GameScreen() {
             />
           )}
 
-          <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} scene={scene} night={{ farm: scenes, orchard: orchardScenes, plaza: plazaScenes }[here][scene].night} w={w} cx={cx} cy={cy} />
+          <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} scene={scene} island={here} pan={pan.style} night={{ farm: scenes, orchard: orchardScenes, plaza: plazaScenes }[here][scene].night} cx={cx} cy={cy} />
           <Shows shows={g.shows} w={w} h={h} cx={cx} cy={cy} scale={scale} goldRef={wide ? panelGoldRef : goldRef} />
         </View>
       </View>
@@ -430,8 +455,6 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.sky, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   // zIndex 0: 앞으로 올린 줄(raised)이 이 안에서만 겹치게 가둔다. 없으면 글자가 떠 있는 동안 드래그 층 위로 올라와 터치를 가로챈다.
   meadow: { position: 'absolute', zIndex: 0 },
-  fields: { gap: GAP },
-  fieldRow: { flexDirection: 'row', gap: GAP },
   // 효과와 글자가 옆 칸에 가리지 않게.
   raised: { zIndex: 5 },
   header: { position: 'absolute' },
