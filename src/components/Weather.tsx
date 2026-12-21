@@ -2,7 +2,8 @@ import { memo } from 'react'
 import { Image } from 'expo-image'
 import { StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
-import { boltImage, loops, rainSheet, seasonSheets } from '../assets'
+import { boltImage, clouds, loops, rainbowImage, rainSheet, seasonSheets } from '../assets'
+import type { Special } from '../game/weather'
 import { BG_H, BG_W, PX, snap } from '../theme'
 import { PixelStrip } from './PixelStrip'
 import { useLoop } from './useLoop'
@@ -27,9 +28,9 @@ function Falling({ source, ms, left, height, slant = 0, sway = 0 }: { source: nu
 
 const SPLASHES = [0, 1, 2].flatMap((c) => [0, 1].map((r) => ({ x: c * 160 * PX, y: r * 80 * PX, phase: (c * 0.33 + r * 0.5) % 1 })))
 
-/** 12초에 한 번, 먼 하늘의 번개. 화면은 옅게 한 번만 밝아진다 (빠르게 깜박이지 않게). */
-function Lightning({ left, top }: { left: number; top: number }) {
-  const t = useLoop(12000, true)
+/** ms 에 한 번(보통 12초), 먼 하늘의 번개. 화면은 옅게 한 번만 밝아진다 (빠르게 깜박이지 않게). */
+function Lightning({ left, top, ms = 12000 }: { left: number; top: number; ms?: number }) {
+  const t = useLoop(ms, true)
   const flash = useAnimatedStyle(() => ({ opacity: t.value > 0.7 && t.value < 0.74 ? 0.22 * (1 - (t.value - 0.7) / 0.04) : 0 }))
   const bolt = useAnimatedStyle(() => ({ opacity: t.value > 0.7 && t.value < 0.718 ? 1 : 0 }))
   return (
@@ -59,12 +60,53 @@ function Firefly({ x, y, ms, phase }: (typeof FIREFLIES)[number]) {
   )
 }
 
-/** 밭 위로 내리는 것: 비(+ 튀는 물방울 · 번개), 겨울이면 함박눈, 맑은 날엔 계절 입자. 터치는 그대로 흘려보낸다. */
-function Weather({ rain, season, w, h, cx, cy }: { rain: boolean; season: string; w: number; h: number; cx: number; cy: number }) {
+/** 안개: 큰 구름 조각이 섬 높이로 천천히 지나간다. */
+function FogBank({ y, ms, phase, w, left }: { y: number; ms: number; phase: number; w: number; left: number }) {
+  const t = useLoop(ms, !useReducedMotion())
+  const span = w + 200 * PX
+  const a = useAnimatedStyle(() => ({ transform: [{ translateX: snap(((t.value + phase) % 1) * span) - 100 * PX - left }] }))
+  return (
+    <Animated.View style={[{ position: 'absolute', top: y, left: 0, opacity: 0.55 }, a]}>
+      <Image source={clouds[0]} contentFit="fill" style={{ width: 168 * PX, height: 60 * PX }} />
+    </Animated.View>
+  )
+}
+
+/** 폭염: 해 둘레의 빛이 천천히 숨 쉰다. */
+function HeatGlow({ left, top }: { left: number; top: number }) {
+  const t = useLoop(3000, !useReducedMotion())
+  const a = useAnimatedStyle(() => ({ opacity: 0.35 + 0.15 * Math.sin(t.value * Math.PI * 2) }))
+  return (
+    <Animated.View style={[{ position: 'absolute', left, top }, a]}>
+      <View style={{ position: 'absolute', left: -40 * PX, top: -40 * PX, width: 80 * PX, height: 80 * PX, backgroundColor: 'rgba(255,200,80,0.35)' }} />
+      <View style={{ position: 'absolute', left: -24 * PX, top: -24 * PX, width: 48 * PX, height: 48 * PX, backgroundColor: 'rgba(255,230,140,0.55)' }} />
+    </Animated.View>
+  )
+}
+
+/** 밭 위로 내리는 것: 비(+ 튀는 물방울 · 번개), 겨울이면 함박눈, 맑은 날엔 계절 입자. 특별한 날씨(폭풍 · 무지개 · 폭염 · 안개)는 그 위에 덧그린다. 터치는 그대로 흘려보낸다. */
+function Weather({ rain, special, season, w, h, cx, cy }: { rain: boolean; special: Special | null; season: string; w: number; h: number; cx: number; cy: number }) {
   const still = useReducedMotion()
   const left = cx - BG_W / 2
+  const top = cy - BG_H / 2
   return (
     <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} pointerEvents="none">
+      {special === 'rainbow' && <Image source={rainbowImage} contentFit="fill" style={{ position: 'absolute', left: cx - 120 * PX, top: top + 2 * PX, width: 240 * PX, height: 72 * PX, opacity: 0.5 }} />}
+      {special === 'heat' && (
+        <>
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,140,40,0.13)' }]} />
+          <HeatGlow left={cx + 190 * PX} top={top + 20 * PX} />
+        </>
+      )}
+      {special === 'fog' && (
+        <>
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(232,238,246,0.3)' }]} />
+          <FogBank y={top + 90 * PX} ms={70000} phase={0} w={w} left={0} />
+          <FogBank y={top + 140 * PX} ms={90000} phase={0.45} w={w} left={0} />
+          <FogBank y={top + 180 * PX} ms={60000} phase={0.75} w={w} left={0} />
+        </>
+      )}
+      {special === 'storm' && <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,24,56,0.22)' }]} />}
       {rain && season === '겨울' ? (
         // 겨울에는 비 대신 함박눈: 가까운 눈과 먼 눈 두 겹이 빠르게 내린다.
         <>
@@ -76,11 +118,13 @@ function Weather({ rain, season, w, h, cx, cy }: { rain: boolean; season: string
       ) : rain ? (
         <>
           <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(48,62,104,0.26)' }]} />
-          <Falling key="rain" source={rainSheet} ms={900} left={left} height={h} slant={BG_H / 4} />
+          <Falling key="rain" source={rainSheet} ms={special === 'storm' ? 600 : 900} left={left} height={h} slant={special === 'storm' ? BG_H / 2 : BG_H / 4} />
+          {special === 'storm' && <Falling key="rain-near" source={rainSheet} ms={480} left={left - 120} height={h} slant={BG_H / 2} />}
           {SPLASHES.map((s) => (
             <PixelStrip key={`${s.x}-${s.y}`} {...loops.splash} loop phase={s.phase} style={{ position: 'absolute', left: left + s.x, top: cy - 100 + s.y }} />
           ))}
-          {!still && <Lightning left={cx + w * 0.16} top={-10} />}
+          {!still && <Lightning left={cx + w * 0.16} top={-10} ms={special === 'storm' ? 4500 : 12000} />}
+          {!still && special === 'storm' && <Lightning left={cx - w * 0.34} top={-20} ms={6700} />}
         </>
       ) : (
         <>

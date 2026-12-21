@@ -327,6 +327,10 @@ export const icons = {
   snow_cloud: require('../assets/pixel/icon_snow_cloud.png'),
   star: require('../assets/pixel/icon_star.png'),
   sun: require('../assets/pixel/icon_sun.png'),
+  storm: require('../assets/pixel/icon_storm.png'),
+  rainbow: require('../assets/pixel/icon_rainbow.png'),
+  heat: require('../assets/pixel/icon_heat.png'),
+  fog: require('../assets/pixel/icon_fog.png'),
 }
 export type IconName = keyof typeof icons
 
@@ -544,6 +548,8 @@ export const dogStrips: Record<DogId, number> = {
   night: require('../assets/pixel/dog_night.png'),
 }
 export const rainSheet = require('../assets/pixel/rain.png')
+/** 무지개 뜬 날 하늘에 거는 무지개 240×72. */
+export const rainbowImage = require('../assets/pixel/rainbow.png')
 export const raysSheet = require('../assets/pixel/rays.png')
 
 export const fontAssets = {

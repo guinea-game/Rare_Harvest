@@ -5,6 +5,7 @@ import { ALL_GRADES, CROPS, GRADES, MANA_PRICE, PRODUCE, RARES, gradeId, produce
 import { NPCS, RUMOR_TABS, npcLabel, type NpcId, type RumorTab } from '../../game/npcs'
 import { EVENT_KINDS, EVENT_LABEL } from '../../game/events'
 import { VOLUME_STEPS, setSound, useSound } from '../../game/sound'
+import { SPECIALS, WEATHER_INFO } from '../../game/weather'
 import { BOOK_STAGES, EGG_PRICE, bookRow, claimable, cropTitle, seasonOf, skinSprite } from '../../game/shop'
 import { DEV_GOLD, DEV_LEVEL, type FarmGame } from '../../game/useFarmGame'
 import { colors } from '../../theme'
@@ -277,6 +278,14 @@ function SettingsPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
             <T bold style={{ fontSize: 12, color: '#5a4a8a' }}>개발자 전용</T>
             <YellowButton label={`골드 +${DEV_GOLD.toLocaleString()}`} onPress={g.addDevGold} />
             <YellowButton label={g.level >= DEV_LEVEL ? `이미 Lv.${g.level}` : `레벨 ${DEV_LEVEL}로 만들기`} onPress={g.setDevLevel} />
+            <T style={{ fontSize: 11, color: '#5a4a8a' }}>오늘 날씨 바꾸기</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {([null, 'rain', ...SPECIALS] as const).map((k) => (
+                <Pressable key={k ?? 'clear'} onPress={() => g.setDevWeather(k)} accessibilityRole="button" style={styles.devChip}>
+                  <T bold style={{ fontSize: 11, color: '#3a2a6a' }}>{k === null ? '맑음' : k === 'rain' ? '비' : WEATHER_INFO[k].name}</T>
+                </Pressable>
+              ))}
+            </View>
             <T style={{ fontSize: 11, color: '#5a4a8a' }}>돌발 사건 일으키기</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {EVENT_KINDS.map((k) => (

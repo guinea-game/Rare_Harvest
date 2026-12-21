@@ -6,6 +6,7 @@ import { startTools, type ToolLevels } from './tools'
 import { FISH, emptyFishery, type FisheryState } from './fishery'
 import { FRUITS, TREE_SLOTS, emptyOrchard, type OrchardState } from './orchard'
 import { emptyRanch, type RanchState } from './ranch'
+import type { Special } from './weather'
 import { ALL_GRADES, CROPS, PRODUCE, gradeId, isQuick, type CropId, type Grade, type ProduceId, type RareId } from './data'
 
 /* ---------- 종자 상점 ---------- */
@@ -134,8 +135,10 @@ export type Extras = {
   seen: string[]
   /** 소원 분수에 마지막으로 동전을 던진 날. */
   wishDay: number
+  /** 오늘의 특별한 날씨 (없으면 맑음이나 그냥 비). */
+  weather: Special | null
 }
-export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0 })
+export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0, weather: null })
 
 /**
  * 저장된 값에 빠진 항목을 채운다. 종류가 생기기 전에 데려온 강아지는 누렁이다.

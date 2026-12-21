@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View, type HostInstance } from 'react-native'
 import type { IconName } from '../assets'
 import { skinSprite, type SkinId } from '../game/shop'
 import { MAX_STAMINA } from '../game/data'
+import { WEATHER_INFO, type Special } from '../game/weather'
 import { colors } from '../theme'
 import Medallion from './Medallion'
 import Sprite, { Icon } from './Sprite'
@@ -116,12 +117,12 @@ function Counter({ label, value, icon }: { label: string; value: string; icon: I
   )
 }
 
-export function Calendar({ season, dayOfSeason, rain }: { season: string; dayOfSeason: number; rain: boolean }) {
+export function Calendar({ season, dayOfSeason, rain, weather }: { season: string; dayOfSeason: number; rain: boolean; weather: Special | null }) {
   return (
     <Trim lip={4} style={styles.calendar}>
-      <Icon name={!rain ? 'sun' : season === '겨울' ? 'snow_cloud' : 'rain_cloud'} size={32} style={{ marginVertical: -4 }} />
+      <Icon name={weather ?? (!rain ? 'sun' : season === '겨울' ? 'snow_cloud' : 'rain_cloud')} size={32} style={{ marginVertical: -4 }} />
       <T bold style={styles.calendarText}>
-        {season} {dayOfSeason}일째 · {!rain ? '맑음' : season === '겨울' ? '눈' : '비'}
+        {season} {dayOfSeason}일째 · {weather ? WEATHER_INFO[weather].name : !rain ? '맑음' : season === '겨울' ? '눈' : '비'}
       </T>
     </Trim>
   )

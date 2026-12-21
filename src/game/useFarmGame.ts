@@ -65,6 +65,7 @@ import { makeToasts, type Toast } from './toasts'
 import { AUCTION_NIGHTS, AUCTION_SLOTS, nightBid, startBid } from './auction'
 import { TOOL_TIERS, toolCost, toolName, toolSprite, type ToolId } from './tools'
 import { WISH_COST, rollWish } from './plaza'
+import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
 import { BAITS, FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, PULL_COST, TRAP_NIGHTS, catchCount, catchFish, growTrap, isFull, type BaitId, type FisheryState } from './fishery'
 import { ANIMALS, COLLECT_COST, GOODS, GOOD_IDS, HAY_PER_WHEAT, HAY_PRICE, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, loveBoost, newPen, nightPen, type AnimalId, type RanchState } from './ranch'
@@ -231,6 +232,8 @@ export function useFarmGame() {
   const bookUnlocked = totalFound > 0
   const firstDiscovery = discovery !== null && totalFound === 1
   const season = SEASONS[Math.floor((day - 1) / 28) % 4]
+  /** 오늘의 특별한 날씨 (폭풍 · 무지개 · 폭염 · 안개). */
+  const weather = extras.weather
   /** 창고와 도감에 줄이 있는 것: 해금한 작물 + (다리를 놓았으면) 과일. */
   const produce = useMemo<ProduceId[]>(
     () => [...unlocked, ...(extras.orchard.open ? FRUIT_IDS : []), ...(extras.fishery.open ? FISH_IDS : []), ...(extras.ranch.open ? GOOD_IDS : [])],
@@ -543,7 +546,12 @@ export function useFarmGame() {
       if (!plot.crop) return skip('물을 줄 작물이 없습니다.')
       if (plot.watered) return skip('이미 촉촉합니다.')
       if (!spend()) return
-      update({ watered: true })
+      if (weather === 'heat' && !plot.sip) {
+        update({ sip: true })
+        gainXp(XP.water)
+        return float(idx, '금방 말라요! 한 번 더', 'sprinkle')
+      }
+      update({ watered: true, sip: undefined })
       gainXp(XP.water)
       return float(idx, '촉촉', 'sprinkle')
     }
@@ -555,7 +563,9 @@ export function useFarmGame() {
       setHarvests((h) => h + 1)
       gainXp(XP.harvest)
       const crop = plot.crop
-      const grade = Math.max(plot.star ? 1 : 0, rollGrade(crop, harvests, extras.grown[crop] ?? 0, undefined, inSeason(crop, season) ? SEASON_BOOST : 1)) as Grade
+      const boost = (inSeason(crop, season) ? SEASON_BOOST : 1) * (weather === 'rainbow' ? RAINBOW_BOOST : 1)
+      // 폭풍에 쓰러진 작물은 일반 등급만 (별똥별이 떨어진 칸은 고급).
+      const grade = (plot.bent ? (plot.star ? 1 : 0) : Math.max(plot.star ? 1 : 0, rollGrade(crop, harvests, extras.grown[crop] ?? 0, undefined, boost))) as Grade
       countGrown(crop, 1)
       // 일반 · 고급 · 최상급은 창고로 (장터에서 판매)
       // 모든 등급이 창고로 간다 (고급 이상은 도감에도 기록).
@@ -578,7 +588,7 @@ export function useFarmGame() {
       const cycles = (plot.cycles ?? 0) + 1
       const debris = cycles % DEBRIS_EVERY === 0 ? (Math.random() < 0.5 ? 'stone' : 'root') : undefined
       const depleted = cycles % DEPLETE_EVERY === 0 && Math.random() < DEPLETE_CHANCE
-      update({ crop: null, growth: 0, watered: false, harvested: true, star: undefined, cycles, ...(debris && { debris }), ...(depleted && { depleted }) })
+      update({ crop: null, growth: 0, watered: false, harvested: true, star: undefined, bent: undefined, sip: undefined, cycles, ...(debris && { debris }), ...(depleted && { depleted }) })
       // 돌 · 뿌리 · 황폐화는 처음 한 번만 알린다. 그 뒤로는 밭 칸 그림과 눌렀을 때 안내로 충분하다.
       const firstDebris = debris && !extras.seen.includes(debris)
       if (firstDebris) {
@@ -605,15 +615,18 @@ export function useFarmGame() {
   }
 
   const sleep = () => {
-    const tomorrowRain = Math.random() < 0.25
+    const sky = rollWeather(SEASONS[Math.floor(day / 28) % 4], rain)
+    const tomorrowRain = sky.rain
     const next = day + 1
     const keep = TOOL_TIERS.water[extras.tools.water].keep ?? 0
+    // 폭염 날 물을 두 번 준 작물은 밤새 두 단계 자란다.
+    const step = extras.weather === 'heat' ? 2 : 1
     const field = plots.map((x) => {
       if (!x.crop) return x
       const c = CROPS[x.crop]
-      if (x.growth >= c.days || !x.watered) return { ...x, watered: tomorrowRain }
-      const growth = x.growth + 1
-      return { ...x, growth, watered: tomorrowRain || Math.random() < keep }
+      if (x.growth >= c.days || !x.watered) return { ...x, watered: tomorrowRain, sip: undefined }
+      const growth = Math.min(c.days, x.growth + step)
+      return { ...x, growth, watered: tomorrowRain || Math.random() < keep, sip: undefined }
     })
     // 쫓지 않은 까마귀는 밤사이 작물 하나를 물어 간다.
     const { event } = extras
@@ -621,7 +634,20 @@ export function useFarmGame() {
     const stolen = prey.length ? pick(prey) : null
     const stolenCrop = stolen === null ? null : field[stolen].crop
     if (stolen !== null) field[stolen] = { ...field[stolen], crop: null, growth: 0, watered: false, harvested: true }
+    // 폭풍: 다 자란 작물 몇 개가 쓰러진다. 울타리 장식이 있으면 하나만.
+    let bentN = 0
+    if (sky.special === 'storm') {
+      const grown = field.flatMap((x, i) => (x.crop && x.growth >= CROPS[x.crop].days && !x.bent ? [i] : []))
+      const n = Math.min(grown.length, extras.decoSlots.includes('deco_fence') ? 1 : STORM_BENDS)
+      for (let k = 0; k < n; k++) {
+        const i = grown.splice(Math.floor(Math.random() * grown.length), 1)[0]
+        field[i] = { ...field[i], bent: true }
+      }
+      bentN = n
+    }
     setPlots(field)
+    setExtras((x) => ({ ...x, weather: sky.special }))
+    if (sky.special) addLog({ day: next, who: '날씨', text: `${WEATHER_INFO[sky.special].name}! ${bentN ? `다 자란 작물 ${bentN}개가 쓰러졌다.` : WEATHER_INFO[sky.special].note}`, kind: 'system' })
     if (stolenCrop) addLog({ day: next, who: EVENT_LABEL.crow, text: `까마귀가 ${CROPS[stolenCrop].name} 하나를 물어 갔다.`, kind: 'system' })
     plots.forEach((x, i) => {
       if (x.crop && x.watered && x.growth < CROPS[x.crop].days) later(() => float(i, '', 'grow'), GROW_DELAY + i * 50)
@@ -744,6 +770,10 @@ export function useFarmGame() {
     if (!news) setEvent(null)
     if (stolenCrop) later(() => flash(`까마귀가 ${CROPS[stolenCrop].name} 하나를 물어 갔어요!`, { icon: stolenCrop, color: '#5c5a86' }), morning)
     else if (turned) later(() => flash(`${nextSeason}이 왔어요! 제철 작물은 좋은 등급이 더 잘 나와요.`, { color: '#5d9a3a' }), morning)
+    else if (sky.special) {
+      const info = WEATHER_INFO[sky.special]
+      later(() => flash(bentN ? `폭풍이 몰아쳐 작물 ${bentN}개가 쓰러졌어요! (거두면 일반 등급)` : info.note, { color: info.color }), morning)
+    }
     else if (news) later(() => flash(news, { color: '#8a5ac0' }), morning)
     else if (sold.length) later(() => flash(`경매장에서 ${sold.length}개가 팔렸어요! +${soldGold}G`, { icon: 'gavel', color: '#8658b8' }), morning)
     else if (gem) later(() => flash('강아지가 다이아몬드를 물어 왔어요!', { icon: 'diamond', color: '#4aa8e0' }), morning)
@@ -1042,7 +1072,7 @@ export function useFarmGame() {
     if (stamina < PULL_COST) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
     setStamina((v) => v - PULL_COST)
     setFishery({ traps: traps.map((x, i) => (i === slot ? null : x)) })
-    const fish = catchFish(t.bait, season)
+    const fish = catchFish(t.bait, season, Math.random, weather === 'fog' ? FOG_MAGIC : 0)
     const grades = Array.from({ length: catchCount(fish, season) }, () => rollGrade(fish, harvests, extras.grown[fish] ?? 0, undefined, BAITS[t.bait].boost))
     gather(fish, grades, TRAP_FLOAT + slot, FISH[fish].name)
   }
@@ -1101,7 +1131,7 @@ export function useFarmGame() {
       setStamina((v) => v - COLLECT_COST)
       setRanch({ pens: pens.map((x, i) => (i === slot ? { ...p, ready: false } : x)) })
       const good = a.good
-      gather(good, [rollGrade(good, harvests, extras.grown[good] ?? 0, undefined, loveBoost(p))], PEN_FLOAT + slot, GOODS[good].name)
+      gather(good, [rollGrade(good, harvests, extras.grown[good] ?? 0, undefined, loveBoost(p) * (weather === 'rainbow' ? RAINBOW_BOOST : 1))], PEN_FLOAT + slot, GOODS[good].name)
       return
     }
     if (!p.petted) {
@@ -1178,6 +1208,13 @@ export function useFarmGame() {
     setNpcs(startNpcs())
     setOrders([])
     setUnseen(NO_UNSEEN)
+  }
+
+  /** 개발용: 오늘 날씨를 바로 바꾼다 (폭풍 · 그냥 비는 비가 오고, 나머지는 갠다). */
+  const setDevWeather = (k: Special | 'rain' | null) => {
+    if (!__DEV__) return
+    setExtras((x) => ({ ...x, weather: k === 'rain' ? null : k }))
+    setRain(k === 'storm' || k === 'rain')
   }
 
   /** 개발용: 출시 빌드(__DEV__ = false)에서는 아무 일도 하지 않는다. */
@@ -1342,6 +1379,8 @@ export function useFarmGame() {
     sellToMerchant,
     wishedToday,
     wish,
+    weather,
+    setDevWeather,
   }
 }
 

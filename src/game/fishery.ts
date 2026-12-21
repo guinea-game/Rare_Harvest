@@ -80,9 +80,9 @@ export type Trap = { bait: BaitId; nights: number }
 export const isFull = (t: Trap) => t.nights >= TRAP_NIGHTS
 export const growTrap = (t: Trap): Trap => (isFull(t) ? t : { ...t, nights: t.nights + 1 })
 
-/** 통발에 든 물고기 종류. 마법 미끼면 가끔 판타지 물고기, 아니면 제철 물고기가 잘 든다. */
-export function catchFish(bait: BaitId, season: string, rnd: () => number = Math.random): FishId {
-  if (rnd() < BAITS[bait].magic) return MAGIC[Math.floor(rnd() * MAGIC.length)]
+/** 통발에 든 물고기 종류. 마법 미끼면 가끔 판타지 물고기, 아니면 제철 물고기가 잘 든다. magicBonus: 안개 낀 날 더하는 판타지 확률. */
+export function catchFish(bait: BaitId, season: string, rnd: () => number = Math.random, magicBonus = 0): FishId {
+  if (rnd() < BAITS[bait].magic + magicBonus) return MAGIC[Math.floor(rnd() * MAGIC.length)]
   const ripe = PLAIN.find((f) => FISH[f].season === season)
   if (ripe && rnd() < 0.55) return ripe
   return PLAIN[Math.floor(rnd() * PLAIN.length)]

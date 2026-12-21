@@ -256,7 +256,7 @@ export default function GameScreen() {
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
             <Farmyard rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} boardCrops={boardCrops} onReady={() => setSceneReady(true)} />
             {signs}
-            <Weather rain={g.rain} season={g.season} w={w} h={h} cx={cx} cy={cy} />
+            <Weather rain={g.rain} special={g.weather} season={g.season} w={w} h={h} cx={cx} cy={cy} />
           </View>
           {!sceneReady ? (
             <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.sky }]} />
@@ -348,7 +348,7 @@ export default function GameScreen() {
         </SlideIn>
         </Animated.View>
 
-        <Weather rain={g.rain} season={g.season} w={w} h={h} cx={cx} cy={cy} />
+        <Weather rain={g.rain} special={g.weather} season={g.season} w={w} h={h} cx={cx} cy={cy} />
         </Animated.View>
 
         {event?.kind === 'butterfly' && !away && !nightBg && (
@@ -363,7 +363,7 @@ export default function GameScreen() {
             <Header skin={g.extras.skin} unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} onSettings={() => setTab('settings')} goldRef={goldRef} />
           </View>
           <View style={{ position: 'absolute', top: edges.top + unit + 14, left: edges.left, flexDirection: 'row', gap: 6 }} pointerEvents="none">
-            <Calendar season={g.season} dayOfSeason={g.dayOfSeason} rain={g.rain} />
+            <Calendar season={g.season} dayOfSeason={g.dayOfSeason} rain={g.rain} weather={g.weather} />
             <EventChip event={event} />
           </View>
 

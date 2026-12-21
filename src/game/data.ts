@@ -175,6 +175,10 @@ export type Plot = {
   depleted?: boolean
   /** 별똥별이 떨어진 칸 — 다음 수확은 무조건 고급 이상. */
   star?: boolean
+  /** 폭풍에 쓰러진 작물 — 거두면 일반 등급만 나온다. */
+  bent?: boolean
+  /** 폭염 날 물을 한 번만 준 칸 — 한 번 더 줘야 촉촉해진다. */
+  sip?: boolean
 }
 
 export type LogEntry = {

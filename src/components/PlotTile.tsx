@@ -159,7 +159,7 @@ function OpenPlot({ plot: p, scene, index: i, floats, onPress, crow }: Props) {
     <Pressable onPress={() => onPress(i)} accessibilityRole="button" accessibilityLabel={`밭 ${i + 1}`} accessibilityHint={crow ? '까마귀 쫓기' : undefined} style={({ pressed }) => [styles.plot, pressed && styles.pressed]}>
       <Tile kind={kind} index={i} scene={scene} />
       {p.star && <PixelStrip {...loops.starTile} loop style={StyleSheet.absoluteFill} />}
-      <View style={styles.cropBox} pointerEvents="none">
+      <View style={[styles.cropBox, p.bent && styles.bent]} pointerEvents="none" accessibilityLabel={p.bent ? '폭풍에 쓰러짐' : undefined}>
         {p.crop ? (
           <Hop active={floats.some((f) => f.fx === 'grow')}>
             <CropSprite crop={p.crop} growth={p.growth} index={i} />
@@ -174,7 +174,7 @@ function OpenPlot({ plot: p, scene, index: i, floats, onPress, crow }: Props) {
         </View>
       )}
       {p.crop && !p.watered && !ready && (
-        <View style={styles.drop} pointerEvents="none" accessibilityLabel="물 필요">
+        <View style={[styles.drop, p.sip && { opacity: 0.5 }]} pointerEvents="none" accessibilityLabel={p.sip ? '물 한 번 더' : '물 필요'}>
           <Icon name="drop" size={20} />
         </View>
       )}
@@ -190,6 +190,7 @@ export default memo(PlotTile)
 const styles = StyleSheet.create({
   plot: { width: TILE_W, height: TILE_H },
   pressed: { transform: [{ translateY: -PX }] },
+  bent: { transformOrigin: 'bottom', transform: [{ rotate: '24deg' }] },
   cropBox: { position: 'absolute', left: (TILE_W - CROP) / 2, top: SOIL_Y - CROP + 2, width: CROP, height: CROP },
   crow: { position: 'absolute', left: TILE_W / 2 - 2, top: -14 },
   growthRow: { position: 'absolute', bottom: 4, left: 10, right: 10, flexDirection: 'row', gap: 2 },
