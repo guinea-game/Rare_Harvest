@@ -1287,6 +1287,9 @@ export type SpriteName =
   | GoodId
   | 'orchard'
   | 'fishery'
+  | 'mine'
+  | 'map'
+  | `ore_${'copper' | 'iron' | 'gold' | 'gem'}`
   | 'ranch'
   | 'hay'
   | `bait_${'worm' | 'shiny' | 'magic'}`

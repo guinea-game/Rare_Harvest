@@ -2,19 +2,20 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { BackHandler, StyleSheet, View, type GestureResponderEvent, type HostInstance } from 'react-native'
 import * as SplashScreen from 'expo-splash-screen'
 import Animated from 'react-native-reanimated'
-import { fisheryScenes, orchardScenes, plazaScenes, ranchScenes, sceneOf, scenes, type Island } from '../assets'
+import { fisheryScenes, mineScenes, orchardScenes, plazaScenes, ranchScenes, sceneOf, scenes, type Island } from '../assets'
 import { isFull } from '../game/fishery'
 import { isRipe } from '../game/orchard'
 import { CROPS, TOOLS, fieldOf, gradeId, type CropId, type SpriteName } from '../game/data'
 import { toolCost, toolSprite } from '../game/tools'
 import { useFarmGame, type Float } from '../game/useFarmGame'
+import { PLACES } from '../game/world'
 import { BG_H, colors, snap } from '../theme'
 import { usePan } from '../usePan'
 import { useStage } from '../useStage'
 import Dim from './Dim'
 import Farmyard from './Farmyard'
 import { EventChip, EventGuest, GoldenButterfly, MerchantModal } from './Events'
-import { AnimalModal, BaitModal, FISHERY_BRIDGE, Fishery, LostSheep, RANCH_BRIDGE, Ranch } from './Islands'
+import { AnimalModal, BaitModal, FISHERY_BRIDGE, Fishery, LostSheep, MINE_BRIDGE, Mine, RANCH_BRIDGE, Ranch } from './Islands'
 import { BridgeModal, Orchard, PlantModal, type OrchardTool } from './Orchard'
 import { Shows, useShake } from './Shows'
 import TitleScreen from './TitleScreen'
@@ -30,13 +31,12 @@ import PopIn from './PopIn'
 import Signpost from './Signpost'
 import Sprite from './Sprite'
 import SlideIn from './SlideIn'
+import WorldMap from './WorldMap'
 import BagDrawer from './BagDrawer'
 import Toolbar, { BadgeButton, OrchardToolbar, SleepButton } from './Toolbar'
 
 const NO_FLOATS: Float[] = []
 
-/** 섬들, 왼쪽부터. */
-const PLACES: Island[] = ['ranch', 'orchard', 'farm', 'plaza', 'fishery']
 
 const GAP = 4
 /** 밭 한가운데(cy)라고 부르는 높이에서 밭 윗변까지. 배경 그림이 이 자리에 맞춰 그려져 있다. */
@@ -106,14 +106,16 @@ export default function GameScreen() {
   useEffect(() => {
     if (sceneReady) SplashScreen.hideAsync().catch(() => {})
   }, [sceneReady])
-  const { orchard, fishery, ranch } = g.extras
+  const { orchard, fishery, ranch, mine } = g.extras
   const [place, setPlace] = useState<Island>('farm')
   // 세이브를 초기화하면 다리도 사라지므로 농장으로 돌아온다.
-  const reachable = { ranch: orchard.open && ranch.open, orchard: orchard.open, farm: true, plaza: true, fishery: fishery.open }
+  const reachable = { ranch: orchard.open && ranch.open, orchard: orchard.open, farm: true, plaza: true, fishery: fishery.open, mine: fishery.open && mine.open }
   const here = reachable[place] ? place : 'farm'
   /** 어장 · 목장 창: 다리 놓기, 또는 미끼를 넣을 통발 / 동물을 들일 우리 번호. */
   const [fishAsk, setFishAsk] = useState<'bridge' | number | null>(null)
   const [ranchAsk, setRanchAsk] = useState<'bridge' | number | null>(null)
+  const [mineAsk, setMineAsk] = useState(false)
+  const [mapOpen, setMapOpen] = useState(false)
   const away = here !== 'farm'
   /** 과수원 창: 다리 놓기, 또는 묘목을 심을 자리 번호. */
   const [orchardAsk, setOrchardAsk] = useState<'bridge' | number | null>(null)
@@ -139,7 +141,7 @@ export default function GameScreen() {
   }
   /** 왼쪽 아래 '방금 거둔 것' 버튼 (어느 섬에서나). 펼친 패널에서 창고를 연다. */
   const bag = <BagDrawer g={g} onOpenBag={() => setTab('bag')} />
-  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || merchantOpen || nightBg)
+  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || mineAsk || mapOpen || merchantOpen || nightBg)
   const ex = g.expansion
   // 다음 개간 칸 표시: 레벨 부족 / 골드 부족 / 지금 가능 을 확실히 구분한다.
   const lockState: LockState | undefined = ex ? (g.level < ex.level ? 'level' : g.gold < ex.price ? 'poor' : 'ready') : undefined
@@ -158,6 +160,8 @@ export default function GameScreen() {
       setExpandAsk(null)
       setOrchardAsk(null)
       setMerchantOpen(false)
+      setMapOpen(false)
+      setMineAsk(false)
       return true
     })
     return () => sub.remove()
@@ -298,6 +302,13 @@ export default function GameScreen() {
           <>
             <Fishery g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onBait={setFishAsk} />
             <Signpost label="광장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 4} onPress={() => go('plaza')} />
+            {/* 광산으로 가는 오른쪽 다리 앞. 다리를 놓기 전에는 낡은 팻말. */}
+            <Signpost label="광산" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!mine.open} onPress={() => (mine.open ? go('mine') : setMineAsk(true))} />
+          </>
+        ) : here === 'mine' ? (
+          <>
+            <Mine g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} />
+            <Signpost label="어장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 4} onPress={() => go('fishery')} />
           </>
         ) : here === 'ranch' ? (
           <>
@@ -387,6 +398,9 @@ export default function GameScreen() {
                 <Sprite name={id} />
               </BadgeButton>
             ))}
+            <BadgeButton label="지도" onPress={() => setMapOpen(true)} unit={unit} bg="#f6e6c0">
+              <Sprite name="map" />
+            </BadgeButton>
           </View>
 
           <View style={[styles.toolbar, { left: edges.left, right: edges.right, bottom: edges.bottom }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
@@ -443,6 +457,25 @@ export default function GameScreen() {
             <ExpandModal price={ex.price} gold={g.gold} count={1} onConfirm={g.expand} onClose={() => g.setExpandAsk(null)} />
           )}
 
+          {mapOpen && (
+            <WorldMap
+              here={here}
+              open={reachable}
+              dots={{ farm: g.readyCount > 0, orchard: orchard.trees.some((t) => t && isRipe(t)), fishery: fishery.traps.some((t) => t && isFull(t)), ranch: ranch.pens.some((p) => p?.ready) }}
+              onGo={(to) => {
+                setMapOpen(false)
+                go(to)
+              }}
+              onBridge={(to) => {
+                setMapOpen(false)
+                if (to === 'orchard') setOrchardAsk('bridge')
+                else if (to === 'ranch') setRanchAsk('bridge')
+                else if (to === 'fishery') setFishAsk('bridge')
+                else if (to === 'mine') setMineAsk(true)
+              }}
+              onClose={() => setMapOpen(false)}
+            />
+          )}
           {merchantOpen && <MerchantModal g={g} onClose={() => setMerchantOpen(false)} />}
           {orchardAsk === 'bridge' && (
             <BridgeModal
@@ -464,6 +497,18 @@ export default function GameScreen() {
               onConfirm={() => {
                 setFishAsk(null)
                 if (g.openFishery()) go('fishery')
+              }}
+            />
+          )}
+          {mineAsk && (
+            <BridgeModal
+              to={MINE_BRIDGE}
+              level={g.level}
+              gold={g.gold}
+              onClose={() => setMineAsk(false)}
+              onConfirm={() => {
+                setMineAsk(false)
+                if (g.openMine()) go('mine')
               }}
             />
           )}
@@ -501,7 +546,7 @@ export default function GameScreen() {
             />
           )}
 
-          <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} scene={scene} island={here} pan={pan.style} night={{ farm: scenes, orchard: orchardScenes, plaza: plazaScenes, ranch: ranchScenes, fishery: fisheryScenes }[here][scene].night} cx={cx} cy={cy} open={here === 'orchard' ? { left: ranch.open } : here === 'plaza' ? { right: fishery.open } : undefined} />
+          <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} scene={scene} island={here} pan={pan.style} night={{ farm: scenes, orchard: orchardScenes, plaza: plazaScenes, ranch: ranchScenes, fishery: fisheryScenes, mine: mineScenes }[here][scene].night} cx={cx} cy={cy} open={here === 'orchard' ? { left: ranch.open } : here === 'plaza' ? { right: fishery.open } : here === 'fishery' ? { right: mine.open } : undefined} />
           <Shows shows={g.shows} w={w} h={h} cx={cx} cy={cy} scale={scale} goldRef={wide ? panelGoldRef : goldRef} />
         </View>
       </View>

@@ -6,6 +6,7 @@ import { NPCS, RUMOR_TABS, npcLabel, type NpcId, type RumorTab } from '../../gam
 import { EVENT_KINDS, EVENT_LABEL } from '../../game/events'
 import { VOLUME_STEPS, setSound, useSound } from '../../game/sound'
 import { SPECIALS, WEATHER_INFO } from '../../game/weather'
+import { ORES, ORE_IDS } from '../../game/mine'
 import { BOOK_STAGES, EGG_PRICE, bookRow, claimable, cropTitle, seasonOf, skinSprite } from '../../game/shop'
 import { DEV_GOLD, DEV_LEVEL, type FarmGame } from '../../game/useFarmGame'
 import { FRUIT_IDS } from '../../game/orchard'
@@ -344,6 +345,8 @@ function BagPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; g
     extra.push({ key: 'mana', sprite: 'mana_mushroom', name: '마나 송이', grade: 3, count: g.manaMushrooms, price: MANA_PRICE, sell: (qty) => g.sellItem('mana_mushroom', undefined, qty) })
   if (g.extras.eggs > 0)
     extra.push({ key: 'egg', sprite: 'egg', name: '달걀', count: g.extras.eggs, price: EGG_PRICE, sell: (qty) => g.sellItem('egg', undefined, qty) })
+  for (const id of ORE_IDS)
+    if (g.extras.mine.ores[id] > 0) extra.push({ key: `ore_${id}`, sprite: `ore_${id}`, name: ORES[id].name, count: g.extras.mine.ores[id], price: ORES[id].price, sell: (qty) => g.sellOre(id, qty) })
   if (g.diamonds > 0) extra.push({ key: 'diamond', sprite: 'diamond', name: '다이아몬드', count: g.diamonds, bg: '#e8f6ff' })
   if (extra.length) rows.push({ key: 'extra', label: '기타', sprite: 'bag', cards: extra })
 

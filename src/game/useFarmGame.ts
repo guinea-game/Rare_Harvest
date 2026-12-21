@@ -66,6 +66,7 @@ import { makeToasts, type Toast } from './toasts'
 import { AUCTION_NIGHTS, AUCTION_SLOTS, nightBid, startBid } from './auction'
 import { TOOL_TIERS, toolCost, toolName, toolSprite, type ToolId } from './tools'
 import { WISH_COST, rollWish } from './plaza'
+import { GEM_DIAMOND, HIT_COST, MINE_DIAMOND, MINE_LEVEL, MINE_PRICE, ORES, ORE_YIELD, ROCK_HP, STONE_COPPER, refillRocks, type MineState, type OreId } from './mine'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
 import { BAITS, FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, PULL_COST, TRAP_NIGHTS, catchCount, catchFish, growTrap, isFull, type BaitId, type FisheryState } from './fishery'
@@ -122,6 +123,7 @@ export type Recent = { id: number; crop: ProduceId; grade: Grade; count: number 
 /** 어장 통발 · 목장 우리의 글자 번호. */
 export const TRAP_FLOAT = 200
 export const PEN_FLOAT = 300
+export const ROCK_FLOAT = 400
 
 export type Float = { id: number; idx: number; text: string; rare?: boolean; fx?: EffectName }
 
@@ -280,6 +282,7 @@ export function useFarmGame() {
 
   const setOrchard = (v: Partial<OrchardState>) => setExtras((x) => ({ ...x, orchard: { ...x.orchard, ...v } }))
   const setFishery = (v: Partial<FisheryState>) => setExtras((x) => ({ ...x, fishery: { ...x.fishery, ...v } }))
+  const setMine = (v: Partial<MineState>) => setExtras((x) => ({ ...x, mine: { ...x.mine, ...v } }))
   const setRanch = (v: Partial<RanchState>) => setExtras((x) => ({ ...x, ranch: { ...x.ranch, ...v } }))
 
   const setEvent = (event: GameEvent | null) => setExtras((x) => ({ ...x, event }))
@@ -722,6 +725,8 @@ export function useFarmGame() {
     const trees = extras.orchard.trees.map((t) => t && ripen(growTree(t), daySeason, (boost) => rollGrade(t.fruit, harvests, extras.grown[t.fruit] ?? 0, Math.random(), boost)))
     if (trees.some(Boolean)) setOrchard({ trees })
     // 어장: 통발에 물고기가 든다. 목장: 먹은 동물이 산물을 내놓는다 (못 쫓은 늑대가 먹이 하나를 훔쳐 먹었다).
+    // 광산: 깨진 자리에 새 바위가 솟는다.
+    if (extras.mine.open) setMine({ rocks: refillRocks(extras.mine.rocks) })
     const traps = extras.fishery.traps.map((t) => t && growTrap(t))
     const filled = traps.filter((t, i) => t && isFull(t) && !isFull(extras.fishery.traps[i]!)).length
     if (traps.some(Boolean)) setFishery({ traps })
@@ -1075,6 +1080,53 @@ export function useFarmGame() {
 
   /* ---------- 어장섬 ---------- */
 
+  /* ---------- 광산섬 ---------- */
+
+  const openMine = () => {
+    if (extras.mine.open || level < MINE_LEVEL || !pay({ gold: MINE_PRICE })) return false
+    setMine({ open: true, rocks: refillRocks(extras.mine.rocks) })
+    addLog({ day, who: '농사 일지', text: `광산섬으로 다리를 놓았다! (-${MINE_PRICE}G)`, kind: 'system' })
+    return true
+  }
+  /** 바위를 한 번 두드린다. 다 두드리면 깨지며 광석이 나온다 (돌덩이는 가끔 구리, 어느 바위든 드물게 다이아). */
+  const hitRock = (slot: number) => {
+    const { rocks, ores } = extras.mine
+    const rock = rocks[slot]
+    if (!rock) return
+    if (stamina < HIT_COST) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
+    setStamina((v) => v - HIT_COST)
+    const hit = rock.hit + 1
+    if (hit < ROCK_HP[rock.kind]) {
+      setMine({ rocks: rocks.map((r, i) => (i === slot ? { ...rock, hit } : r)) })
+      float(ROCK_FLOAT + slot, '쩡!', 'till')
+      return haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
+    }
+    const ore: OreId | null = rock.kind === 'stone' ? (Math.random() < STONE_COPPER ? 'copper' : null) : rock.kind
+    const [lo, hi] = rock.kind === 'stone' ? [1, 1] : ORE_YIELD[rock.kind]
+    const n = ore ? randInt(lo, hi) : 0
+    const gem = Math.random() < (rock.kind === 'gem' ? GEM_DIAMOND : MINE_DIAMOND)
+    setMine({ rocks: rocks.map((r, i) => (i === slot ? null : r)), ores: ore ? { ...ores, [ore]: ores[ore] + n } : ores })
+    gainXp(XP.harvest)
+    if (gem) {
+      setDiamonds((d) => d + 1)
+      addLog({ day, who: '광산', text: '바위 속에서 다이아몬드를 캤다!', kind: 'rare' })
+      flash('반짝! 바위 속에서 다이아몬드를 캤어요!', { icon: 'diamond', color: '#4aa8e0' })
+    }
+    float(ROCK_FLOAT + slot, ore ? `+${n} ${ORES[ore].name}` : '돌덩이뿐이네', ore === 'gem' || gem ? 'gem' : 'unearth', ore === 'gem' || ore === 'gold')
+    haptic(() => Haptics.impactAsync(ore === 'gem' || gem ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Medium))
+  }
+  /** 광석을 판다. qty 를 주면 그만큼, 없으면 전부. */
+  const sellOre = (id: OreId, qty?: number) => {
+    const have = extras.mine.ores[id]
+    const n = Math.min(qty ?? have, have)
+    if (!n) return
+    const total = n * ORES[id].price
+    earn(total)
+    setMine({ ores: { ...extras.mine.ores, [id]: have - n } })
+    addLog({ day, who: '장터', text: `${ORES[id].name} ${n}개를 팔아 ${total}G를 벌었다.`, kind: 'system' })
+    flash(`+${total}G`)
+  }
+
   const openFishery = () => {
     if (extras.fishery.open || level < FISHERY_LEVEL || !pay({ gold: FISHERY_PRICE })) return false
     setFishery({ open: true })
@@ -1421,6 +1473,9 @@ export function useFarmGame() {
     wish,
     weather,
     setDevWeather,
+    openMine,
+    hitRock,
+    sellOre,
   }
 }
 

@@ -1,4 +1,4 @@
-"""목장섬 · 어장섬: 계절별 배경 · 밤, 섬 안쪽 다리, 동물과 통발.  python islands.py <out dir> [work dir]
+"""목장섬 · 어장섬 · 광산섬: 계절별 배경 · 밤, 섬 안쪽 다리, 동물과 통발.  python islands.py <out dir> [work dir]
 
 배경 원본은 ranch-scene/ranch.png · fishery-scene/fishery.png (pixelcore 장면을 480x270 으로 찍은 것).
 목장은 과수원처럼 좌우로 뒤집어 쓴다 (다리가 오른쪽, 과수원 쪽).
@@ -29,6 +29,7 @@ def save(g, name, flip=False, k=4, webp=True):
 SCENES = {
     'ranch': (True, ((326, 49, 8, 6),), [(330, 60, 0), (284, 60, 1)]),
     'fishery': (False, ((135, 79, 6, 4), (160, 79, 6, 4), (348, 43, 8, 6)), [(150, 70, 1), (352, 60, 0)]),
+    'mine': (False, ((376, 102, 3, 2), (218, 87, 3, 5), (259, 87, 3, 5)), [(150, 70, 1), (396, 80, 0)]),
 }
 for name, (flip, windows, drops) in SCENES.items():
     land = Land(np.array(Image.open(here / f'{name}-scene/{name}.png').convert('RGB')).astype(int), None, pockets=(BRIDGE,))

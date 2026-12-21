@@ -2,10 +2,11 @@ import { useEffect } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
-import { animalWalks, fisheryScenes, loops, ranchScenes, trapStrip, type Scene } from '../assets'
+import { animalWalks, fisheryScenes, loops, mineScenes, ranchScenes, rockStrips, trapStrip, type Scene } from '../assets'
 import { BAITS, BAIT_IDS, FISHERY_LEVEL, FISHERY_PRICE, TRAP_NIGHTS, isFull, type BaitId, type Trap } from '../game/fishery'
+import { MINE_LEVEL, MINE_PRICE, ORES, ORE_IDS, ROCK_HP, type Rock } from '../game/mine'
 import { ANIMALS, ANIMAL_IDS, GOODS, HAY_PER_WHEAT, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, type AnimalId, type Pen } from '../game/ranch'
-import { PEN_FLOAT, TRAP_FLOAT, type FarmGame, type Float } from '../game/useFarmGame'
+import { PEN_FLOAT, ROCK_FLOAT, TRAP_FLOAT, type FarmGame, type Float } from '../game/useFarmGame'
 import { PX, colors, snap } from '../theme'
 import { SkyLife } from './Ambience'
 import Backdrop, { backdropFrame } from './Backdrop'
@@ -19,6 +20,7 @@ import T from './T'
 import { useLoop } from './useLoop'
 
 export const FISHERY_BRIDGE: Bridge = { sprite: 'fishery', name: '어장섬', note: '통발에 미끼를 넣어 두면 이틀 밤 뒤 물고기가 들어요. 마법 미끼에는 판타지 물고기가 들기도 해요.', need: FISHERY_LEVEL, price: FISHERY_PRICE }
+export const MINE_BRIDGE: Bridge = { sprite: 'mine', name: '광산섬', note: '바위를 두드려 깨면 광석이 나와요. 깨진 자리엔 아침마다 새 바위가 솟아요. 광석은 창고에서 팔 수 있어요.', need: MINE_LEVEL, price: MINE_PRICE }
 export const RANCH_BRIDGE: Bridge = { sprite: 'ranch', name: '목장섬', note: '동물에게 하루 한 번 건초를 주면 다음 날 아침 우유 · 양털 같은 산물을 내놓아요.', need: RANCH_LEVEL, price: RANCH_PRICE }
 
 /** 섬 그림 480×270 의 (x, y) 가 화면 어디인지 (섬 한가운데 (cx, cy) 기준). */
@@ -96,7 +98,7 @@ export function Fishery({ g, scene, cx, cy, disabled, onBait }: { g: FarmGame; s
   const frame = backdropFrame(cx, cy)
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents={disabled ? 'none' : 'box-none'}>
-      <Backdrop island="fishery" scene={scene} cx={cx} cy={cy} />
+      <Backdrop island="fishery" scene={scene} cx={cx} cy={cy} open={{ right: g.extras.mine.open }} />
       <View style={frame} pointerEvents="none">
         <SkyLife rain={g.rain} />
         <Image source={fisheryScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
@@ -138,6 +140,84 @@ export function BaitModal({ g, onPick, onClose }: { g: FarmGame; onPick: (b: Bai
         {TRAP_NIGHTS}밤이 지나면 물고기가 들어요. 제철 물고기는 두 마리! 미끼는 광장 상점에서도 살 수 있어요.
       </T>
     </Modal>
+  )
+}
+
+/* ---------- 광산 ---------- */
+
+const ROCK_W = 28 * PX
+const ROCK_H = 22 * PX
+/** 바위 자리 (섬 그림 기준, 밑동 가운데). 레일이 지나는 가운데는 비운다. */
+const ROCK_AT: [number, number][] = [
+  [140, 128],
+  [186, 120],
+  [296, 120],
+  [344, 128],
+  [126, 170],
+  [184, 186],
+  [298, 186],
+  [356, 170],
+]
+
+function RockSlot({ rock, index, floats, onPress }: { rock: Rock | null; index: number; floats: Float[]; onPress: () => void }) {
+  const reduce = useReducedMotion()
+  const shake = useSharedValue(0)
+  const hit = rock?.hit ?? 0
+  useEffect(() => {
+    if (hit && !reduce) shake.value = withSequence(withTiming(1, { duration: 50 }), withTiming(-1, { duration: 70 }), withTiming(0, { duration: 60 }))
+  }, [hit, reduce, shake])
+  const wobble = useAnimatedStyle(() => ({ transform: [{ translateX: snap(shake.value * 2 * PX) }] }))
+  const frame = !rock || hit === 0 ? 0 : hit >= ROCK_HP[rock.kind] - 1 ? 2 : 1
+  return (
+    <View style={{ width: ROCK_W, height: ROCK_H }} pointerEvents="box-none">
+      {rock && (
+        <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button" accessibilityLabel={`바위 ${index + 1}${rock.kind === 'stone' ? '' : `, ${ORES[rock.kind].name}`}`} style={StyleSheet.absoluteFill}>
+          <View style={styles.shadow} />
+          <Animated.View style={[{ width: ROCK_W, height: ROCK_H, overflow: 'hidden' }, wobble]}>
+            <Image source={rockStrips[rock.kind]} contentFit="fill" style={{ width: ROCK_W * 3, height: ROCK_H, transform: [{ translateX: -frame * ROCK_W }] }} />
+          </Animated.View>
+        </Pressable>
+      )}
+      {floats.map((f) => f.fx && <Effect key={`fx${f.id}`} name={f.fx} x={ROCK_W / 2} y={ROCK_H} />)}
+      {floats.map((f) => (
+        <FloatText key={f.id} f={f} />
+      ))}
+    </View>
+  )
+}
+
+export function Mine({ g, scene, cx, cy, disabled }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean }) {
+  const frame = backdropFrame(cx, cy)
+  const { rocks, ores } = g.extras.mine
+  const tally = at(cx, cy, 240, 214)
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents={disabled ? 'none' : 'box-none'}>
+      <Backdrop island="mine" scene={scene} cx={cx} cy={cy} />
+      <View style={frame} pointerEvents="none">
+        <SkyLife rain={g.rain} />
+        <Image source={mineScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
+      </View>
+      <Walker cx={cx} pathY={cy - 45 * PX} skin={g.extras.skin} />
+      {rocks.map((rock, i) => {
+        const p = at(cx, cy, ...ROCK_AT[i])
+        return (
+          <View key={i} style={{ position: 'absolute', left: p.left - ROCK_W / 2, top: p.top - ROCK_H }} pointerEvents="box-none">
+            <RockSlot rock={rock} index={i} floats={g.floats.filter((f) => f.idx === ROCK_FLOAT + i)} onPress={() => g.hitRock(i)} />
+          </View>
+        )
+      })}
+      <View style={[styles.tally, { left: tally.left - 110, top: tally.top - 4 }]} pointerEvents="none">
+        <View style={styles.tag}>
+          {ORE_IDS.map((id) => (
+            <View key={id} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+              <Sprite name={`ore_${id}`} size={16} />
+              <T bold style={styles.tagText}>{ores[id]}</T>
+            </View>
+          ))}
+          {rocks.every((r) => !r) && <T bold style={styles.tagText}>· 바위는 내일 아침 다시 솟아요</T>}
+        </View>
+      </View>
+    </View>
   )
 }
 
@@ -318,6 +398,7 @@ const styles = StyleSheet.create({
   tag: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 4, paddingVertical: 1, backgroundColor: 'rgba(58,32,34,0.85)' },
   tagText: { fontSize: 10, color: '#ffffff' },
   trough: { position: 'absolute', width: 140, alignItems: 'center' },
+  tally: { position: 'absolute', width: 220, alignItems: 'center' },
   empty: { position: 'absolute', width: 72, alignItems: 'center', paddingVertical: 2, backgroundColor: '#3f7a22' },
   love: { position: 'absolute', top: 2, paddingHorizontal: 3, backgroundColor: 'rgba(255,246,234,0.85)' },
   loveText: { fontSize: 9, color: '#d04870' },

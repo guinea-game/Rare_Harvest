@@ -4,6 +4,7 @@ import type { Lot } from './auction'
 import type { GameEvent } from './events'
 import { startTools, type ToolLevels } from './tools'
 import { FISH, emptyFishery, type FisheryState } from './fishery'
+import { emptyMine, type MineState } from './mine'
 import { FRUITS, TREE_SLOTS, emptyOrchard, type OrchardState } from './orchard'
 import { emptyRanch, type RanchState } from './ranch'
 import type { Special } from './weather'
@@ -125,6 +126,7 @@ export type Extras = {
   eggs: number
   orchard: OrchardState
   fishery: FisheryState
+  mine: MineState
   ranch: RanchState
   /** 도구 강화 단계와 경매장에 맡긴 작물. */
   tools: ToolLevels
@@ -138,7 +140,7 @@ export type Extras = {
   /** 오늘의 특별한 날씨 (없으면 맑음이나 그냥 비). */
   weather: Special | null
 }
-export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0, weather: null })
+export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), mine: emptyMine(), ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0, weather: null })
 
 /**
  * 저장된 값에 빠진 항목을 채운다. 종류가 생기기 전에 데려온 강아지는 누렁이다.

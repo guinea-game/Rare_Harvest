@@ -274,6 +274,12 @@ export const sprites: Record<SpriteName, number> = {
   feather_ripe: require('../assets/pixel/feather_ripe.png'),
   feather_top: require('../assets/pixel/feather_top.png'),
   fishery: require('../assets/pixel/fishery.png'),
+  mine: require('../assets/pixel/mine.png'),
+  ore_copper: require('../assets/pixel/ore_copper.png'),
+  ore_iron: require('../assets/pixel/ore_iron.png'),
+  ore_gold: require('../assets/pixel/ore_gold.png'),
+  ore_gem: require('../assets/pixel/ore_gem.png'),
+  map: require('../assets/pixel/map.png'),
   goatmilk: require('../assets/pixel/goatmilk.png'),
   goatmilk_celestial: require('../assets/pixel/goatmilk_celestial.png'),
   goatmilk_mythic: require('../assets/pixel/goatmilk_mythic.png'),
@@ -471,7 +477,20 @@ export const deck = {
   plain: { day: require('../assets/pixel/deck.png'), night: require('../assets/pixel/deck_night.png') },
   winter: { day: require('../assets/pixel/deck_winter.png'), night: require('../assets/pixel/deck_winter_night.png') },
 }
-export type Island = 'ranch' | 'orchard' | 'farm' | 'plaza' | 'fishery'
+export type Island = 'ranch' | 'orchard' | 'farm' | 'plaza' | 'fishery' | 'mine'
+/** 하늘섬 지도: 바탕 260×140px (섬 없음), 섬 36×32px (fog: 아직 못 가는 섬의 잉크 그림), 현재 위치 핀 9×13px. */
+export const worldMap = require('../assets/pixel/worldmap.png')
+export const mapPin = require('../assets/pixel/map_pin.png')
+export const mapIsles = {
+  farm: { on: require('../assets/pixel/map_farm.png'), fog: require('../assets/pixel/map_farm_fog.png') },
+  orchard: { on: require('../assets/pixel/map_orchard.png'), fog: require('../assets/pixel/map_orchard_fog.png') },
+  plaza: { on: require('../assets/pixel/map_plaza.png'), fog: require('../assets/pixel/map_plaza_fog.png') },
+  fishery: { on: require('../assets/pixel/map_fishery.png'), fog: require('../assets/pixel/map_fishery_fog.png') },
+  mine: { on: require('../assets/pixel/map_mine.png'), fog: require('../assets/pixel/map_mine_fog.png') },
+  ranch: { on: require('../assets/pixel/map_ranch.png'), fog: require('../assets/pixel/map_ranch_fog.png') },
+  castle: { on: require('../assets/pixel/map_castle.png'), fog: require('../assets/pixel/map_castle_fog.png') },
+  mill: { on: require('../assets/pixel/map_mill.png'), fog: require('../assets/pixel/map_mill_fog.png') },
+} as const
 /** 섬 안쪽에 덧대는 다리 61×46px (과수원 왼쪽 → 목장, 광장 오른쪽 → 어장). */
 export const bridgeIn = {
   plain: { day: require('../assets/pixel/bridge_in.png'), night: require('../assets/pixel/bridge_in_night.png') },
@@ -498,6 +517,20 @@ export const animalWalks = {
 }
 /** 통발 20×16px, 6프레임 (0 빈 자리, 1~2 미끼, 3~5 물고기). */
 export const trapStrip = require('../assets/pixel/trap.png')
+/** 광산섬 배경. */
+export const mineScenes = {
+  green: { front: require('../assets/pixel/mine_front.webp'), night: require('../assets/pixel/mine_night.webp') },
+  autumn: { front: require('../assets/pixel/mine_front_autumn.webp'), night: require('../assets/pixel/mine_night_autumn.webp') },
+  winter: { front: require('../assets/pixel/mine_front_winter.webp'), night: require('../assets/pixel/mine_night_winter.webp') },
+}
+/** 깨지는 바위 28×22px, 3프레임 (0 멀쩡 · 1 금 · 2 크게 갈라짐). */
+export const rockStrips = {
+  stone: require('../assets/pixel/rock_stone.png'),
+  copper: require('../assets/pixel/rock_copper.png'),
+  iron: require('../assets/pixel/rock_iron.png'),
+  gold: require('../assets/pixel/rock_gold.png'),
+  gem: require('../assets/pixel/rock_gem.png'),
+}
 
 /** 광장섬 배경. 낮 그림에는 건물이 없고(따로 얹는다), 밤 그림에는 있다. */
 export const plazaScenes = {

@@ -34,10 +34,14 @@ const FAR: Record<Island, { id: Isle; x: number; y: number; ms: number }[]> = {
     { id: 'castle', x: -30, y: -40, ms: 11000 },
     { id: 'mill', x: 386, y: -18, ms: 8600 },
   ],
+  mine: [
+    { id: 'home', x: -4, y: 4, ms: 9400 },
+    { id: 'castle', x: 388, y: -44, ms: 11000 },
+  ],
 }
 /** 섬마다 그림 밖으로 이어지는 다리: 'out' 은 그림 밖 하늘 위, 'in' 은 그림 안쪽까지 새로 덧대는 다리. */
 type Links = { left?: 'out' | 'in'; right?: 'out' | 'in' }
-const LINKS: Record<Island, Links> = { ranch: { right: 'out' }, orchard: { right: 'out', left: 'in' }, farm: {}, plaza: { left: 'out', right: 'in' }, fishery: { left: 'out' } }
+const LINKS: Record<Island, Links> = { ranch: { right: 'out' }, orchard: { right: 'out', left: 'in' }, farm: {}, plaza: { left: 'out', right: 'in' }, fishery: { left: 'out', right: 'in' }, mine: { left: 'out' } }
 /** 날개 축이 풍차 그림의 (48, 22) 에 온다. */
 const SAILS = { left: (48 - 30) * PX, top: (22 - 30) * PX }
 
@@ -55,7 +59,7 @@ function FarIsle({ id, x, y, ms, scene, time }: (typeof FAR)[Island][number] & {
 }
 
 /** 섬 뒤의 하늘과 먼 섬들. 하늘 그림보다 높은 곳은 맨 윗줄 색으로 이어 칠해, 작게 줄이거나 화면이 커도 끝이 보이지 않는다. */
-export default function Backdrop({ island, scene, night, cx, cy, onLoad, open = {} }: { island: Island; scene: Scene; night?: boolean; cx: number; cy: number; onLoad?: () => void; /** 새로 놓은 다리 (과수원 왼쪽, 광장 오른쪽). */ open?: { left?: boolean; right?: boolean } }) {
+export default function Backdrop({ island, scene, night, cx, cy, onLoad, open = {} }: { island: Island; scene: Scene; night?: boolean; cx: number; cy: number; onLoad?: () => void; /** 새로 놓은 다리 (과수원 왼쪽, 광장 · 어장 오른쪽). */ open?: { left?: boolean; right?: boolean } }) {
   const time = night ? 'night' : 'day'
   const kind = scene === 'winter' ? 'winter' : 'plain'
   const bridge = deck[kind][time]
