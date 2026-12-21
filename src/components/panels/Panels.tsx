@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View, type HostInstance, type Scroll
 import { ALL_GRADES, CROPS, GRADES, MANA_PRICE, PRODUCE, RARES, gradeId, produceName, sellPrice, type Grade, type ProduceId, type RareId, type SpriteName } from '../../game/data'
 import { NPCS, RUMOR_TABS, npcLabel, type NpcId, type RumorTab } from '../../game/npcs'
 import { EVENT_KINDS, EVENT_LABEL } from '../../game/events'
+import { VOLUME_STEPS, setSound, useSound } from '../../game/sound'
 import { BOOK_STAGES, EGG_PRICE, bookRow, claimable, cropTitle, seasonOf, skinSprite } from '../../game/shop'
 import { DEV_GOLD, DEV_LEVEL, type FarmGame } from '../../game/useFarmGame'
 import { colors } from '../../theme'
@@ -236,10 +237,40 @@ function FarmerPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
   )
 }
 
+/** 배경음 켜기 · 끄기와 다섯 칸 볼륨. */
+function SoundSettings() {
+  const { music, volume } = useSound()
+  return (
+    <View style={styles.soundBox}>
+      <View style={styles.soundRow}>
+        <T bold style={styles.soundLabel}>배경음</T>
+        <Pressable onPress={() => setSound({ music: !music })} accessibilityRole="switch" accessibilityState={{ checked: music }} accessibilityLabel="배경음" style={[styles.toggle, music && styles.toggleOn]}>
+          <T bold style={{ fontSize: 13, color: music ? '#ffffff' : '#7a6446' }}>{music ? '켜짐' : '꺼짐'}</T>
+        </Pressable>
+      </View>
+      <View style={[styles.soundRow, !music && { opacity: 0.45 }]}>
+        <T bold style={styles.soundLabel}>크기</T>
+        <Pressable onPress={() => setSound({ volume: Math.max(1, volume - 1) })} disabled={!music} hitSlop={8} accessibilityRole="button" accessibilityLabel="작게" style={styles.step}>
+          <T bold style={styles.stepText}>−</T>
+        </Pressable>
+        <View style={{ flexDirection: 'row', gap: 3 }} accessibilityRole="adjustable" accessibilityLabel="배경음 크기" accessibilityValue={{ min: 1, max: VOLUME_STEPS, now: volume }}>
+          {Array.from({ length: VOLUME_STEPS }, (_, i) => (
+            <Pressable key={i} onPress={() => setSound({ volume: i + 1 })} disabled={!music} hitSlop={4} style={[styles.bar, { height: 10 + i * 3 }, i < volume && styles.barOn]} />
+          ))}
+        </View>
+        <Pressable onPress={() => setSound({ volume: Math.min(VOLUME_STEPS, volume + 1) })} disabled={!music} hitSlop={8} accessibilityRole="button" accessibilityLabel="크게" style={styles.step}>
+          <T bold style={styles.stepText}>+</T>
+        </Pressable>
+      </View>
+    </View>
+  )
+}
+
 function SettingsPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
   return (
     <Panel title="설정" onClose={onClose}>
       <View style={{ gap: 16 }}>
+        <SoundSettings />
         {/* 개발 중에만 보인다. 출시 빌드에서는 이 묶음이 통째로 빠진다. */}
         {__DEV__ && (
           <View style={styles.dev}>
@@ -851,6 +882,15 @@ const styles = StyleSheet.create({
   face: { width: 52, height: 52, alignItems: 'center', justifyContent: 'flex-end', borderWidth: 2, borderColor: '#b9a27a', backgroundColor: '#d5efff', overflow: 'hidden' },
   devChip: { paddingHorizontal: 10, paddingVertical: 6, borderWidth: 2, borderColor: '#8a78c8', backgroundColor: '#ffffff' },
   dev: { gap: 8, padding: 12, borderWidth: 2, borderColor: '#b0a2dc', backgroundColor: '#eee8ff' },
+  soundBox: { gap: 10, padding: 12, borderWidth: 2, borderColor: '#d6c39a', backgroundColor: '#fff3d6' },
+  soundRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  soundLabel: { width: 52, fontSize: 13, color: '#5a4024' },
+  toggle: { minWidth: 64, alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6, borderWidth: 2, borderColor: '#b8a27a', backgroundColor: '#f4e6c4' },
+  toggleOn: { borderColor: '#3f7a22', backgroundColor: '#5d9a3a' },
+  step: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#b8a27a', backgroundColor: '#ffffff' },
+  stepText: { fontSize: 16, lineHeight: 20, color: '#5a4024' },
+  bar: { width: 12, alignSelf: 'flex-end', borderWidth: 2, borderColor: '#b8a27a', backgroundColor: '#f4e6c4' },
+  barOn: { borderColor: '#3f7a22', backgroundColor: '#7cc04a' },
   bookHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 },
   bookCell: { height: 94, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#d6c39a', backgroundColor: '#fff8e6' },
   // 한 줄에 일곱 칸. 넘치면 다음 줄로.

@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { fontAssets } from '../assets'
 import Bgm from '../components/Bgm'
+import { loadSound } from '../game/sound'
 import { loadSave } from '../game/storage'
 import { colors } from '../theme'
 
@@ -18,7 +19,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {})
-    loadSave().finally(() => setSaveLoaded(true))
+    Promise.all([loadSave(), loadSound()]).finally(() => setSaveLoaded(true))
   }, [])
 
   const ready = (fontsLoaded || !!fontError) && saveLoaded
