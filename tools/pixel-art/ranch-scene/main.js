@@ -111,7 +111,7 @@ const STAGES = [
   } },
   { name: 'growth', paint(ctx) {
     const L = ctx.layers[play];
-    for (const [x, y, h, s] of [[150, 77, 34, 1], [163, 74, 26, 2], [96, 104, 30, 6], [386, 104, 34, 7], [404, 130, 30, 8], [398, 186, 28, 9]]) cypress(L, x, y, h, s);
+    for (const [x, y, h, s] of [[150, 77, 34, 1], [163, 74, 26, 2], [96, 104, 30, 6], [404, 130, 30, 8], [398, 186, 28, 9]]) cypress(L, x, y, h, s);
     rock(L, 356, 86, 10, 8, 2); rock(L, 408, 158, 9, 8, 3); rock(L, 106, 199, 11, 8, 5); rock(L, 366, 203, 10, 7, 6);
     for (const [x, y, r, s] of [[276, 80, 6, 2], [108, 110, 7, 4], [372, 94, 7, 5], [78, 160, 8, 6], [88, 184, 8, 7], [402, 146, 7, 8], [392, 200, 7, 9], [130, 206, 6, 10]]) bush(L, x, y, r, s);
     fence(L, [[70, 156], [72, 172], [80, 186], [94, 196]]); fence(L, [[410, 140], [412, 158], [406, 176], [394, 190], [378, 200]]);
@@ -142,7 +142,36 @@ const STAGES = [
     paintSurface(L, shapePoly([sx - 10, by - 44, sx, by - 54, sx + 10, by - 44]), formRound({ of: 'dome', box: [sx - 10, by - 54, 20, 10], bands: 4 }), { ramp: ROOF, body: 4, occ: 0 }, { z: 0.468 });
     ink(0.465); for (const dy of [-34, -20, -6]) L.rect(sx - 9, by + dy, 18, 1, ROCK[2]);
     // 건초 더미, 여물통, 우유통
-    for (const [hx, hy, s] of [[180, 92, 1], [156, 90, 2], [168, 84, 3]]) { paintSurface(L, shapeBlob(hx, hy - 5, 10, 6, { amp: 0.1, seed: s }), formRound({ of: 'sphere', box: [hx - 10, hy - 11, 20, 12], bands: 3 }), { ramp: PATH, body: 5, occ: 0, pattern: patternOf('streaks', { along: 'u', cell: [5, 2], amount: 0.4, seed: s }) }, { z: 0.46 }); }
+    // 둥근 건초 뭉치: 옆면에 나선, 위는 밝게. 꽂아 둔 쇠스랑.
+    const bale = (hx, hy, r) => { shadow(L, hx + 2, hy + 1, r + 3, 3); paintSurface(L, shapeEllipse(hx, hy - r, r, r), formRound({ of: 'sphere', box: [hx - r, hy - r * 2, r * 2, r * 2], bands: 3 }), { ramp: PATH, body: 4, occ: 0 }, { z: 0.46 });
+      ink(0.443); for (let a = 0; a < 90; a++) { const t = a / 90 * Math.PI * 6, k = (a / 90) * (r - 1); dot(L, Math.round(hx + Math.cos(t) * k), Math.round(hy - r + Math.sin(t) * k), PATH[1]); }
+      for (let a = 0; a < 40; a++) { const t = a / 40 * Math.PI * 2; dot(L, Math.round(hx + Math.cos(t) * r), Math.round(hy - r + Math.sin(t) * r), a > 22 && a < 34 ? PATH[6] : PATH[1]); } };
+    bale(158, 92, 7); bale(176, 94, 6); bale(167, 82, 6);
+    ink(0.455); for (let k = 0; k < 16; k++) L.put(185 + (k >> 3), 94 - k, WOOD[2]); L.rect(183, 77, 5, 1, ROCK[3]); for (const dx of [0, 2, 4]) L.rect(183 + dx, 74, 1, 3, ROCK[3]);
+    // 헛간: 수탉 풍향계, 다락 건초, 문 옆 등불
+    ink(0.447); L.rect(bx, by - 60, 1, 8, ROCK[2]); L.rect(bx - 3, by - 57, 7, 1, ROCK[2]); L.rect(bx - 3, by - 62, 5, 3, RED[2]); L.rect(bx + 2, by - 63, 2, 2, RED[2]); L.put(bx + 4, by - 62, PETAL[3]); L.rect(bx - 5, by - 63, 2, 3, ROCK[3]);
+    for (let k = 0; k < 6; k++) L.rect(bx - 3 + k, by - 32 + (k % 2), 1, 3 + (k % 3), PATH[5 + (k % 2)]);
+    L.rect(bx + 15, by - 17, 3, 1, WOOD[0]); L.rect(bx + 16, by - 16, 3, 5, WOOD[0]); L.rect(bx + 17, by - 15, 1, 3, PETAL[2]);
+    // 사일로: 사다리와 작은 창
+    ink(0.466); for (let y = by - 40; y < by; y += 3) L.rect(sx + 5, y, 3, 1, WOOD[3]); L.rect(sx + 5, by - 40, 1, 40, WOOD[2]); L.rect(sx + 8, by - 40, 1, 40, WOOD[2]); L.rect(sx - 4, by - 30, 4, 5, WOOD[1]); L.rect(sx - 3, by - 29, 2, 3, GLASS[1]);
+    // 풍차 (원본 헛간 오른쪽, 게임에서는 왼쪽 끝)
+    { const mx = 390, my = 106; shadow(L, mx + 2, my + 1, 10, 3);
+      paintSurface(L, shapePoly([mx - 7, my, mx - 4, my - 30, mx + 4, my - 30, mx + 7, my]), formRound({ of: 'cylinder', box: [mx - 7, my - 30, 14, 30], bands: 3, light: [-1, -0.2] }), { ramp: WALL, body: 5, occ: 0 }, { z: 0.47 });
+      paintSurface(L, shapePoly([mx - 6, my - 30, mx, my - 38, mx + 6, my - 30]), formFlat(), { ramp: ROOF, body: 3, occ: 0 }, { z: 0.468 });
+      ink(0.465); L.rect(mx - 2, my - 8, 4, 8, WOOD[1]); L.rect(mx - 1, my - 20, 3, 3, GLASS[1]);
+      ink(0.462); for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) for (let k = 2; k < 17; k++) { const x = mx + dx * k * 0.72, y = my - 31 + dy * k * 0.72; L.put(Math.round(x), Math.round(y), WOOD[1]); if (k > 4) { L.put(Math.round(x + dy * 1.5), Math.round(y - dx * 1.5), (k % 3) ? WALL[5] : WOOD[2]); L.put(Math.round(x + dy * 2.6), Math.round(y - dx * 2.6), (k % 3) ? WALL[4] : WOOD[2]); } }
+      L.rect(mx - 1, my - 32, 3, 3, WOOD[0]); }
+    // 우리마다: 뒤 모서리 물통, 풀포기와 작은 꽃 몇 송이
+    for (const [x0, y0, x1, y1] of PENS) {
+      const wx = x0 + 9, wy = y0 + 13; shadow(L, wx + 1, wy + 1, 6, 2); ink(0.447); L.rect(wx - 5, wy - 4, 11, 5, WOOD[2]); L.rect(wx - 5, wy - 4, 11, 1, WOOD[5]); L.rect(wx - 4, wy - 3, 9, 2, WATER[1]); L.put(wx - 3, wy - 3, WATER[3]); L.rect(wx - 5, wy, 11, 1, WOOD[1]);
+      for (let i = 0; i < 6; i++) { const x = Math.round(x0 + 6 + hash2(i, x0, 3) * (x1 - x0 - 12)), y = Math.round(y0 + 8 + hash2(i, y0, 4) * (y1 - y0 - 14)); i % 3 ? tuft(L, x, y, 0.536) : flower(L, x, y, PETAL[i % 2 ? 0 : 1], 0.536); }
+    }
+    // 다리 쪽: 젖소 무늬 팻말과 사과나무
+    { const px = 98, py = 132; ink(0.446); L.rect(px, py - 12, 2, 13, WOOD[2]); L.rect(px - 6, py - 16, 14, 8, WALL[6]); L.rect(px - 6, py - 16, 14, 1, WOOD[5]); L.rect(px - 6, py - 9, 14, 1, WOOD[1]); L.rect(px - 4, py - 15, 4, 3, WOOD[0]); L.rect(px + 3, py - 13, 3, 2, WOOD[0]); L.rect(px + 1, py - 15, 2, 1, WOOD[0]); }
+    appleTree(L, 94, 154, 0.62, 12);
+    // 앞쪽 가장자리: 꽃무리와 작은 건초 뭉치
+    for (const [fx, fy, s2] of [[196, 204, 1], [214, 206, 2], [270, 205, 3], [292, 203, 4], [350, 204, 5]]) for (let k = 0; k < 4; k++) flower(L, fx + (k % 2) * 4 - 2, fy - (k >> 1) * 3, PETAL[(k + s2) % 3], 0.43);
+    bale(240, 207, 5); bale(250, 208, 4);
     const tx = 236, ty = 98; shadow(L, tx + 2, ty + 1, 18, 3); ink(0.445); L.rect(tx - 16, ty - 7, 32, 8, WOOD[1]); L.rect(tx - 15, ty - 6, 30, 3, PATH[5]); L.rect(tx - 15, ty - 3, 30, 3, WOOD[4]); L.rect(tx - 16, ty - 8, 32, 1, WOOD[6]); L.rect(tx - 15, ty + 1, 2, 2, WOOD[1]); L.rect(tx + 13, ty + 1, 2, 2, WOOD[1]);
     for (const [cx, cy] of [[262, 94], [270, 96]]) { ink(0.445); L.rect(cx - 3, cy - 8, 7, 9, ROCK[5]); L.rect(cx - 2, cy - 10, 5, 2, ROCK[6]); L.rect(cx - 3, cy - 5, 7, 1, ROCK[3]); L.rect(cx - 2, cy - 8, 1, 6, ROCK[7]); }
   } },
