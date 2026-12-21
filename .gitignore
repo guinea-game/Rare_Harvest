@@ -39,3 +39,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Play Store upload keystore + its password — never commit signing material
+/rareharvest-keystore/
+/build_release.log

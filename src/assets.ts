@@ -698,3 +698,5 @@ export const fontAssets = {
 }
 
 export const bgmSound = require('../assets/audio/harvest_lullaby.mp3')
+/** 겨울 배경음 (방울 소리). */
+export const bgmWinter = require('../assets/audio/winter_bells.mp3')

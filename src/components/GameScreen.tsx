@@ -32,6 +32,7 @@ import Signpost from './Signpost'
 import Sprite from './Sprite'
 import SlideIn from './SlideIn'
 import WorldMap from './WorldMap'
+import { setBgmWinter } from './Bgm'
 import { CASTLE_BRIDGE, Castle, DecreeModal, MILL_BRIDGE, MachineModal, Mill, canFulfill } from './SkyIsles'
 import type { MachineId } from '../game/mill'
 import BagDrawer from './BagDrawer'
@@ -97,6 +98,8 @@ export default function GameScreen() {
     )
   }, [nightBg])
   const scene = sceneOf(g.season)
+  // 겨울이면 배경음을 겨울 곡으로.
+  useEffect(() => setBgmWinter(g.season === '겨울'), [g.season])
   /** 대기 화면(터치하여 시작)을 지났는지. 앱을 켤 때마다 한 번 보인다. */
   const [started, setStarted] = useState(false)
   // 농장 그림이 준비될 때까지 스플래시를 걷지 않는다. 그림이 안 와도 3초 뒤에는 연다.
