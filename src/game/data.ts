@@ -26,6 +26,7 @@ export type Tool = 'hoe' | 'water' | 'fertilizer' | 'sickle' | CropId
 export type RareId =
   | HighRareId
   | QuirkId
+  | SeasonFruitId
   | FishRareId
   | GoodRareId
   | 'potato_ripe'
@@ -99,13 +100,13 @@ export type RareId =
  * 8~10 은 빨리 자라는 작물에만 나오는 깜짝 등급. 저장 때문에 번호는 뒤에 붙였고, 높낮이 순서는 ALL_GRADES 를 따른다.
  * 0~2는 창고에 쌓여 장터에 팔고, 1 이상은 도감에도 기록된다.
  */
-export type Grade = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
+export type Grade = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16
 /** 창고에 들어가는 등급 (일반 · 잘익은 · 최상급). */
 /** 장터에서 한꺼번에 파는 등급 (일반 · 고급 · 최상급). 손님 의뢰도 이 등급만. */
 export type SellGrade = 0 | 1 | 2
 export const SELL_GRADES: SellGrade[] = [0, 1, 2]
 /** 창고에 쌓이는 모든 등급, 낮은 순. */
-export const ALL_GRADES: Grade[] = [0, 1, 8, 2, 3, 9, 4, 10, 5, 6, 7, 11, 12]
+export const ALL_GRADES: Grade[] = [0, 1, 8, 2, 3, 13, 14, 15, 16, 9, 4, 10, 5, 6, 7, 11, 12]
 /** 등급의 높낮이 (번호가 아니라 이걸로 비교한다). */
 export const gradeRank = (grade: Grade) => ALL_GRADES.indexOf(grade)
 
@@ -123,6 +124,10 @@ export const GRADES: Record<Grade, { label: string; color: string }> = {
   10: { label: '환상', color: '#d75fc0' },
   11: { label: '럭키', color: '#22a35a' },
   12: { label: '히든', color: '#d83a5a' },
+  13: { label: '계절', color: '#e8679a' },
+  14: { label: '계절', color: '#2b9fd6' },
+  15: { label: '계절', color: '#d8641c' },
+  16: { label: '계절', color: '#4f8fd0' },
 }
 
 /** 깜짝 등급이 나오는 작물: 3일 안에 자라는 것들. 그림은 tools/pixel-art/quirks.py. */
@@ -186,6 +191,27 @@ export const HIDDEN_TIERS: { tier: HiddenTier; grade: 11 | 12; at: number; fame:
 ]
 export const isHidden = (grade: Grade): grade is 11 | 12 => grade === 11 || grade === 12
 export type HighRareId = `${ProduceId}_${HighTier | HiddenTier}`
+/**
+ * 계절 과일 (희귀도 '계절', 13~16): 과수원 열매가 열릴 때 그 계절 모습으로 바뀌어 열린다.
+ * 원래 일반~최상급이 나올 열매만 바뀌고, 제철 과일이면 두 배, 가지치기한 나무면 더 잘 나온다. 그림은 tools/pixel-art/season_fruit.py.
+ */
+export type SeasonTier = 'spring' | 'summer' | 'autumn' | 'winter'
+export type SeasonFruitId = `${FruitId}_${SeasonTier}`
+export const SEASON_TIERS: { tier: SeasonTier; grade: 13 | 14 | 15 | 16; season: string }[] = [
+  { tier: 'spring', grade: 13, season: '봄' },
+  { tier: 'summer', grade: 14, season: '여름' },
+  { tier: 'autumn', grade: 15, season: '가을' },
+  { tier: 'winter', grade: 16, season: '겨울' },
+]
+export const isSeasonal = (grade: Grade): grade is 13 | 14 | 15 | 16 => grade >= 13 && grade <= 16
+/** 열매 하나가 계절 과일로 바뀔 확률 (제철 과일 · 가지치기 전). */
+export const SEASON_FRUIT_CHANCE = 0.06
+/** 과수원 열매 등급: 일반~최상급이 나올 자리에서 가끔 그 계절의 계절 과일로 바꾼다. */
+export function seasonFruitGrade(base: Grade, inSeason: boolean, season: string, boost: number, r = Math.random()): Grade {
+  const t = SEASON_TIERS.find((x) => x.season === season)
+  if (!t || gradeRank(base) > gradeRank(2)) return base
+  return r < SEASON_FRUIT_CHANCE * (inSeason ? 2 : 1) * boost ? t.grade : base
+}
 export const isHighRare = (id: string): id is HighRareId => /_(mythic|celestial|primordial|lucky|bond)$/.test(id)
 
 export type Plot = {
@@ -458,7 +484,7 @@ export const lockedLeftovers = (unlocked: CropId[], stagesDone: number) =>
     .flatMap((u) => u.options)
     .filter((c) => !unlocked.includes(c))
 
-const PRICE_MUL: Record<Grade, number> = { 0: 1, 1: 2, 2: 5, 3: 12, 4: 30, 5: 60, 6: 120, 7: 250, 8: 3, 9: 18, 10: 45, 11: 77, 12: 322 }
+const PRICE_MUL: Record<Grade, number> = { 0: 1, 1: 2, 2: 5, 3: 12, 4: 30, 5: 60, 6: 120, 7: 250, 8: 3, 9: 18, 10: 45, 11: 77, 12: 322, 13: 15, 14: 15, 15: 15, 16: 15 }
 
 export const sellPrice = (crop: ProduceId, grade: Grade) => PRODUCE[crop].price * PRICE_MUL[grade]
 /** 마나 송이 판매가. */
@@ -469,6 +495,7 @@ export function gradeId(crop: ProduceId, grade: Exclude<Grade, 0>): RareId {
   const c = PRODUCE[crop]
   // 8~10 은 isQuick 작물에서만 나온다.
   if (grade === 8 || grade === 9 || grade === 10) return `${crop as QuickCrop}_${QUIRKS[grade]}`
+  if (isSeasonal(grade)) return `${crop as FruitId}_${SEASON_TIERS[grade - 13].tier}`
   if (isHidden(grade)) return `${crop}_${HIDDEN_TIERS[grade - 11].tier}`
   if (grade >= 5) return `${crop}_${HIGH_TIERS[grade - 5].tier}`
   return grade === 1 ? c.ripe : grade === 2 ? c.top : grade === 3 ? c.rare : c.legend
@@ -476,13 +503,13 @@ export function gradeId(crop: ProduceId, grade: Exclude<Grade, 0>): RareId {
 
 export const produceName = (crop: ProduceId, grade: Grade) => (grade === 0 ? PRODUCE[crop].name : RARES[gradeId(crop, grade)].name)
 
-/** 희귀보다 높은 등급이 나오기 시작하는 횟수. 작물마다 그 작물을 거둔 횟수로 따로 센다. 초반에 비싼 작물이 나와 균형이 깨지지 않게 한다. */
-const GRADE_FROM = { hero: 50, legend: 100, dream: 150, mythic: 200, celestial: 350, primordial: 500 }
+/** 최상급 · 희귀 · 그보다 높은 등급이 나오기 시작하는 횟수. 작물마다 그 작물을 거둔 횟수로 따로 센다. 초반에 비싼 작물이 나와 균형이 깨지지 않게 한다. */
+const GRADE_FROM = { top: 10, rare: 30, hero: 50, legend: 100, dream: 150, mythic: 200, celestial: 350, primordial: 500 }
 
 /**
- * 수확 등급 뽑기. 희귀까지는 전체 수확(harvests)이 늘수록 조금씩 오른다 (희귀는 3번째 수확부터).
- * 그 위 등급은 그 작물을 GRADE_FROM 번 거둔 다음부터 나오고, 그 작물을 거둘수록(grown) 오른다.
- * 고급 15%→최대 25% · 최상급 3%→최대 6% · 희귀 0.5%→최대 2%, 나머지는 일반.
+ * 수확 등급 뽑기. 고급 · 최상급 · 희귀는 전체 수확(harvests)이 늘수록 조금씩 오른다.
+ * 최상급과 그 위 등급은 그 작물을 GRADE_FROM 번 거둔 다음부터 나온다. 전설 이상은 그 작물을 거둘수록(grown) 오른다.
+ * 고급 15%→최대 25% · 최상급 2%→최대 4% · 희귀 0.3%→최대 1.2%, 나머지는 일반.
  */
 function gradeChances(harvests: number, grown = 0) {
   /** 풀린 순간 first 에서 시작해 수확할 때마다 step 씩, max 까지 오른다. */
@@ -491,8 +518,8 @@ function gradeChances(harvests: number, grown = 0) {
   const celestial = after(GRADE_FROM.celestial, 0.0002, 0.000004, 0.001)
   const mythic = after(GRADE_FROM.mythic, 0.0005, 0.00001, 0.002)
   const legend = after(GRADE_FROM.legend, 0.001, 0.00003, 0.005)
-  const rare = harvests >= 2 ? Math.min(0.02, 0.005 + harvests * 0.0001) : 0
-  const top = Math.min(0.06, 0.03 + harvests * 0.0003)
+  const rare = grown >= GRADE_FROM.rare ? Math.min(0.012, 0.003 + harvests * 0.00003) : 0
+  const top = grown >= GRADE_FROM.top ? Math.min(0.04, 0.02 + harvests * 0.0001) : 0
   const ripe = Math.min(0.25, 0.15 + harvests * 0.001)
   // 빨리 자라는 작물만: 변종 5%→최대 9% · 영웅 0.25%→최대 1% · 환상 0.08%→최대 0.35%.
   const odd = Math.min(0.09, 0.05 + harvests * 0.0004)
@@ -529,7 +556,8 @@ export function rollGrade(crop: ProduceId, harvests: number, grown: number, r = 
 /** 장터 등급(1 고급 · 2 최상급)을 수확 한 번에 뽑을 확률. 0(일반)은 사실상 항상 나오므로 1. */
 export function sellGradeChance(grade: SellGrade, harvests: number): number {
   if (grade === 0) return 1
-  const { top, ripe } = gradeChances(harvests)
+  // 의뢰 기한은 이미 풀린 작물 기준으로 잡는다.
+  const { top, ripe } = gradeChances(harvests, Infinity)
   return grade === 1 ? ripe : top
 }
 
@@ -548,11 +576,11 @@ export function orderDays(grade: SellGrade, qty: number, harvests: number, harve
 /** 창고: 작물별 · 등급별 개수 (모든 등급). */
 export type Inventory = Record<ProduceId, Record<Grade, number>>
 export const emptyInventory = (): Inventory =>
-  Object.fromEntries(PRODUCE_IDS.map((k) => [k, { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0, 11: 0, 12: 0 }])) as Inventory
+  Object.fromEntries(PRODUCE_IDS.map((k) => [k, { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0, 11: 0, 12: 0, 13: 0, 14: 0, 15: 0, 16: 0 }])) as Inventory
 
 type RareInfo = { name: string; grade: Exclude<Grade, 0>; fame: number; color: string; desc: string; from: string }
 
-const BASE_RARES: Record<Exclude<RareId, HighRareId>, RareInfo> = {
+const BASE_RARES: Record<Exclude<RareId, HighRareId | SeasonFruitId>, RareInfo> = {
   ...FISH_RARES,
   ...GOOD_RARES,
   cherry_ripe: {
@@ -1173,6 +1201,25 @@ const BASE_RARES: Record<Exclude<RareId, HighRareId>, RareInfo> = {
   },
 }
 
+const SEASON_FRUITS: Record<SeasonFruitId, RareInfo> = {
+  cherry_spring: { name: '꽃잎 체리', grade: 13, fame: 20, color: GRADES[13].color, desc: '꼭지에 벚꽃잎이 내려앉은 채 익었다. 봄바람이 불면 꽃잎이 한 장씩 날아간다.', from: '봄에 체리 수확 (계절)' },
+  cherry_summer: { name: '소다 체리', grade: 14, fame: 20, color: GRADES[14].color, desc: '깨물면 톡 하고 탄산이 터진다. 한여름 개울물에 담가 두면 거품이 보글보글 올라온다.', from: '여름에 체리 수확 (계절)' },
+  cherry_autumn: { name: '단풍 체리', grade: 15, fame: 20, color: GRADES[15].color, desc: '단풍잎 한 장을 이불처럼 덮고 익었다. 노을 무렵에 따면 더 붉다.', from: '가을에 체리 수확 (계절)' },
+  cherry_winter: { name: '셔벗 체리', grade: 16, fame: 20, color: GRADES[16].color, desc: '나무에 달린 채로 사각사각 얼었다. 숟가락으로 떠먹는 체리.', from: '겨울에 체리 수확 (계절)' },
+  peach_spring: { name: '꽃잎 복숭아', grade: 13, fame: 20, color: GRADES[13].color, desc: '복사꽃이 지기 전에 열매가 먼저 맺혔다. 껍질에서 꽃향기가 난다.', from: '봄에 복숭아 수확 (계절)' },
+  peach_summer: { name: '소다 복숭아', grade: 14, fame: 20, color: GRADES[14].color, desc: '과즙에 작은 기포가 섞여 있다. 마을 아이들이 복숭아 사이다라고 부른다.', from: '여름에 복숭아 수확 (계절)' },
+  peach_autumn: { name: '단풍 복숭아', grade: 15, fame: 20, color: GRADES[15].color, desc: '늦게까지 가지에 남아 가을빛으로 물들었다. 속살이 꿀처럼 진하다.', from: '가을에 복숭아 수확 (계절)' },
+  peach_winter: { name: '셔벗 복숭아', grade: 16, fame: 20, color: GRADES[16].color, desc: '서리 맞아 하얗게 바랬다. 입에 넣으면 셔벗처럼 사르르 녹는다.', from: '겨울에 복숭아 수확 (계절)' },
+  apple_spring: { name: '꽃잎 사과', grade: 13, fame: 20, color: GRADES[13].color, desc: '사과꽃 한 송이가 그대로 붙어 있다. 꽃이 시들지 않는 동안은 썩지도 않는다.', from: '봄에 사과 수확 (계절)' },
+  apple_summer: { name: '소다 사과', grade: 14, fame: 20, color: GRADES[14].color, desc: '한 입 베면 시원한 거품이 입안에서 튄다. 소나기 온 다음 날에 잘 열린다.', from: '여름에 사과 수확 (계절)' },
+  apple_autumn: { name: '단풍 사과', grade: 15, fame: 20, color: GRADES[15].color, desc: '단풍잎이 꼭지에 붙어 떨어지지 않는다. 가을 잔칫상의 단골손님.', from: '가을에 사과 수확 (계절)' },
+  apple_winter: { name: '꽁꽁 언 사과', grade: 16, fame: 20, color: GRADES[16].color, desc: '얼음에 갇힌 채 달려 있었다. 녹이면 갓 딴 것처럼 아삭하다.', from: '겨울에 사과 수확 (계절)' },
+  mandarin_spring: { name: '꽃잎 귤', grade: 13, fame: 20, color: GRADES[13].color, desc: '하얀 귤꽃이 지기 전에 열렸다. 까면 꽃향기가 방 안에 번진다.', from: '봄에 귤 수확 (계절)' },
+  mandarin_summer: { name: '소다 귤', grade: 14, fame: 20, color: GRADES[14].color, desc: '알맹이마다 탄산이 들어 있다. 한 알 까서 물에 넣으면 귤 소다가 된다.', from: '여름에 귤 수확 (계절)' },
+  mandarin_autumn: { name: '단풍 귤', grade: 15, fame: 20, color: GRADES[15].color, desc: '단풍처럼 붉게 익었다. 아직 겨울이 오지 않았는데도 단맛이 꽉 찼다.', from: '가을에 귤 수확 (계절)' },
+  mandarin_winter: { name: '꽁꽁 언 귤', grade: 16, fame: 20, color: GRADES[16].color, desc: '눈밭에 두면 돌처럼 단단해진다. 살짝 녹여 먹는 맛에 겨울을 기다린다.', from: '겨울에 귤 수확 (계절)' },
+}
+
 export const RARES = {
   ...BASE_RARES,
   ...Object.fromEntries(
@@ -1183,6 +1230,7 @@ export const RARES = {
       ]),
     ),
   ),
+  ...SEASON_FRUITS,
   ...Object.fromEntries(
     PRODUCE_IDS.flatMap((c) =>
       HIDDEN_TIERS.map((t) => [

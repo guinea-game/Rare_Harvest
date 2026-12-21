@@ -48,7 +48,7 @@ const PINCH_WAIT_MS = 90
 /** 툴바가 차지하는 높이 (아래 여백 제외). */
 const TOOLBAR_H = 78
 /** 과수원 앞줄 나무의 열매 수 표 아래 끝 (cy 에서). 과수원에서는 여기까지 도구바 위로 보이게 한다. */
-const ORCHARD_FRONT = 140
+const ORCHARD_FRONT = 116
 const TAB_BG: Partial<Record<Tab, string>> = { book: '#e4eec2' }
 
 export default function GameScreen() {

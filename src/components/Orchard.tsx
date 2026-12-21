@@ -30,7 +30,7 @@ const SPOT_H = 14 * PX
 const FRUIT = 10 * PX
 
 /** 나무 밑동 자리 (섬 한가운데 기준). 4칸씩 세 줄, 뒷줄부터. */
-const TREE_AT = [-10, 55, 120].flatMap((y) => [-201, -67, 67, 201].map((x) => [x, y]))
+const TREE_AT = [-34, 31, 96].flatMap((y) => [-201, -67, 67, 201].map((x) => [x, y]))
 
 /** 과수원 도구: 과일 따기 장대, 가지치기 가위, 또는 빈자리 · 밑동에 바로 심을 묘목. */
 export type OrchardTool = 'picker' | 'shears' | FruitId
