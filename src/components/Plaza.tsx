@@ -1,7 +1,7 @@
 import { Image } from 'expo-image'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { interpolate, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
-import { folk, loops, type FolkId, plazaArt, plazaLife, plazaScenes, type Scene } from '../assets'
+import { folk, loops, type FolkId, plazaArt, plazaFesta, plazaLife, plazaScenes, type Scene } from '../assets'
 import type { SkinId } from '../game/shop'
 import { PX, snap } from '../theme'
 import { Butterflies, SkyLife } from './Ambience'
@@ -62,8 +62,24 @@ const BUILDINGS: { id: PlazaShop; label: string; w: number; h: number; x: number
   { id: 'tools', label: '도구상점', w: 84, h: 83, x: 338, y: 169, sign: [22, 26, 40, 13] },
 ]
 
-/** 광장섬: 건물을 누르면 가게 창이 열린다. */
-export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery }: { rain: boolean; scene: Scene; cx: number; cy: number; skin: SkinId; onOpen: (id: PlazaShop) => void; /** 어장섬으로 다리를 놓았는지. */ fishery: boolean }) {
+const FESTA = { 봄: 'spring', 여름: 'summer', 가을: 'autumn', 겨울: 'winter' } as const
+
+/** 광장섬: 건물을 누르면 가게 창이 열린다. 분수 앞 장식은 계절마다 바뀐다. */
+export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, season, wished, onWish }: {
+  rain: boolean
+  scene: Scene
+  cx: number
+  cy: number
+  skin: SkinId
+  onOpen: (id: PlazaShop) => void
+  /** 어장섬으로 다리를 놓았는지. */
+  fishery: boolean
+  season: string
+  /** 오늘 소원 분수에 동전을 던졌는지. */
+  wished: boolean
+  onWish: () => void
+}) {
+  const festa = FESTA[season as keyof typeof FESTA] ?? 'spring'
   const frame = backdropFrame(cx, cy)
   const art = plazaArt[scene === 'winter' ? 'winter' : 'plain']
   /** 배경 그림의 (x, y)를 밑동으로 하는 자리. */
@@ -102,6 +118,14 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery }: { 
       ))}
       <Image source={art.fountain} contentFit="fill" style={at(240, 186, 64, 48)} pointerEvents="none" />
       <PixelStrip {...plazaLife.water} loop style={at(240, 186, 64, 48)} />
+      <Image source={plazaFesta[festa]} contentFit="fill" style={at(240, 208, 56, 28)} pointerEvents="none" />
+      <Pressable onPress={onWish} accessibilityRole="button" accessibilityLabel={wished ? '소원 분수, 오늘은 빌었음' : '소원 분수, 동전 던지기'} style={at(240, 184, 56, 40)}>
+        {!wished && (
+          <View style={[styles.tag, { backgroundColor: '#2c6a94' }]} pointerEvents="none">
+            <T bold numberOfLines={1} style={styles.tagText}>소원 10G</T>
+          </View>
+        )}
+      </Pressable>
       {PEOPLE.filter((p) => p.y >= 186).map((p, i) => (
         <Folk key={i} {...p} frame={frame} />
       ))}
@@ -113,4 +137,6 @@ const styles = StyleSheet.create({
   sign: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   shadow: { position: 'absolute', left: 4 * PX, right: 4 * PX, bottom: -PX, height: 2 * PX, backgroundColor: 'rgba(74,42,44,0.25)' },
   signText: { fontSize: 13, lineHeight: 17, color: '#4a2a2c' },
+  tag: { position: 'absolute', top: -14, alignSelf: 'center', paddingHorizontal: 4, paddingVertical: 1 },
+  tagText: { fontSize: 10, color: '#ffffff' },
 })

@@ -238,4 +238,83 @@ for i in range(9):  # 머리
     g.r(3 + i, 11 - i, 6, 2, '#d89a58' if i in (2, 3, 4, 5, 6) else '#ffd35a')
 g.r(3, 20, 11, 2, WOOD2)
 save(g.outline().image(), 'gavel')
+
+# ---------- 계절 장식 (56×28, 분수 앞 밑동 가운데) ----------
+FESTA_W, FESTA_H = 56, 28
+
+
+def festa_spring():
+    a = Art(FESTA_W, FESTA_H)
+    a.r(6, 20, 44, 7, WOOD2)
+    a.r(6, 20, 44, 1, '#deaa6c')
+    for i in range(8):
+        x = 9 + i * 5
+        a.r(x + 1, 13, 1, 7, '#4f9a40')
+        a.r(x + (1 if i % 2 else -1) + 1, 16, 1, 2, '#86c850')
+        a.r(x, 10, 3, 3, ('#e03c3c', '#ffb0c8', '#ffd84a', '#ff8a70')[i % 4])
+        a.r(x, 10, 1, 1, '#ffffff')
+    return a
+
+
+def festa_summer():
+    a = Art(FESTA_W, FESTA_H)
+    for x in (6, 47):
+        a.r(x + 1, 9, 2, 18, '#4f9a40')
+        a.r(x - 2, 15, 3, 2, '#86c850')
+        a.r(x + 3, 18, 3, 2, '#86c850')
+        a.r(x - 2, 1, 8, 8, '#ffd84a')
+        a.r(x - 1, 0, 6, 1, '#ffd84a')
+        a.r(x, 3, 4, 4, '#8a5a2a')
+        a.r(x - 2, 1, 2, 2, '#ffe98a')
+    a.r(17, 19, 22, 8, WOOD2)
+    a.r(17, 19, 22, 1, '#deaa6c')
+    for x in (19, 27):
+        a.r(x, 12, 8, 7, '#3c8a3c')
+        for k in range(0, 8, 3):
+            a.r(x + k, 12, 1, 7, '#86c850')
+    a.r(34, 14, 6, 5, '#e03c3c')
+    a.r(34, 18, 6, 1, '#f0f0d0')
+    a.r(36, 15, 1, 1, '#2c1a1a')
+    return a
+
+
+def festa_autumn():
+    a = Art(FESTA_W, FESTA_H)
+    a.r(2, 16, 14, 11, '#e6ca8a')
+    for y in range(17, 27, 3):
+        a.r(2, y, 14, 1, '#c09a60')
+    a.r(2, 16, 14, 1, '#f8eabc')
+    for x, y, w, h in ((18, 18, 11, 9), (29, 19, 10, 8), (23, 11, 9, 8), (40, 20, 8, 7)):
+        a.r(x, y, w, h, '#f08030')
+        for k in range(x + 2, x + w - 1, 3):
+            a.r(k, y + 1, 1, h - 2, '#c85a20')
+        a.r(x + 1, y, w - 2, 1, '#ffb060')
+        a.r(x + w // 2, y - 2, 2, 2, '#5f9c38')
+    for x in (50, 53):
+        a.r(x, 4, 2, 23, '#c8a444')
+        a.r(x - 2, 8, 2, 4, '#dfc25a')
+    a.r(51, 2, 2, 3, '#efd876')
+    return a
+
+
+def festa_winter():
+    a = Art(FESTA_W, FESTA_H)
+    a.r(26, 23, 4, 4, '#744430')
+    for i, (w, y) in enumerate(((22, 18), (17, 12), (12, 7), (7, 3))):
+        a.r(28 - w // 2, y, w, 5, '#2c6a38')
+        a.r(28 - w // 2, y + 4, w, 1, '#173a2a')
+        a.r(28 - w // 2 + 1, y, w // 3, 1, '#4f9a40')
+    a.r(27, 0, 2, 3, '#ffd84a')
+    a.r(26, 1, 4, 1, '#ffd84a')
+    for x, y, c in ((22, 21, '#e03c3c'), (32, 19, '#7cc0ff'), (25, 15, '#ffd84a'), (30, 9, '#e03c3c'), (26, 9, '#7cc0ff'), (33, 14, '#ffd84a')):
+        a.r(x, y, 2, 2, c)
+    for x, w, h, c, rb in ((6, 10, 8, '#e03c3c', '#ffd84a'), (14, 7, 6, '#4a8ad8', '#ffffff'), (39, 9, 7, '#5f9c38', '#e03c3c'), (47, 7, 9, '#9a5ad0', '#ffd84a')):
+        a.r(x, 27 - h, w, h, c)
+        a.r(x + w // 2, 27 - h, 1, h, rb)
+        a.r(x, 27 - h + h // 2, w, 1, rb)
+    return a
+
+
+for name, draw in (('spring', festa_spring), ('summer', festa_summer), ('autumn', festa_autumn), ('winter', festa_winter)):
+    save(draw().outline().image(), f'plaza_festa_{name}', 4)
 print('plaza →', out)

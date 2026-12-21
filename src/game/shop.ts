@@ -132,8 +132,10 @@ export type Extras = {
   event: GameEvent | null
   /** 한 번 띄운 안내 알림 (돌 · 뿌리). 처음 한 번만 알린다. */
   seen: string[]
+  /** 소원 분수에 마지막으로 동전을 던진 날. */
+  wishDay: number
 }
-export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [] })
+export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0 })
 
 /**
  * 저장된 값에 빠진 항목을 채운다. 종류가 생기기 전에 데려온 강아지는 누렁이다.

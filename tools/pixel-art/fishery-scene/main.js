@@ -130,17 +130,42 @@ const STAGES = [
     paintSurface(L, shapeEdge(shapeEllipse(cx + 6, cy + 6, 70, 20), { kind: 'wobble', amp: 2, cell: 11, seed: 7 }), formPlane({ origin: [cx, cy + 26], pitch: 45 }), { ramp: WATER, body: 0, occ: 0 }, { z: 0.534 });
     ink(0.533); for (let i = 0; i < 60; i++) { const a = hash2(i, 1, 4) * Math.PI * 2, r = 0.2 + hash2(i, 2, 4) * 0.75, x = Math.round(cx + Math.cos(a) * 112 * r), y = Math.round(cy + 2 + Math.sin(a) * 34 * r); L.rect(x, y, 3 + (i % 3), 1, WATER[3]); }
     for (let x = cx - 122; x <= cx + 122; x++) { const y = Math.round(cy + 1 - 40 * Math.sqrt(Math.max(0, 1 - ((x - cx) / 122) ** 2))); if ((x >> 2) % 3) L.rect(x, y, 1, 1, WATER[4]); }
-    // 잔교: 위쪽 물가에서 가운데로
-    for (let y = 104; y < 150; y++) { const w = 12; ink(0.5); L.rect(cx - 6, y, w, 1, (y >> 1) % 3 ? WOOD[5] : WOOD[3]); L.rect(cx - 6, y, 1, 1, WOOD[1]); L.rect(cx + 5, y, 1, 1, WOOD[1]); }
-    for (const y of [116, 132, 148]) { ink(0.49); L.rect(cx - 8, y, 3, 6, WOOD[1]); L.rect(cx + 5, y, 3, 6, WOOD[1]); L.rect(cx - 8, y + 6, 3, 1, WATER[4]); L.rect(cx + 5, y + 6, 3, 1, WATER[4]); }
-    // 작은 배: 잔교 끝에 묶여 있다
-    { const bx = cx + 22, by = 150; ink(0.495); L.rect(bx - 12, by - 3, 25, 3, WOOD[4]); L.rect(bx - 10, by, 21, 3, WOOD[2]); L.rect(bx - 8, by + 3, 17, 1, WOOD[1]); L.rect(bx - 12, by - 4, 25, 1, WOOD[6]); L.rect(bx - 2, by - 3, 3, 3, WOOD[1]); L.rect(bx - 12, by + 4, 25, 1, WATER[4]); for (let k = 0; k < 9; k++) L.rect(cx + 6 + k, by - 2 + (k > 4 ? 1 : 0), 1, 1, WALL[4]); }
+    // 수련과 갈대: 물가에 생기를 더한다
+    const lilyPad = (x, y, r, seed) => { paintSurface(L, shapeEdge(shapeEllipse(x, y, r, r * 0.5), { kind: 'scallop', amp: 1, cell: 3, seed }), formFlat(), { ramp: LEAF, body: 4, occ: 0 }, { z: 0.5305 }); if (hash2(x, y, seed) > 0.5) { ink(0.5303); L.rect(x - 1, y - 1, 2, 2, PETAL[2]); L.put(x, y - 2, PETAL[0]); } };
+    for (const [x, y, r, s] of [[148, 170, 6, 21], [360, 158, 6, 22], [248, 192, 6, 23], [208, 190, 5, 24], [318, 182, 5, 25]]) lilyPad(x, y, r, s);
+    const reed = (x, y, seed) => { ink(0.529); for (let i = 0; i < 3; i++) { const h = 6 + Math.round(hash2(i, x, seed) * 5); L.rect(x + (i - 1) * 2, y - h, 1, h, i === 1 ? PINE[4] : PINE[3]); } L.rect(x - 2, y - 11, 1, 3, WOOD[1]); L.rect(x + 2, y - 13, 1, 3, WOOD[1]); };
+    for (const [x, y, s] of [[140, 150, 31], [356, 150, 32], [196, 205, 33], [300, 205, 34]]) reed(x, y, s);
+    // 선착장: 물가 둔치에서 뻗어나가 작은 배를 매어 둔 널빤지 부두
+    const dx0 = cx - 8, dw = 16, dy0 = 101, dy1 = 158;
+    for (let y = dy0; y < dy1; y++) { ink(0.5); const seam = (y - dy0) % 3 === 0; L.rect(dx0 + 2, y, dw - 4, 1, seam ? WOOD[2] : (y % 2 ? WOOD[4] : WOOD[5])); L.rect(dx0, y, 2, 1, WOOD[1]); L.rect(dx0 + dw - 2, y, 2, 1, WOOD[5]); }
+    for (let y = dy0 + 5; y < dy1 - 4; y += 11) { ink(0.499); L.rect(dx0 - 1, y, 2, 3, WOOD[0]); L.put(dx0 - 1, y, WOOD[6]); L.rect(dx0 + dw - 1, y, 2, 3, WOOD[0]); L.put(dx0 + dw, y, WOOD[6]); }
+    // 부두 끝 발판: 배를 매는 작은 마루
+    const hx0 = dx0 - 5, hw = dw + 16, hy0 = dy1 - 10, hy1 = dy1 + 6;
+    flat([hx0, hy0, hx0 + hw, hy0, hx0 + hw + 2, hy1, hx0 - 2, hy1], WOOD, 4, 0.498, patternOf('boards', { along: 'u', cell: 4, seed: 9 }));
+    ink(0.4975); L.rect(hx0, hy0, hw, 1, WOOD[6]); L.rect(hx0 - 2, hy1 - 1, hw + 4, 1, WOOD[1]);
+    for (const [px, py] of [[hx0 + 2, hy1 - 3], [hx0 + hw - 4, hy1 - 3]]) { ink(0.4965); L.rect(px, py, 2, 5, WOOD[1]); L.rect(px, py + 5, 2, 1, WATER[4]); }
+    // 작은 배: 발판 오른쪽에 나란히 매어 있다
+    { const bx = hx0 + hw + 9, by = hy0 + 1, bh = 22; ink(0.495);
+      for (let i = 0; i < bh; i++) { const w = i > bh - 7 ? Math.max(1, Math.round((bh - i) / 6 * 5)) : 5; L.rect(bx - w, by + i, w * 2, 1, i % 2 ? WOOD[3] : WOOD[4]); L.put(bx - w, by + i, WOOD[0]); L.put(bx + w - 1, by + i, WOOD[6]); }
+      L.rect(bx - 4, by, 8, 1, WOOD[1]); L.rect(bx - 3, by + 7, 6, 2, WOOD[1]); L.rect(bx - 3, by + 14, 6, 2, WOOD[1]);
+      L.rect(bx - 9, by + 6, 6, 1, WOOD[2]); L.rect(bx - 10, by + 5, 2, 3, WOOD[3]); L.rect(bx + 3, by + 15, 6, 1, WOOD[2]); L.rect(bx + 8, by + 14, 2, 3, WOOD[3]);
+      L.rect(hx0 + hw - 3, hy0 + 2, bx - 5 - (hx0 + hw - 3), 1, WOOD[0]);
+      L.rect(bx - 6, by + bh, 12, 1, WATER[4]); L.rect(bx - 7, by + bh - 6, 1, 6, WATER[4]); L.rect(bx + 6, by + bh - 6, 1, 6, WATER[4]); }
     // 어부 오두막 (왼쪽 위)
     const hx = 150, hy = 92; shadow(L, hx + 3, hy + 1, 26, 4);
     paintSurface(L, shapeRect(hx - 20, hy - 20, 40, 21), formRidged(formFlat(), { along: 'v', period: 4, profile: 'step' }), { ramp: WOOD, body: 4, occ: 0, pattern: patternOf('boards', { along: 'u', cell: 4, seed: 2 }) }, { z: 0.48 });
-    for (const [p, yaw] of [[[hx, hy - 38, hx, hy - 30, hx - 24, hy - 16, hx - 27, hy - 19], 35], [[hx, hy - 38, hx + 27, hy - 19, hx + 24, hy - 16, hx, hy - 30], -50]]) paintSurface(L, shapePoly(p), formPlane({ origin: [hx, hy - 34], yaw, pitch: 25 }), { ramp: ROCK, body: 4, occ: 0, pattern: patternOf('tiles', { cell: 3, seed: 1 }) }, { z: 0.452 });
-    ink(0.448); L.rect(hx - 4, hy - 13, 8, 14, WOOD[1]); L.rect(hx - 3, hy - 12, 6, 13, WOOD[3]); L.rect(hx + 1, hy - 6, 1, 1, PETAL[2]); L.rect(hx - 16, hy - 14, 8, 6, WOOD[1]); L.rect(hx - 15, hy - 13, 6, 4, GLASS[1]); L.rect(hx - 15, hy - 13, 2, 2, GLASS[2]); L.rect(hx + 9, hy - 14, 8, 6, WOOD[1]); L.rect(hx + 10, hy - 13, 6, 4, GLASS[1]);
-    L.rect(hx + 10, hy - 32, 4, 8, ROCK[4]); L.rect(hx + 9, hy - 33, 6, 1, ROCK[6]);
+    // 박공: 지붕 사이를 세로 널빤지로 막고 다락 창을 낸다
+    paintSurface(L, shapePoly([hx - 23, hy - 19, hx, hy - 34, hx + 23, hy - 19]), formFlat(), { ramp: WOOD, body: 5, occ: 0, pattern: patternOf('boards', { along: 'v', cell: 3, seed: 4 }) }, { z: 0.47 });
+    for (const [p, yaw] of [[[hx, hy - 38, hx, hy - 30, hx - 24, hy - 16, hx - 27, hy - 19], 35], [[hx, hy - 38, hx + 27, hy - 19, hx + 24, hy - 16, hx, hy - 30], -50]]) paintSurface(L, shapePoly(p), formPlane({ origin: [hx, hy - 34], yaw, pitch: 25 }), { ramp: ROOF, body: 4, occ: 0, pattern: patternOf('tiles', { cell: 3, seed: 1 }) }, { z: 0.452 });
+    ink(0.449); L.rect(hx - 3, hy - 27, 6, 5, WOOD[1]); L.rect(hx - 2, hy - 26, 4, 3, GLASS[1]); L.put(hx - 2, hy - 26, GLASS[2]);
+    ink(0.448); L.rect(hx - 4, hy - 13, 8, 14, WOOD[1]); L.rect(hx - 3, hy - 12, 6, 13, WOOD[3]); L.rect(hx + 1, hy - 6, 1, 1, PETAL[2]); L.rect(hx - 16, hy - 14, 8, 6, WOOD[1]); L.rect(hx - 15, hy - 13, 6, 4, GLASS[1]); L.rect(hx - 15, hy - 13, 2, 2, GLASS[2]); L.rect(hx + 9, hy - 14, 8, 6, WOOD[1]); L.rect(hx + 10, hy - 13, 6, 4, GLASS[1]); L.rect(hx + 10, hy - 13, 2, 2, GLASS[2]);
+    L.rect(hx + 10, hy - 32, 4, 8, ROCK[4]); L.rect(hx + 9, hy - 33, 6, 1, ROCK[6]); L.rect(hx + 13, hy - 32, 1, 8, ROCK[2]);
+    // 오두막 꾸밈: 돌 기초 · 모서리 기둥 · 덧창 · 꽃 상자 · 등불 · 기대 둔 낚싯대
+    ink(0.447); L.rect(hx - 21, hy - 2, 42, 3, ROCK[3]); for (let x = hx - 20; x < hx + 20; x += 5) L.rect(x, hy - 2, 3, 1, ROCK[5]);
+    L.rect(hx - 21, hy - 20, 2, 18, WOOD[1]); L.rect(hx + 19, hy - 20, 2, 18, WOOD[1]); L.rect(hx - 6, hy + 1, 12, 2, ROCK[4]); L.rect(hx - 6, hy + 1, 12, 1, ROCK[6]);
+    for (const wx of [hx - 16, hx + 9]) { L.rect(wx - 2, hy - 14, 2, 6, WOOD[2]); L.rect(wx + 8, hy - 14, 2, 6, WOOD[2]); L.rect(wx - 1, hy - 6, 10, 2, WOOD[2]); L.rect(wx - 1, hy - 6, 10, 1, WOOD[4]); for (let k = 0; k < 5; k++) L.rect(wx - 1 + k * 2, hy - 8, 2, 2, LEAF[3 + (k % 2)]); L.put(wx + 1, hy - 8, PETAL[1]); L.put(wx + 5, hy - 8, PETAL[0]); }
+    L.rect(hx + 4, hy - 15, 3, 1, WOOD[0]); L.rect(hx + 5, hy - 14, 3, 4, WOOD[0]); L.rect(hx + 6, hy - 13, 1, 2, PETAL[2]);
+    for (let k = 0; k < 24; k++) { L.put(hx - 23 - (k >> 2), hy - k, WOOD[2]); if (k < 20) L.put(hx - 26 - (k >> 2), hy - k, WOOD[3]); } L.rect(hx - 29, hy - 24, 2, 2, RED[2]); L.rect(hx - 32, hy - 20, 2, 2, RED[2]);
     // 그물 걸이와 통 · 상자
     { const nx = 104, ny = 118; ink(0.45); L.rect(nx - 14, ny - 22, 2, 23, WOOD[2]); L.rect(nx + 13, ny - 22, 2, 23, WOOD[2]); L.rect(nx - 15, ny - 23, 31, 2, WOOD[4]); for (let y = 0; y < 14; y++) for (let x = 0; x < 26; x++) if ((x + y) % 4 === 0 || (x - y + 40) % 4 === 0) L.rect(nx - 12 + x, ny - 20 + y + Math.round(Math.sin(x / 26 * Math.PI) * 2), 1, 1, WALL[4]); for (const [fx, fy] of [[nx - 6, ny - 12], [nx + 4, ny - 9]]) { L.rect(fx, fy, 4, 2, WATER[2]); L.rect(fx + 4, fy - 1, 1, 4, WATER[1]); } }
     for (const [bx, by] of [[182, 96], [190, 98]]) { ink(0.445); L.rect(bx - 3, by - 8, 7, 9, WOOD[3]); L.rect(bx - 3, by - 6, 7, 1, ROCK[2]); L.rect(bx - 3, by - 2, 7, 1, ROCK[2]); L.rect(bx - 2, by - 9, 5, 1, WOOD[5]); }
@@ -150,6 +175,28 @@ const STAGES = [
     ink(0.465); for (const [y0, h] of [[-14, 6], [-32, 6]]) { const w = Math.round(9 - 3 * (-y0 / 44)); L.rect(lx - w, ly + y0, w * 2, h, RED[2]); L.rect(lx - w, ly + y0, 2, h, RED[3]); }
     L.rect(lx - 8, ly - 46, 16, 2, WOOD[1]); L.rect(lx - 5, ly - 54, 10, 8, WOOD[0]); L.rect(lx - 4, ly - 53, 8, 6, PETAL[2]); L.rect(lx - 2, ly - 52, 3, 3, PETAL[0]); L.rect(lx - 6, ly - 57, 12, 3, RED[1]); L.rect(lx - 1, ly - 60, 2, 3, RED[1]);
     L.rect(lx - 2, ly - 8, 4, 8, WOOD[1]); L.rect(lx - 3, ly - 26, 5, 4, GLASS[1]);
+    // 생선 건조대 (왼쪽 풀밭)
+    { const rx = 102, ry = 170; shadow(L, rx + 2, ry + 1, 15, 3); ink(0.446);
+      L.rect(rx - 11, ry - 16, 2, 17, WOOD[2]); L.rect(rx + 10, ry - 16, 2, 17, WOOD[2]); L.rect(rx - 13, ry - 18, 27, 2, WOOD[4]); L.rect(rx - 13, ry - 18, 27, 1, WOOD[6]);
+      for (let k = 0; k < 4; k++) { const fx = rx - 7 + k * 5, c = k % 2 ? ROCK[4] : GLASS[1]; L.rect(fx, ry - 16, 1, 2, WALL[3]); L.rect(fx - 1, ry - 14, 3, 6, c); L.put(fx - 2, ry - 8, c); L.put(fx + 2, ry - 8, c); L.put(fx, ry - 13, WOOD[0]); } }
+    // 모닥불과 통나무 의자 (왼쪽 아래)
+    { const fx = 140, fy = 190; shadow(L, fx - 4, fy + 1, 18, 3); ink(0.444);
+      for (let a = 0; a < 8; a++) { const x = Math.round(fx + Math.cos(a * Math.PI / 4) * 6), y = Math.round(fy + Math.sin(a * Math.PI / 4) * 3); L.rect(x - 1, y - 1, 3, 2, ROCK[a % 2 ? 3 : 5]); }
+      L.rect(fx - 4, fy - 1, 8, 2, WOOD[1]); L.rect(fx - 3, fy - 2, 6, 1, WOOD[2]); L.rect(fx - 3, fy - 5, 6, 4, RED[2]); L.rect(fx - 2, fy - 7, 4, 2, RED[3]); L.rect(fx - 1, fy - 9, 2, 2, RED[4]); L.rect(fx - 1, fy - 5, 2, 3, PETAL[2]);
+      L.rect(fx - 22, fy - 4, 11, 4, WOOD[3]); L.rect(fx - 22, fy - 4, 11, 1, WOOD[5]); L.rect(fx - 22, fy - 4, 2, 4, WOOD[5]); L.put(fx - 21, fy - 3, WOOD[1]); L.rect(fx - 22, fy, 11, 1, WOOD[1]); }
+    // 부두 어귀: 쌓인 상자 · 어장 팻말 · 통
+    const crate = (x, y) => { ink(0.444); L.rect(x, y - 7, 9, 8, WOOD[3]); L.rect(x, y - 7, 9, 1, WOOD[5]); L.rect(x, y - 7, 1, 8, WOOD[1]); L.rect(x + 8, y - 7, 1, 8, WOOD[1]); L.rect(x, y, 9, 1, WOOD[1]); L.rect(x + 1, y - 4, 7, 1, WOOD[2]); };
+    shadow(L, 227, 107, 12, 3); crate(218, 106); crate(227, 106); ink(0.4435); crate(222, 99); L.rect(223, 91, 7, 2, GLASS[1]); L.rect(224, 90, 2, 1, ROCK[5]);
+    { const sx = 268, sy = 105; ink(0.444); L.rect(sx, sy - 12, 2, 13, WOOD[2]); L.rect(sx - 6, sy - 15, 14, 8, WOOD[4]); L.rect(sx - 6, sy - 15, 14, 1, WOOD[6]); L.rect(sx - 6, sy - 8, 14, 1, WOOD[1]); L.rect(sx - 3, sy - 13, 6, 3, GLASS[1]); L.rect(sx + 3, sy - 14, 2, 5, GLASS[1]); L.put(sx - 2, sy - 13, PETAL[0]); }
+    { const bx = 281, by = 106; ink(0.445); L.rect(bx - 3, by - 8, 7, 9, WOOD[3]); L.rect(bx - 3, by - 6, 7, 1, ROCK[2]); L.rect(bx - 3, by - 2, 7, 1, ROCK[2]); L.rect(bx - 2, by - 9, 5, 1, WOOD[5]); }
+    // 뒤집어 말리는 빨간 배 (위쪽 풀밭)
+    { const ux = 312, uy = 104; shadow(L, ux + 2, uy + 1, 15, 3); ink(0.444);
+      [16, 22, 25, 26, 26, 26, 24].forEach((w, i) => L.rect(ux - (w >> 1), uy - 7 + i, w, 1, i === 3 ? WALL[5] : i < 3 ? RED[2] : RED[1]));
+      L.rect(ux - 8, uy - 7, 16, 1, RED[3]); L.rect(ux - 12, uy, 24, 1, WOOD[0]); L.rect(ux - 9, uy - 1, 2, 2, WOOD[2]); L.rect(ux + 7, uy - 1, 2, 2, WOOD[2]); }
+    // 엮은 바구니 더미 (오른쪽 아래)
+    for (const [bx, by] of [[340, 199], [349, 200], [344, 194]]) { ink(by < 197 ? 0.4435 : 0.444); L.rect(bx - 4, by - 5, 8, 6, WOOD[4]); for (let x = 0; x < 8; x += 2) L.rect(bx - 4 + x, by - 5, 1, 6, WOOD[2]); L.rect(bx - 4, by - 5, 8, 1, WOOD[6]); L.rect(bx - 4, by, 8, 1, WOOD[1]); }
+    // 부두 말뚝 위 갈매기
+    for (const [gx, gy] of [[257, 105], [238, 127]]) { ink(0.4955); L.rect(gx - 2, gy - 3, 5, 3, WALL[6]); L.rect(gx - 2, gy - 3, 3, 1, ROCK[4]); L.rect(gx + 2, gy - 5, 2, 2, WALL[6]); L.put(gx + 4, gy - 4, PETAL[2]); L.put(gx - 3, gy - 2, ROCK[3]); L.put(gx, gy, RED[2]); }
   } },
   { name: 'bridge', paint(ctx) { // 농장에서 건너오는 줄다리
     const L = ctx.layers[play], sag = (x) => Math.round(7 * Math.sin(Math.PI * Math.min(1, (x + 30) / 96)));

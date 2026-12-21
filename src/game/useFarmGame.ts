@@ -64,6 +64,7 @@ import {
 import { makeToasts, type Toast } from './toasts'
 import { AUCTION_NIGHTS, AUCTION_SLOTS, nightBid, startBid } from './auction'
 import { TOOL_TIERS, toolCost, toolName, toolSprite, type ToolId } from './tools'
+import { WISH_COST, rollWish } from './plaza'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
 import { BAITS, FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, PULL_COST, TRAP_NIGHTS, catchCount, catchFish, growTrap, isFull, type BaitId, type FisheryState } from './fishery'
 import { ANIMALS, COLLECT_COST, GOODS, GOOD_IDS, HAY_PER_WHEAT, HAY_PRICE, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, loveBoost, newPen, nightPen, type AnimalId, type RanchState } from './ranch'
@@ -1111,6 +1112,28 @@ export function useFarmGame() {
     flash(p.fed ? `${a.name}가 배불러요. 내일 아침 산물을 내놓아요.` : `${a.name}가 배고파 보여요. 여물통에 건초를 넣어 주세요.`)
   }
 
+  /* ---------- 광장: 소원 분수 ---------- */
+
+  const wishedToday = extras.wishDay === day
+  const wish = () => {
+    if (wishedToday) return flash('오늘은 이미 소원을 빌었어요. 내일 다시 던져 보세요.')
+    if (!pay({ gold: WISH_COST })) return
+    setExtras((x) => ({ ...x, wishDay: day }))
+    const w = rollWish()
+    if (w.kind === 'none') return flash(`퐁당! 소원이 이루어지길… (-${WISH_COST}G)`, { color: '#3a8ac8' })
+    if (w.kind === 'gold') {
+      earn(w.n)
+      flash(`분수가 반짝! 동전이 되돌아왔어요. +${w.n}G`, { color: '#c98a1e' })
+    } else if (w.kind === 'stamina') {
+      setStamina((v) => Math.min(MAX_STAMINA, v + w.n))
+      flash(`물보라에 기운이 나요! 기력 +${w.n}`, { color: '#5d9a3a' })
+    } else {
+      setDiamonds((d) => d + 1)
+      flash('분수 바닥에서 다이아를 찾았어요! +1', { icon: 'diamond', color: '#4aa8e0' })
+    }
+    addLog({ day, who: '소원 분수', text: w.kind === 'gold' ? `동전이 되돌아왔다. +${w.n}G` : w.kind === 'stamina' ? `기력이 ${w.n} 올랐다.` : '다이아몬드를 찾았다!', kind: w.kind === 'diamond' ? 'rare' : 'system' })
+  }
+
   const claimBook = (crop: ProduceId) => {
     const claimed = extras.bookRewards[crop] ?? 0
     const stage = claimable(crop, found, claimed)
@@ -1317,6 +1340,8 @@ export function useFarmGame() {
     missButterfly,
     greetSnowman,
     sellToMerchant,
+    wishedToday,
+    wish,
   }
 }
 

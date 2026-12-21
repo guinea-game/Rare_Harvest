@@ -465,6 +465,13 @@ export const plazaLife = {
   fire: { source: require('../assets/pixel/plaza_fire.png'), frames: 6, fps: 9, w: 18, h: 16 },
   water: { source: require('../assets/pixel/plaza_water.png'), frames: 8, fps: 10, w: 64, h: 48 },
 }
+/** 분수 앞 계절 장식 56×28. */
+export const plazaFesta = {
+  spring: require('../assets/pixel/plaza_festa_spring.png'),
+  summer: require('../assets/pixel/plaza_festa_summer.png'),
+  autumn: require('../assets/pixel/plaza_festa_autumn.png'),
+  winter: require('../assets/pixel/plaza_festa_winter.png'),
+}
 export const plazaArt = {
   plain: { shop: require('../assets/pixel/plaza_shop.png'), tools: require('../assets/pixel/plaza_tools.png'), auction: require('../assets/pixel/plaza_auction.png'), fountain: require('../assets/pixel/plaza_fountain.png') },
   winter: { shop: require('../assets/pixel/plaza_shop_winter.png'), tools: require('../assets/pixel/plaza_tools_winter.png'), auction: require('../assets/pixel/plaza_auction_winter.png'), fountain: require('../assets/pixel/plaza_fountain_winter.png') },
