@@ -70,7 +70,7 @@ import { WISH_COST, rollWish } from './plaza'
 import { GEM_DIAMOND, HIT_COST, MINE_DIAMOND, MINE_LEVEL, MINE_PRICE, ORES, ORE_YIELD, ROCK_HP, STONE_COPPER, refillRocks, type MineState, type OreId } from './mine'
 import { ARTISANS, FRUIT_ORDER, MACHINES, MACHINE_IDS, MILL_BATCH, MILL_LEVEL, MILL_PRICE, RECIPES, nightMill, recipeOf, type ArtisanId, type MachineId, type MillState, type Stuff } from './mill'
 import { ERRAND_CHANCE, ERRAND_DAYS, ERRAND_FAME, FOLK_ERRAND, FOLK_WANTS, type Errand } from './folk'
-import { CASTLE_LEVEL, CASTLE_PRICE, RANKS, makeDecree, rankOf, type CastleState, type Need, type Want, type Wish } from './castle'
+import { CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
 import { BAITS, FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, PULL_COST, TRAP_NIGHTS, catchCount, catchFish, growTrap, isFull, type BaitId, type FisheryState } from './fishery'
@@ -663,18 +663,30 @@ export function useFarmGame() {
   }
 
   /** 왕실이 바랄 만한 것: 지금 기르고 · 캐고 · 만들 수 있는 것만. */
-  const decreePools = (): Wish[][] => {
+  const decreePools = (): Partial<Record<PoolId, Wish[]>> => {
     const { orchard, fishery, ranch, mine, mill } = extras
-    const crops: Wish[] = unlocked.flatMap((c) => [
-      { need: { kind: 'produce', id: c, grade: 0 }, price: sellPrice(c, 0), n: [4, 8] },
-      ...([1, 2] as const).filter((gr) => found[gradeId(c, gr)] > 0).map((gr): Wish => ({ need: { kind: 'produce', id: c, grade: gr }, price: sellPrice(c, gr), n: gr === 1 ? [1, 3] : [1, 1] })),
-    ])
+    const crops: Wish[] = unlocked.map((c) => ({ need: { kind: 'produce', id: c, grade: 0 }, price: sellPrice(c, 0), n: [4, 8] }))
+    const cropsHigh: Wish[] = unlocked.flatMap((c) =>
+      ([1, 2] as const).filter((gr) => found[gradeId(c, gr)] > 0).map((gr): Wish => ({ need: { kind: 'produce', id: c, grade: gr }, price: sellPrice(c, gr), n: gr === 1 ? [1, 3] : [1, 1] })),
+    )
     const fruits: Wish[] = FRUIT_IDS.filter((f) => orchard.trees.some((t) => t?.fruit === f)).map((f) => ({ need: { kind: 'produce', id: f, grade: 0 }, price: sellPrice(f, 0), n: [3, 6] }))
     const fish: Wish[] = fishery.open ? FISH_IDS.filter((f) => !FISH[f].magic).map((f) => ({ need: { kind: 'produce', id: f, grade: 0 }, price: sellPrice(f, 0), n: [2, 4] })) : []
     const goods: Wish[] = GOOD_IDS.filter((gd) => ranch.pens.some((p) => p && ANIMALS[p.animal].good === gd)).map((gd) => ({ need: { kind: 'produce', id: gd, grade: 0 }, price: sellPrice(gd, 0), n: [2, 4] }))
-    const ores: Wish[] = mine.open ? (Object.keys(ORES) as OreId[]).map((o) => ({ need: { kind: 'ore', id: o }, price: ORES[o].price, n: o === 'copper' ? [5, 10] : o === 'iron' ? [3, 6] : o === 'gold' ? [2, 4] : [1, 2] })) : []
-    const art: Wish[] = mill.open ? RECIPES.filter((r) => mill.owned.includes(r.machine)).map((r) => ({ need: { kind: 'art', id: r.out }, price: ARTISANS[r.out].price, n: [1, 3] })) : []
-    return [crops, fruits, fish, goods, ores, art]
+    const ore = (o: OreId, n: [number, number]): Wish => ({ need: { kind: 'ore', id: o }, price: ORES[o].price, n })
+    const art = (ids: ArtisanId[]): Wish[] => (mill.open ? RECIPES.filter((r) => ids.includes(r.out) && mill.owned.includes(r.machine)).map((r) => ({ need: { kind: 'art', id: r.out }, price: ARTISANS[r.out].price, n: [1, 3] })) : [])
+    return {
+      crops,
+      cropsHigh,
+      fruits,
+      fish,
+      goods,
+      oresBase: mine.open ? [ore('copper', [5, 10]), ore('iron', [3, 6])] : [],
+      oresRich: mine.open ? [ore('gold', [2, 4]), ore('gem', [1, 2])] : [],
+      gems: mine.open ? [ore('gem', [1, 2])] : [],
+      artPlain: art(['flour', 'yarn']),
+      artFood: art(['bread', 'pie']),
+      artFine: art(['butter', 'cheese', 'jam']),
+    }
   }
   /** 지금 가질 수 있는 것인지: 해금한 작물 (고급 이상은 한 번이라도 거둔 것), 심은 과일, 연 섬의 산물. */
   const canGet = (w: Want) => {
@@ -1327,7 +1339,7 @@ export function useFarmGame() {
       addLog({ day, who: '왕실', text: `「${RANKS[after].title}」 작위를 받았다! 다이아 ${RANKS[after].diamonds}개를 하사받았다.`, kind: 'rare' })
       later(() => flash(`작위 수여! 이제 「${RANKS[after].title}」이에요. (다이아 +${RANKS[after].diamonds})`, { icon: 'diamond', color: '#c89a2a' }), 700)
     }
-    flash(`왕실 의뢰 완료! +${d.gold}G · 신임 +${d.favor}`)
+    flash(`${ROYALS[d.from ?? 'king'].name}: “${ROYALS[d.from ?? 'king'].thanks}” +${d.gold}G · 신임 +${d.favor}`)
     float(DECREE_FLOAT + slot, `+${d.gold}G`, 'gem', true)
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
     return true

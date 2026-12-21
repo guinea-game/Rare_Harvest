@@ -113,9 +113,9 @@ const STAGES = [
   } },
   { name: 'growth', paint(ctx) {
     const L = ctx.layers[play];
-    for (const [x, y, h, s] of [[150, 77, 30, 3], [396, 112, 30, 7], [404, 136, 30, 8], [398, 186, 28, 9]]) cypress(L, x, y, h, s);
-    rock(L, 356, 86, 10, 8, 2); rock(L, 408, 158, 9, 8, 3); rock(L, 106, 199, 11, 8, 5); rock(L, 366, 203, 10, 7, 6);
-    for (const [x, y, r, s] of [[176, 80, 7, 1], [276, 80, 6, 2], [344, 84, 7, 3], [372, 94, 7, 5], [78, 160, 8, 6], [88, 184, 8, 7], [402, 146, 7, 8], [392, 200, 7, 9], [130, 206, 6, 10]]) bush(L, x, y, r, s);
+    for (const [x, y, h, s] of [[400, 110, 30, 7], [410, 134, 30, 8], [398, 186, 28, 9], [90, 108, 30, 4]]) cypress(L, x, y, h, s);
+    rock(L, 408, 158, 9, 8, 3); rock(L, 106, 199, 11, 8, 5); rock(L, 366, 203, 10, 7, 6);
+    for (const [x, y, r, s] of [[78, 160, 8, 6], [88, 184, 8, 7], [402, 146, 7, 8], [392, 200, 7, 9], [130, 206, 6, 10]]) bush(L, x, y, r, s);
     fence(L, [[70, 156], [72, 172], [80, 186], [94, 196]]); fence(L, [[410, 140], [412, 158], [406, 176], [394, 190], [378, 200]]);
     for (const [x, y] of [[152, 204], [158, 206], [330, 206], [384, 122]]) { L.brush({ z: 0.43, occ: 0, nx: 0, ny: 0 }); L.rect(x - 1, y - 3, 3, 4, WALL[5]); L.rect(x - 3, y - 6, 7, 3, RED[2]); L.rect(x - 2, y - 7, 5, 1, RED[3]); L.rect(x - 2, y - 5, 2, 1, PETAL[0]); L.rect(x + 1, y - 6, 2, 1, PETAL[0]); }
     // vines over the lip
@@ -124,46 +124,91 @@ const STAGES = [
   { name: 'castle', paint(ctx) {
     const L = ctx.layers[play], cx = 240;
     const ink = (z = 0.44) => L.brush({ z, occ: 0, nx: 0, ny: 0, mat: 0 });
-    // 돌을 깐 안뜰
-    paintSurface(L, shapeEdge(shapeEllipse(cx, 160, 146, 42), { kind: 'wobble', amp: 2, cell: 9, seed: 4 }), formPlane({ origin: [cx, 202], pitch: 45 }), { ramp: ROCK, body: 4, occ: 0, pattern: patternOf('tiles', { cell: 6, seed: 3 }) }, { z: 0.537 });
-    // 성문에서 내려오는 붉은 융단
-    paintSurface(L, shapePoly([cx - 7, 108, cx + 7, 108, cx + 11, 150, cx - 11, 150]), formPlane({ origin: [cx, 150], pitch: 45 }), { ramp: RED, body: 1, occ: 0 }, { z: 0.532 });
-    ink(0.53); for (let y = 108; y < 150; y++) { const w = Math.round(7 + (y - 108) * 4 / 42); L.put(cx - w, y, GOLD[2]); L.put(cx + w - 1, y, GOLD[2]); }
-    // 성: 성벽, 탑 넷, 가운데 높은 성채
-    const tower = (x, top, w, bot, roof, z) => {
+    // 앞마당: 돌바닥 (게시판 자리), 성문 앞 사열장
+    paintSurface(L, shapeEdge(shapeEllipse(cx, 184, 112, 26), { kind: 'wobble', amp: 2, cell: 9, seed: 4 }), formPlane({ origin: [cx, 210], pitch: 45 }), { ramp: ROCK, body: 4, occ: 0, pattern: patternOf('tiles', { cell: 6, seed: 3 }) }, { z: 0.537 });
+    paintSurface(L, shapeRect(cx - 52, 106, 104, 54), formPlane({ origin: [cx, 160], pitch: 45 }), { ramp: ROCK, body: 4, occ: 0, pattern: patternOf('tiles', { cell: 5, seed: 8 }) }, { z: 0.538 });
+    // 붉은 융단: 성문에서 게시판 앞까지
+    paintSurface(L, shapePoly([cx - 8, 106, cx + 8, 106, cx + 11, 164, cx - 11, 164]), formPlane({ origin: [cx, 164], pitch: 45 }), { ramp: RED, body: 1, occ: 0 }, { z: 0.532 });
+    ink(0.53); for (let y = 106; y < 164; y++) { const w = Math.round(8 + (y - 106) * 3 / 58); L.put(cx - w, y, GOLD[2]); L.put(cx + w - 1, y, GOLD[2]); }
+
+    // ---------- 성 ----------
+    const tower = (x, top, w, bot, roof, z, banner, k = 1.4) => {
       paintSurface(L, shapeRect(x - w / 2, top, w, bot - top), formRound({ of: 'cylinder', box: [x - w / 2, top, w, bot - top], bands: 4, light: [-1, -0.4] }), { ramp: WALL, body: 4, occ: 0, pattern: patternOf('courses', { cell: 4, seed: x }) }, { z });
-      paintSurface(L, shapePoly([x - w / 2 - 2, top + 1, x, top - w * 1.25, x + w / 2 + 2, top + 1]), formRound({ of: 'cone', box: [x - w / 2 - 2, top - w * 1.25, w + 4, w * 1.25], bands: 3, light: [-1, -0.4] }), { ramp: roof, body: 3, occ: 0 }, { z: z - 0.002 });
-      ink(z - 0.004); L.rect(x - 1, top + 6, 2, 4, GLASS[0]); L.rect(x, Math.round(top - w * 1.25) - 6, 1, 6, WOOD[1]); L.rect(x + 1, Math.round(top - w * 1.25) - 6, 4, 2, RED[2]);
+      ink(z - 0.001); for (let k = 0; k < w; k += 4) L.rect(Math.round(x - w / 2) + k, top - 3, 3, 3, WALL[4]);
+      const h = Math.round(w * k);
+      paintSurface(L, shapePoly([x - w / 2 - 3, top - 2, x, top - 2 - h, x + w / 2 + 3, top - 2]), formRound({ of: 'cone', box: [x - w / 2 - 3, top - 2 - h, w + 6, h], bands: 3, light: [-1, -0.4] }), { ramp: roof, body: 3, occ: 0 }, { z: z - 0.002 });
+      ink(z - 0.004);
+      if (top - h - 9 >= 0) { L.rect(x, top - h - 9, 1, 8, WOOD[1]); L.rect(x + 1, top - h - 9, 5, 3, RED[2]); L.rect(x + 1, top - h - 7, 3, 1, RED[1]); }
+      for (let wy = top + 6; wy < bot - 10; wy += 12) { L.rect(x - 1, wy, 3, 5, GLASS[0]); L.rect(x - 1, wy, 3, 1, WALL[6]); }
+      if (banner) { L.rect(x - 3, top + 4, 7, 14, banner); L.rect(x - 3, top + 4, 7, 1, GOLD[3]); L.rect(x - 1, top + 8, 3, 3, GOLD[3]); L.put(x - 3, top + 18, banner); L.put(x + 3, top + 18, banner); }
     };
-    paintSurface(L, shapeRect(cx - 74, 74, 148, 34), formFlat(), { ramp: WALL, body: 4, occ: 0, pattern: patternOf('courses', { cell: 4, seed: 9 }) }, { z: 0.51 });
-    ink(0.505); for (let x = cx - 74; x < cx + 74; x += 6) L.rect(x, 70, 4, 4, WALL[4]);
-    tower(cx - 80, 62, 18, 110, ROOF, 0.5); tower(cx + 80, 62, 18, 110, ROOF, 0.5);
-    tower(cx - 40, 48, 16, 76, BLUE, 0.505); tower(cx + 40, 48, 16, 76, BLUE, 0.505);
-    paintSurface(L, shapeRect(cx - 24, 40, 48, 36), formFlat(), { ramp: WALL, body: 4, occ: 0, pattern: patternOf('courses', { cell: 4, seed: 11 }) }, { z: 0.502 });
-    ink(0.5); for (let x = cx - 24; x < cx + 24; x += 6) L.rect(x, 36, 4, 4, WALL[5]);
-    tower(cx, 24, 20, 42, ROOF, 0.498);
-    ink(0.496); for (const wx of [cx - 14, cx + 10]) { L.rect(wx, 52, 4, 7, GLASS[0]); L.rect(wx, 52, 4, 2, GLASS[1]); L.rect(wx - 1, 51, 6, 1, WALL[6]); }
-    L.rect(cx - 6, 44, 12, 5, RED[1]); L.rect(cx - 5, 45, 10, 3, RED[2]); L.rect(cx - 1, 45, 2, 3, GOLD[3]);
-    // 성문
-    L.rect(cx - 10, 86, 20, 22, ROCK[1]); for (let y = 80; y < 86; y++) { const w = Math.round(10 * Math.sqrt(1 - ((86 - y) / 7) ** 2)); L.rect(cx - w, y, w * 2, 1, ROCK[1]); }
-    L.rect(cx - 8, 86, 16, 22, WOOD[2]); for (let y = 82; y < 86; y++) { const w = Math.round(8 * Math.sqrt(1 - ((86 - y) / 5) ** 2)); L.rect(cx - w, y, w * 2, 1, WOOD[2]); }
-    L.rect(cx, 82, 1, 26, WOOD[0]); for (const y of [90, 100]) L.rect(cx - 8, y, 16, 1, WOOD[1]); L.rect(cx - 3, 95, 1, 2, GOLD[3]); L.rect(cx + 2, 95, 1, 2, GOLD[3]);
-    // 깃발 휘장 (성문 양옆)
-    for (const bx of [cx - 26, cx + 20]) { L.rect(bx, 80, 6, 16, BLUE[2]); L.rect(bx, 80, 6, 1, GOLD[3]); L.rect(bx + 2, 85, 2, 4, GOLD[3]); L.put(bx, 96, BLUE[2]); L.put(bx + 5, 96, BLUE[2]); L.rect(bx + 1, 96, 4, 1, BLUE[1]); }
-    // 둥글게 다듬은 정원수와 장미
-    for (const [x, y, s] of [[136, 112, 1], [344, 112, 2], [120, 150, 3], [360, 150, 4]]) {
-      shadow(L, x + 2, y + 1, 8, 2); ink(0.47); L.rect(x - 1, y - 4, 2, 5, WOOD[2]);
-      paintSurface(L, shapeEllipse(x, y - 10, 7, 7), formRound({ of: 'sphere', box: [x - 7, y - 17, 14, 14], bands: 3, tilt: [0.6, -0.4] }), { ramp: LEAF, body: 4, occ: 0, pattern: patternOf('clumps', { cell: 3, seed: s }) }, { z: 0.465 });
+    // 바깥 성벽 (총안)
+    paintSurface(L, shapeRect(cx - 112, 70, 224, 38), formFlat(), { ramp: WALL, body: 4, occ: 0, pattern: patternOf('courses', { cell: 4, seed: 9 }) }, { z: 0.512 });
+    ink(0.511); for (let x = cx - 112; x < cx + 112; x += 6) L.rect(x, 66, 4, 4, WALL[4]); L.rect(cx - 112, 106, 224, 2, WALL[1]);
+    // 모서리 큰 탑
+    tower(cx - 116, 46, 26, 110, ROOF, 0.506);
+    tower(cx + 116, 46, 26, 110, ROOF, 0.506);
+    // 성채 본관
+    paintSurface(L, shapeRect(cx - 62, 42, 124, 66), formFlat(), { ramp: WALL, body: 5, occ: 0, pattern: patternOf('courses', { cell: 4, seed: 11 }) }, { z: 0.508 });
+    ink(0.507); for (let x = cx - 62; x < cx + 62; x += 6) L.rect(x, 38, 4, 4, WALL[5]);
+    for (const wx of [cx - 50, cx - 36, cx + 32, cx + 46]) for (const wy of [52, 70]) { L.rect(wx, wy, 4, 8, GLASS[0]); L.rect(wx, wy, 4, 2, GLASS[1]); for (let k = 0; k < 4; k++) L.put(wx + k, wy - 1 - (k === 0 || k === 3 ? 0 : 1), WALL[6]); }
+    // 본관 위 탑들
+    tower(cx - 48, 30, 18, 44, ROOF, 0.505, BLUE[2], 1.2);
+    tower(cx + 48, 30, 18, 44, ROOF, 0.505, BLUE[2], 1.2);
+    tower(cx, 30, 26, 44, ROOF, 0.503, undefined, 0.85);
+    // 가운데 큰 장미창과 왕실 문장
+    ink(0.502); L.rect(cx - 6, 33, 12, 9, GLASS[0]); L.rect(cx - 4, 34, 8, 7, GLASS[1]); L.rect(cx - 1, 33, 2, 9, WALL[6]); L.rect(cx - 6, 37, 12, 1, WALL[6]); L.rect(cx - 2, 36, 4, 3, RED[2]);
+    // 휘장 (본관 앞)
+    for (const bx of [cx - 26, cx + 20]) { L.rect(bx, 46, 7, 26, RED[1]); L.rect(bx, 46, 7, 1, GOLD[3]); L.rect(bx + 2, 52, 3, 5, GOLD[3]); L.rect(bx + 3, 50, 1, 9, GOLD[2]); L.put(bx, 72, RED[1]); L.put(bx + 6, 72, RED[1]); L.rect(bx + 1, 72, 5, 1, RED[0]); }
+    // 큰 성문
+    L.rect(cx - 14, 80, 28, 28, ROCK[1]); for (let y = 70; y < 80; y++) { const w = Math.round(14 * Math.sqrt(1 - ((80 - y) / 11) ** 2)); L.rect(cx - w, y, w * 2, 1, ROCK[1]); }
+    L.rect(cx - 11, 80, 22, 28, WOOD[2]); for (let y = 73; y < 80; y++) { const w = Math.round(11 * Math.sqrt(1 - ((80 - y) / 8) ** 2)); L.rect(cx - w, y, w * 2, 1, WOOD[2]); }
+    L.rect(cx, 73, 1, 35, WOOD[0]); for (const y of [84, 96]) L.rect(cx - 11, y, 22, 1, WOOD[1]); for (const kx of [cx - 3, cx + 2]) L.rect(kx, 90, 1, 3, GOLD[3]);
+    L.rect(cx - 16, 68, 32, 2, GOLD[2]); L.rect(cx - 4, 64, 8, 5, GOLD[3]); L.rect(cx - 3, 65, 6, 3, RED[2]);
+    // 성문 옆 횃불
+    for (const tx of [cx - 20, cx + 18]) { L.rect(tx, 86, 2, 6, WOOD[1]); L.rect(tx - 1, 83, 4, 3, PETAL[3]); L.rect(tx, 82, 2, 2, PETAL[2]); }
+
+    // ---------- 사열하는 기사들 (융단 양옆, 안쪽을 보며 창을 세웠다) ----------
+    const knight = (x, y, face) => {
+      shadow(L, x + 1, y + 1, 4, 1); ink(0.46);
+      L.rect(x - 1, y - 4, 1, 4, ROCK[2]); L.rect(x + 1, y - 4, 1, 4, ROCK[2]);   // 다리
+      L.rect(x - 2, y - 10, 5, 6, BLUE[2]); L.rect(x - 2, y - 10, 5, 1, BLUE[3]); L.rect(x, y - 9, 1, 4, GOLD[3]); L.rect(x - 1, y - 8, 3, 1, GOLD[3]);   // 겉옷
+      L.rect(x - 2, y - 15, 5, 5, WALL[5]); L.rect(x - 2, y - 15, 5, 1, WALL[6]); L.rect(x + (face > 0 ? 1 : -2), y - 13, 2, 1, ROCK[0]);   // 투구
+      L.rect(x, y - 17, 1, 2, RED[2]);   // 깃털
+      const sx = x + (face > 0 ? -3 : 3); L.rect(sx, y - 22, 1, 22, WOOD[1]); L.rect(sx, y - 24, 1, 2, WALL[6]);   // 창
+      L.rect(x + (face > 0 ? 3 : -4), y - 9, 2, 5, RED[1]);   // 방패
+    };
+    for (let k = 0; k < 4; k++) { const y = 118 + k * 13; knight(cx - 20 - k, y, 1); knight(cx + 19 + k, y, -1); knight(cx - 32 - k * 2, y, 1); knight(cx + 31 + k * 2, y, -1); }
+
+    // ---------- 정원 (양옆): 산울타리 화단, 꽃, 둥근 정원수, 작은 분수 ----------
+    for (const side of [-1, 1]) {
+      const gx = cx + side * 106, gy = 140;
+      paintSurface(L, shapeEllipse(gx, gy, 42, 22), formPlane({ origin: [gx, gy + 22], pitch: 45 }), { ramp: PATH, body: 3, occ: 0, pattern: patternOf('marks', { amount: 0.2, seed: gx }) }, { z: 0.536 });
+      for (const [dx, dy, w, h] of [[-36, -16, 30, 12], [6, -16, 30, 12], [-36, 4, 30, 12], [6, 4, 30, 12]]) {
+        const bx = gx + dx, by = gy + dy;
+        paintSurface(L, shapeRect(bx, by, w, h), formPlane({ origin: [bx, by + h], pitch: 45 }), { ramp: LEAF, body: 3, occ: 0, pattern: patternOf('clumps', { cell: 3, seed: bx + by }) }, { z: 0.52 });
+        ink(0.515); L.rect(bx + 3, by + 3, w - 6, h - 6, TURF[3]);
+        for (let k = 0; k < 10; k++) { const fx = bx + 4 + ((k * 7) % (w - 8)), fy = by + 4 + ((k * 3) % (h - 7)); L.rect(fx, fy, 2, 2, k % 3 === 0 ? RED[2] : k % 3 === 1 ? PETAL[1] : PETAL[2]); }
+      }
+      // 작은 분수
+      shadow(L, gx + 1, gy + 2, 7, 2);
+      paintSurface(L, shapeEllipse(gx, gy, 7, 3), formFlat(), { ramp: WALL, body: 3, occ: 0 }, { z: 0.47 });
+      ink(0.468); L.rect(gx - 5, gy - 1, 10, 2, WATER[1]); L.rect(gx - 1, gy - 8, 2, 7, WALL[5]); L.rect(gx - 3, gy - 9, 6, 1, WALL[5]); L.rect(gx - 1, gy - 11, 2, 2, WATER[2]); L.rect(gx - 3, gy - 8, 1, 2, WATER[2]); L.rect(gx + 2, gy - 8, 1, 2, WATER[2]);
+      // 원뿔 정원수
+      for (const [tx, ty] of [[gx - 44, gy - 12], [gx + 44, gy - 12], [gx - 44, gy + 14], [gx + 44, gy + 14]]) {
+        shadow(L, tx + 1, ty + 1, 5, 2); ink(0.47); L.rect(tx - 1, ty - 3, 2, 4, WOOD[2]);
+        paintSurface(L, shapePoly([tx - 6, ty - 3, tx, ty - 22, tx + 6, ty - 3]), formRound({ of: 'cone', box: [tx - 6, ty - 22, 12, 19], bands: 3, light: [-1, -0.4] }), { ramp: PINE, body: 4, occ: 0, pattern: patternOf('clumps', { cell: 3, seed: tx }) }, { z: 0.465 });
+      }
     }
-    for (const [x, y] of [[160, 116], [176, 118], [304, 118], [320, 116]]) { bush(L, x, y, 5, x, false); for (let k = 0; k < 3; k++) { up(L, 0.42); L.rect(x - 3 + k * 3, y - 6 + (k % 2) * 2, 2, 2, RED[2]); } }
-    // 왕실 게시판: 의뢰 세 장을 게임이 붙인다 (자리: x 214 · 240 · 266, y 124 ~ 142).
-    { const by = 150; shadow(L, cx + 2, by + 1, 34, 3); ink(0.47);
+
+    // ---------- 왕실 게시판 (앞마당 가운데): 의뢰 세 장은 게임이 붙인다 (자리 x 219 · 240 · 261, 밑동 y 189) ----------
+    { const by = 196; shadow(L, cx + 2, by + 1, 34, 3); ink(0.47);
       for (const px of [cx - 34, cx + 31]) { L.rect(px, by - 34, 3, 35, WOOD[2]); L.rect(px, by - 34, 1, 35, WOOD[4]); L.rect(px - 1, by - 37, 5, 3, GOLD[2]); }
       L.rect(cx - 31, by - 30, 62, 24, WOOD[3]); L.rect(cx - 31, by - 30, 62, 1, WOOD[5]); L.rect(cx - 31, by - 7, 62, 1, WOOD[1]);
       for (let y = by - 27; y < by - 8; y += 4) L.rect(cx - 30, y, 60, 1, WOOD[2]);
-      L.rect(cx - 36, by - 40, 72, 6, BLUE[2]); L.rect(cx - 36, by - 40, 72, 1, BLUE[3]); L.rect(cx - 36, by - 35, 72, 1, BLUE[1]); L.rect(cx - 4, by - 41, 8, 8, GOLD[3]); L.rect(cx - 3, by - 40, 6, 6, GOLD[2]); L.rect(cx - 2, by - 39, 1, 1, GOLD[4]); }
+      L.rect(cx - 36, by - 40, 72, 6, RED[1]); L.rect(cx - 36, by - 40, 72, 1, RED[2]); L.rect(cx - 36, by - 35, 72, 1, RED[0]); L.rect(cx - 4, by - 41, 8, 8, GOLD[3]); L.rect(cx - 3, by - 40, 6, 6, GOLD[2]); L.rect(cx - 2, by - 39, 1, 1, GOLD[4]); }
     // 등불 기둥
-    { ink(0.47); for (const [lx, ly] of [[180, 200], [300, 200], [166, 128], [314, 128]]) { shadow(L, lx + 1, ly + 1, 4, 1); L.rect(lx, ly - 16, 2, 17, ROCK[1]); L.rect(lx - 1, ly - 19, 4, 4, ROCK[0]); L.rect(lx, ly - 18, 2, 2, PETAL[2]); } }
+    { ink(0.47); for (const [lx, ly] of [[172, 204], [306, 204], [178, 112], [300, 112]]) { shadow(L, lx + 1, ly + 1, 4, 1); L.rect(lx, ly - 16, 2, 17, ROCK[1]); L.rect(lx - 1, ly - 19, 4, 4, ROCK[0]); L.rect(lx, ly - 18, 2, 2, PETAL[2]); } }
     // 열기구 선착장 (왼쪽): 나무 덱과 매어 둔 열기구
     { const dx = 60, dy = 136;
       paintSurface(L, shapeRect(dx - 40, dy - 6, 64, 12), formPlane({ origin: [dx, dy + 6], pitch: 45 }), { ramp: WOOD, body: 4, occ: 0, pattern: patternOf('boards', { along: 'v', cell: 4, seed: 2 }) }, { z: 0.536 });
@@ -180,7 +225,7 @@ const STAGES = [
     const L = ctx.layers[play];
     bakeOcclusion(L, { reach: 2, contact: 0.6, crevice: 0.4 });
     const seed = ctx.seed;
-    for (let i = 0; i < 170; i++) { const x = Math.round(34 + hash2(i, 1, seed) * 412), y = Math.round(90 + hash2(i, 2, seed) * 112); if (Math.abs(x - CX) > rim(y) - 8 || Math.hypot(x - 240, (y - 160) * 3.2) < 150 || (x < 110 && y < 150)) continue; i % 5 ? tuft(L, x, y, 0.53) : flower(L, x, y, PETAL[i % 3], 0.53); }
+    for (let i = 0; i < 170; i++) { const x = Math.round(34 + hash2(i, 1, seed) * 412), y = Math.round(90 + hash2(i, 2, seed) * 112); if (Math.abs(x - CX) > rim(y) - 8 || (x > 92 && x < 392 && y < 210) || (x < 110 && y < 150)) continue; i % 5 ? tuft(L, x, y, 0.53) : flower(L, x, y, PETAL[i % 3], 0.53); }
     for (const [x, y, rx, ry, k] of [[-4, 262, 46, 24, 1], [70, 272, 44, 20, 2], [128, 266, 34, 16, 3], [196, 276, 52, 20, 4], [262, 268, 30, 15, 5], [318, 276, 50, 22, 6], [384, 264, 40, 19, 7], [446, 268, 46, 27, 8], [488, 250, 24, 18, 9]])
       crownMass(L.brush({ z: 0.3 - k * 0.004, occ: 0, mat: 0 }), { surface: true, x, y, rx, ry, ramp: CLOUD, body: 1, clumps: 5, shade: 0.3, lit: 0.35, seed: k });
   } },

@@ -1340,6 +1340,8 @@ export type SpriteName =
   | 'mill'
   | 'castle'
   | 'decree'
+  | `decree_${'king' | 'queen' | 'prince'}`
+  | `npc_${'king' | 'queen' | 'prince'}`
   | `art_${'flour' | 'butter' | 'cheese' | 'bread' | 'pie' | 'jam' | 'yarn'}`
   | `ore_${'copper' | 'iron' | 'gold' | 'gem'}`
   | 'ranch'

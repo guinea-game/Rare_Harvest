@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
 import { balloonArt, castleScenes, machineStrips, millScenes, sails, type Scene } from '../assets'
-import { CASTLE_LEVEL, CASTLE_PRICE, DECREE_DAYS, RANKS, rankOf, type Decree, type Need } from '../game/castle'
+import { CASTLE_LEVEL, CASTLE_PRICE, DECREE_DAYS, RANKS, ROYALS, rankOf, royalAsk, type Decree, type Need, type Royal } from '../game/castle'
 import { GRADES, PRODUCE, gradeId, type SpriteName } from '../game/data'
 import { ARTISANS, MACHINES, MACHINE_IDS, MILL_BATCH, MILL_LEVEL, MILL_PRICE, RECIPES, type MachineId, type Stuff } from '../game/mill'
 import { ORES } from '../game/mine'
@@ -171,9 +171,9 @@ export function MachineModal({ g, m, onClose }: { g: FarmGame; m: MachineId; onC
 
 /** 게시판에 붙는 의뢰서 세 장 (밑동). */
 const DECREE_AT: [number, number][] = [
-  [219, 143],
-  [240, 143],
-  [261, 143],
+  [219, 189],
+  [240, 189],
+  [261, 189],
 ]
 const SCROLL_W = 14 * PX
 const SCROLL_H = 18 * PX
@@ -182,7 +182,7 @@ export const needName = (x: Need) => (x.kind === 'produce' ? `${PRODUCE[x.id].na
 export const needSprite = (x: Need): SpriteName => (x.kind === 'produce' ? (x.grade ? (gradeId(x.id, x.grade) as SpriteName) : x.id) : x.kind === 'ore' ? `ore_${x.id}` : `art_${x.id}`)
 export const canFulfill = (g: FarmGame, d: Decree) => d.needs.every((x) => g.needHave(x) >= x.n)
 
-function Scroll({ ready, floats, onPress, label }: { ready: boolean; floats: Float[]; onPress: () => void; label: string }) {
+function Scroll({ from, ready, floats, onPress, label }: { from: Royal; ready: boolean; floats: Float[]; onPress: () => void; label: string }) {
   const reduce = useReducedMotion()
   const sway = useSharedValue(0)
   useEffect(() => {
@@ -193,7 +193,7 @@ function Scroll({ ready, floats, onPress, label }: { ready: boolean; floats: Flo
     <View style={{ width: SCROLL_W, height: SCROLL_H }} pointerEvents="box-none">
       <Pressable onPress={onPress} hitSlop={6} accessibilityRole="button" accessibilityLabel={label} style={StyleSheet.absoluteFill}>
         <Animated.View style={a}>
-          <Sprite name="decree" size={SCROLL_W} style={{ width: SCROLL_W, height: SCROLL_H }} />
+          <Sprite name={`decree_${from}`} size={SCROLL_W} style={{ width: SCROLL_W, height: SCROLL_H }} />
         </Animated.View>
       </Pressable>
       {ready && <View style={styles.ready} pointerEvents="none" />}
@@ -224,7 +224,7 @@ export function Castle({ g, scene, cx, cy, disabled, onDecree }: { g: FarmGame; 
         if (!d) return null
         return (
           <View key={d.id} style={{ position: 'absolute', left: p.left - SCROLL_W / 2, top: p.top - SCROLL_H }} pointerEvents="box-none">
-            <Scroll ready={canFulfill(g, d)} label={`왕실 의뢰 ${i + 1}`} floats={g.floats.filter((f) => f.idx === DECREE_FLOAT + i)} onPress={() => onDecree(i)} />
+            <Scroll from={d.from ?? 'king'} ready={canFulfill(g, d)} label={`${ROYALS[d.from ?? 'king'].name}의 의뢰`} floats={g.floats.filter((f) => f.idx === DECREE_FLOAT + i)} onPress={() => onDecree(i)} />
           </View>
         )
       })}
@@ -246,10 +246,18 @@ export function DecreeModal({ g, slot, onClose }: { g: FarmGame; slot: number; o
   const d = g.extras.castle.decrees[slot]
   if (!d) return null
   const ok = canFulfill(g, d)
+  const from = d.from ?? 'king'
   return (
     <Modal maxWidth={380} onClose={onClose}>
-      <Sprite name="decree" size={56} style={{ width: 56, height: 72 }} />
-      <T bold style={{ fontSize: 17, color: '#5a4024' }}>왕실 의뢰</T>
+      <View style={styles.royal}>
+        <View style={styles.frame}>
+          <Sprite name={`npc_${from}`} size={72} />
+        </View>
+        <View style={{ flex: 1, gap: 4 }}>
+          <T bold style={{ fontSize: 16, color: '#5a4024' }}>{ROYALS[from].name}의 의뢰</T>
+          <T style={{ fontSize: 13, lineHeight: 19, color: '#6b5a3e' }}>“{royalAsk(d)}”</T>
+        </View>
+      </View>
       <View style={{ alignSelf: 'stretch', gap: 4 }}>
         {d.needs.map((x, i) => {
           const have = g.needHave(x)
@@ -296,6 +304,8 @@ export function PlazaBalloon({ x, y, open, onPress }: { x: number; y: number; op
 }
 
 const styles = StyleSheet.create({
+  royal: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch' },
+  frame: { padding: 3, backgroundColor: '#fff3d6', borderWidth: 3, borderColor: '#c8902a' },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 4, paddingVertical: 1, backgroundColor: 'rgba(58,32,34,0.85)' },
   tagText: { fontSize: 10, color: '#ffffff' },
   under: { position: 'absolute', top: MACH_H + 2, left: -30, right: -30, alignItems: 'center' },

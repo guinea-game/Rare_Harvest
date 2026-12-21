@@ -293,7 +293,7 @@ def wheel(work):
 # ---------------------------------------------------------------- 의뢰서 · 열기구
 
 
-def scroll():
+def scroll(seal='#c0303a', mark='#f0c040'):
     p = Pic(14, 18)
     p.r(2, 2, 10, 14, '#fff2d0')
     p.r(2, 2, 2, 14, '#fff8e8')
@@ -302,8 +302,8 @@ def scroll():
     p.r(1, 16, 12, 2, '#d8b070')
     for y in (5, 7, 9):
         p.r(4, y, 6, 1, '#b89470')
-    p.r(5, 11, 4, 4, '#c0303a')
-    p.r(6, 12, 2, 2, '#f0c040')
+    p.r(5, 11, 4, 4, seal)
+    p.r(6, 12, 2, 2, mark)
     return p.outline()
 
 
@@ -333,4 +333,6 @@ if __name__ == '__main__':
     for name, f in (('stone', stone), ('churn', churn), ('oven', oven), ('pot', pot), ('wheel', wheel)):
         save(strip([f(False), f(True)]), f'machine_{name}')
     save(scroll().image(), 'decree')
+    for who, seal, mark in (('king', '#e0a020', '#fff2a8'), ('queen', '#8a4ac8', '#e0c0ff'), ('prince', '#3a6ac8', '#bfe0ff')):
+        save(scroll(seal, mark).image(), f'decree_{who}')
     save(balloon().image(), 'balloon')
