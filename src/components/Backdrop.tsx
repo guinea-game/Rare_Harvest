@@ -38,10 +38,18 @@ const FAR: Record<Island, { id: Isle; x: number; y: number; ms: number }[]> = {
     { id: 'home', x: -4, y: 4, ms: 9400 },
     { id: 'castle', x: 388, y: -44, ms: 11000 },
   ],
+  mill: [
+    { id: 'castle', x: -30, y: -40, ms: 11000 },
+    { id: 'home', x: 392, y: 6, ms: 9400 },
+  ],
+  castle: [
+    { id: 'home', x: -4, y: 4, ms: 9400 },
+    { id: 'mill', x: 386, y: -18, ms: 8600 },
+  ],
 }
 /** 섬마다 그림 밖으로 이어지는 다리: 'out' 은 그림 밖 하늘 위, 'in' 은 그림 안쪽까지 새로 덧대는 다리. */
 type Links = { left?: 'out' | 'in'; right?: 'out' | 'in' }
-const LINKS: Record<Island, Links> = { ranch: { right: 'out' }, orchard: { right: 'out', left: 'in' }, farm: {}, plaza: { left: 'out', right: 'in' }, fishery: { left: 'out', right: 'in' }, mine: { left: 'out' } }
+const LINKS: Record<Island, Links> = { ranch: { right: 'out' }, orchard: { right: 'out', left: 'in' }, farm: {}, plaza: { left: 'out', right: 'in' }, fishery: { left: 'out', right: 'in' }, mine: { left: 'out', right: 'in' }, mill: { left: 'out' }, castle: {} }
 /** 날개 축이 풍차 그림의 (48, 22) 에 온다. */
 const SAILS = { left: (48 - 30) * PX, top: (22 - 30) * PX }
 

@@ -30,9 +30,11 @@ SCENES = {
     'ranch': (True, ((326, 49, 8, 6),), [(330, 60, 0), (284, 60, 1)]),
     'fishery': (False, ((135, 79, 6, 4), (160, 79, 6, 4), (348, 43, 8, 6)), [(150, 70, 1), (352, 60, 0)]),
     'mine': (False, ((376, 102, 3, 2), (218, 87, 3, 5), (259, 87, 3, 5)), [(150, 70, 1), (396, 80, 0)]),
+    'mill': (False, ((238, 75, 4, 5), (376, 102, 3, 2), (206, 184, 2, 2), (276, 184, 2, 2)), [(150, 70, 1), (396, 80, 0)]),
+    'castle': (False, ((226, 52, 4, 7), (250, 52, 4, 7), (239, 30, 2, 4), (159, 68, 2, 4), (319, 68, 2, 4), (180, 182, 2, 2), (300, 182, 2, 2), (166, 110, 2, 2), (314, 110, 2, 2)), [(396, 80, 0)]),
 }
 for name, (flip, windows, drops) in SCENES.items():
-    land = Land(np.array(Image.open(here / f'{name}-scene/{name}.png').convert('RGB')).astype(int), None, pockets=(BRIDGE,))
+    land = Land(np.array(Image.open(here / f'{name}-scene/{name}.png').convert('RGB')).astype(int), None, pockets=() if name == 'castle' else (BRIDGE,))
     alpha = np.where(land.sky, 0, 255)
     for season, g in (('', land.farm), ('_autumn', land.autumn([], drops, (100, 380, 96, 204))), ('_winter', land.winter())):
         save(np.dstack([g, alpha]), f'{name}_front{season}', flip)

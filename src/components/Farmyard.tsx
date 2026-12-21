@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, {
@@ -21,11 +21,9 @@ import { NewsDot } from './Signpost'
 import Sprite, { Icon } from './Sprite'
 import T from './T'
 import { useLoop } from './useLoop'
+import { ROUTES, type Route } from './routes'
 
-/** 집 앞 오솔길의 발 높이 (밭 한가운데에서 위로). */
-const PATH_UP = 45 * PX
-/** 오솔길을 오가는 폭 (한가운데 기준 좌우). */
-const WALK_SPAN = 158
+/** 걷기 · 일하기 프레임을 넘기는 시계 한 바퀴. */
 const WALK_MS = 22000
 const FARMER_W = 16 * PX
 const FARMER_H = 22 * PX
@@ -55,29 +53,67 @@ function Heart({ pop, w }: { pop: SharedValue<number>; w: number }) {
   )
 }
 
-export function Walker({ cx, pathY, skin }: { cx: number; pathY: number; skin: SkinId }) {
-  const reduce = useReducedMotion()
-  const walk = useLoop(WALK_MS, !reduce)
-  const { jump, pop, poke } = useReaction()
+/** 농부가 걷는 빠르기 (설계 단위 / 초). */
+const WALK_SPEED = 34
 
-  // 오른쪽으로 걷기 → 멈춰서 일하기 → 왼쪽으로 걷기 → 멈춰서 일하기.
+/** 섬 길(route)을 따라 갈림목마다 쉬며 일하다가, 이어진 길 하나를 골라 걸어가는 농부. */
+export function Walker({ cx, cy, skin, route }: { cx: number; cy: number; skin: SkinId; route: Route }) {
+  const reduce = useReducedMotion()
+  const clock = useLoop(WALK_MS, !reduce)
+  const { jump, pop, poke } = useReaction()
+  const x = useSharedValue(route.nodes[0][0])
+  const y = useSharedValue(route.nodes[0][1])
+  const walking = useSharedValue(0)
+  const left = useSharedValue(0)
+
+  useEffect(() => {
+    let at = 0
+    let prev = -1
+    let timer: ReturnType<typeof setTimeout> | undefined
+    x.value = route.nodes[0][0]
+    y.value = route.nodes[0][1]
+    walking.value = 0
+    if (reduce) return
+    const step = () => {
+      const near = route.edges.flatMap(([a, b]) => (a === at ? [b] : b === at ? [a] : []))
+      // 막다른 곳이 아니면 방금 온 길로는 바로 돌아가지 않는다.
+      const choices = near.length > 1 ? near.filter((n) => n !== prev) : near
+      if (!choices.length) return
+      const to = choices[Math.floor(Math.random() * choices.length)]
+      const [fx, fy] = route.nodes[at]
+      const [tx, ty] = route.nodes[to]
+      const ms = Math.max(300, ((Math.hypot(tx - fx, ty - fy) * PX) / WALK_SPEED) * 1000)
+      if (tx !== fx) left.value = tx < fx ? 1 : 0
+      walking.value = 1
+      x.value = withTiming(tx, { duration: ms, easing: Easing.linear })
+      y.value = withTiming(ty, { duration: ms, easing: Easing.linear })
+      prev = at
+      at = to
+      timer = setTimeout(rest, ms)
+    }
+    const rest = () => {
+      walking.value = 0
+      timer = setTimeout(step, 1200 + Math.random() * 2800)
+    }
+    rest()
+    return () => clearTimeout(timer)
+  }, [route, reduce, x, y, walking, left])
+
   const move = useAnimatedStyle(() => ({
     transform: [
-      { translateX: snap(interpolate(walk.value, [0, 0.42, 0.5, 0.92, 1], [-WALK_SPAN, WALK_SPAN, WALK_SPAN, -WALK_SPAN, -WALK_SPAN])) },
-      { translateY: -snap(jump.value * 10) },
+      { translateX: snap(cx + (x.value - 240) * PX - FARMER_W / 2) },
+      { translateY: snap(cy + (y.value - 135) * PX - FARMER_H) - snap(jump.value * 10) },
     ],
   }))
-  const face = useAnimatedStyle(() => ({ transform: [{ scaleX: walk.value >= 0.5 ? -1 : 1 }] }))
+  const face = useAnimatedStyle(() => ({ transform: [{ scaleX: left.value ? -1 : 1 }] }))
   const frame = useAnimatedStyle(() => {
-    const t = walk.value
-    const working = (t > 0.42 && t < 0.5) || t > 0.92
-    const tick = Math.floor((t * WALK_MS) / (working ? 280 : 150))
-    const f = t === 0 ? 0 : working ? 4 + (tick % 2) : tick % 4
+    const t = clock.value * WALK_MS
+    const f = walking.value ? Math.floor(t / 150) % 4 : 4 + (Math.floor(t / 280) % 2)
     return { transform: [{ translateX: -f * FARMER_W }] }
   })
 
   return (
-    <Animated.View style={[{ position: 'absolute', left: snap(cx - FARMER_W / 2), top: pathY - FARMER_H, width: FARMER_W, height: FARMER_H }, move]}>
+    <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: FARMER_W, height: FARMER_H }, move]}>
       <Pressable onPress={poke} hitSlop={14} accessibilityLabel="농부" style={StyleSheet.absoluteFill}>
         <View style={styles.shadow} />
         <Animated.View style={[{ width: FARMER_W, height: FARMER_H, overflow: 'hidden' }, face]}>
@@ -214,7 +250,7 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
       {CHICKENS.slice(0, chickens).map((c) => (
         <Critter key={c.phase} {...c} cx={cx} cy={cy} />
       ))}
-      <Walker cx={cx} pathY={cy - PATH_UP} skin={skin} />
+      <Walker cx={cx} cy={cy} skin={skin} route={ROUTES.farm} />
       {dog && <Critter {...PUPPY} strip={{ ...loops.dog, source: dogStrips[dog] }} cx={cx} cy={cy} />}
       {boardDot && <NewsDot style={{ left: board.left + BOARD_W - 10, top: board.top - 4 }} />}
       {/* 농부나 동물이 앞을 지나가도 게시판이 눌리게 맨 위에 둔다. */}

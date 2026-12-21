@@ -1289,6 +1289,10 @@ export type SpriteName =
   | 'fishery'
   | 'mine'
   | 'map'
+  | 'mill'
+  | 'castle'
+  | 'decree'
+  | `art_${'flour' | 'butter' | 'cheese' | 'bread' | 'pie' | 'jam' | 'yarn'}`
   | `ore_${'copper' | 'iron' | 'gold' | 'gem'}`
   | 'ranch'
   | 'hay'

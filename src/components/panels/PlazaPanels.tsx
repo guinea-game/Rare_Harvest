@@ -93,7 +93,7 @@ export function AuctionPanel(props: Props) {
                   <T style={styles.line}>시세 {price}G</T>
                 </View>
               </View>
-              <T numberOfLines={1} style={styles.line}>{lot.bidder || '첫 손님을 기다리는 중'} · {AUCTION_NIGHTS - lot.nights}밤 남음</T>
+              <T numberOfLines={1} style={styles.line}>{lot.bidder || '첫 손님을 기다리는 중'} · {AUCTION_NIGHTS - lot.nights}일 남음</T>
               <Pressable onPress={() => g.acceptLot(lot.id)} accessibilityRole="button" accessibilityLabel={`${produceName(lot.crop, lot.grade)} ${lot.bid}G에 팔기`} style={styles.accept}>
                 <T bold style={{ fontSize: 12, color: '#2c1d0e' }}>이 값에 팔기</T>
               </Pressable>
@@ -101,7 +101,7 @@ export function AuctionPanel(props: Props) {
           )
         })}
       </View>
-      <T style={styles.note}>시세의 70%에서 시작해 밤마다 값이 올라요. {AUCTION_NIGHTS}밤이 지나면 마지막 값에 저절로 팔려요.</T>
+      <T style={styles.note}>시세의 70%에서 시작해 밤마다 값이 올라요. {AUCTION_NIGHTS}일이 지나면 마지막 값에 저절로 팔려요.</T>
 
       <T bold style={[styles.head, { marginTop: 14 }]}>창고에서 맡기기</T>
       {crops.length > 1 && (

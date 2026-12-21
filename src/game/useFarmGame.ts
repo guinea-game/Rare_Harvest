@@ -67,6 +67,9 @@ import { AUCTION_NIGHTS, AUCTION_SLOTS, nightBid, startBid } from './auction'
 import { TOOL_TIERS, toolCost, toolName, toolSprite, type ToolId } from './tools'
 import { WISH_COST, rollWish } from './plaza'
 import { GEM_DIAMOND, HIT_COST, MINE_DIAMOND, MINE_LEVEL, MINE_PRICE, ORES, ORE_YIELD, ROCK_HP, STONE_COPPER, refillRocks, type MineState, type OreId } from './mine'
+import { ARTISANS, FRUIT_ORDER, MACHINES, MACHINE_IDS, MILL_BATCH, MILL_LEVEL, MILL_PRICE, RECIPES, nightMill, recipeOf, type ArtisanId, type MachineId, type MillState, type Stuff } from './mill'
+import { ERRAND_CHANCE, ERRAND_DAYS, ERRAND_FAME, FOLK_ERRAND, FOLK_WANTS, type Errand } from './folk'
+import { CASTLE_LEVEL, CASTLE_PRICE, RANKS, makeDecree, rankOf, type CastleState, type Need, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
 import { BAITS, FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, PULL_COST, TRAP_NIGHTS, catchCount, catchFish, growTrap, isFull, type BaitId, type FisheryState } from './fishery'
@@ -97,7 +100,7 @@ import {
   type Extras,
   type Price,
 } from './shop'
-import type { EffectName } from '../assets'
+import type { EffectName, FolkId } from '../assets'
 import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './storage'
 
 
@@ -124,6 +127,9 @@ export type Recent = { id: number; crop: ProduceId; grade: Grade; count: number 
 export const TRAP_FLOAT = 200
 export const PEN_FLOAT = 300
 export const ROCK_FLOAT = 400
+/** 풍차섬 기계 · 성섬 의뢰 자리의 떠오르는 글자 번호. */
+export const MILL_FLOAT = 420
+export const DECREE_FLOAT = 440
 
 export type Float = { id: number; idx: number; text: string; rare?: boolean; fx?: EffectName }
 
@@ -283,6 +289,8 @@ export function useFarmGame() {
   const setOrchard = (v: Partial<OrchardState>) => setExtras((x) => ({ ...x, orchard: { ...x.orchard, ...v } }))
   const setFishery = (v: Partial<FisheryState>) => setExtras((x) => ({ ...x, fishery: { ...x.fishery, ...v } }))
   const setMine = (v: Partial<MineState>) => setExtras((x) => ({ ...x, mine: { ...x.mine, ...v } }))
+  const setMill = (v: Partial<MillState>) => setExtras((x) => ({ ...x, mill: { ...x.mill, ...v } }))
+  const setCastle = (v: Partial<CastleState>) => setExtras((x) => ({ ...x, castle: { ...x.castle, ...v } }))
   const setRanch = (v: Partial<RanchState>) => setExtras((x) => ({ ...x, ranch: { ...x.ranch, ...v } }))
 
   const setEvent = (event: GameEvent | null) => setExtras((x) => ({ ...x, event }))
@@ -653,6 +661,45 @@ export function useFarmGame() {
     float(idx, `${CROPS[tool].name} 파종`, 'sow')
   }
 
+  /** 왕실이 바랄 만한 것: 지금 기르고 · 캐고 · 만들 수 있는 것만. */
+  const decreePools = (): Wish[][] => {
+    const { orchard, fishery, ranch, mine, mill } = extras
+    const crops: Wish[] = unlocked.flatMap((c) => [
+      { need: { kind: 'produce', id: c, grade: 0 }, price: sellPrice(c, 0), n: [4, 8] },
+      ...([1, 2] as const).filter((gr) => found[gradeId(c, gr)] > 0).map((gr): Wish => ({ need: { kind: 'produce', id: c, grade: gr }, price: sellPrice(c, gr), n: gr === 1 ? [1, 3] : [1, 1] })),
+    ])
+    const fruits: Wish[] = FRUIT_IDS.filter((f) => orchard.trees.some((t) => t?.fruit === f)).map((f) => ({ need: { kind: 'produce', id: f, grade: 0 }, price: sellPrice(f, 0), n: [3, 6] }))
+    const fish: Wish[] = fishery.open ? FISH_IDS.filter((f) => !FISH[f].magic).map((f) => ({ need: { kind: 'produce', id: f, grade: 0 }, price: sellPrice(f, 0), n: [2, 4] })) : []
+    const goods: Wish[] = GOOD_IDS.filter((gd) => ranch.pens.some((p) => p && ANIMALS[p.animal].good === gd)).map((gd) => ({ need: { kind: 'produce', id: gd, grade: 0 }, price: sellPrice(gd, 0), n: [2, 4] }))
+    const ores: Wish[] = mine.open ? (Object.keys(ORES) as OreId[]).map((o) => ({ need: { kind: 'ore', id: o }, price: ORES[o].price, n: o === 'copper' ? [5, 10] : o === 'iron' ? [3, 6] : o === 'gold' ? [2, 4] : [1, 2] })) : []
+    const art: Wish[] = mill.open ? RECIPES.filter((r) => mill.owned.includes(r.machine)).map((r) => ({ need: { kind: 'art', id: r.out }, price: ARTISANS[r.out].price, n: [1, 3] })) : []
+    return [crops, fruits, fish, goods, ores, art]
+  }
+  /** 지금 가질 수 있는 것인지: 해금한 작물 (고급 이상은 한 번이라도 거둔 것), 심은 과일, 연 섬의 산물. */
+  const canGet = (w: Want) => {
+    const { orchard, fishery, ranch, mine, mill } = extras
+    if (w.kind === 'ore') return mine.open
+    if (w.kind === 'art') return mill.open && RECIPES.some((r) => r.out === w.id && mill.owned.includes(r.machine))
+    if (w.grade !== 0 && !(found[gradeId(w.id, w.grade)] > 0)) return false
+    if (w.id in CROPS) return unlocked.includes(w.id as CropId)
+    if (w.id in FRUITS) return orchard.trees.some((t) => t?.fruit === w.id)
+    if (w.id in FISH) return fishery.open && !FISH[w.id as keyof typeof FISH].magic
+    return GOOD_IDS.includes(w.id as (typeof GOOD_IDS)[number]) && ranch.pens.some((p) => p && ANIMALS[p.animal].good === w.id)
+  }
+  const wantPrice = (w: Want) => (w.kind === 'produce' ? sellPrice(w.id, w.grade) : w.kind === 'ore' ? ORES[w.id].price : ARTISANS[w.id].price)
+  /** 광장 사람 하나가 제 성격에 맞는 부탁을 한다 (가질 수 있는 것이 없으면 다른 사람). */
+  const makeErrand = (): Errand | null => {
+    const who = (Object.keys(FOLK_WANTS) as FolkId[]).sort(() => Math.random() - 0.5)
+    for (const folk of who) {
+      const opts = FOLK_WANTS[folk].filter((o) => canGet(o.want))
+      if (!opts.length) continue
+      const o = pick(opts)
+      const n = randInt(o.n[0], o.n[1])
+      return { folk, need: { ...o.want, n }, gold: Math.max(20, Math.round((wantPrice(o.want) * n * 2.5) / 5) * 5), daysLeft: ERRAND_DAYS }
+    }
+    return null
+  }
+
   const sleep = () => {
     const sky = rollWeather(SEASONS[Math.floor(day / 28) % 4], rain)
     const tomorrowRain = sky.rain
@@ -727,6 +774,28 @@ export function useFarmGame() {
     // 어장: 통발에 물고기가 든다. 목장: 먹은 동물이 산물을 내놓는다 (못 쫓은 늑대가 먹이 하나를 훔쳐 먹었다).
     // 광산: 깨진 자리에 새 바위가 솟는다.
     if (extras.mine.open) setMine({ rocks: refillRocks(extras.mine.rocks) })
+    // 풍차섬: 기계가 밤새 일한다 (폭풍이 분 날은 이틀 몫). 성섬: 비었거나 기한이 지난 의뢰 자리에 새 의뢰가 붙는다.
+    if (extras.mill.open) {
+      const slots = nightMill(extras.mill.slots, extras.weather === 'storm')
+      const done = MACHINE_IDS.filter((m) => slots[m]?.left === 0 && extras.mill.slots[m]?.left !== 0).length
+      setMill({ slots })
+      if (done) addLog({ day: next, who: '풍차섬', text: `기계 ${done}대의 가공품이 다 됐다.`, kind: 'system' })
+    }
+    // 광장 사람의 부탁: 기한이 지나면 사라지고, 없으면 가끔 새로 생긴다.
+    {
+      const e = extras.errand
+      const kept = e && e.daysLeft > 1 ? { ...e, daysLeft: e.daysLeft - 1 } : null
+      const errand = kept ?? (Math.random() < ERRAND_CHANCE ? makeErrand() : null)
+      setExtras((x) => ({ ...x, errand }))
+      if (errand && !kept) addLog({ day: next, who: '광장', text: '광장에서 누군가 부탁할 일이 있는 눈치다. (머리 위 !)', kind: 'system' })
+    }
+    if (extras.castle.open) {
+      const pools = decreePools()
+      const decrees = extras.castle.decrees.map((d) => (d && d.daysLeft > 1 ? { ...d, daysLeft: d.daysLeft - 1 } : makeDecree(++uid.current, pools)))
+      const fresh = decrees.filter((d, i) => d && d.id !== extras.castle.decrees[i]?.id).length
+      setCastle({ decrees })
+      if (fresh) addLog({ day: next, who: '성섬', text: `왕실 게시판에 새 의뢰 ${fresh}장이 붙었다.`, kind: 'system' })
+    }
     const traps = extras.fishery.traps.map((t) => t && growTrap(t))
     const filled = traps.filter((t, i) => t && isFull(t) && !isFull(extras.fishery.traps[i]!)).length
     if (traps.some(Boolean)) setFishery({ traps })
@@ -1127,6 +1196,142 @@ export function useFarmGame() {
     flash(`+${total}G`)
   }
 
+  /* ---------- 풍차섬 ---------- */
+
+  const openMill = () => {
+    if (extras.mill.open || level < MILL_LEVEL || !pay({ gold: MILL_PRICE })) return false
+    setMill({ open: true })
+    addLog({ day, who: '농사 일지', text: `풍차섬으로 다리를 놓았다! (-${MILL_PRICE}G)`, kind: 'system' })
+    return true
+  }
+  const buyMachine = (m: MachineId) => {
+    const price = MACHINES[m].price
+    if (!price || extras.mill.owned.includes(m) || !pay({ gold: price })) return false
+    setMill({ owned: [...extras.mill.owned, m] })
+    addLog({ day, who: '풍차섬', text: `${MACHINES[m].name}을 들였다. (-${price}G)`, kind: 'system' })
+    flash(`${MACHINES[m].name}을 들였어요!`)
+    return true
+  }
+  /** 가진 재료 수: 산물은 일반 등급만 센다. */
+  const stock = (what: Stuff) =>
+    what === 'egg' ? extras.eggs : what === 'fruit' ? FRUIT_ORDER.reduce((n, f) => n + inventory[f][0], 0) : what in ARTISANS ? extras.mill.goods[what as ArtisanId] : inventory[what as ProduceId][0]
+  /** 이 가공품을 지금 몇 묶음 넣을 수 있는지. */
+  const canMake = (out: ArtisanId) => Math.min(MILL_BATCH, ...recipeOf(out).needs.map((x) => Math.floor(stock(x.what) / x.n)))
+  /** 재료를 쓴다 (일반 등급 산물, 달걀, 가공품. 과일은 싼 것부터). */
+  const spend = (what: Stuff, n: number) => {
+    if (what === 'egg') return setExtras((x) => ({ ...x, eggs: x.eggs - n }))
+    if (what in ARTISANS) return setExtras((x) => ({ ...x, mill: { ...x.mill, goods: { ...x.mill.goods, [what]: x.mill.goods[what as ArtisanId] - n } } }))
+    const ids = what === 'fruit' ? FRUIT_ORDER : [what as ProduceId]
+    setInventory((inv) => {
+      let left = n
+      const next = { ...inv }
+      for (const id of ids) {
+        const take = Math.min(left, next[id][0])
+        if (take) next[id] = { ...next[id], 0: next[id][0] - take }
+        left -= take
+      }
+      return next
+    })
+  }
+  const loadMachine = (m: MachineId, out: ArtisanId) => {
+    const r = recipeOf(out)
+    if (r.machine !== m || extras.mill.slots[m] || !extras.mill.owned.includes(m)) return false
+    const n = canMake(out)
+    if (n < 1) {
+      flash('재료가 모자라요. (창고의 일반 등급만 써요)')
+      return false
+    }
+    for (const x of r.needs) spend(x.what, x.n * n)
+    setExtras((x) => ({ ...x, mill: { ...x.mill, slots: { ...x.mill.slots, [m]: { out, n, left: r.nights } } } }))
+    float(MILL_FLOAT + MACHINE_IDS.indexOf(m), `${ARTISANS[out].name} ${n}개 만드는 중`, 'till')
+    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
+    return true
+  }
+  /** 다 된 가공품을 꺼낸다. */
+  const takeMachine = (m: MachineId) => {
+    const b = extras.mill.slots[m]
+    if (!b || b.left > 0) return
+    setExtras((x) => {
+      const slots = { ...x.mill.slots }
+      delete slots[m]
+      return { ...x, mill: { ...x.mill, slots, goods: { ...x.mill.goods, [b.out]: x.mill.goods[b.out] + b.n } } }
+    })
+    gainXp(XP.harvest * b.n)
+    float(MILL_FLOAT + MACHINE_IDS.indexOf(m), `+${b.n} ${ARTISANS[b.out].name}`, 'harvest', b.out === 'pie' || b.out === 'cheese')
+    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium))
+  }
+  const sellArtisan = (id: ArtisanId, qty?: number) => {
+    const have = extras.mill.goods[id]
+    const n = Math.min(qty ?? have, have)
+    if (!n) return
+    const total = n * ARTISANS[id].price
+    earn(total)
+    setMill({ goods: { ...extras.mill.goods, [id]: have - n } })
+    addLog({ day, who: '장터', text: `${ARTISANS[id].name} ${n}개를 팔아 ${total}G를 벌었다.`, kind: 'system' })
+    flash(`+${total}G`)
+  }
+
+  /* ---------- 성섬 ---------- */
+
+  const needHave = (x: Need) => (x.kind === 'produce' ? inventory[x.id][x.grade] : x.kind === 'ore' ? extras.mine.ores[x.id] : extras.mill.goods[x.id])
+  const openCastle = () => {
+    if (extras.castle.open || level < CASTLE_LEVEL || !pay({ gold: CASTLE_PRICE })) return false
+    const pools = decreePools()
+    setCastle({ open: true, decrees: extras.castle.decrees.map((d) => d ?? makeDecree(++uid.current, pools)) })
+    addLog({ day, who: '농사 일지', text: `성섬으로 가는 열기구 표를 샀다! (-${CASTLE_PRICE}G)`, kind: 'system' })
+    return true
+  }
+  /** 왕실 의뢰를 채운다. 신임이 쌓여 작위가 오르면 다이아를 하사받는다. */
+  /** 바라는 것을 창고에서 꺼내 건넨다. */
+  const give = (x: Need) => {
+    if (x.kind === 'produce') setInventory((inv) => ({ ...inv, [x.id]: { ...inv[x.id], [x.grade]: inv[x.id][x.grade] - x.n } }))
+    else if (x.kind === 'ore') setExtras((e) => ({ ...e, mine: { ...e.mine, ores: { ...e.mine.ores, [x.id]: e.mine.ores[x.id] - x.n } } }))
+    else spend(x.id, x.n)
+  }
+  /** 광장 사람의 부탁을 들어준다. 고맙다는 말이 돌아온다 (없으면 null). */
+  const doErrand = () => {
+    const e = extras.errand
+    if (!e) return null
+    if (needHave(e.need) < e.need.n) {
+      flash('건네줄 물건이 모자라요.')
+      return null
+    }
+    give(e.need)
+    setExtras((x) => ({ ...x, errand: null }))
+    earn(e.gold)
+    gainFame(ERRAND_FAME)
+    addLog({ day, who: '광장', text: `광장 사람의 부탁을 들어주었다. +${e.gold}G · 명성 +${ERRAND_FAME}`, kind: 'system' })
+    flash(`부탁 완료! +${e.gold}G · 명성 +${ERRAND_FAME}`)
+    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+    return FOLK_ERRAND[e.folk].thanks
+  }
+  const fulfill = (slot: number) => {
+    const d = extras.castle.decrees[slot]
+    if (!d) return false
+    if (!d.needs.every((x) => needHave(x) >= x.n)) {
+      flash('바칠 물건이 모자라요.')
+      return false
+    }
+    for (const x of d.needs) give(x)
+    const before = rankOf(extras.castle.favor)
+    const favor = extras.castle.favor + d.favor
+    const after = rankOf(favor)
+    const gift = d.diamonds + RANKS.slice(before + 1, after + 1).reduce((n, r) => n + r.diamonds, 0)
+    setExtras((e) => ({ ...e, castle: { ...e.castle, favor, decrees: e.castle.decrees.map((x, i) => (i === slot ? null : x)) } }))
+    earn(d.gold)
+    if (gift) setDiamonds((v) => v + gift)
+    gainFame(d.favor)
+    addLog({ day, who: '성섬', text: `왕실 의뢰를 채웠다! +${d.gold}G · 신임 +${d.favor}${d.diamonds ? ` · 다이아 ${d.diamonds}개` : ''}`, kind: 'system' })
+    if (after > before) {
+      addLog({ day, who: '왕실', text: `「${RANKS[after].title}」 작위를 받았다! 다이아 ${RANKS[after].diamonds}개를 하사받았다.`, kind: 'rare' })
+      later(() => flash(`작위 수여! 이제 「${RANKS[after].title}」이에요. (다이아 +${RANKS[after].diamonds})`, { icon: 'diamond', color: '#c89a2a' }), 700)
+    }
+    flash(`왕실 의뢰 완료! +${d.gold}G · 신임 +${d.favor}`)
+    float(DECREE_FLOAT + slot, `+${d.gold}G`, 'gem', true)
+    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+    return true
+  }
+
   const openFishery = () => {
     if (extras.fishery.open || level < FISHERY_LEVEL || !pay({ gold: FISHERY_PRICE })) return false
     setFishery({ open: true })
@@ -1158,7 +1363,7 @@ export function useFarmGame() {
     const { traps } = extras.fishery
     const t = traps[slot]
     if (!t) return
-    if (!isFull(t)) return flash(`물고기가 들려면 ${TRAP_NIGHTS - t.nights}밤 남았어요.`)
+    if (!isFull(t)) return flash(`물고기가 들려면 ${TRAP_NIGHTS - t.nights}일 남았어요.`)
     if (stamina < PULL_COST) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
     setStamina((v) => v - PULL_COST)
     setFishery({ traps: traps.map((x, i) => (i === slot ? null : x)) })
@@ -1476,6 +1681,17 @@ export function useFarmGame() {
     openMine,
     hitRock,
     sellOre,
+    openMill,
+    buyMachine,
+    canMake,
+    stock,
+    loadMachine,
+    takeMachine,
+    sellArtisan,
+    openCastle,
+    fulfill,
+    needHave,
+    doErrand,
   }
 }
 

@@ -280,6 +280,16 @@ export const sprites: Record<SpriteName, number> = {
   ore_gold: require('../assets/pixel/ore_gold.png'),
   ore_gem: require('../assets/pixel/ore_gem.png'),
   map: require('../assets/pixel/map.png'),
+  art_flour: require('../assets/pixel/art_flour.png'),
+  art_butter: require('../assets/pixel/art_butter.png'),
+  art_cheese: require('../assets/pixel/art_cheese.png'),
+  art_bread: require('../assets/pixel/art_bread.png'),
+  art_pie: require('../assets/pixel/art_pie.png'),
+  art_jam: require('../assets/pixel/art_jam.png'),
+  art_yarn: require('../assets/pixel/art_yarn.png'),
+  mill: require('../assets/pixel/mill.png'),
+  castle: require('../assets/pixel/castle.png'),
+  decree: require('../assets/pixel/decree.png'),
   goatmilk: require('../assets/pixel/goatmilk.png'),
   goatmilk_celestial: require('../assets/pixel/goatmilk_celestial.png'),
   goatmilk_mythic: require('../assets/pixel/goatmilk_mythic.png'),
@@ -477,7 +487,7 @@ export const deck = {
   plain: { day: require('../assets/pixel/deck.png'), night: require('../assets/pixel/deck_night.png') },
   winter: { day: require('../assets/pixel/deck_winter.png'), night: require('../assets/pixel/deck_winter_night.png') },
 }
-export type Island = 'ranch' | 'orchard' | 'farm' | 'plaza' | 'fishery' | 'mine'
+export type Island = 'ranch' | 'orchard' | 'farm' | 'plaza' | 'fishery' | 'mine' | 'mill' | 'castle'
 /** 하늘섬 지도: 바탕 260×140px (섬 없음), 섬 36×32px (fog: 아직 못 가는 섬의 잉크 그림), 현재 위치 핀 9×13px. */
 export const worldMap = require('../assets/pixel/worldmap.png')
 export const mapPin = require('../assets/pixel/map_pin.png')
@@ -523,6 +533,26 @@ export const mineScenes = {
   autumn: { front: require('../assets/pixel/mine_front_autumn.webp'), night: require('../assets/pixel/mine_night_autumn.webp') },
   winter: { front: require('../assets/pixel/mine_front_winter.webp'), night: require('../assets/pixel/mine_night_winter.webp') },
 }
+export const millScenes = {
+  green: { front: require('../assets/pixel/mill_front.webp'), night: require('../assets/pixel/mill_night.webp') },
+  autumn: { front: require('../assets/pixel/mill_front_autumn.webp'), night: require('../assets/pixel/mill_night_autumn.webp') },
+  winter: { front: require('../assets/pixel/mill_front_winter.webp'), night: require('../assets/pixel/mill_night_winter.webp') },
+}
+export const castleScenes = {
+  green: { front: require('../assets/pixel/castle_front.webp'), night: require('../assets/pixel/castle_night.webp') },
+  autumn: { front: require('../assets/pixel/castle_front_autumn.webp'), night: require('../assets/pixel/castle_night_autumn.webp') },
+  winter: { front: require('../assets/pixel/castle_front_winter.webp'), night: require('../assets/pixel/castle_night_winter.webp') },
+}
+/** 풍차섬 기계 32×30px, 2프레임 (0 쉼 · 1 일하는 중). */
+export const machineStrips = {
+  stone: require('../assets/pixel/machine_stone.png'),
+  churn: require('../assets/pixel/machine_churn.png'),
+  oven: require('../assets/pixel/machine_oven.png'),
+  pot: require('../assets/pixel/machine_pot.png'),
+  wheel: require('../assets/pixel/machine_wheel.png'),
+}
+/** 광장에 매어 둔 성섬행 열기구 28×44px. */
+export const balloonArt = require('../assets/pixel/balloon.png')
 /** 깨지는 바위 28×22px, 3프레임 (0 멀쩡 · 1 금 · 2 크게 갈라짐). */
 export const rockStrips = {
   stone: require('../assets/pixel/rock_stone.png'),

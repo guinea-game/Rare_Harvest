@@ -11,6 +11,7 @@ import { PX, colors, snap } from '../theme'
 import { SkyLife } from './Ambience'
 import Backdrop, { backdropFrame } from './Backdrop'
 import { Walker } from './Farmyard'
+import { ROUTES } from './routes'
 import { Modal, type Bridge } from './Orchard'
 import { YellowButton } from './panels/Panels'
 import { Effect, PixelStrip } from './PixelStrip'
@@ -19,7 +20,7 @@ import Sprite from './Sprite'
 import T from './T'
 import { useLoop } from './useLoop'
 
-export const FISHERY_BRIDGE: Bridge = { sprite: 'fishery', name: '어장섬', note: '통발에 미끼를 넣어 두면 이틀 밤 뒤 물고기가 들어요. 마법 미끼에는 판타지 물고기가 들기도 해요.', need: FISHERY_LEVEL, price: FISHERY_PRICE }
+export const FISHERY_BRIDGE: Bridge = { sprite: 'fishery', name: '어장섬', note: '통발에 미끼를 넣어 두면 이틀 뒤 물고기가 들어요. 마법 미끼에는 판타지 물고기가 들기도 해요.', need: FISHERY_LEVEL, price: FISHERY_PRICE }
 export const MINE_BRIDGE: Bridge = { sprite: 'mine', name: '광산섬', note: '바위를 두드려 깨면 광석이 나와요. 깨진 자리엔 아침마다 새 바위가 솟아요. 광석은 창고에서 팔 수 있어요.', need: MINE_LEVEL, price: MINE_PRICE }
 export const RANCH_BRIDGE: Bridge = { sprite: 'ranch', name: '목장섬', note: '동물에게 하루 한 번 건초를 주면 다음 날 아침 우유 · 양털 같은 산물을 내놓아요.', need: RANCH_LEVEL, price: RANCH_PRICE }
 
@@ -49,7 +50,7 @@ function TrapSlot({ trap, index, floats, onPress }: { trap: Trap | null; index: 
   })
   const left = trap && !full ? TRAP_NIGHTS - trap.nights : 0
   return (
-    <Pressable onPress={onPress} hitSlop={10} accessibilityRole="button" accessibilityLabel={`통발 ${index + 1}, ${!trap ? '비어 있음' : full ? '물고기가 들었음' : `${left}밤 남음`}`} style={{ width: TRAP_W, height: TRAP_H }}>
+    <Pressable onPress={onPress} hitSlop={10} accessibilityRole="button" accessibilityLabel={`통발 ${index + 1}, ${!trap ? '비어 있음' : full ? '물고기가 들었음' : `${left}일 남음`}`} style={{ width: TRAP_W, height: TRAP_H }}>
       <View style={{ width: TRAP_W, height: TRAP_H, overflow: 'hidden' }}>
         <Animated.View style={[{ width: TRAP_W * 6, height: TRAP_H }, step]}>
           <Image source={trapStrip} contentFit="fill" style={{ width: '100%', height: '100%' }} />
@@ -65,7 +66,7 @@ function TrapSlot({ trap, index, floats, onPress }: { trap: Trap | null; index: 
       {trap && !full && (
         <View style={styles.under} pointerEvents="none">
           <View style={styles.tag}>
-            <T bold numberOfLines={1} style={styles.tagText}>{left}밤</T>
+            <T bold numberOfLines={1} style={styles.tagText}>{left}일</T>
           </View>
         </View>
       )}
@@ -103,7 +104,7 @@ export function Fishery({ g, scene, cx, cy, disabled, onBait }: { g: FarmGame; s
         <SkyLife rain={g.rain} />
         <Image source={fisheryScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
       </View>
-      <Walker cx={cx} pathY={cy - 45 * PX} skin={g.extras.skin} />
+      <Walker cx={cx} cy={cy} route={ROUTES.fishery} skin={g.extras.skin} />
       {g.extras.fishery.traps.map((trap, i) => {
         const p = at(cx, cy, ...TRAP_AT[i])
         return (
@@ -137,7 +138,7 @@ export function BaitModal({ g, onPick, onClose }: { g: FarmGame; onPick: (b: Bai
         ))}
       </View>
       <T style={styles.note}>
-        {TRAP_NIGHTS}밤이 지나면 물고기가 들어요. 제철 물고기는 두 마리! 미끼는 광장 상점에서도 살 수 있어요.
+        {TRAP_NIGHTS}일이 지나면 물고기가 들어요. 제철 물고기는 두 마리! 미끼는 광장 상점에서도 살 수 있어요.
       </T>
     </Modal>
   )
@@ -197,7 +198,7 @@ export function Mine({ g, scene, cx, cy, disabled }: { g: FarmGame; scene: Scene
         <SkyLife rain={g.rain} />
         <Image source={mineScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
       </View>
-      <Walker cx={cx} pathY={cy - 45 * PX} skin={g.extras.skin} />
+      <Walker cx={cx} cy={cy} route={ROUTES.mine} skin={g.extras.skin} />
       {rocks.map((rock, i) => {
         const p = at(cx, cy, ...ROCK_AT[i])
         return (

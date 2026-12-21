@@ -11,6 +11,7 @@ import { Butterflies, SkyLife } from './Ambience'
 import Backdrop, { backdropFrame } from './Backdrop'
 import Dim from './Dim'
 import { Walker } from './Farmyard'
+import { ROUTES } from './routes'
 import { YellowButton } from './panels/Panels'
 import { Effect } from './PixelStrip'
 import { FloatText } from './PlotTile'
@@ -215,7 +216,7 @@ export function Orchard({ g, scene, cx, cy, disabled, tool, onPlant }: { g: Farm
         <Image source={orchardScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
         {!g.rain && scene !== 'winter' && <Butterflies />}
       </View>
-      <Walker cx={cx} pathY={cy - 45 * PX} skin={g.extras.skin} />
+      <Walker cx={cx} cy={cy} route={ROUTES.orchard} skin={g.extras.skin} />
       {g.extras.orchard.trees.map((tree, i) => (
         <View key={i} style={{ position: 'absolute', left: cx + TREE_AT[i][0] - TREE_W / 2, top: cy + TREE_AT[i][1] - FOOT }} pointerEvents="box-none">
           <TreeSlot tree={tree} index={i} season={g.season} floats={g.floats.filter((f) => f.idx === TREE_FLOAT + i)} onPress={() => press(i)} />

@@ -1,12 +1,20 @@
 import { Image } from 'expo-image'
+import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { interpolate, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
 import { folk, loops, type FolkId, plazaArt, plazaFesta, plazaLife, plazaScenes, type Scene } from '../assets'
 import type { SkinId } from '../game/shop'
+import { FOLK_ERRAND, FOLK_LINES, folkLine, type Errand, type FolkTalk } from '../game/folk'
+import type { FarmGame } from '../game/useFarmGame'
+import { Modal } from './Orchard'
+import { YellowButton } from './panels/Panels'
+import Sprite from './Sprite'
+import { PlazaBalloon, needName, needSprite } from './SkyIsles'
 import { PX, snap } from '../theme'
 import { Butterflies, SkyLife } from './Ambience'
 import Backdrop, { backdropFrame } from './Backdrop'
 import { Walker } from './Farmyard'
+import { ROUTES } from './routes'
 import { PixelStrip } from './PixelStrip'
 import T from './T'
 import { useLoop } from './useLoop'
@@ -27,8 +35,36 @@ const PEOPLE: Person[] = [
   { id: 'lady', x0: 198, x1: 282, y: 203, ms: 15000, phase: 0.4 },
 ]
 
-function Folk({ id, x0, x1, y, ms, phase, left, frame }: Person & { frame: { left: number; top: number } }) {
+/** 말풍선이 떠 있는 시간. */
+const SAY_MS = 3200
+
+/** 부탁하는 말: {thing} 을 바라는 물건으로. */
+export const errandAsk = (e: Errand) => FOLK_ERRAND[e.folk].ask.replace('{thing}', `${needName(e.need)} ${e.need.n}개`)
+
+function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onErrand }: Person & {
+  frame: { left: number; top: number }
+  talk: FolkTalk
+  /** 이 사람이 부탁할 일이 있는지 (머리 위 !). */
+  errand?: Errand
+  /** 밖에서 띄우는 말 (부탁을 들어준 뒤 고맙다는 말). */
+  heard?: { text: string; n: number }
+  onErrand: () => void
+}) {
   const t = useLoop(ms, !useReducedMotion())
+  const [say, setSay] = useState<{ text: string; n: number } | null>(null)
+  useEffect(() => {
+    if (!say) return
+    const timer = setTimeout(() => setSay(null), SAY_MS)
+    return () => clearTimeout(timer)
+  }, [say])
+  const speak = () => {
+    if (errand) {
+      setSay((s) => ({ text: errandAsk(errand), n: (s?.n ?? 0) + 1 }))
+      return onErrand()
+    }
+    setSay((s) => ({ text: folkLine(id, talk, s?.text), n: (s?.n ?? 0) + 1 }))
+  }
+  const line = heard ?? say
   const walks = x1 !== undefined
   const move = useAnimatedStyle(() => {
     const u = (t.value + phase) % 1
@@ -42,13 +78,27 @@ function Folk({ id, x0, x1, y, ms, phase, left, frame }: Person & { frame: { lef
     return { transform: [{ translateX: -f * FOLK_W }] }
   })
   return (
-    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: frame.left - FOLK_W / 2, top: frame.top + y * PX - FOLK_H, width: FOLK_W, height: FOLK_H }, move]}>
-      <View style={styles.shadow} />
-      <Animated.View style={[{ width: FOLK_W, height: FOLK_H, overflow: 'hidden' }, face]}>
-        <Animated.View style={[{ width: FOLK_W * 6, height: FOLK_H }, step]}>
-          <Image source={folk[id]} contentFit="fill" style={{ width: '100%', height: '100%' }} />
+    <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: frame.left - FOLK_W / 2, top: frame.top + y * PX - FOLK_H, width: FOLK_W, height: FOLK_H }, (line || errand) && styles.talking, move]}>
+      <Pressable onPress={speak} hitSlop={8} accessibilityRole="button" accessibilityLabel={`${FOLK_LINES[id].name}에게 말 걸기`} style={StyleSheet.absoluteFill}>
+        <View style={styles.shadow} />
+        <Animated.View style={[{ width: FOLK_W, height: FOLK_H, overflow: 'hidden' }, face]}>
+          <Animated.View style={[{ width: FOLK_W * 6, height: FOLK_H }, step]}>
+            <Image source={folk[id]} contentFit="fill" style={{ width: '100%', height: '100%' }} />
+          </Animated.View>
         </Animated.View>
-      </Animated.View>
+      </Pressable>
+      {errand && !line && (
+        <View style={styles.bang} pointerEvents="none">
+          <T bold style={styles.bangText}>!</T>
+        </View>
+      )}
+      {line && (
+        <View key={line.n} style={styles.say} pointerEvents="none" accessibilityLiveRegion="polite">
+          <T bold style={styles.sayName}>{FOLK_LINES[id].name}</T>
+          <T style={styles.sayText}>{line.text}</T>
+          <View style={styles.sayTail} />
+        </View>
+      )}
     </Animated.View>
   )
 }
@@ -65,7 +115,7 @@ const BUILDINGS: { id: PlazaShop; label: string; w: number; h: number; x: number
 const FESTA = { 봄: 'spring', 여름: 'summer', 가을: 'autumn', 겨울: 'winter' } as const
 
 /** 광장섬: 건물을 누르면 가게 창이 열린다. 분수 앞 장식은 계절마다 바뀐다. */
-export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, season, wished, onWish }: {
+export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, season, wished, onWish, castle, onBalloon, weather = null, errand, heard, onErrand }: {
   rain: boolean
   scene: Scene
   cx: number
@@ -78,7 +128,21 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
   /** 오늘 소원 분수에 동전을 던졌는지. */
   wished: boolean
   onWish: () => void
+  /** 성섬행 열기구 표를 샀는지. */
+  castle: boolean
+  onBalloon: () => void
+  /** 오늘의 특별한 날씨: 사람들이 그 얘기를 한다. */
+  weather?: FolkTalk['weather']
+  /** 광장 사람의 부탁과, 들어준 뒤 그 사람이 하는 말. */
+  errand: Errand | null
+  heard: { folk: FolkId; text: string; n: number } | null
+  onErrand: () => void
 }) {
+  /** 같은 차림이 둘이면 앞사람이 말한다. */
+  const first = (id?: FolkId) => (id ? PEOPLE.findIndex((p) => p.id === id) : -1)
+  const asker = first(errand?.folk)
+  const thanker = first(heard?.folk)
+  const talk: FolkTalk = { season, rain, weather }
   const festa = FESTA[season as keyof typeof FESTA] ?? 'spring'
   const frame = backdropFrame(cx, cy)
   const art = plazaArt[scene === 'winter' ? 'winter' : 'plain']
@@ -91,7 +155,7 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
         <SkyLife rain={rain} />
         <Image source={plazaScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
       </View>
-      <Walker cx={cx} pathY={cy - 45 * PX} skin={skin} />
+      <Walker cx={cx} cy={cy} route={ROUTES.plaza} skin={skin} />
       {BUILDINGS.map((b) => (
         <Pressable
           key={b.id}
@@ -113,9 +177,8 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
         <PixelStrip {...loops.smoke} loop phase={0.45} style={{ position: 'absolute', left: 156 * PX, top: 55 * PX }} />
         {!rain && scene !== 'winter' && <Butterflies />}
       </View>
-      {PEOPLE.filter((p) => p.y < 186).map((p, i) => (
-        <Folk key={i} {...p} frame={frame} />
-      ))}
+      {PEOPLE.map((p, i) => p.y < 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} />)}
+      <PlazaBalloon x={frame.left + 418 * PX} y={frame.top + 96 * PX} open={castle} onPress={onBalloon} />
       <Image source={art.fountain} contentFit="fill" style={at(240, 186, 64, 48)} pointerEvents="none" />
       <PixelStrip {...plazaLife.water} loop style={at(240, 186, 64, 48)} />
       <Image source={plazaFesta[festa]} contentFit="fill" style={at(240, 208, 56, 28)} pointerEvents="none" />
@@ -126,17 +189,55 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
           </View>
         )}
       </Pressable>
-      {PEOPLE.filter((p) => p.y >= 186).map((p, i) => (
-        <Folk key={i} {...p} frame={frame} />
-      ))}
+      {PEOPLE.map((p, i) => p.y >= 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} />)}
     </View>
   )
 }
 
 const styles = StyleSheet.create({
+  talking: { zIndex: 10 },
+  bang: { position: 'absolute', bottom: FOLK_H + 2, left: FOLK_W / 2 - 8, width: 16, height: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffcc40', borderWidth: 2, borderColor: '#4a2a2c' },
+  bangText: { fontSize: 12, lineHeight: 14, color: '#4a2a2c' },
+  errandRow: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'stretch', paddingHorizontal: 8, paddingVertical: 4, backgroundColor: '#fff3d6', borderWidth: 2, borderColor: '#d6c39a' },
+  say: { position: 'absolute', bottom: FOLK_H + 6, left: FOLK_W / 2 - 75, width: 150, paddingHorizontal: 6, paddingVertical: 4, backgroundColor: '#fff9e9', borderWidth: 2, borderColor: '#4a2a2c' },
+  sayName: { fontSize: 9, lineHeight: 12, color: '#a0603a' },
+  sayText: { fontSize: 11, lineHeight: 15, color: '#4a2a2c' },
+  sayTail: { position: 'absolute', bottom: -6, left: 69, width: 8, height: 6, backgroundColor: '#4a2a2c' },
   sign: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   shadow: { position: 'absolute', left: 4 * PX, right: 4 * PX, bottom: -PX, height: 2 * PX, backgroundColor: 'rgba(74,42,44,0.25)' },
   signText: { fontSize: 13, lineHeight: 17, color: '#4a2a2c' },
   tag: { position: 'absolute', top: -14, alignSelf: 'center', paddingHorizontal: 4, paddingVertical: 1 },
   tagText: { fontSize: 10, color: '#ffffff' },
 })
+
+/** 광장 사람의 부탁: 바라는 물건과 사례. */
+export function ErrandModal({ g, onGive, onClose }: { g: FarmGame; onGive: (thanks: string) => void; onClose: () => void }) {
+  const e = g.extras.errand
+  if (!e) return null
+  const have = g.needHave(e.need)
+  const ok = have >= e.need.n
+  return (
+    <Modal maxWidth={360} onClose={onClose}>
+      <T bold style={{ fontSize: 17, color: '#5a4024' }}>{FOLK_LINES[e.folk].name}의 부탁</T>
+      <T style={{ fontSize: 13, lineHeight: 19, color: '#6b5a3e', textAlign: 'center' }}>“{errandAsk(e)}”</T>
+      <View style={styles.errandRow}>
+        <Sprite name={needSprite(e.need)} size={24} />
+        <T bold style={{ flex: 1, fontSize: 13, color: '#543b2d' }}>{needName(e.need)}</T>
+        <T bold style={{ fontSize: 13, color: ok ? '#4f8a2a' : '#b0452f' }}>
+          {Math.min(have, e.need.n)} / {e.need.n}
+        </T>
+      </View>
+      <T bold style={{ fontSize: 13, color: '#5a4024' }}>사례: {e.gold}G · 명성 +3 · {e.daysLeft}일 남음</T>
+      <View style={{ alignSelf: 'stretch' }}>
+        <YellowButton
+          label={ok ? '건네주기' : '구해 올게요'}
+          onPress={() => {
+            if (!ok) return onClose()
+            const thanks = g.doErrand()
+            if (thanks) onGive(thanks)
+          }}
+        />
+      </View>
+    </Modal>
+  )
+}

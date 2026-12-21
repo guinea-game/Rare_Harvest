@@ -6,8 +6,8 @@ import type { Island } from '../assets'
  * 다리를 놓는 섬(from)을 적는다. 건너갈 수 있게 되면 Island 와 PLACES 에도 넣는다.
  */
 
-/** 지도에만 있는, 멀리 떠 있는 섬. 아직 건너갈 수 없다. */
-export type FarIsle = 'castle' | 'mill'
+/** 지도에만 있는, 멀리 떠 있는 섬 (아직 건너갈 수 없다). 지금은 없다. 새 섬을 미리 보여 줄 때 여기에 이름을 더한다. */
+export type FarIsle = never
 export type MapIsle = Island | FarIsle
 
 export type WorldIsle = {
@@ -29,12 +29,12 @@ export const WORLD: readonly WorldIsle[] = [
   { id: 'plaza', name: '광장', at: [146, 84], from: 'farm' },
   { id: 'fishery', name: '어장', at: [186, 60], from: 'plaza' },
   { id: 'mine', name: '광산', at: [224, 84], from: 'fishery' },
-  { id: 'castle', name: '성섬', at: [146, 26] },
-  { id: 'mill', name: '풍차섬', at: [232, 26] },
+  { id: 'castle', name: '성섬', at: [146, 26], from: 'plaza' },
+  { id: 'mill', name: '풍차섬', at: [232, 26], from: 'mine' },
 ]
 
 /** 건너갈 수 있는 섬들, 왼쪽부터 (섬을 옮길 때 미끄러져 들어오는 쪽을 정한다). */
-export const PLACES: readonly Island[] = ['ranch', 'orchard', 'farm', 'plaza', 'fishery', 'mine']
+export const PLACES: readonly Island[] = ['ranch', 'orchard', 'farm', 'plaza', 'castle', 'fishery', 'mine', 'mill']
 
 export const isPlace = (id: MapIsle): id is Island => (PLACES as readonly string[]).includes(id)
 export const isleName = (id: MapIsle) => WORLD.find((w) => w.id === id)?.name ?? id
