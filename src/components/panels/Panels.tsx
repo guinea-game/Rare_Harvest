@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import Constants from 'expo-constants'
 import { Pressable, ScrollView, StyleSheet, View, type HostInstance, type ScrollViewInstance } from 'react-native'
-import { ALL_GRADES, CROPS, GRADES, MANA_PRICE, PRODUCE, RARES, gradeId, produceName, sellPrice, type Grade, type ProduceId, type RareId, type SpriteName } from '../../game/data'
+import { ALL_GRADES, CROPS, GRADES, HIDDEN_TIERS, MANA_PRICE, PRODUCE, RARES, gradeId, produceName, sellPrice, type Grade, type ProduceId, type RareId, type SpriteName } from '../../game/data'
 import { NPCS, RUMOR_TABS, npcLabel, type NpcId, type RumorTab } from '../../game/npcs'
 import { EVENT_KINDS, EVENT_LABEL } from '../../game/events'
 import { VOLUME_STEPS, setSound, useSound } from '../../game/sound'
 import { SPECIALS, WEATHER_INFO } from '../../game/weather'
 import { BOOK_STAGES, EGG_PRICE, bookRow, claimable, cropTitle, seasonOf, skinSprite } from '../../game/shop'
 import { DEV_GOLD, DEV_LEVEL, type FarmGame } from '../../game/useFarmGame'
+import { FRUIT_IDS } from '../../game/orchard'
+import { FISH_IDS } from '../../game/fishery'
+import { GOOD_IDS } from '../../game/ranch'
+import type { Island } from '../../assets'
 import { colors } from '../../theme'
 import { GoldCounter } from '../Header'
 import PopIn from '../PopIn'
@@ -429,6 +433,8 @@ function BookCell({ id, selected, onSelect }: BookPick & { id: RareId }) {
 /** 작물 하나의 도감 줄: 찾은 것만 + 모은 만큼 받는 보상. 몇 개가 더 있는지는 알려 주지 않는다 (스포 방지). */
 function BookRow({ g, crop, selected, onSelect }: BookPick & { g: FarmGame; crop: ProduceId }) {
   const ids = bookRow(crop).filter((id) => g.found[id] > 0)
+  // 히든 품종은 찾은 뒤에만 줄 끝에 붙는다. 'N종 발견'과 보상에는 세지 않는다.
+  const hidden = HIDDEN_TIERS.map((t) => gradeId(crop, t.grade)).filter((id) => g.found[id] > 0)
   const claimed = g.extras.bookRewards[crop] ?? 0
   const ready = claimable(crop, g.found, claimed)
   const stage = BOOK_STAGES[claimed]
@@ -448,7 +454,7 @@ function BookRow({ g, crop, selected, onSelect }: BookPick & { g: FarmGame; crop
         )}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-        {ids.map((id) => (
+        {[...ids, ...hidden].map((id) => (
           <View key={id} style={styles.bookSlot}>
             <BookCell id={id} selected={selected} onSelect={onSelect} />
           </View>
@@ -458,22 +464,31 @@ function BookRow({ g, crop, selected, onSelect }: BookPick & { g: FarmGame; crop
   )
 }
 
-/** 해금한 작물만, 작물별로 고급 → 전설 순. 마나 송이는 맨 끝. */
-const bookOrder = (unlocked: ProduceId[]): RareId[] => [
-  ...unlocked.flatMap(bookRow),
-  'mana_mushroom',
+/** 도감 탭: 장소마다 거기서 나는 것. 광장에서 열면 농장 탭. */
+type BookPlace = 'farm' | 'orchard' | 'fishery' | 'ranch'
+const BOOK_PLACES: { id: BookPlace; label: string; has: (c: ProduceId) => boolean }[] = [
+  { id: 'farm', label: '농장', has: (c) => c in CROPS },
+  { id: 'orchard', label: '과수원', has: (c) => (FRUIT_IDS as ProduceId[]).includes(c) },
+  { id: 'fishery', label: '어장', has: (c) => (FISH_IDS as ProduceId[]).includes(c) },
+  { id: 'ranch', label: '목장', has: (c) => (GOOD_IDS as ProduceId[]).includes(c) },
 ]
 
-function BookPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; goldRef: Ref<HostInstance> }) {
+function BookPanel({ g, place, onClose, goldRef }: { g: FarmGame; place: Island; onClose: () => void; goldRef: Ref<HostInstance> }) {
   const [selected, setSelected] = useState<RareId | null>(null)
+  const places = BOOK_PLACES.filter((p) => g.produce.some(p.has))
+  const [tab, setTab] = useState<BookPlace>(() => places.find((p) => p.id === place)?.id ?? 'farm')
   if (g.bookUnlocked) {
-    const found = bookOrder(g.produce).filter((id) => g.found[id] > 0)
+    const here = places.find((p) => p.id === tab) ?? BOOK_PLACES[0]
+    const crops = g.produce.filter(here.has)
+    const mana = tab === 'farm' && g.found.mana_mushroom > 0
+    const found = [...crops.flatMap(bookRow), ...(mana ? (['mana_mushroom'] as RareId[]) : [])].filter((id) => g.found[id] > 0)
     const detail = selected && found.includes(selected) ? RARES[selected] : null
     return (
       <Panel
         title="희귀 작물 도감"
         icon="book"
         onClose={onClose}
+        header={places.length > 1 ? <PanelTabs tabs={places} tab={tab} onChange={setTab} dot={(id) => g.produce.some((c) => BOOK_PLACES.find((p) => p.id === id)!.has(c) && claimable(c, g.found, g.extras.bookRewards[c] ?? 0))} /> : undefined}
         extra={
           <View ref={goldRef} collapsable={false}>
             <GoldCounter gold={g.gold} />
@@ -503,12 +518,13 @@ function BookPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; 
           )
         }
       >
-        <T style={{ fontSize: 12, color: colors.muted, marginBottom: 10 }}>수집한 작물 {found.length}종</T>
+        <T style={{ fontSize: 12, color: colors.muted, marginBottom: 10 }}>{here.label}에서 수집한 {found.length}종</T>
         <View style={{ gap: 14 }}>
-          {g.produce.filter((crop) => bookRow(crop).some((id) => g.found[id] > 0)).map((crop) => (
+          {crops.filter((crop) => bookRow(crop).some((id) => g.found[id] > 0)).map((crop) => (
             <BookRow key={crop} g={g} crop={crop} selected={selected} onSelect={setSelected} />
           ))}
-          {g.found.mana_mushroom > 0 && (
+          {found.length === 0 && <T style={{ fontSize: 12, color: colors.muted }}>아직 여기서 찾은 희귀품이 없어요.</T>}
+          {mana && (
             <View style={styles.bookSlot}>
               <BookCell id="mana_mushroom" selected={selected} onSelect={setSelected} />
             </View>
@@ -706,11 +722,11 @@ function RumorPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
 }
 
 /** 상점은 ShopPanel 이 따로 그린다. */
-export function TabPanel({ tab, g, onClose, panelGoldRef }: { tab: Exclude<Tab, 'shop'>; g: FarmGame; onClose: () => void; panelGoldRef: Ref<HostInstance> }) {
+export function TabPanel({ tab, g, place, onClose, panelGoldRef }: { tab: Exclude<Tab, 'shop'>; g: FarmGame; /** 지금 있는 섬: 도감이 이 섬 탭부터 연다. */ place: Island; onClose: () => void; panelGoldRef: Ref<HostInstance> }) {
   if (tab === 'settings') return <SettingsPanel g={g} onClose={onClose} />
   if (tab === 'farmer') return <FarmerPanel g={g} onClose={onClose} />
   if (tab === 'bag') return <BagPanel g={g} onClose={onClose} goldRef={panelGoldRef} />
-  if (tab === 'book') return <BookPanel g={g} onClose={onClose} goldRef={panelGoldRef} />
+  if (tab === 'book') return <BookPanel g={g} place={place} onClose={onClose} goldRef={panelGoldRef} />
   return <RumorPanel g={g} onClose={onClose} />
 }
 

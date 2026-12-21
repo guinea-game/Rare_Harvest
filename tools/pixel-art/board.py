@@ -1,4 +1,4 @@
-"""땅에 세우는 것: 소문 게시판 (32×26px), 섬 팻말 (26×24px), 출렁다리 (48×36px).  python board.py <assets/pixel> [work dir]
+"""땅에 세우는 것: 소문 게시판 (32×26px), 창고 (36×36px), 섬 팻말 (26×24px), 출렁다리 (48×36px).  python board.py <assets/pixel> [work dir]
 
 글씨와 종이에 붙는 의뢰 작물은 게임이 얹는다 (src/components/Farmyard.tsx, Signpost.tsx).
 """
@@ -107,7 +107,55 @@ def bridge():
     return [''.join(r) for r in g]
 
 
+# 창고 (36×36px): 박공지붕 헛간. 널판 위 이름과 누르는 일은 게임이 맡는다 (src/components/Farmyard.tsx).
+BARN_PAL = {
+    '#': '4a2a2c', 'K': '8c5939', 'k': '6e4128', 'H': 'b07444',  # 지붕
+    'B': 'c8503c', 'b': '9c3a34', 'n': '7a2c2a',  # 벽 · 널 틈 · 처마 그늘
+    'P': 'fff9e9', 'p': 'e4d4b0',  # 흰 테
+    'W': 'c98a4e', 'w': 'a8703c',  # 문
+    'd': '7a4a24', 'e': '9a6234',  # 이름 널판
+}
+BARN_SNOW = {**BARN_PAL, 'K': 'ffffff', 'H': 'ffffff', 'k': 'd4dcec'}
+
+
+def barn():
+    w, h, R = 36, 36, 14  # R: 지붕 높이
+    g = [['.'] * w for _ in range(h)]
+    for r in range(R):  # 지붕: 꼭대기에서 처마까지 비탈
+        hw = 1 + r * 17 / (R - 1)
+        x0, x1 = max(0, round(17.5 - hw)), min(w - 1, round(17.5 + hw))
+        for x in range(x0, x1 + 1):
+            edge = r == 0 or x in (x0, x1) or (r < R - 1 and x in (x0 + 1, x1 - 1) and r % 2)
+            g[r][x] = '#' if edge else 'k' if r % 3 == 2 else 'H' if x < 18 and r % 3 == 0 else 'K'
+    g[R] = ['#'] * w
+    for y in range(R + 1, h - 1):  # 벽
+        for x in range(2, 34):
+            g[y][x] = '#' if x in (2, 33) else 'n' if y == R + 1 else 'b' if x % 4 == 1 else 'B'
+    for x in (3, 32):  # 모서리 흰 테
+        for y in range(R + 2, h - 1):
+            g[y][x] = 'P'
+    top = R + 2
+    for y in range(top, top + 7):  # 이름 널판
+        for x in range(8, 28):
+            g[y][x] = '#' if y in (top, top + 6) or x in (8, 27) else 'e' if y == top + 1 else 'd'
+    d0 = top + 8
+    for y in range(d0, h - 1):  # 두 짝 문: 흰 테 안에 X 버팀목
+        for x in range(10, 26):
+            if y == d0 or x in (10, 25):
+                g[y][x] = 'P'
+            elif x in (17, 18):
+                g[y][x] = 'p'
+            else:
+                u, v, n = (x - 11) if x < 17 else (x - 19), y - d0 - 1, h - 2 - d0 - 1
+                k = round(v * 5 / n)
+                g[y][x] = 'P' if u in (k, 5 - k) else 'w' if v % 3 == 2 else 'W'
+    g[h - 1] = ['.', '.'] + ['#'] * 32 + ['.', '.']
+    return [''.join(r) for r in g]
+
+
 save('board', ART, PAL)
+save('barn', barn(), BARN_PAL)
+save('barn_winter', barn(), BARN_SNOW)
 save('bridge', bridge(), BRIDGE_PAL)
 save('bridge_winter', bridge(), SNOW_PAL)
 for name, pal in SIGN_PAL.items():

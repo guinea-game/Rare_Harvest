@@ -1,7 +1,7 @@
-import type { ReactNode, Ref } from 'react'
-import { Pressable, StyleSheet, View, type HostInstance } from 'react-native'
+import { useState, type ReactNode, type Ref } from 'react'
+import { Pressable, ScrollView, StyleSheet, View, type HostInstance } from 'react-native'
 import { AUCTION_NIGHTS, AUCTION_SLOTS, startBid } from '../../game/auction'
-import { ALL_GRADES, gradeId, produceName, sellPrice, type Grade, type SpriteName } from '../../game/data'
+import { ALL_GRADES, PRODUCE, gradeId, produceName, sellPrice, type Grade, type ProduceId, type SpriteName } from '../../game/data'
 import { TOOL_IDS, TOOL_TIERS, tierLines, toolName, toolSprite } from '../../game/tools'
 import type { FarmGame } from '../../game/useFarmGame'
 import { colors } from '../../theme'
@@ -64,7 +64,12 @@ export function AuctionPanel(props: Props) {
   const { g } = props
   const { auction } = g.extras
   const full = auction.length >= AUCTION_SLOTS
-  const goods = g.produce.flatMap((crop) => ALL_GRADES.filter((gr): gr is Exclude<Grade, 0> => gr > 0 && g.inventory[crop][gr] > 0).map((grade) => ({ crop, grade })))
+  const all = g.produce.flatMap((crop) => ALL_GRADES.filter((gr): gr is Exclude<Grade, 0> => gr > 0 && g.inventory[crop][gr] > 0).map((grade) => ({ crop, grade })))
+  // 작물별로 보기: 맡길 게 있는 작물만 고를 수 있다. 고른 작물이 다 떨어지면 전체로 돌아간다.
+  const crops = [...new Set(all.map((x) => x.crop))]
+  const [pick, setPick] = useState<ProduceId | null>(null)
+  const only = pick && crops.includes(pick) ? pick : null
+  const goods = only ? all.filter((x) => x.crop === only) : all
   return (
     <GoldPanel {...props} title="경매장" icon="gavel">
       <T bold style={styles.head}>맡긴 작물 {auction.length} / {AUCTION_SLOTS}</T>
@@ -99,6 +104,16 @@ export function AuctionPanel(props: Props) {
       <T style={styles.note}>시세의 70%에서 시작해 밤마다 값이 올라요. {AUCTION_NIGHTS}밤이 지나면 마지막 값에 저절로 팔려요.</T>
 
       <T bold style={[styles.head, { marginTop: 14 }]}>창고에서 맡기기</T>
+      {crops.length > 1 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 8 }} contentContainerStyle={styles.chips}>
+          {[null, ...crops].map((c) => (
+            <Pressable key={c ?? 'all'} onPress={() => setPick(c)} accessibilityRole="button" accessibilityState={{ selected: only === c }} accessibilityLabel={c ? `${PRODUCE[c].name}만 보기` : '전체 보기'} style={[styles.chip, only === c && styles.chipOn]}>
+              {c && <Sprite name={c} size={24} />}
+              <T bold={only === c} style={{ fontSize: 11 }}>{c ? `${PRODUCE[c].name} ${all.filter((x) => x.crop === c).reduce((n, x) => n + g.inventory[x.crop][x.grade], 0)}` : `전체 ${all.reduce((n, x) => n + g.inventory[x.crop][x.grade], 0)}`}</T>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
       {goods.length ? (
         <View style={styles.grid}>
           {goods.map(({ crop, grade }) => (
@@ -127,6 +142,9 @@ export function AuctionPanel(props: Props) {
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
+  chips: { gap: 6, paddingHorizontal: 2 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 30, paddingHorizontal: 8, borderWidth: 2, borderColor: '#d6c39a', backgroundColor: '#fff8e6' },
+  chipOn: { borderColor: '#7b3a1d', backgroundColor: '#ffdb6c' },
   head: { fontSize: 13, color: '#5a4024', marginBottom: 8 },
   line: { fontSize: 10, color: colors.muted },
   now: { fontSize: 10, color: colors.muted, textAlign: 'center', marginTop: 4 },

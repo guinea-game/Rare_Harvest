@@ -100,6 +100,8 @@ type Props = {
   onSleep: () => void
   unit: number
   width: number
+  /** 왼쪽 맨 위에 놓는 창고 버튼. */
+  bag?: ReactNode
 }
 
 /** 씨앗 칸은 3칸만 보이고, 더 있으면 가로로 스크롤한다. */
@@ -213,7 +215,7 @@ export function SleepButton({ unit, onPress }: { unit: number; onPress: () => vo
   )
 }
 
-export default function Toolbar({ drag, tools, tool, setTool, season, readyCount, onSleep, unit, width }: Props) {
+export default function Toolbar({ drag, tools, tool, setTool, season, readyCount, onSleep, unit, width, bag }: Props) {
   // CSS: .tool-grid { width: min(70%, 114dvh); max-width: calc(100% - 168px) }
   const gridWidth = Math.min(width * 0.7, width - 168, 445)
   // 괭이 | 씨앗 (3칸, 스크롤) | 물뿌리개 · 비료 · 낫
@@ -223,6 +225,7 @@ export default function Toolbar({ drag, tools, tool, setTool, season, readyCount
   return (
     <View style={styles.bar} pointerEvents="box-none">
       <View style={styles.left} pointerEvents="box-none">
+        {bag}
         {readyCount > 0 && (
           <Pressable
             onPress={() => setTool('sickle')}
@@ -267,10 +270,13 @@ const ORCHARD_TOOLS: Slot[] = [
 const SAPLINGS: Slot[] = FRUIT_IDS.map((id) => ({ id, label: FRUITS[id].tree, cost: 0, price: TREE_PRICE }))
 
 /** 과수원 도구바: 키우는 순서대로 묘목 (3칸, 빈자리나 밑동을 누르면 바로 심는다) | 가지치기 · 과일 따기. */
-export function OrchardToolbar({ tool, setTool, season, onSleep, unit, width }: { tool: OrchardTool; setTool: (t: OrchardTool) => void; season: string; onSleep: () => void; unit: number; width: number }) {
+export function OrchardToolbar({ tool, setTool, season, onSleep, unit, width, bag }: { tool: OrchardTool; setTool: (t: OrchardTool) => void; season: string; onSleep: () => void; unit: number; width: number; bag?: ReactNode }) {
   const gridWidth = Math.min(width * 0.7, width - 168, 445)
   return (
     <View style={styles.bar} pointerEvents="box-none">
+      <View style={styles.left} pointerEvents="box-none">
+        {bag}
+      </View>
       <Trim corner={2} lip={4} style={[styles.grid, { width: gridWidth }]}>
         <SeedStrip seeds={SAPLINGS} what="묘목" tool={tool} setTool={(id) => setTool(id as OrchardTool)} ripe={(id) => FRUITS[id as FruitId].season === season} />
         <Divider />

@@ -176,7 +176,7 @@ def save(g, path, scale=SCALE):
     Image.fromarray(g, 'RGBA').resize((g.shape[1] * scale, g.shape[0] * scale), Image.NEAREST).quantize(255, method=Image.Quantize.FASTOCTREE).save(path, optimize=True)
 
 
-# ---------- 신화 · 천계 · 태초: 18px 로 다시 찍은 작물 + 24px 등급 장식 ----------
+# ---------- 신화 · 천계 · 태초 · 히든(럭키 · 인연): 18px 로 다시 찍은 작물 + 24px 등급 장식 ----------
 
 CROPS = ['potato', 'wheat', 'turnip', 'carrot', 'pumpkin', 'strawberry', 'corn', 'tomato', 'eggplant', 'sweetpotato', 'watermelon', 'grape', 'cherry', 'peach', 'apple', 'mandarin', 'carp', 'trout', 'salmon', 'smelt', 'merfish', 'seadrake', 'milk', 'wool', 'goatmilk', 'mane', 'feather']
 
@@ -208,6 +208,22 @@ def tier(name, crop):
                     for dy in (0, 1):
                         put(g, x, yy + dy, (0x8a, 0xb6, 0xe0) if i == w or (dy == 1 and j == 3) else (255, 255, 255))
         front = [(x, 0, '#ffd23a') for x in range(8, 16)] + [(x, 2, '#e8a41e') for x in range(8, 16)] + [(7, 1, '#ffd23a'), (16, 1, '#e8a41e')]
+    elif name == 'lucky':  # 럭키 (777번 수확): 네잎클로버 같은 초록 원판 + 금빛 테 + 빨간 7 패
+        ring(g, 0, 11.5, lambda d, a, x, y: INK if d > 10.6 else (hexc('#ffd23a') if int((a + math.pi) / (math.pi / 10)) % 2 else hexc('#e8a41e')) if d > 9.4 else hexc('#46b866') if d > 7.6 or (x + y) % 4 == 0 and d > 6 else hexc('#e4f8cc'))
+        for cx, cy in ((12, 3), (4, 11), (20, 11)):  # 잎 세 장이 원판 밖으로 살짝
+            for dx, dy in ((0, 0), (-1, 0), (1, 0), (0, -1)):
+                put(g, cx + dx, cy + dy, hexc('#5fd07a'))
+        for x, y, c in ((3, 4, '#fff6c4'), (21, 4, '#ffffff'), (2, 19, '#fff6c4')):
+            put(g, x, y, hexc(c))
+        # 오른쪽 아래 금패에 굵은 빨간 7
+        badge = ['########', '#yyyyyy#', '#yrrrry#', '#yyyyry#', '#yyyrry#', '#yyyryy#', '#yyrryy#', '#yyryyy#', '########']
+        front = [(16 + i, 15 + j, {'#': '#4a2a2c', 'y': '#ffd23a', 'r': '#e8283a'}[ch]) for j, row in enumerate(badge) for i, ch in enumerate(row)]
+    elif name == 'bond':  # 히든 (3220번 수확): 밤하늘 원판을 붉은 실이 감고, 오른쪽 위에 매듭 리본
+        ring(g, 0, 11.5, lambda d, a, x, y: INK if d > 10.6 else (hexc('#ff4d6d') if (x + y) % 3 else hexc('#c22848')) if d > 9.4 else hexc('#2c3170') if d > 6.5 or y < 9 else hexc('#3e4694'))
+        for x, y, c in ((6, 4, '#ffffff'), (12, 2, '#fff6c4'), (4, 13, '#c9d0ff'), (8, 8, '#c9d0ff'), (19, 13, '#ffffff')):
+            put(g, x, y, hexc(c))
+        bow = ['.##...##.', '#rr#.#rr#', '#rrr#rrr#', '#rr#k#rr#', '.##.#.##.', '...#r#...', '..#r#r#..', '..##.##..']
+        front = [(14 + i, j, {'#': '#4a2a2c', 'r': '#ff4d6d', 'k': '#c22848'}[ch]) for j, row in enumerate(bow) for i, ch in enumerate(row) if ch != '.']
     else:
         bands = ['#ff7f7f', '#ffb85a', '#ffe36e', '#92dc80', '#7cc0ff', '#b894ff']
         ring(g, 0, 12, lambda d, a, x, y: hexc('#fff6e0') if d < 7.5 else hexc(bands[min(5, int((10.5 - d) / 0.5))]) if d < 10.5 else hexc('#ffb63a') if int((a + math.pi) / (math.pi / 8)) % 2 == 0 else None, 13)
@@ -234,7 +250,7 @@ def main():
         if '@' not in name:
             save(done[name], out / f'{name}.png')
     for c in CROPS:
-        for t in ('mythic', 'celestial', 'primordial'):
+        for t in ('mythic', 'celestial', 'primordial', 'lucky', 'bond'):
             done[f'{c}_{t}'] = tier(t, done[f'{c}@18'])
             save(done[f'{c}_{t}'], out / f'{c}_{t}.png')
     # 눈으로 확인할 모음 (작업 폴더에만)

@@ -102,6 +102,14 @@ const GROW = ['grow0', 'grow1', 'grow2', 'grow3', 'grow4'] as const
 const stageOf = (t: Tree) => (t.age >= TREE_DAYS - 1 ? t.fruit : GROW[Math.min(4, t.age)])
 const SHADE = [6, 8, 10, 14, 18]
 
+/**
+ * 누르는 곳: 그 단계 그림이 실제로 차지하는 곳 [왼, 위, 오른] (그림 px) + 밑동 아래 이름표까지.
+ * 칸 전체(46×50)를 누르게 하면 작은 묘목 · 밑동은 위쪽 빈 하늘까지 눌리고, 이름표는 안 눌렸다.
+ */
+const HIT_BOTTOM = 56
+const HIT: Record<string, [number, number, number]> = { grow0: [11, 35, 35], grow1: [11, 28, 35], grow2: [11, 24, 35], grow3: [10, 18, 36], grow4: [7, 11, 39], tree: [2, 2, 44], spot: [6, 30, 40] }
+const hitBox = ([l, t, r]: [number, number, number]) => ({ position: 'absolute', left: l * PX, top: t * PX, width: (r - l) * PX, height: (HIT_BOTTOM - t) * PX }) as const
+
 function TreeSlot({ tree, index, season, floats, onPress }: { tree: Tree | null; index: number; season: string; floats: Float[]; onPress: () => void }) {
   const reduce = useReducedMotion()
   const shake = useSharedValue(0)
@@ -125,21 +133,28 @@ function TreeSlot({ tree, index, season, floats, onPress }: { tree: Tree | null;
       return () => clearTimeout(id)
     }
   }, [tree])
+  const [down, setDown] = useState(false)
   const time = treeSceneOf(season)
+  const press = (box: [number, number, number], label: string) => (
+    <Pressable onPress={onPress} onPressIn={() => setDown(true)} onPressOut={() => setDown(false)} accessibilityRole="button" accessibilityLabel={label} style={hitBox(box)} />
+  )
   if (!tree || tree.stump)
     return (
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`나무 자리 ${index + 1}, ${tree ? '밑동' : '비어 있음'}`} style={styles.slot}>
-        <Image source={treeSpots[time === 'winter' ? 'winter' : 'soil']} contentFit="fill" style={styles.spot} />
-        {tree && <Image source={treeStumps[time === 'winter' ? 'winter' : 'plain']} contentFit="fill" style={StyleSheet.absoluteFill} />}
-        {falling && <Fall fruit={falling} time={time} />}
-        <View style={styles.plantTag}>
-          <T bold style={{ fontSize: 10, color: '#ffffff' }}>{tree ? '다시 심기' : '묘목 심기'}</T>
+      <View style={styles.outer} pointerEvents="box-none">
+        <View style={styles.slot} pointerEvents="none">
+          <Image source={treeSpots[time === 'winter' ? 'winter' : 'soil']} contentFit="fill" style={styles.spot} />
+          {tree && <Image source={treeStumps[time === 'winter' ? 'winter' : 'plain']} contentFit="fill" style={StyleSheet.absoluteFill} />}
+          {falling && <Fall fruit={falling} time={time} />}
+          <View style={styles.plantTag}>
+            <T bold style={{ fontSize: 10, color: '#ffffff' }}>{tree ? '다시 심기' : '묘목 심기'}</T>
+          </View>
+          {floats.map((f) => f.fx && <Drop key={f.id} fruit={tree?.fruit ?? 'apple'} i={f.id} />)}
+          {floats.map((f) => (
+            <FloatText key={f.id} f={f} />
+          ))}
         </View>
-        {floats.map((f) => f.fx && <Drop key={f.id} fruit={tree?.fruit ?? 'apple'} i={f.id} />)}
-        {floats.map((f) => (
-          <FloatText key={f.id} f={f} />
-        ))}
-      </Pressable>
+        {press(HIT.spot, `나무 자리 ${index + 1}, ${tree ? '밑동' : '비어 있음'}`)}
+      </View>
     )
   const ripe = isRipe(tree)
   const stage = stageOf(tree)
@@ -149,35 +164,33 @@ function TreeSlot({ tree, index, season, floats, onPress }: { tree: Tree | null;
   const grades = tree.grades ?? Array<Grade>(fruitTotal(tree, season)).fill(0)
   const count = grades.length - (tree.picked ?? 0)
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${name} ${index + 1}, ${ripe ? `열매 ${count}개` : `${left}일 남음${tree.pruned ? ', 가지치기함' : canPrune(tree) ? ', 가지치기 가능' : ''}`}`}
-      style={({ pressed }) => [styles.slot, pressed && { transform: [{ translateY: -PX }] }]}
-    >
-      <Shade half={stage in FRUITS ? 22 : SHADE[Math.min(4, tree.age)]} />
-      <Animated.View style={[StyleSheet.absoluteFill, sway]}>
-        <Image source={treeArt[stage][time]} contentFit="fill" style={StyleSheet.absoluteFill} />
-        {ripe && <Fruits fruit={tree.fruit} grades={grades} picked={tree.picked ?? 0} />}
-      </Animated.View>
-      {ripe ? (
-        <View style={[styles.wait, styles.count]}>
-          <T bold style={{ fontSize: 10, color: '#ffffff' }}>{count}개</T>
-        </View>
-      ) : (
-        <View style={styles.wait}>
-          <T bold style={{ fontSize: 10, color: '#fff0c8' }}>{FRUITS[tree.fruit].name}</T>
-          <T bold style={{ fontSize: 10, color: '#ffffff' }}>{left}일</T>
-          {tree.pruned && <T bold style={{ fontSize: 10, color: '#b8e070' }}>다듬음</T>}
-        </View>
-      )}
-      {canPrune(tree) && <Sprite name="shears" size={24} style={styles.pruneHint} />}
-      {floats.map((f) => f.fx && <Drop key={f.id} fruit={tree.fruit} i={f.id} />)}
-      {floats.map((f) => f.fx && <Effect key={`fx${f.id}`} name={f.fx} x={TREE_W / 2} y={FOOT} />)}
-      {floats.map((f) => (
-        <FloatText key={f.id} f={f} />
-      ))}
-    </Pressable>
+    <View style={styles.outer} pointerEvents="box-none">
+      <View style={[styles.slot, down && { transform: [{ translateY: -PX }] }]} pointerEvents="none">
+        <Shade half={stage in FRUITS ? 22 : SHADE[Math.min(4, tree.age)]} />
+        <Animated.View style={[StyleSheet.absoluteFill, sway]}>
+          <Image source={treeArt[stage][time]} contentFit="fill" style={StyleSheet.absoluteFill} />
+          {ripe && <Fruits fruit={tree.fruit} grades={grades} picked={tree.picked ?? 0} />}
+        </Animated.View>
+        {ripe ? (
+          <View style={[styles.wait, styles.count]}>
+            <T bold style={{ fontSize: 10, color: '#ffffff' }}>{count}개</T>
+          </View>
+        ) : (
+          <View style={styles.wait}>
+            <T bold style={{ fontSize: 10, color: '#fff0c8' }}>{FRUITS[tree.fruit].name}</T>
+            <T bold style={{ fontSize: 10, color: '#ffffff' }}>{left}일</T>
+            {tree.pruned && <T bold style={{ fontSize: 10, color: '#b8e070' }}>다듬음</T>}
+          </View>
+        )}
+        {canPrune(tree) && <Sprite name="shears" size={24} style={styles.pruneHint} />}
+        {floats.map((f) => f.fx && <Drop key={f.id} fruit={tree.fruit} i={f.id} />)}
+        {floats.map((f) => f.fx && <Effect key={`fx${f.id}`} name={f.fx} x={TREE_W / 2} y={FOOT} />)}
+        {floats.map((f) => (
+          <FloatText key={f.id} f={f} />
+        ))}
+      </View>
+      {press(HIT[stage in FRUITS ? 'tree' : stage], `${name} ${index + 1}, ${ripe ? `열매 ${count}개` : `${left}일 남음${tree.pruned ? ', 가지치기함' : canPrune(tree) ? ', 가지치기 가능' : ''}`}`)}
+    </View>
   )
 }
 
@@ -277,6 +290,7 @@ export function PlantModal({ gold, season, onPlant, onClose }: { gold: number; s
 }
 
 const styles = StyleSheet.create({
+  outer: { width: TREE_W, height: HIT_BOTTOM * PX },
   slot: { width: TREE_W, height: TREE_H, alignItems: 'center' },
   spot: { position: 'absolute', left: (TREE_W - SPOT_W) / 2, top: FOOT - SPOT_H + 4, width: SPOT_W, height: SPOT_H },
   plantTag: { position: 'absolute', top: FOOT - SPOT_H + 6, paddingHorizontal: 5, paddingVertical: 1, backgroundColor: '#3f7a22' },

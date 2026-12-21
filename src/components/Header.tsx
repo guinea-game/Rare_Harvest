@@ -66,7 +66,7 @@ export function Header({ skin, unit, level, levelXp, levelXpNeed, stamina, gold,
         <View ref={goldRef} collapsable={false}>
           <GoldCounter gold={gold} />
         </View>
-        {diamonds > 0 && <Counter label="다이아" value={diamonds.toLocaleString()} icon="gem" />}
+        {diamonds > 0 && <Counter label="다이아" value={diamonds.toLocaleString()} icon="gem" plain />}
         <Counter label="명성" value={String(fame)} icon="star" />
         <Pressable onPress={onSettings} hitSlop={8} accessibilityRole="button" accessibilityLabel="설정" style={({ pressed }) => [styles.settings, pressed && { transform: [{ translateY: 2 }] }]}>
           <Trim lip={4} style={styles.settingsBox}>
@@ -102,14 +102,15 @@ export function GoldCounter({ gold }: { gold: number }) {
       setShown(gold)
     }
   }, [gold])
-  return <Counter label="재산" value={shown.toLocaleString()} icon="coin" />
+  return <Counter label="재산" value={shown.toLocaleString()} icon="coin" plain />
 }
 
-function Counter({ label, value, icon }: { label: string; value: string; icon: IconName }) {
+/** plain: 아이콘만으로 알아보는 칸은 글자 이름을 빼고 숫자만 보인다 (읽어 주는 이름은 남김). */
+function Counter({ label, value, icon, plain }: { label: string; value: string; icon: IconName; plain?: boolean }) {
   return (
-    <View>
+    <View accessible accessibilityLabel={`${label} ${value}`}>
       <Trim lip={4} style={styles.counter}>
-        <T bold style={[chipText, styles.counterLabel]}>{label}</T>
+        {!plain && <T bold style={[chipText, styles.counterLabel]}>{label}</T>}
         <T bold style={[chipText, styles.counterValue]}>{value}</T>
       </Trim>
       <Icon name={icon} size={32} style={styles.counterIcon} />

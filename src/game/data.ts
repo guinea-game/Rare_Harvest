@@ -99,13 +99,13 @@ export type RareId =
  * 8~10 은 빨리 자라는 작물에만 나오는 깜짝 등급. 저장 때문에 번호는 뒤에 붙였고, 높낮이 순서는 ALL_GRADES 를 따른다.
  * 0~2는 창고에 쌓여 장터에 팔고, 1 이상은 도감에도 기록된다.
  */
-export type Grade = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
+export type Grade = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
 /** 창고에 들어가는 등급 (일반 · 잘익은 · 최상급). */
 /** 장터에서 한꺼번에 파는 등급 (일반 · 고급 · 최상급). 손님 의뢰도 이 등급만. */
 export type SellGrade = 0 | 1 | 2
 export const SELL_GRADES: SellGrade[] = [0, 1, 2]
 /** 창고에 쌓이는 모든 등급, 낮은 순. */
-export const ALL_GRADES: Grade[] = [0, 1, 8, 2, 3, 9, 4, 10, 5, 6, 7]
+export const ALL_GRADES: Grade[] = [0, 1, 8, 2, 3, 9, 4, 10, 5, 6, 7, 11, 12]
 /** 등급의 높낮이 (번호가 아니라 이걸로 비교한다). */
 export const gradeRank = (grade: Grade) => ALL_GRADES.indexOf(grade)
 
@@ -121,6 +121,8 @@ export const GRADES: Record<Grade, { label: string; color: string }> = {
   8: { label: '변종', color: '#2f9c84' },
   9: { label: '영웅', color: '#c4552d' },
   10: { label: '환상', color: '#d75fc0' },
+  11: { label: '럭키', color: '#22a35a' },
+  12: { label: '히든', color: '#d83a5a' },
 }
 
 /** 깜짝 등급이 나오는 작물: 3일 안에 자라는 것들. 그림은 tools/pixel-art/quirks.py. */
@@ -158,8 +160,33 @@ export const HIGH_TIERS: { tier: HighTier; grade: 5 | 6 | 7; fame: number; name:
     desc: (c) => `세상이 처음 생길 때 맺힌 단 하나의 ${c}. 모든 ${c}의 시작이다.`,
   },
 ]
-export type HighRareId = `${ProduceId}_${HighTier}`
-export const isHighRare = (id: string): id is HighRareId => /_(mythic|celestial|primordial)$/.test(id)
+/**
+ * 히든 품종: 뽑기로는 나오지 않고, 한 작물을 at 번 거둘 때마다 (at 의 배수마다) 그 작물로 하나씩 받는다.
+ * 도감에는 실리지만 도감 보상(모으기 단계 · 칭호)에는 세지 않는다. 그림은 pixelize.py 의 tier.
+ * 777 은 행운의 7, 322 는 만든 사람들에게 뜻깊은 수.
+ */
+export type HiddenTier = 'lucky' | 'bond'
+export const HIDDEN_TIERS: { tier: HiddenTier; grade: 11 | 12; at: number; fame: number; name: (crop: string) => string; desc: (crop: string) => string }[] = [
+  {
+    tier: 'lucky',
+    grade: 11,
+    at: 777,
+    fame: 77,
+    name: (c) => `럭키 세븐 ${c}`,
+    desc: (c) => `777번을 거둘 때마다 찾아오는 행운의 ${c}. 쥐고 있으면 일곱 번에 한 번은 좋은 일이 생긴다고 한다.`,
+  },
+  {
+    tier: 'bond',
+    grade: 12,
+    at: 3220,
+    fame: 322,
+    name: (c) => `인연의 ${c}`,
+    desc: (c) => `3220번을 거둘 때마다 다시 만나는 ${c}. 보이지 않는 붉은 실로 농부와 이어져 있다고 한다.`,
+  },
+]
+export const isHidden = (grade: Grade): grade is 11 | 12 => grade === 11 || grade === 12
+export type HighRareId = `${ProduceId}_${HighTier | HiddenTier}`
+export const isHighRare = (id: string): id is HighRareId => /_(mythic|celestial|primordial|lucky|bond)$/.test(id)
 
 export type Plot = {
   tilled: boolean
@@ -431,7 +458,7 @@ export const lockedLeftovers = (unlocked: CropId[], stagesDone: number) =>
     .flatMap((u) => u.options)
     .filter((c) => !unlocked.includes(c))
 
-const PRICE_MUL: Record<Grade, number> = { 0: 1, 1: 2, 2: 5, 3: 12, 4: 30, 5: 60, 6: 120, 7: 250, 8: 3, 9: 18, 10: 45 }
+const PRICE_MUL: Record<Grade, number> = { 0: 1, 1: 2, 2: 5, 3: 12, 4: 30, 5: 60, 6: 120, 7: 250, 8: 3, 9: 18, 10: 45, 11: 77, 12: 322 }
 
 export const sellPrice = (crop: ProduceId, grade: Grade) => PRODUCE[crop].price * PRICE_MUL[grade]
 /** 마나 송이 판매가. */
@@ -442,6 +469,7 @@ export function gradeId(crop: ProduceId, grade: Exclude<Grade, 0>): RareId {
   const c = PRODUCE[crop]
   // 8~10 은 isQuick 작물에서만 나온다.
   if (grade === 8 || grade === 9 || grade === 10) return `${crop as QuickCrop}_${QUIRKS[grade]}`
+  if (isHidden(grade)) return `${crop}_${HIDDEN_TIERS[grade - 11].tier}`
   if (grade >= 5) return `${crop}_${HIGH_TIERS[grade - 5].tier}`
   return grade === 1 ? c.ripe : grade === 2 ? c.top : grade === 3 ? c.rare : c.legend
 }
@@ -520,7 +548,7 @@ export function orderDays(grade: SellGrade, qty: number, harvests: number, harve
 /** 창고: 작물별 · 등급별 개수 (모든 등급). */
 export type Inventory = Record<ProduceId, Record<Grade, number>>
 export const emptyInventory = (): Inventory =>
-  Object.fromEntries(PRODUCE_IDS.map((k) => [k, { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0 }])) as Inventory
+  Object.fromEntries(PRODUCE_IDS.map((k) => [k, { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0, 11: 0, 12: 0 }])) as Inventory
 
 type RareInfo = { name: string; grade: Exclude<Grade, 0>; fame: number; color: string; desc: string; from: string }
 
@@ -1152,6 +1180,14 @@ export const RARES = {
       HIGH_TIERS.map((t) => [
         `${c}_${t.tier}`,
         { name: t.name(PRODUCE[c].name), grade: t.grade, fame: t.fame, color: GRADES[t.grade].color, desc: t.desc(PRODUCE[c].name), from: `${PRODUCE[c].name} 수확 (${GRADES[t.grade].label})` },
+      ]),
+    ),
+  ),
+  ...Object.fromEntries(
+    PRODUCE_IDS.flatMap((c) =>
+      HIDDEN_TIERS.map((t) => [
+        `${c}_${t.tier}`,
+        { name: t.name(PRODUCE[c].name), grade: t.grade, fame: t.fame, color: GRADES[t.grade].color, desc: t.desc(PRODUCE[c].name), from: `${PRODUCE[c].name} ${t.at}번 수확마다 (히든)` },
       ]),
     ),
   ),

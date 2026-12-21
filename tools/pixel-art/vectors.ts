@@ -975,13 +975,25 @@ const shop = svg(`
   <path d="M30 12 L43 12 L40 38 L26 38Z M57 12 L70 12 L74 38 L60 38Z" fill="#e8505a"/>`)
 /** 작은 꽃: 이 크기에선 외곽선이 꽃을 덮으므로 선 없이 그린다. */
 const petal5 = (x: number, y: number) => `<path d="M${x - 10} ${y - 3} H${x + 10} V${y + 5} H${x - 10}Z M${x - 4} ${y - 9} H${x + 4} V${y + 11} H${x - 4}Z" fill="#ffe4ee"/><path d="M${x - 3} ${y - 2} H${x + 3} V${y + 4} H${x - 3}Z" fill="#ffc93a"/>`
+/** 과일 질감: 왼쪽 위 광택, 오른쪽 아래 그늘, 잎맥. 색은 바탕색과 섞여 단계 하나씩 늘어난다. */
+const gloss = (x: number, y: number, rx: number, ry: number, o = 0.6) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#ffffff" opacity="${o}" transform="rotate(-35 ${x} ${y})"/>`
+const shade = (d: string, o = 0.2) => `<path d="${d}" fill="${EYE}" opacity="${o}"/>`
+const vein = (d: string) => `<path d="${d}" fill="none" stroke="#4f8f3a" stroke-width="2.4"/>`
+const dots = (pts: [number, number][], fill: string, r = 2.4, o = 1) => pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" opacity="${o}"/>`).join('')
 const cherryArt = (a: string, b: string, o: { back?: string; on?: string; front?: string } = {}) => svg(`
   ${o.back ?? ''}
   <path d="M30 56 C34 36 46 22 62 12 M70 60 C70 40 68 24 62 12" fill="none" stroke="${INK}" stroke-width="9"/>
   <path d="M30 56 C34 36 46 22 62 12 M70 60 C70 40 68 24 62 12" fill="none" stroke="#6cab48" stroke-width="3.5"/>
   <path d="M60 16 C40 2 24 6 18 16 C30 28 48 28 60 16Z" fill="#8cc95e" stroke="${INK}" stroke-width="4"/>
+  ${vein('M56 16 C44 14 32 14 24 16')}
   <circle cx="72" cy="72" r="20" fill="${b}" stroke="${INK}" stroke-width="4"/>
+  ${shade('M86 66 C88 80 80 90 68 90 C78 86 84 78 84 64Z', 0.25)}
+  ${gloss(64, 64, 4.5, 2.8, 0.55)}
   <circle cx="32" cy="68" r="25" fill="${a}" stroke="${INK}" stroke-width="4"/>
+  ${shade('M54 70 C52 86 40 94 26 92 C40 88 50 80 52 64Z', 0.22)}
+  ${shade('M26 46 C30 49 34 49 38 46', 0.3)}
+  ${gloss(19, 58, 7, 4, 0.65)}
+  ${dots([[14, 66]], '#ffffff', 2, 0.55)}
   ${o.on ?? ''}
   ${faceS(32, 70, 0.6)}
   ${o.front ?? ''}`)
@@ -1003,7 +1015,12 @@ const PEACH = 'M50 24 C70 12 94 32 92 58 C90 82 68 94 50 94 C32 94 10 82 8 58 C6
 const peachArt = (fill: string, seam: string, o: { back?: string; on?: string; front?: string } = {}) => svg(`
   ${o.back ?? ''}
   <path d="M50 24 C46 8 26 4 16 12 C20 26 36 32 50 24Z" fill="#8cc95e" stroke="${INK}" stroke-width="4"/>
+  ${vein('M46 22 C40 14 30 11 21 12')}
   <path d="${PEACH}" fill="${fill}" stroke="${INK}" stroke-width="4"/>
+  <ellipse cx="72" cy="62" rx="16" ry="18" fill="${seam}" opacity="0.32"/>
+  ${shade('M90 62 C88 82 70 92 52 92 C70 86 84 76 88 56Z', 0.18)}
+  ${gloss(26, 40, 8, 4.5, 0.6)}
+  ${dots([[20, 56], [36, 30], [80, 40]], '#ffffff', 2, 0.45)}
   ${o.on ?? ''}
   <path d="M52 26 C62 36 64 48 58 56" fill="none" stroke="${seam}" stroke-width="5"/>
   ${face(48, 64)}
@@ -1028,8 +1045,13 @@ const appleArt = (fill: string, o: { back?: string; on?: string; front?: string;
   ${o.back ?? ''}
   <path d="M50 30 C50 18 54 10 60 4" fill="none" stroke="${INK}" stroke-width="10"/><path d="M50 30 C50 18 54 10 60 4" fill="none" stroke="#9a6a43" stroke-width="4"/>
   <path d="M54 20 C62 6 78 6 84 12 C80 24 66 28 54 20Z" fill="${o.leaf ?? '#8cc95e'}" stroke="${INK}" stroke-width="4"/>
+  ${vein('M58 18 C66 14 74 12 80 12')}
   <path d="${APPLE}" fill="${fill}" stroke="${INK}" stroke-width="4"/>
   ${o.on ?? ''}
+  ${shade('M38 34 C44 39 56 39 62 34 C56 36 44 36 38 34Z', 0.35)}
+  ${shade('M90 58 C90 80 70 94 58 92 C74 84 86 72 88 50Z', 0.2)}
+  ${gloss(26, 44, 8, 4.5, 0.65)}
+  ${dots([[72, 46], [78, 64], [24, 70], [64, 80], [36, 84]], '#fff4d8', 2.3, 0.8)}
   ${face(50, 62)}
   ${o.front ?? ''}`)
 const apple = appleArt('#ee4640')
@@ -1048,8 +1070,11 @@ const appleEternal = appleArt('#3fc0b0', {
 const mandarinArt = (fill: string, pore: string, o: { back?: string; on?: string; front?: string } = {}) => svg(`
   ${o.back ?? ''}
   <path d="M50 28 C36 12 22 14 18 22 C28 34 40 36 50 28Z M50 28 C58 10 74 8 80 16 C76 28 64 34 50 28Z" fill="#6cb84a" stroke="${INK}" stroke-width="4"/>
+  ${vein('M46 27 C38 22 30 20 23 21 M54 26 C62 20 70 17 76 16')}
   <path d="M50 28 C76 26 94 40 94 62 C94 84 74 95 50 95 C26 95 6 84 6 62 C6 40 24 26 50 28Z" fill="${fill}" stroke="${INK}" stroke-width="4"/>
-  <circle cx="22" cy="58" r="2.4" fill="${pore}"/><circle cx="78" cy="54" r="2.4" fill="${pore}"/><circle cx="70" cy="82" r="2.4" fill="${pore}"/><circle cx="32" cy="84" r="2.4" fill="${pore}"/>
+  ${shade('M92 62 C92 84 72 94 50 93 C70 88 86 78 90 56Z', 0.18)}
+  ${dots([[22, 58], [78, 54], [70, 82], [32, 84], [62, 40], [86, 70], [14, 72], [50, 88], [38, 40]], pore)}
+  ${gloss(24, 44, 8, 4.5, 0.6)}
   ${o.on ?? ''}
   ${face(50, 64)}
   ${o.front ?? ''}`)

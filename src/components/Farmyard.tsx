@@ -11,7 +11,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated'
-import { boardImage, bridgeImages, dogStrips, farmerWalks, loops, scenes, type Scene } from '../assets'
+import { barnImages, boardImage, bridgeImages, dogStrips, farmerWalks, loops, scenes, type Scene } from '../assets'
 import type { SpriteName } from '../game/data'
 import type { DecoId, DogId, SkinId } from '../game/shop'
 import { GroundLife, SkyLife } from './Ambience'
@@ -152,6 +152,22 @@ function Board({ crops, style }: { crops: SpriteName[]; style: StyleProp<ViewSty
   )
 }
 
+/** 창고: 게시판 오른쪽, 사과나무 하나를 빼고 그 자리에 세운 헛간. 광장 팻말 바로 왼쪽. */
+const BARN_W = 36 * PX
+const BARN_H = 36 * PX
+const BARN_X = 284
+const BARN_UP = 84
+
+/** 문 위 널판에 '창고'를 쓴 헛간. */
+function Barn({ scene, style }: { scene: Scene; style: StyleProp<ViewStyle> }) {
+  return (
+    <View style={style} pointerEvents="none">
+      <Image source={barnImages[scene]} contentFit="fill" style={StyleSheet.absoluteFill} />
+      <T bold style={styles.barnTitle}>창고</T>
+    </View>
+  )
+}
+
 /** 출렁다리 마디. 0 이 섬에 닿은 것, 뒤로 갈수록 바깥. */
 const SPANS = [0, 1, 2, 3, 4]
 
@@ -166,10 +182,12 @@ const DECO_AT = [
 ]
 
 /** (cx, cy): 밭 한가운데. 배경은 여기에 맞춰 놓이고 남는 가장자리는 잘린다. */
-type Props = { rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void }
+type Props = { rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void }
 
-export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, boardCrops, boardDot, onBoard, onReady }: Props) {
+export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, boardCrops, boardDot, onBoard, onBag, onReady }: Props) {
   const [boardDown, setBoardDown] = useState(false)
+  const [barnDown, setBarnDown] = useState(false)
+  const barn = { position: 'absolute', left: cx + BARN_X - BARN_W / 2, top: cy - BARN_UP - BARN_H, width: BARN_W, height: BARN_H } as const
   const board = { position: 'absolute', left: cx + BOARD_X - BOARD_W / 2, top: cy - BOARD_UP - BOARD_H, width: BOARD_W, height: BOARD_H } as const
   const loaded = useRef(new Set<string>())
   const onLoad = (layer: string) => {
@@ -190,6 +208,7 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
         ))}
         <GroundLife butterflies={!rain && scene !== 'winter'} />
       </View>
+      <Barn scene={scene} style={[barn, barnDown && { transform: [{ translateY: 2 }] }]} />
       <Board crops={boardCrops} style={[board, boardDown && { transform: [{ translateY: 2 }] }]} />
       {decoSlots.map((id, i) => id && <Sprite key={i} name={id} style={{ position: 'absolute', left: cx + DECO_AT[i][0] - 24, top: cy + DECO_AT[i][1] - 48 }} />)}
       {CHICKENS.slice(0, chickens).map((c) => (
@@ -208,6 +227,17 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
         accessibilityLabel={boardDot ? '소문 게시판, 새 소식' : '소문 게시판'}
         style={board}
       />
+      {onBag && (
+        <Pressable
+          onPress={onBag}
+          onPressIn={() => setBarnDown(true)}
+          onPressOut={() => setBarnDown(false)}
+          hitSlop={4}
+          accessibilityRole="button"
+          accessibilityLabel="창고 건물"
+          style={barn}
+        />
+      )}
     </View>
   )
 }
@@ -216,5 +246,6 @@ const styles = StyleSheet.create({
   flip: { transform: [{ scaleX: -1 }] },
   bridge: { position: 'absolute', top: 92 * PX, width: 48 * PX, height: 36 * PX },
   boardTitle: { position: 'absolute', left: 0, right: 0, top: 1, textAlign: 'center', fontSize: 11, lineHeight: 15, color: '#fff6da', textShadowColor: '#503427', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
+  barnTitle: { position: 'absolute', left: 0, right: 0, top: 16 * PX, textAlign: 'center', fontSize: 11, lineHeight: 14, color: '#fff6da', textShadowColor: '#3a2016', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
   shadow: { position: 'absolute', left: 4, right: 4, bottom: -2, height: 4, backgroundColor: 'rgba(74,42,44,0.3)' },
 })

@@ -32,6 +32,7 @@ import {
   emptyFound,
   emptyInventory,
   gradeId,
+  HIDDEN_TIERS,
   initialPlots,
   orderDays,
   rollGrade,
@@ -103,7 +104,7 @@ import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './sto
 export type Show = { id: number; kind: 'levelUp' | 'coins' | 'shake'; level?: number }
 
 /** 등급별 수확 효과 (0 일반 … 7 태초). */
-const HARVEST_FX: Record<Grade, EffectName> = { 0: 'harvest', 1: 'burst', 2: 'burst', 3: 'beamRare', 4: 'beamLegend', 5: 'beamMythic', 6: 'beamCelestial', 7: 'beamPrimordial', 8: 'burst', 9: 'beamRare', 10: 'beamLegend' }
+const HARVEST_FX: Record<Grade, EffectName> = { 0: 'harvest', 1: 'burst', 2: 'burst', 3: 'beamRare', 4: 'beamLegend', 5: 'beamMythic', 6: 'beamCelestial', 7: 'beamPrimordial', 8: 'burst', 9: 'beamRare', 10: 'beamLegend', 11: 'beamCelestial', 12: 'beamPrimordial' }
 /** 처음 찾은 작물의 발견 창은 밭의 빛이 보인 뒤에 연다. */
 const DISCOVERY_DELAY = 900
 /** 밤 화면이 걷힌 뒤 작물이 자라는 연출을 시작한다 (GameScreen 의 밤 길이와 맞춤). */
@@ -114,6 +115,10 @@ export const DEV_GOLD = 100000
 export const DEV_LEVEL = 100
 /** 과수원 나무의 글자는 밭 칸 번호와 겹치지 않게 이 번호부터 쓴다. */
 export const TREE_FLOAT = 100
+/** 창고 패널에 보이는 방금 거둔 것의 수. */
+export const RECENT_MAX = 6
+/** count: 같은 작물 · 같은 등급을 거둔 수. 다시 거두면 맨 앞으로 오고 수가 는다. */
+export type Recent = { id: number; crop: ProduceId; grade: Grade; count: number }
 /** 어장 통발 · 목장 우리의 글자 번호. */
 export const TRAP_FLOAT = 200
 export const PEN_FLOAT = 300
@@ -194,6 +199,19 @@ export function useFarmGame() {
   useEffect(() => toasts.clear, [toasts])
 
   const uid = useRef(Math.max(10, ...(save?.log ?? []).map((e) => e.id)))
+  /** 방금 거둔 것 (최신이 앞, 종류별로 묶어 RECENT_MAX 종까지). 창고 패널에 미니 아이콘으로 보인다. 저장하지 않는다. */
+  const [recent, setRecent] = useState<Recent[]>([])
+  const addRecent = (crop: ProduceId, grades: Grade[]) =>
+    setRecent((r) => {
+      let id = r[0]?.id ?? 0
+      let list = r
+      // grades 는 최신이 앞이므로 오래된 것부터 앞에 쌓는다.
+      for (const grade of [...grades].reverse()) {
+        const same = list.find((e) => e.crop === crop && e.grade === grade)
+        list = [{ id: ++id, crop, grade, count: (same?.count ?? 0) + 1 }, ...list.filter((e) => e !== same)]
+      }
+      return list.slice(0, RECENT_MAX)
+    })
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
 
   useEffect(() => {
@@ -295,7 +313,8 @@ export function useFarmGame() {
 
   const gainFame = (amount: number) => {
     const after = tierIndex(fame + amount)
-    setFame(fame + amount)
+    // 같은 순간 · 늦게 오는 발견(히든 품종)이 겹쳐도 앞의 명성을 덮어쓰지 않게.
+    setFame((f) => f + amount)
     if (after > tIdx) {
       addLog({ day, who: '마을 게시판', text: `칭호 획득 — 「${TIERS[after].title}」`, kind: 'system' })
       const r = RUMORS[after][0]
@@ -323,8 +342,23 @@ export function useFarmGame() {
     }
   }
 
-  /** 작물마다 거둔 횟수를 센다 (과일은 딴 개수). */
-  const countGrown = (crop: ProduceId, n: number) => setExtras((x) => ({ ...x, grown: { ...x.grown, [crop]: (x.grown[crop] ?? 0) + n } }))
+  /**
+   * 작물마다 거둔 횟수를 센다 (과일은 딴 개수). 히든 품종의 수(777 · 3220)의 배수를 넘을 때마다 그 작물의 히든 품종을 하나씩 준다.
+   */
+  const countGrown = (crop: ProduceId, n: number, idx: number) => {
+    const before = extras.grown[crop] ?? 0
+    const after = before + n
+    setExtras((x) => ({ ...x, grown: { ...x.grown, [crop]: (x.grown[crop] ?? 0) + n } }))
+    for (const t of HIDDEN_TIERS) {
+      const times = Math.floor(after / t.at) - Math.floor(before / t.at)
+      if (times <= 0) continue
+      const id = gradeId(crop, t.grade)
+      setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], [t.grade]: (inv[crop][t.grade] ?? 0) + times } }))
+      addRecent(crop, Array(times).fill(t.grade))
+      addLog({ day, who: '농사 일지', text: `${PRODUCE[crop].name}을(를) ${Math.floor(after / t.at) * t.at}번 거두었다. 히든 품종이 찾아왔다!`, kind: 'system' })
+      for (let k = 0; k < times; k++) later(() => discover(id, idx), 700 + k * 300)
+    }
+  }
 
   const setTool = (t: Tool) => {
     if (t in CROPS && !unlocked.includes(t as CropId)) return
@@ -467,6 +501,7 @@ export function useFarmGame() {
     if (extras.event?.kind !== 'lostSheep') return
     setEvent(null)
     setInventory((inv) => ({ ...inv, wool: { ...inv.wool, 0: inv.wool[0] + SHEEP_WOOL } }))
+    addRecent('wool', [0])
     flash(`양을 목장으로 돌려보냈어요! 양털 +${SHEEP_WOOL}`, { icon: 'wool', color: '#8a7a5a' })
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
   }
@@ -566,7 +601,7 @@ export function useFarmGame() {
       const boost = (inSeason(crop, season) ? SEASON_BOOST : 1) * (weather === 'rainbow' ? RAINBOW_BOOST : 1)
       // 폭풍에 쓰러진 작물은 일반 등급만 (별똥별이 떨어진 칸은 고급).
       const grade = (plot.bent ? (plot.star ? 1 : 0) : Math.max(plot.star ? 1 : 0, rollGrade(crop, harvests, extras.grown[crop] ?? 0, undefined, boost))) as Grade
-      countGrown(crop, 1)
+      countGrown(crop, 1, idx)
       // 일반 · 고급 · 최상급은 창고로 (장터에서 판매)
       // 모든 등급이 창고로 간다 (고급 이상은 도감에도 기록).
       // 금 낫은 가끔 일반 작물을 하나 더 거둔다.
@@ -577,6 +612,7 @@ export function useFarmGame() {
         row[0] += bonus
         return { ...inv, [crop]: row }
       })
+      addRecent(crop, bonus ? [grade, 0] : [grade])
       if (grade === 0) {
         gainFame(1)
         float(idx, `+${1 + bonus} ${c.name}`, 'harvest')
@@ -977,12 +1013,13 @@ export function useFarmGame() {
     setOrchard({ trees: trees.map((x, i) => (i === slot ? next : x)) })
     setHarvests((h) => h + 1)
     gainXp(XP.harvest)
-    countGrown(t.fruit, 1)
+    countGrown(t.fruit, 1, TREE_FLOAT + slot)
     setInventory((inv) => {
       const row = { ...inv[t.fruit] }
       row[grade]++
       return { ...inv, [t.fruit]: row }
     })
+    addRecent(t.fruit, [grade])
     if (last) addLog({ day, who: '과수원', text: `${f.tree}의 열매를 다 땄다. 밑동에 새 묘목을 심을 수 있다.`, kind: 'system' })
     if (grade === 0) {
       gainFame(1)
@@ -1012,12 +1049,13 @@ export function useFarmGame() {
     setHarvests((h) => h + 1)
     gainXp(XP.harvest)
     grades.sort((a, b) => gradeRank(b) - gradeRank(a))
-    countGrown(crop, grades.length)
+    countGrown(crop, grades.length, idx)
     setInventory((inv) => {
       const row = { ...inv[crop] }
       for (const gr of grades) row[gr]++
       return { ...inv, [crop]: row }
     })
+    addRecent(crop, [...grades].reverse())
     const [best, ...rest] = grades
     if (best === 0) {
       gainFame(1)
@@ -1200,6 +1238,7 @@ export function useFarmGame() {
     setFloats([])
     setShows([])
     setDiscovery(null)
+    setRecent([])
     toasts.clear()
     setDiamonds(0)
     setManaMushrooms(0)
@@ -1368,6 +1407,7 @@ export function useFarmGame() {
     chaseWolf,
     returnSheep,
     pruneTree,
+    recent,
     flash,
     resetGame,
     addDevGold,

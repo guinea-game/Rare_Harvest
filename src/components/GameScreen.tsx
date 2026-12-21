@@ -30,6 +30,7 @@ import PopIn from './PopIn'
 import Signpost from './Signpost'
 import Sprite from './Sprite'
 import SlideIn from './SlideIn'
+import BagDrawer from './BagDrawer'
 import Toolbar, { BadgeButton, OrchardToolbar, SleepButton } from './Toolbar'
 
 const NO_FLOATS: Float[] = []
@@ -136,6 +137,8 @@ export default function GameScreen() {
     else pan.reset()
     setPlace(to)
   }
+  /** 왼쪽 아래 '방금 거둔 것' 버튼 (어느 섬에서나). 펼친 패널에서 창고를 연다. */
+  const bag = <BagDrawer g={g} onOpenBag={() => setTab('bag')} />
   const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || merchantOpen || nightBg)
   const ex = g.expansion
   // 다음 개간 칸 표시: 레벨 부족 / 골드 부족 / 지금 가능 을 확실히 구분한다.
@@ -245,7 +248,8 @@ export default function GameScreen() {
   const signs = (
     <>
       <Signpost label="과수원" left x={Math.max(cx - 350, edges.left + 18)} y={cy - 10} old={!orchard.open} dot={orchard.trees.some((t) => t && isRipe(t))} onPress={() => (orchard.open ? go('orchard') : setOrchardAsk('bridge'))} />
-      <Signpost label="광장" x={Math.min(cx + 350, w - edges.right - 22)} y={Math.min(cy - 76, (h - 16) / 2 - 62)} onPress={() => go('plaza')} />
+      {/* 과수원 팻말과 마주 보게 오른쪽 다리 어귀에 선다. */}
+      <Signpost label="광장" x={Math.min(cx + 350, w - edges.right - 18)} y={cy - 10} onPress={() => go('plaza')} />
     </>
   )
 
@@ -303,7 +307,7 @@ export default function GameScreen() {
         ) : (
         <>
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <Farmyard rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} />
+          <Farmyard rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} />
         </View>
 
         {/* 밭 */}
@@ -371,7 +375,7 @@ export default function GameScreen() {
             style={[styles.journal, { right: edges.right, top: 0, bottom: 16, gap: 3 }]}
             pointerEvents={menuOpen ? 'none' : 'box-none'}
           >
-            {TABS.slice(1).map(({ id, label }) => (
+            {TABS.slice(1).filter((t) => t.id !== 'bag').map(({ id, label }) => (
               <BadgeButton
               key={id}
               label={id === 'book' && g.bookUnlocked ? '도감' : label}
@@ -387,9 +391,10 @@ export default function GameScreen() {
 
           <View style={[styles.toolbar, { left: edges.left, right: edges.right, bottom: edges.bottom }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
             {here === 'orchard' ? (
-              <OrchardToolbar tool={orchardTool} setTool={setOrchardTool} season={g.season} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} />
+              <OrchardToolbar tool={orchardTool} setTool={setOrchardTool} season={g.season} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
             ) : away ? (
-              <View style={{ alignItems: 'flex-end', paddingBottom: 1 }} pointerEvents="box-none">
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingBottom: 1 }} pointerEvents="box-none">
+                {bag}
                 <SleepButton unit={unit} onPress={handleSleep} />
               </View>
             ) : (
@@ -405,6 +410,7 @@ export default function GameScreen() {
               season={g.season}
               setTool={g.setTool}
               readyCount={g.readyCount}
+              bag={bag}
               onSleep={handleSleep}
               unit={unit}
               width={w - edges.left - edges.right}
@@ -424,7 +430,7 @@ export default function GameScreen() {
                   ) : tab === 'auction' ? (
                     <AuctionPanel g={g} onClose={() => setTab(null)} goldRef={panelGoldRef} />
                   ) : (
-                    <TabPanel tab={tab} g={g} onClose={() => setTab(null)} panelGoldRef={panelGoldRef} />
+                    <TabPanel tab={tab} g={g} place={here} onClose={() => setTab(null)} panelGoldRef={panelGoldRef} />
                   )}
                 </View>
               </PopIn>
