@@ -115,7 +115,7 @@ const BUILDINGS: { id: PlazaShop; label: string; w: number; h: number; x: number
 const FESTA = { 봄: 'spring', 여름: 'summer', 가을: 'autumn', 겨울: 'winter' } as const
 
 /** 광장섬: 건물을 누르면 가게 창이 열린다. 분수 앞 장식은 계절마다 바뀐다. */
-export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, season, wished, onWish, castle, onBalloon, weather = null, errand, heard, onErrand }: {
+export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, season, wished, onWish, castle, balloon, onBalloon, weather = null, errand, heard, onErrand }: {
   rain: boolean
   scene: Scene
   cx: number
@@ -130,6 +130,8 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
   onWish: () => void
   /** 성섬행 열기구 표를 샀는지. */
   castle: boolean
+  /** 성섬 열기구가 보이는지 (성섬 레벨이 되기 전에는 없다). */
+  balloon: boolean
   onBalloon: () => void
   /** 오늘의 특별한 날씨: 사람들이 그 얘기를 한다. */
   weather?: FolkTalk['weather']
@@ -178,7 +180,7 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
         {!rain && scene !== 'winter' && <Butterflies />}
       </View>
       {PEOPLE.map((p, i) => p.y < 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} />)}
-      <PlazaBalloon x={frame.left + 418 * PX} y={frame.top + 96 * PX} open={castle} onPress={onBalloon} />
+      {balloon && <PlazaBalloon x={frame.left + 418 * PX} y={frame.top + 96 * PX} open={castle} onPress={onBalloon} />}
       <Image source={art.fountain} contentFit="fill" style={at(240, 186, 64, 48)} pointerEvents="none" />
       <PixelStrip {...plazaLife.water} loop style={at(240, 186, 64, 48)} />
       <Image source={plazaFesta[festa]} contentFit="fill" style={at(240, 208, 56, 28)} pointerEvents="none" />

@@ -1,14 +1,16 @@
+import { Image } from 'expo-image'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BackHandler, StyleSheet, View, type GestureResponderEvent, type HostInstance } from 'react-native'
 import * as SplashScreen from 'expo-splash-screen'
 import Animated from 'react-native-reanimated'
-import { type FolkId, castleScenes, fisheryScenes, millScenes, mineScenes, orchardScenes, plazaScenes, ranchScenes, sceneOf, scenes, type Island } from '../assets'
+import { type FolkId, castleScenes, icons, fisheryScenes, millScenes, mineScenes, orchardScenes, plazaScenes, ranchScenes, sceneOf, scenes, type Island } from '../assets'
 import { isFull } from '../game/fishery'
 import { isRipe } from '../game/orchard'
 import { CROPS, TOOLS, fieldOf, gradeId, type CropId, type SpriteName } from '../game/data'
 import { toolCost, toolSprite } from '../game/tools'
 import { useFarmGame, type Float } from '../game/useFarmGame'
-import { PLACES } from '../game/world'
+import { PLACES, seenIsles } from '../game/world'
+import { SeenIsles } from './seen'
 import { BG_H, colors, snap } from '../theme'
 import { usePan } from '../usePan'
 import { useStage } from '../useStage'
@@ -114,7 +116,9 @@ export default function GameScreen() {
   const { orchard, fishery, ranch, mine, mill, castle } = g.extras
   const [place, setPlace] = useState<Island>('farm')
   // 세이브를 초기화하면 다리도 사라지므로 농장으로 돌아온다.
-  const reachable = { ranch: orchard.open && ranch.open, orchard: orchard.open, farm: true, plaza: true, fishery: fishery.open, mine: fishery.open && mine.open, mill: fishery.open && mine.open && mill.open, castle: castle.open }
+  // 처음엔 농장섬만 보이고, 레벨이 오르면 섬마다 팻말 · 다리 · 지도가 하나씩 생긴다.
+  const seen = seenIsles(g.level, { orchard: orchard.open, fishery: fishery.open, ranch: ranch.open, mine: mine.open, mill: mill.open, castle: castle.open })
+  const reachable = { ranch: orchard.open && ranch.open, orchard: orchard.open, farm: true, plaza: seen.plaza, fishery: fishery.open, mine: fishery.open && mine.open, mill: fishery.open && mine.open && mill.open, castle: castle.open }
   const here = reachable[place] ? place : 'farm'
   /** 어장 · 목장 창: 다리 놓기, 또는 미끼를 넣을 통발 / 동물을 들일 우리 번호. */
   const [fishAsk, setFishAsk] = useState<'bridge' | number | null>(null)
@@ -276,18 +280,19 @@ export default function GameScreen() {
   // 광장은 오른쪽 다리 옆, 오른쪽 버튼들 바로 위.
   const signs = (
     <>
-      <Signpost label="과수원" left x={Math.max(cx - 350, edges.left + 18)} y={cy - 10} old={!orchard.open} dot={orchard.trees.some((t) => t && isRipe(t))} onPress={() => (orchard.open ? go('orchard') : setOrchardAsk('bridge'))} />
+      {seen.orchard && <Signpost label="과수원" left x={Math.max(cx - 350, edges.left + 18)} y={cy - 10} old={!orchard.open} dot={orchard.trees.some((t) => t && isRipe(t))} onPress={() => (orchard.open ? go('orchard') : setOrchardAsk('bridge'))} />}
       {/* 과수원 팻말과 마주 보게 오른쪽 다리 어귀에 선다. */}
-      <Signpost label="광장" x={Math.min(cx + 350, w - edges.right - 18)} y={cy - 10} onPress={() => go('plaza')} />
+      {seen.plaza && <Signpost label="광장" x={Math.min(cx + 350, w - edges.right - 18)} y={cy - 10} onPress={() => go('plaza')} />}
     </>
   )
 
   if (!started)
     return (
+      <SeenIsles.Provider value={seen}>
       <View style={styles.root}>
         <View style={{ width: w, height: h, transform: [{ scale }] }}>
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
-            <Farmyard rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} boardCrops={boardCrops} onReady={() => setSceneReady(true)} />
+            <Farmyard rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} onReady={() => setSceneReady(true)} />
             {signs}
             <Weather rain={g.rain} special={g.weather} season={g.season} w={w} h={h} cx={cx} cy={cy} />
           </View>
@@ -301,41 +306,43 @@ export default function GameScreen() {
           )}
         </View>
       </View>
+      </SeenIsles.Provider>
     )
 
   return (
+    <SeenIsles.Provider value={seen}>
     <View style={styles.root}>
       <View style={{ width: w, height: h, transform: [{ scale }] }}>
         <Animated.View style={[StyleSheet.absoluteFill, shake]} pointerEvents="box-none">
-        <Animated.View style={[StyleSheet.absoluteFill, pan.style]} pointerEvents={menuOpen ? 'none' : 'auto'} {...pan.handlers}>
+        <Animated.View style={[StyleSheet.absoluteFill, pan.style]} pointerEvents={menuOpen ? 'none' : 'auto'} {...(g.extras.viewLock ? {} : pan.handlers)}>
         <SlideIn key={here} from={side * w} skip={!moved}>
         {here === 'plaza' ? (
           <>
-            <Plaza rain={g.rain} scene={scene} cx={cx} cy={cy} skin={g.extras.skin} onOpen={setTab} fishery={fishery.open} season={g.season} wished={g.wishedToday} onWish={g.wish} weather={g.weather} errand={g.extras.errand} heard={heard} onErrand={() => setErrandOpen(true)} castle={castle.open} onBalloon={() => (castle.open ? go('castle') : setCastleAsk(true))} />
+            <Plaza rain={g.rain} scene={scene} cx={cx} cy={cy} skin={g.extras.skin} onOpen={setTab} fishery={fishery.open} season={g.season} wished={g.wishedToday} onWish={g.wish} weather={g.weather} errand={g.extras.errand} heard={heard} onErrand={() => setErrandOpen(true)} castle={castle.open} balloon={seen.castle} onBalloon={() => (castle.open ? go('castle') : setCastleAsk(true))} />
             <Signpost label="농장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 40} onPress={() => go('farm')} />
             {/* 어장으로 가는 오른쪽 다리 앞. 다리를 놓기 전에는 낡은 팻말. */}
-            <Signpost label="어장" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!fishery.open} dot={fishery.traps.some((t) => t && isFull(t))} onPress={() => (fishery.open ? go('fishery') : setFishAsk('bridge'))} />
+            {seen.fishery && <Signpost label="어장" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!fishery.open} dot={fishery.traps.some((t) => t && isFull(t))} onPress={() => (fishery.open ? go('fishery') : setFishAsk('bridge'))} />}
           </>
         ) : here === 'orchard' ? (
           <>
             <Orchard g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} tool={orchardTool} onPlant={setOrchardAsk} />
             {/* 농장으로 건너가는 줄다리 앞. */}
             <Signpost label="농장" x={Math.min(cx + 290, w - edges.right - unit - 36)} y={cy + 32} onPress={() => go('farm')} />
-            <Signpost label="목장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 4} old={!ranch.open} dot={ranch.pens.some((p) => p?.ready)} onPress={() => (ranch.open ? go('ranch') : setRanchAsk('bridge'))} />
+            {seen.ranch && <Signpost label="목장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 4} old={!ranch.open} dot={ranch.pens.some((p) => p?.ready)} onPress={() => (ranch.open ? go('ranch') : setRanchAsk('bridge'))} />}
           </>
         ) : here === 'fishery' ? (
           <>
             <Fishery g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onBait={setFishAsk} />
             <Signpost label="광장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 4} onPress={() => go('plaza')} />
             {/* 광산으로 가는 오른쪽 다리 앞. 다리를 놓기 전에는 낡은 팻말. */}
-            <Signpost label="광산" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!mine.open} onPress={() => (mine.open ? go('mine') : setMineAsk(true))} />
+            {seen.mine && <Signpost label="광산" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!mine.open} onPress={() => (mine.open ? go('mine') : setMineAsk(true))} />}
           </>
         ) : here === 'mine' ? (
           <>
             <Mine g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} />
             <Signpost label="어장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 4} onPress={() => go('fishery')} />
             {/* 풍차섬으로 가는 오른쪽 다리 앞. */}
-            <Signpost label="풍차섬" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!mill.open} dot={millDone} onPress={() => (mill.open ? go('mill') : setMillAsk(true))} />
+            {seen.mill && <Signpost label="풍차섬" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!mill.open} dot={millDone} onPress={() => (mill.open ? go('mill') : setMillAsk(true))} />}
           </>
         ) : here === 'mill' ? (
           <>
@@ -356,7 +363,7 @@ export default function GameScreen() {
         ) : (
         <>
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <Farmyard rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} />
+          <Farmyard rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} />
         </View>
 
         {/* 밭 */}
@@ -436,9 +443,22 @@ export default function GameScreen() {
                 <Sprite name={id} />
               </BadgeButton>
             ))}
-            <BadgeButton label="지도" onPress={() => setMapOpen(true)} unit={unit} bg="#f6e6c0">
-              <Sprite name="map" />
+            <BadgeButton
+              label={g.extras.viewLock ? '고정됨' : '화면 고정'}
+              onPress={() => {
+                g.setViewLock(!g.extras.viewLock)
+                g.flash(g.extras.viewLock ? '이제 화면을 끌거나 확대할 수 있어요.' : '화면을 고정했어요. 밭을 만져도 움직이지 않아요.')
+              }}
+              unit={unit}
+              bg={g.extras.viewLock ? '#ffe08a' : '#f6e6c0'}
+            >
+              <Image source={icons[g.extras.viewLock ? 'lock' : 'lock_open']} contentFit="fill" style={{ width: unit * 0.5, height: unit * 0.5 }} />
             </BadgeButton>
+            {seen.plaza && (
+              <BadgeButton label="지도" onPress={() => setMapOpen(true)} unit={unit} bg="#f6e6c0">
+                <Sprite name="map" />
+              </BadgeButton>
+            )}
           </View>
 
           <View style={[styles.toolbar, { left: edges.left, right: edges.right, bottom: edges.bottom }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
@@ -499,6 +519,7 @@ export default function GameScreen() {
             <WorldMap
               here={here}
               open={reachable}
+              seen={seen}
               dots={{ farm: g.readyCount > 0, orchard: orchard.trees.some((t) => t && isRipe(t)), fishery: fishery.traps.some((t) => t && isFull(t)), ranch: ranch.pens.some((p) => p?.ready), mill: millDone, castle: castleReady }}
               onGo={(to) => {
                 setMapOpen(false)
@@ -628,6 +649,7 @@ export default function GameScreen() {
         </View>
       </View>
     </View>
+    </SeenIsles.Provider>
   )
 }
 

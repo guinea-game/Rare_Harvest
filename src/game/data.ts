@@ -503,13 +503,13 @@ export function gradeId(crop: ProduceId, grade: Exclude<Grade, 0>): RareId {
 
 export const produceName = (crop: ProduceId, grade: Grade) => (grade === 0 ? PRODUCE[crop].name : RARES[gradeId(crop, grade)].name)
 
-/** 최상급 · 희귀 · 그보다 높은 등급이 나오기 시작하는 횟수. 작물마다 그 작물을 거둔 횟수로 따로 센다. 초반에 비싼 작물이 나와 균형이 깨지지 않게 한다. */
-const GRADE_FROM = { top: 10, rare: 30, hero: 50, legend: 100, dream: 150, mythic: 200, celestial: 350, primordial: 500 }
+/** 고급 · 최상급 · 희귀 · 그보다 높은 등급이 나오기 시작하는 횟수. 작물마다 그 작물을 거둔 횟수로 따로 센다. 초반에 비싼 작물이 나와 균형이 깨지지 않게 한다. */
+const GRADE_FROM = { ripe: 5, top: 10, rare: 30, hero: 50, legend: 100, dream: 150, mythic: 200, celestial: 350, primordial: 500 }
 
 /**
  * 수확 등급 뽑기. 고급 · 최상급 · 희귀는 전체 수확(harvests)이 늘수록 조금씩 오른다.
- * 최상급과 그 위 등급은 그 작물을 GRADE_FROM 번 거둔 다음부터 나온다. 전설 이상은 그 작물을 거둘수록(grown) 오른다.
- * 고급 15%→최대 25% · 최상급 2%→최대 4% · 희귀 0.3%→최대 1.2%, 나머지는 일반.
+ * 고급부터 모든 등급은 그 작물을 GRADE_FROM 번 거둔 다음부터 나온다 (처음 몇 번은 늘 일반). 전설 이상은 그 작물을 거둘수록(grown) 오른다.
+ * 고급 10%→최대 20% · 최상급 2%→최대 4% · 희귀 0.3%→최대 1.2%, 나머지는 일반.
  */
 function gradeChances(harvests: number, grown = 0) {
   /** 풀린 순간 first 에서 시작해 수확할 때마다 step 씩, max 까지 오른다. */
@@ -520,18 +520,23 @@ function gradeChances(harvests: number, grown = 0) {
   const legend = after(GRADE_FROM.legend, 0.001, 0.00003, 0.005)
   const rare = grown >= GRADE_FROM.rare ? Math.min(0.012, 0.003 + harvests * 0.00003) : 0
   const top = grown >= GRADE_FROM.top ? Math.min(0.04, 0.02 + harvests * 0.0001) : 0
-  const ripe = Math.min(0.25, 0.15 + harvests * 0.001)
+  const ripe = grown >= GRADE_FROM.ripe ? Math.min(0.2, 0.1 + harvests * 0.0005) : 0
   // 빨리 자라는 작물만: 변종 5%→최대 9% · 영웅 0.25%→최대 1% · 환상 0.08%→최대 0.35%.
-  const odd = Math.min(0.09, 0.05 + harvests * 0.0004)
+  const odd = grown >= GRADE_FROM.ripe ? Math.min(0.09, 0.05 + harvests * 0.0004) : 0
   const hero = after(GRADE_FROM.hero, 0.0025, 0.00005, 0.01)
   const dream = after(GRADE_FROM.dream, 0.0008, 0.00002, 0.0035)
   return { primordial, celestial, mythic, legend, rare, top, ripe, odd, hero, dream }
 }
 
-/** harvests: 전체 수확 횟수, grown: 이 작물을 거둔 횟수. boost: 고급 이상 모든 등급의 확률에 곱하는 값 (제철 작물). */
-export function rollGrade(crop: ProduceId, harvests: number, grown: number, r = Math.random(), boost = 1): Grade {
+/** 농부 숙련도가 다 오르는 레벨. 여기서부터 등급 확률이 gradeChances 그대로다. */
+export const MASTERY_LEVEL = 100
+/** 농부 숙련도: Lv.1 에서는 고급 이상 확률이 1/4 이고, 레벨이 오를수록 고르게 늘어 MASTERY_LEVEL 에서 1 이 된다. */
+export const mastery = (level: number) => Math.min(1, 0.25 + (0.75 * (Math.max(1, level) - 1)) / (MASTERY_LEVEL - 1))
+
+/** harvests: 전체 수확 횟수, grown: 이 작물을 거둔 횟수. boost: 고급 이상 모든 등급의 확률에 곱하는 값 (제철 작물). level: 농부 레벨 (숙련도). */
+export function rollGrade(crop: ProduceId, harvests: number, grown: number, r = Math.random(), boost = 1, level = MASTERY_LEVEL): Grade {
   // 드문 등급부터 0 쪽에 차례로 놓여 있어서, r 을 나누면 모든 구간이 boost 배 넓어진다.
-  r /= boost
+  r /= boost * mastery(level)
   const p = gradeChances(harvests, grown)
   const quick = isQuick(crop)
   const slots: [Grade, number][] = [
@@ -554,11 +559,11 @@ export function rollGrade(crop: ProduceId, harvests: number, grown: number, r = 
 }
 
 /** 장터 등급(1 고급 · 2 최상급)을 수확 한 번에 뽑을 확률. 0(일반)은 사실상 항상 나오므로 1. */
-export function sellGradeChance(grade: SellGrade, harvests: number): number {
+export function sellGradeChance(grade: SellGrade, harvests: number, level = MASTERY_LEVEL): number {
   if (grade === 0) return 1
   // 의뢰 기한은 이미 풀린 작물 기준으로 잡는다.
   const { top, ripe } = gradeChances(harvests, Infinity)
-  return grade === 1 ? ripe : top
+  return (grade === 1 ? ripe : top) * mastery(level)
 }
 
 /**
@@ -566,9 +571,9 @@ export function sellGradeChance(grade: SellGrade, harvests: number): number {
  * 그 확률대로 qty개를 모으는 데 드는 기대 수확 횟수에 여유(2.2배)를 두고 날짜로 환산한다.
  * harvestsPerDay는 지금 열린 밭 수로 어림잡은 하루 수확 가능 횟수.
  */
-export function orderDays(grade: SellGrade, qty: number, harvests: number, harvestsPerDay: number): number {
+export function orderDays(grade: SellGrade, qty: number, harvests: number, harvestsPerDay: number, level = MASTERY_LEVEL): number {
   if (grade === 0) return 6
-  const chance = sellGradeChance(grade, harvests)
+  const chance = sellGradeChance(grade, harvests, level)
   const days = Math.ceil(((qty / chance) * 2.2) / Math.max(1, harvestsPerDay))
   return Math.min(90, Math.max(10, days))
 }

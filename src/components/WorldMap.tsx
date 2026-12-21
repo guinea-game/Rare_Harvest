@@ -82,6 +82,7 @@ function Isle({ isle, open, here, dot, onPress }: { isle: WorldIsle; open: boole
 export default function WorldMap({
   here,
   open,
+  seen,
   dots,
   onGo,
   onBridge,
@@ -90,6 +91,8 @@ export default function WorldMap({
   here: Island
   /** 지금 건너갈 수 있는 섬. */
   open: Record<Island, boolean>
+  /** 보이는 섬. 아직 안 보이는 섬은 지도에도 없다. */
+  seen: Record<Island, boolean>
   /** 새 소식이 있는 섬 (다 익은 열매, 가득 찬 통발 ...). */
   dots: Partial<Record<Island, boolean>>
   onGo: (to: Island) => void
@@ -112,8 +115,8 @@ export default function WorldMap({
       <PopIn>
         <View accessibilityViewIsModal style={styles.sheet}>
           <Image source={worldMap} contentFit="fill" style={StyleSheet.absoluteFill} />
-          {WORLD.map((w) => w.from && <Route key={`r-${w.id}`} a={at(w.from)} b={w.at} built={isPlace(w.id) && open[w.id]} />)}
-          {WORLD.map((w) => (
+          {WORLD.filter((w) => !isPlace(w.id) || seen[w.id]).map((w) => w.from && <Route key={`r-${w.id}`} a={at(w.from)} b={w.at} built={isPlace(w.id) && open[w.id]} />)}
+          {WORLD.filter((w) => !isPlace(w.id) || seen[w.id]).map((w) => (
             <Isle key={w.id} isle={w} here={w.id === here} open={isPlace(w.id) && open[w.id]} dot={isPlace(w.id) ? dots[w.id] : undefined} onPress={() => press(w)} />
           ))}
           <Trim corner={2} style={styles.title}>

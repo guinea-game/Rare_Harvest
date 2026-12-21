@@ -218,9 +218,9 @@ const DECO_AT = [
 ]
 
 /** (cx, cy): 밭 한가운데. 배경은 여기에 맞춰 놓이고 남는 가장자리는 잘린다. */
-type Props = { rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void }
+type Props = { rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 광장으로 가는 오른쪽 다리가 보이는지. */ plaza: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void }
 
-export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, boardCrops, boardDot, onBoard, onBag, onReady }: Props) {
+export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onReady }: Props) {
   const [boardDown, setBoardDown] = useState(false)
   const [barnDown, setBarnDown] = useState(false)
   const barn = { position: 'absolute', left: cx + BARN_X - BARN_W / 2, top: cy - BARN_UP - BARN_H, width: BARN_W, height: BARN_H } as const
@@ -239,7 +239,7 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
         <Image source={scenes[scene].front} onLoad={() => onLoad('front')} contentFit="fill" style={StyleSheet.absoluteFill} />
         {/* 왼쪽은 과수원섬, 오른쪽은 광장섬. 덧댄 하늘까지 뒤집어 가며 이어 붙인다. */}
         {bridge && SPANS.map((k) => <Image key={k} source={bridgeImages[scene]} contentFit="fill" style={[styles.bridge, { left: -k * 47 * PX }, k % 2 === 1 && styles.flip]} />)}
-        {SPANS.map((k) => (
+        {plaza && SPANS.map((k) => (
           <Image key={k} source={bridgeImages[scene]} contentFit="fill" style={[styles.bridge, { left: (432 + k * 47) * PX }, k % 2 === 0 && styles.flip]} />
         ))}
         <GroundLife butterflies={!rain && scene !== 'winter'} />

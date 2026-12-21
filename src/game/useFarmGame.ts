@@ -103,6 +103,7 @@ import {
 } from './shop'
 import type { EffectName, FolkId } from '../assets'
 import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './storage'
+import { PLACES, REVEAL_LEVEL, isleName } from './world'
 
 
 /** 화면 전체 연출. levelUp: 레벨 업, coins: 돈이 들어옴, shake: 최고 등급 수확. */
@@ -287,6 +288,7 @@ export function useFarmGame() {
     timers.current.add(t)
   }
 
+  const setViewLock = (on: boolean) => setExtras((x) => ({ ...x, viewLock: on }))
   const setOrchard = (v: Partial<OrchardState>) => setExtras((x) => ({ ...x, orchard: { ...x.orchard, ...v } }))
   const setFishery = (v: Partial<FisheryState>) => setExtras((x) => ({ ...x, fishery: { ...x.fishery, ...v } }))
   const setMine = (v: Partial<MineState>) => setExtras((x) => ({ ...x, mine: { ...x.mine, ...v } }))
@@ -350,6 +352,14 @@ export function useFarmGame() {
         setDragSlots(DRAG_START)
         addLog({ day, who: '농사 일지', text: `드래그 농사가 열렸다! (한 번에 ${DRAG_START}칸)`, kind: 'system' })
         flash('드래그 농사가 열렸어요! (밭을 쓸어 보세요)')
+      }
+      // 새 섬이 보이기 시작한다: 팻말이 서고, 광장은 다리와 지도까지 생긴다.
+      for (const id of PLACES) {
+        const at = REVEAL_LEVEL[id]
+        if (id === 'farm' || before >= at || after < at) continue
+        const text = id === 'plaza' ? '광장으로 가는 다리가 놓였다! 하늘섬 지도도 생겼다.' : `${isleName(id)}(으)로 가는 팻말이 섰다.`
+        addLog({ day, who: '농사 일지', text, kind: 'system' })
+        flash(id === 'plaza' ? '광장으로 가는 다리가 생겼어요! 지도도 열렸어요.' : `${isleName(id)} 팻말이 생겼어요! 다리를 놓으면 건너갈 수 있어요.`)
       }
     }
   }
@@ -612,7 +622,7 @@ export function useFarmGame() {
       const crop = plot.crop
       const boost = (inSeason(crop, season) ? SEASON_BOOST : 1) * (weather === 'rainbow' ? RAINBOW_BOOST : 1)
       // 폭풍에 쓰러진 작물은 일반 등급만 (별똥별이 떨어진 칸은 고급).
-      const grade = (plot.bent ? (plot.star ? 1 : 0) : Math.max(plot.star ? 1 : 0, rollGrade(crop, harvests, extras.grown[crop] ?? 0, undefined, boost))) as Grade
+      const grade = (plot.bent ? (plot.star ? 1 : 0) : Math.max(plot.star ? 1 : 0, rollGrade(crop, harvests, extras.grown[crop] ?? 0, undefined, boost, level))) as Grade
       countGrown(crop, 1, idx)
       // 일반 · 고급 · 최상급은 창고로 (장터에서 판매)
       // 모든 등급이 창고로 간다 (고급 이상은 도감에도 기록).
@@ -782,7 +792,7 @@ export function useFarmGame() {
 
     // 과수원: 하루 자란다. 열매가 열리면 열매마다 등급을 정해 둔다 (새 날의 계절로).
     const daySeason = SEASONS[Math.floor(day / 28) % 4]
-    const trees = extras.orchard.trees.map((t) => t && ripen(growTree(t), daySeason, (boost) => seasonFruitGrade(rollGrade(t.fruit, harvests, extras.grown[t.fruit] ?? 0, Math.random(), boost), FRUITS[t.fruit].season === daySeason, daySeason, boost)))
+    const trees = extras.orchard.trees.map((t) => t && ripen(growTree(t), daySeason, (boost) => seasonFruitGrade(rollGrade(t.fruit, harvests, extras.grown[t.fruit] ?? 0, Math.random(), boost, level), FRUITS[t.fruit].season === daySeason, daySeason, boost)))
     if (trees.some(Boolean)) setOrchard({ trees })
     // 어장: 통발에 물고기가 든다. 목장: 먹은 동물이 산물을 내놓는다 (못 쫓은 늑대가 먹이 하나를 훔쳐 먹었다).
     // 광산: 깨진 자리에 새 바위가 솟는다.
@@ -857,7 +867,7 @@ export function useFarmGame() {
         qty,
         reward: Math.round(sellPrice(crop, grade) * qty * pref.rewardMul),
         fame: 2 + grade * 2,
-        daysLeft: orderDays(grade, qty, harvests, opened.length / 4),
+        daysLeft: orderDays(grade, qty, harvests, opened.length / 4, level),
       })
     }
     if (fresh.length) setUnseen((u) => ({ ...u, trades: true }))
@@ -1092,7 +1102,7 @@ export function useFarmGame() {
     if (!isRipe(t0)) return flash(`${f.tree}에 열매가 열리려면 ${TREE_DAYS - t0.age}일 남았어요.`)
     if (stamina < PICK_COST) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
     // 옛 세이브처럼 등급이 아직 없으면 지금 정한다.
-    const t = ripen(t0, season, (boost) => seasonFruitGrade(rollGrade(t0.fruit, harvests, extras.grown[t0.fruit] ?? 0, Math.random(), boost), FRUITS[t0.fruit].season === season, season, boost))
+    const t = ripen(t0, season, (boost) => seasonFruitGrade(rollGrade(t0.fruit, harvests, extras.grown[t0.fruit] ?? 0, Math.random(), boost, level), FRUITS[t0.fruit].season === season, season, boost))
     const grade = t.grades![t.picked ?? 0]
     const last = fruitLeft(t) <= 1
     const next: Tree = last ? { fruit: t.fruit, age: 0, stump: true } : { ...t, picked: (t.picked ?? 0) + 1 }
@@ -1381,7 +1391,7 @@ export function useFarmGame() {
     setStamina((v) => v - PULL_COST)
     setFishery({ traps: traps.map((x, i) => (i === slot ? null : x)) })
     const fish = catchFish(t.bait, season, Math.random, weather === 'fog' ? FOG_MAGIC : 0)
-    const grades = Array.from({ length: catchCount(fish, season) }, () => rollGrade(fish, harvests, extras.grown[fish] ?? 0, undefined, BAITS[t.bait].boost))
+    const grades = Array.from({ length: catchCount(fish, season) }, () => rollGrade(fish, harvests, extras.grown[fish] ?? 0, undefined, BAITS[t.bait].boost, level))
     gather(fish, grades, TRAP_FLOAT + slot, FISH[fish].name)
   }
 
@@ -1439,7 +1449,7 @@ export function useFarmGame() {
       setStamina((v) => v - COLLECT_COST)
       setRanch({ pens: pens.map((x, i) => (i === slot ? { ...p, ready: false } : x)) })
       const good = a.good
-      gather(good, [rollGrade(good, harvests, extras.grown[good] ?? 0, undefined, loveBoost(p) * (weather === 'rainbow' ? RAINBOW_BOOST : 1))], PEN_FLOAT + slot, GOODS[good].name)
+      gather(good, [rollGrade(good, harvests, extras.grown[good] ?? 0, undefined, loveBoost(p) * (weather === 'rainbow' ? RAINBOW_BOOST : 1), level)], PEN_FLOAT + slot, GOODS[good].name)
       return
     }
     if (!p.petted) {
@@ -1645,6 +1655,7 @@ export function useFarmGame() {
     manaMushrooms,
     unlockStage,
     extras,
+    setViewLock,
     canClaim,
     produce,
     buySeed,

@@ -1,4 +1,10 @@
 import type { Island } from '../assets'
+import { CASTLE_LEVEL } from './castle'
+import { FISHERY_LEVEL } from './fishery'
+import { MILL_LEVEL } from './mill'
+import { MINE_LEVEL } from './mine'
+import { ORCHARD_LEVEL } from './orchard'
+import { RANCH_LEVEL } from './ranch'
 
 /**
  * 하늘섬 지도에 오르는 섬들.
@@ -38,3 +44,14 @@ export const PLACES: readonly Island[] = ['ranch', 'orchard', 'farm', 'plaza', '
 
 export const isPlace = (id: MapIsle): id is Island => (PLACES as readonly string[]).includes(id)
 export const isleName = (id: MapIsle) => WORLD.find((w) => w.id === id)?.name ?? id
+
+/** 광장으로 가는 다리가 생기는 레벨. 처음엔 농장섬만 보인다. */
+export const PLAZA_LEVEL = 3
+/**
+ * 섬이 보이기 시작하는 레벨. 그 전에는 팻말 · 다리 · 지도 · 멀리 보이는 섬 그림이 모두 없다.
+ * 보인 뒤에도 다리를 놓아야 하는 섬은 낡은 팻말로 서 있다가 다리를 놓으면 건너갈 수 있다.
+ */
+export const REVEAL_LEVEL: Record<Island, number> = { farm: 1, plaza: PLAZA_LEVEL, orchard: ORCHARD_LEVEL, fishery: FISHERY_LEVEL, ranch: RANCH_LEVEL, mine: MINE_LEVEL, mill: MILL_LEVEL, castle: CASTLE_LEVEL }
+/** 지금 보이는 섬. 이미 다리를 놓은 섬은 레벨과 상관없이 보인다. */
+export const seenIsles = (level: number, open: Partial<Record<Island, boolean>>) =>
+  Object.fromEntries(PLACES.map((id) => [id, level >= REVEAL_LEVEL[id] || !!open[id]])) as Record<Island, boolean>
