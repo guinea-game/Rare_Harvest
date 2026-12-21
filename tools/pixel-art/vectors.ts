@@ -954,49 +954,7 @@ export const ICONS = { coin, star, sun, rain_cloud: rainCloud, snow_cloud: snowC
 
 /* ---------- 손님 초상화 ---------- */
 
-const bust = (o: { skin: string; cloth: string; trim: string; back?: string; front?: string; faceY?: number }) => svg(`
-  ${o.back ?? ''}
-  <path d="M8 102 C8 80 28 74 50 74 C72 74 92 80 92 102Z" fill="${o.cloth}" stroke="${INK}" stroke-width="4"/>
-  <path d="M36 76 L64 76 L50 94Z" fill="${o.trim}"/>
-  <path d="M24 44 C24 24 76 24 76 44 L76 56 C76 74 64 82 50 82 C36 82 24 74 24 56Z" fill="${o.skin}" stroke="${INK}" stroke-width="4"/>
-  ${o.front ?? ''}
-  ${face(50, o.faceY ?? 58)}`)
-
-const innkeeper = bust({
-  skin: '#f2b98c', cloth: '#b8503c', trim: '#fff4e0', faceY: 48,
-  front: `
-  <path d="M22 46 L26 60 L38 62 L50 58 L62 62 L74 60 L78 46 C82 74 70 92 50 92 C30 92 18 74 22 46Z" fill="#8a5230" stroke="${INK}" stroke-width="4"/>
-  <path d="M26 34 C28 18 72 18 74 34 C62 28 38 28 26 34Z" fill="#8a5230" stroke="${INK}" stroke-width="4"/>`,
-})
-const mage = bust({
-  skin: '#ffdcc0', cloth: '#6a4ab8', trim: '#ffd84a',
-  back: `<path d="M20 40 C10 60 10 84 18 96 L82 96 C90 84 90 60 80 40Z" fill="#b89cf0" stroke="${INK}" stroke-width="4"/>`,
-  front: `
-  <path d="M24 56 L24 40 L76 40 L76 56 L68 48 L50 46 L32 48Z" fill="#b89cf0"/>
-  <path d="M28 34 L58 0 L72 34Z" fill="#5a3ca8" stroke="${INK}" stroke-width="4"/>
-  <path d="M4 38 C4 30 96 30 96 38 C96 46 4 46 4 38Z" fill="#7a5ad0" stroke="${INK}" stroke-width="4"/>
-  <path d="M30 26 L70 26 L72 33 L28 33Z" fill="#ffd84a"/>`,
-})
-const knight = bust({
-  skin: '#f6c8a0', cloth: '#93a4b8', trim: '#3f6ab8',
-  back: `<path d="M48 14 C40 2 60 0 74 6 C88 12 92 28 86 40 C78 26 66 20 48 20Z" fill="#e0443c" stroke="${INK}" stroke-width="4"/>`,
-  front: `<path d="M20 70 L20 42 C20 14 80 14 80 42 L80 70 L70 76 L70 48 L54 44 L50 54 L46 44 L30 48 L30 76Z" fill="#c4d0dc" stroke="${INK}" stroke-width="4"/>`,
-})
-const healer = bust({
-  skin: '#ffe0c8', cloth: '#f6f2ff', trim: '#62cfa4',
-  back: `<path d="M16 46 C14 10 86 10 84 46 L90 92 L10 92Z" fill="#ffffff" stroke="${INK}" stroke-width="4"/>`,
-  front: `
-  <path d="M24 66 L24 40 C26 22 74 22 76 40 L76 66 L70 56 L66 44 L50 40 L34 44 L30 56Z" fill="#ffd47a"/>
-  <path d="M50 16 C42 10 40 24 50 30 C60 24 58 10 50 16Z" fill="#ff7a96" stroke="${INK}" stroke-width="3"/>`,
-})
-const hero = bust({
-  skin: '#f8cca4', cloth: '#3f7ad0', trim: '#ffd84a',
-  back: `<path d="M4 102 L14 74 L86 74 L96 102Z" fill="#d8403c" stroke="${INK}" stroke-width="4"/>`,
-  front: `
-  <path d="M18 58 L12 34 L24 36 L22 12 L40 22 L52 4 L62 22 L82 12 L78 36 L90 34 L82 58 L72 46 L28 46Z" fill="#a8602e" stroke="${INK}" stroke-width="4"/>
-  <path d="M24 40 L76 40 L76 47 L24 47Z" fill="#ffd84a"/>
-  <path d="M46 38 L54 38 L54 49 L46 49Z" fill="#e0443c"/>`,
-})
+/* 이름 있는 손님 얼굴은 portraits.py 가 한 px 씩 찍는다. */
 /** 아직 익명인 손님: 두건에 가린 얼굴. */
 const anon = svg(`
   <path d="M8 102 C8 80 28 74 50 74 C72 74 92 80 92 102Z" fill="#6a6478" stroke="${INK}" stroke-width="4"/>
@@ -1380,11 +1338,6 @@ export const SPRITES = {
   sun_mandarin: mandarinSun,
   shop: shop,
   egg: egg,
-  npc_innkeeper: innkeeper,
-  npc_mage: mage,
-  npc_knight: knight,
-  npc_healer: healer,
-  npc_hero: hero,
   npc_anon: anon,
   deco_fence: fence,
   deco_flowerbed: flowerbed,
