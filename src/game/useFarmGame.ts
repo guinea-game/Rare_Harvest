@@ -104,6 +104,7 @@ import {
 import type { EffectName, FolkId } from '../assets'
 import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './storage'
 import { PLACES, REVEAL_LEVEL, isleName } from './world'
+import { MULE_LOAD, dueMedals, isTribute, medalOf, tributeReward, type Load } from './medal'
 
 
 /** 화면 전체 연출. levelUp: 레벨 업, coins: 돈이 들어옴, shake: 최고 등급 수확. */
@@ -1355,6 +1356,38 @@ export function useFarmGame() {
     return true
   }
 
+  /**
+   * 왕궁 납품: 노새에 실은 특상품(최상급 이상)을 바친다. 하루에 한 번.
+   * 받는 것: 골드 · 다이아, 그리고 명성이 넘은 훈장 (훈장마다 상이 따로 붙는다). 결과를 돌려주고, 연출은 화면에서 한다.
+   */
+  const tribute = (load: Load[]) => {
+    const items = load.filter((l) => l.n > 0)
+    const count = items.reduce((s, l) => s + l.n, 0)
+    if (!extras.castle.open || count === 0) return null
+    if (extras.tributeDay === day) {
+      flash('노새가 오늘은 쉬어야 해요. 내일 다시 다녀올 수 있어요.')
+      return null
+    }
+    if (count > MULE_LOAD || items.some((l) => !isTribute(l.grade) || inventory[l.crop][l.grade] < l.n)) {
+      flash('실을 물건이 모자라요.')
+      return null
+    }
+    const reward = tributeReward(items)
+    const medals = dueMedals(fame, extras.medals)
+    const bonus = medals.reduce((s, id) => ({ gold: s.gold + medalOf(id).gold, diamonds: s.diamonds + medalOf(id).diamonds }), { gold: 0, diamonds: 0 })
+    setInventory((inv) => {
+      const next = { ...inv }
+      for (const l of items) next[l.crop] = { ...next[l.crop], [l.grade]: next[l.crop][l.grade] - l.n }
+      return next
+    })
+    setExtras((x) => ({ ...x, tributeDay: day, medals: [...x.medals, ...medals] }))
+    earn(reward.gold + bonus.gold)
+    if (reward.diamonds + bonus.diamonds) setDiamonds((v) => v + reward.diamonds + bonus.diamonds)
+    addLog({ day, who: '왕궁', text: `노새에 특상품 ${count}개를 실어 왕께 바쳤다. +${reward.gold}G${reward.diamonds ? ` · 다이아 ${reward.diamonds}개` : ''}`, kind: 'system' })
+    for (const id of medals) addLog({ day, who: '왕궁', text: `「${medalOf(id).name}」을 받았다! +${medalOf(id).gold}G · 다이아 ${medalOf(id).diamonds}개`, kind: 'rare' })
+    return { ...reward, medals, bonus }
+  }
+
   const openFishery = () => {
     if (extras.fishery.open || level < FISHERY_LEVEL || !pay({ gold: FISHERY_PRICE })) return false
     setFishery({ open: true })
@@ -1656,6 +1689,7 @@ export function useFarmGame() {
     unlockStage,
     extras,
     setViewLock,
+    tribute,
     canClaim,
     produce,
     buySeed,

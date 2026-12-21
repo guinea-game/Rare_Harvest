@@ -11,6 +11,7 @@ import type { Errand } from './folk'
 import { FRUITS, TREE_SLOTS, emptyOrchard, type OrchardState } from './orchard'
 import { emptyRanch, type RanchState } from './ranch'
 import type { Special } from './weather'
+import type { MedalId } from './medal'
 import { ALL_GRADES, CROPS, PRODUCE, gradeId, isHidden, isQuick, isSeasonal, type CropId, type Grade, type ProduceId, type RareId } from './data'
 
 /* ---------- 종자 상점 ---------- */
@@ -148,8 +149,12 @@ export type Extras = {
   weather: Special | null
   /** 화면 고정: 켜면 섬을 끌거나 확대 · 축소하지 않는다. */
   viewLock: boolean
+  /** 받은 훈장 (받은 순서). */
+  medals: MedalId[]
+  /** 노새가 마지막으로 왕궁에 다녀온 날. */
+  tributeDay: number
 }
-export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), mine: emptyMine(), mill: emptyMill(), castle: emptyCastle(), errand: null, ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0, weather: null, viewLock: false })
+export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), mine: emptyMine(), mill: emptyMill(), castle: emptyCastle(), errand: null, ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0, weather: null, viewLock: false, medals: [], tributeDay: 0 })
 
 /**
  * 저장된 값에 빠진 항목을 채운다. 종류가 생기기 전에 데려온 강아지는 누렁이다.

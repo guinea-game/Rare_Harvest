@@ -4,13 +4,15 @@ import type { FolkId } from '../assets'
 import type { Special } from './weather'
 import type { Need, Want } from './castle'
 
-export type FolkTalk = { season: string; rain: boolean; weather: Special | null }
+/** honor: 가진 훈장 중 가장 높은 것의 이름 (없으면 없음). 훈장을 받으면 사람들이 더 정중하게 대한다. */
+export type FolkTalk = { season: string; rain: boolean; weather: Special | null; honor?: string }
 
-type Lines = { name: string; any: string[]; rain?: string[]; season?: Partial<Record<string, string[]>>; weather?: Partial<Record<Special, string[]>> }
+type Lines = { name: string; any: string[]; honor?: string[]; rain?: string[]; season?: Partial<Record<string, string[]>>; weather?: Partial<Record<Special, string[]>> }
 
 export const FOLK_LINES: Record<FolkId, Lines> = {
   guard: {
     name: '경비병',
+    honor: ['충성! {훈장}을 받으신 분이시군요. 지나가시지요!', '농부님 오시면 길을 비켜 드리라는 명을 받았습니다.'],
     any: [
       '경매장 앞은 이상 무! ...아, 농부님이시군요.',
       '근무 중엔 잡담 금지입니다. ...그래도 오늘 날씨는 좋네요.',
@@ -23,6 +25,7 @@ export const FOLK_LINES: Record<FolkId, Lines> = {
   },
   knight: {
     name: '기사',
+    honor: ['{훈장}을 받으셨다고요? 기사단에서도 이야기가 자자합니다.', '귀하의 밭이 왕국을 먹여 살리지요. 경례를 받아 주십시오.'],
     any: [
       '명예로운 농부여, 오늘도 땅을 지키는가!',
       '검보다 괭이가 세상을 더 많이 먹여 살리지. 존경하오.',
@@ -35,6 +38,7 @@ export const FOLK_LINES: Record<FolkId, Lines> = {
   },
   merchant: {
     name: '상인',
+    honor: ['어이쿠, {훈장} 어르신! 오늘은 특별히 모시겠습니다요.', '훈장 받은 농부님 물건이라 하면 값이 두 배로 뛰어요!'],
     any: [
       '싸게 사서 비싸게! 경매장에 좋은 작물을 맡겨 보시게.',
       '요즘 고급 등급이 금값이야. 밭을 잘 살펴봐.',
@@ -47,6 +51,7 @@ export const FOLK_LINES: Record<FolkId, Lines> = {
   },
   child: {
     name: '꼬마',
+    honor: ['우와, 그거 진짜 {훈장}이에요? 한 번만 만져 봐도 돼요?', '나도 크면 농부님처럼 훈장 받을 거예요!'],
     any: [
       '농부 아저씨! 아니 누나? 아무튼 안녕!',
       '분수에 동전 던지면 소원이 이뤄진대! 나는 강아지 갖고 싶어.',
@@ -60,6 +65,7 @@ export const FOLK_LINES: Record<FolkId, Lines> = {
   },
   mage: {
     name: '마법사',
+    honor: ['{훈장}… 왕께서 아무에게나 주시는 게 아니지요. 존경합니다.', '당신의 작물엔 이제 작은 축복이 깃들어 있군요.'],
     any: [
       '흠... 그대 밭에서 마나의 기운이 느껴지는군.',
       '마나 송이는 달빛을 먹고 자라지. 소중히 다루게.',
@@ -72,6 +78,7 @@ export const FOLK_LINES: Record<FolkId, Lines> = {
   },
   smith: {
     name: '대장장이',
+    honor: ['{훈장} 받은 분 연장은 내가 공짜로 손봐 드리지!', '허허, 그 훈장 테두리 세공 좀 보게. 왕궁 장인 솜씨야.'],
     any: [
       '쾅! 쾅! ...어, 왔나? 도구 손볼 거 있으면 말해.',
       '좋은 괭이는 좋은 철에서 나오지. 광산 철광석 좀 캐 와.',
@@ -85,6 +92,7 @@ export const FOLK_LINES: Record<FolkId, Lines> = {
   },
   bard: {
     name: '음유시인',
+    honor: ['♪ {훈장}의 농부여, 하늘섬에 이름을 새기네 ♪', '새 노래 주인공으로 모셔도 될까요? 벌써 두 절이나 지었답니다.'],
     any: [
       '♪ 하늘섬 농부의 노래를 들어 보시겠소? 씨 뿌리고~ 물 주고~ ♪',
       '그대의 전설 작물 이야기는 노래 세 곡쯤 되겠군.',
@@ -98,6 +106,7 @@ export const FOLK_LINES: Record<FolkId, Lines> = {
   },
   lady: {
     name: '귀부인',
+    honor: ['어머, {훈장}의 주인공이시군요. 다음 다과회에 꼭 모시고 싶어요.', '왕궁에서 당신 이야기를 들었답니다. 정말 영광이에요.'],
     any: [
       '어머, 흙냄새... 아니, 좋은 의미로요. 건강한 냄새죠.',
       '성에서 열리는 다과회에 별빛 크림이 나온대요. 꼭 맛보고 싶어요.',
@@ -113,6 +122,11 @@ export const FOLK_LINES: Record<FolkId, Lines> = {
 /** 지금 날씨 · 계절에 맞는 말 하나 (방금 한 말은 피한다). */
 export function folkLine(id: FolkId, ctx: FolkTalk, last?: string, rnd: () => number = Math.random) {
   const l = FOLK_LINES[id]
+  // 훈장을 받은 뒤로는 절반쯤 정중한 인사를 건넨다. {훈장} 은 가장 높은 훈장 이름.
+  if (ctx.honor && l.honor?.length && rnd() < 0.5) {
+    const lines = l.honor.map((s) => s.replace('{훈장}', ctx.honor!)).filter((s) => s !== last)
+    if (lines.length) return lines[Math.floor(rnd() * lines.length)]
+  }
   const pool = [...l.any, ...(ctx.rain ? (l.rain ?? []) : []), ...(l.season?.[ctx.season] ?? []), ...(ctx.weather ? (l.weather?.[ctx.weather] ?? []) : [])]
   const fresh = pool.filter((s) => s !== last)
   return fresh[Math.floor(rnd() * fresh.length)] ?? pool[0]

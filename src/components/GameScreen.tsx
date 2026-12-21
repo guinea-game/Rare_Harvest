@@ -34,6 +34,8 @@ import Signpost from './Signpost'
 import Sprite from './Sprite'
 import SlideIn from './SlideIn'
 import WorldMap from './WorldMap'
+import { medalOf } from '../game/medal'
+import { AudienceModal, HomeModal, LoadModal, MuleRun, MuleStall, type TributeResult } from './Tribute'
 import { setBgmWinter } from './Bgm'
 import { CASTLE_BRIDGE, Castle, DecreeModal, MILL_BRIDGE, MachineModal, Mill, canFulfill } from './SkyIsles'
 import type { MachineId } from '../game/mill'
@@ -128,6 +130,11 @@ export default function GameScreen() {
   /** 풍차섬 · 성섬 창: 다리 놓기 / 열기구 표, 기계 하나, 의뢰 한 장. */
   const [millAsk, setMillAsk] = useState(false)
   const [castleAsk, setCastleAsk] = useState(false)
+  /** 왕궁 납품: 짐 싣기 창, 걷는 중인 노새(바친 결과), 알현 창. 집 안 진열장. */
+  const [loadOpen, setLoadOpen] = useState(false)
+  const [muleRun, setMuleRun] = useState<TributeResult | null>(null)
+  const [audience, setAudience] = useState<TributeResult | null>(null)
+  const [homeOpen, setHomeOpen] = useState(false)
   const [machine, setMachine] = useState<MachineId | null>(null)
   const [decree, setDecree] = useState<number | null>(null)
   /** 광장 사람의 부탁 창, 들어준 뒤 그 사람이 하는 고맙다는 말. */
@@ -318,7 +325,7 @@ export default function GameScreen() {
         <SlideIn key={here} from={side * w} skip={!moved}>
         {here === 'plaza' ? (
           <>
-            <Plaza rain={g.rain} scene={scene} cx={cx} cy={cy} skin={g.extras.skin} onOpen={setTab} fishery={fishery.open} season={g.season} wished={g.wishedToday} onWish={g.wish} weather={g.weather} errand={g.extras.errand} heard={heard} onErrand={() => setErrandOpen(true)} castle={castle.open} balloon={seen.castle} onBalloon={() => (castle.open ? go('castle') : setCastleAsk(true))} />
+            <Plaza rain={g.rain} scene={scene} cx={cx} cy={cy} skin={g.extras.skin} onOpen={setTab} fishery={fishery.open} season={g.season} wished={g.wishedToday} onWish={g.wish} weather={g.weather} errand={g.extras.errand} heard={heard} onErrand={() => setErrandOpen(true)} castle={castle.open} balloon={seen.castle} honor={g.extras.medals.length ? medalOf(g.extras.medals[g.extras.medals.length - 1]).name : undefined} onBalloon={() => (castle.open ? go('castle') : setCastleAsk(true))} />
             <Signpost label="농장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 40} onPress={() => go('farm')} />
             {/* 어장으로 가는 오른쪽 다리 앞. 다리를 놓기 전에는 낡은 팻말. */}
             {seen.fishery && <Signpost label="어장" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!fishery.open} dot={fishery.traps.some((t) => t && isFull(t))} onPress={() => (fishery.open ? go('fishery') : setFishAsk('bridge'))} />}
@@ -352,6 +359,8 @@ export default function GameScreen() {
         ) : here === 'castle' ? (
           <>
             <Castle g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onDecree={setDecree} />
+            {!muleRun && !audience && <MuleStall cx={cx} cy={cy} rested={g.extras.tributeDay === g.day} onPress={() => setLoadOpen(true)} />}
+            {muleRun && !audience && <MuleRun cx={cx} cy={cy} onArrive={() => setAudience(muleRun)} />}
             {/* 열기구 선착장 앞: 광장으로 돌아간다. */}
             <Signpost label="광장" left x={Math.max(cx - 290, edges.left + 26)} y={cy + 30} onPress={() => go('plaza')} />
           </>
@@ -363,7 +372,7 @@ export default function GameScreen() {
         ) : (
         <>
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <Farmyard rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} />
+          <Farmyard rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onHouse={() => setHomeOpen(true)} />
         </View>
 
         {/* 밭 */}
@@ -538,6 +547,28 @@ export default function GameScreen() {
             />
           )}
           {merchantOpen && <MerchantModal g={g} onClose={() => setMerchantOpen(false)} />}
+          {loadOpen && (
+            <LoadModal
+              g={g}
+              onClose={() => setLoadOpen(false)}
+              onGo={(load) => {
+                const res = g.tribute(load)
+                if (!res) return
+                setLoadOpen(false)
+                setMuleRun(res)
+              }}
+            />
+          )}
+          {audience && (
+            <AudienceModal
+              result={audience}
+              onClose={() => {
+                setAudience(null)
+                setMuleRun(null)
+              }}
+            />
+          )}
+          {homeOpen && <HomeModal g={g} onClose={() => setHomeOpen(false)} />}
           {orchardAsk === 'bridge' && (
             <BridgeModal
               level={g.level}

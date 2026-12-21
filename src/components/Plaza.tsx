@@ -115,7 +115,7 @@ const BUILDINGS: { id: PlazaShop; label: string; w: number; h: number; x: number
 const FESTA = { 봄: 'spring', 여름: 'summer', 가을: 'autumn', 겨울: 'winter' } as const
 
 /** 광장섬: 건물을 누르면 가게 창이 열린다. 분수 앞 장식은 계절마다 바뀐다. */
-export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, season, wished, onWish, castle, balloon, onBalloon, weather = null, errand, heard, onErrand }: {
+export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, season, wished, onWish, castle, balloon, onBalloon, honor, weather = null, errand, heard, onErrand }: {
   rain: boolean
   scene: Scene
   cx: number
@@ -132,6 +132,8 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
   castle: boolean
   /** 성섬 열기구가 보이는지 (성섬 레벨이 되기 전에는 없다). */
   balloon: boolean
+  /** 가장 높은 훈장 이름 (없으면 없음). */
+  honor?: string
   onBalloon: () => void
   /** 오늘의 특별한 날씨: 사람들이 그 얘기를 한다. */
   weather?: FolkTalk['weather']
@@ -144,7 +146,7 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
   const first = (id?: FolkId) => (id ? PEOPLE.findIndex((p) => p.id === id) : -1)
   const asker = first(errand?.folk)
   const thanker = first(heard?.folk)
-  const talk: FolkTalk = { season, rain, weather }
+  const talk: FolkTalk = { season, rain, weather, honor }
   const festa = FESTA[season as keyof typeof FESTA] ?? 'spring'
   const frame = backdropFrame(cx, cy)
   const art = plazaArt[scene === 'winter' ? 'winter' : 'plain']

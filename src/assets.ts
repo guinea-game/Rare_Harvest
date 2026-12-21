@@ -1,5 +1,6 @@
 import type { SpriteName } from './game/data'
 import type { DogId, SkinId } from './game/shop'
+import type { MedalId } from './game/medal'
 
 // 픽셀 그림. tools/pixel-art/build.sh 로 만든다. Metro 는 문자열 그대로의 require 만 알아들어서 하나씩 적는다.
 // expo-image 에는 최근접 확대가 없어 원본 1px 을 8px 로 미리 키운 PNG 다 (작물 24px → 192px).
@@ -700,3 +701,14 @@ export const fontAssets = {
 export const bgmSound = require('../assets/audio/harvest_lullaby.mp3')
 /** 겨울 배경음 (방울 소리). */
 export const bgmWinter = require('../assets/audio/winter_bells.mp3')
+
+/** 왕궁 납품 노새 (32×24px 4장) · 훈장 · 집 안 전시실. 그림은 tools/pixel-art/medals.py. */
+export const muleWalk = { source: require('../assets/pixel/mule_walk.png'), frames: 4, fps: 6, w: 32, h: 24 }
+export const medalArt: Record<MedalId, number> = {
+  diligence: require('../assets/pixel/medal_diligence.png'),
+  harvest: require('../assets/pixel/medal_harvest.png'),
+  golden: require('../assets/pixel/medal_golden.png'),
+  skyisle: require('../assets/pixel/medal_skyisle.png'),
+  kingdom: require('../assets/pixel/medal_kingdom.png'),
+}
+export const homeRoom = require('../assets/pixel/home_room.png')
