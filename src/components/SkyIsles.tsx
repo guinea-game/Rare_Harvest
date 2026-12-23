@@ -7,6 +7,7 @@ import { CASTLE_LEVEL, CASTLE_PRICE, DECREE_DAYS, RANKS, ROYALS, rankOf, royalAs
 import { GRADES, PRODUCE, gradeId, type SpriteName } from '../game/data'
 import { ARTISANS, MACHINES, MACHINE_IDS, MILL_BATCH, MILL_LEVEL, MILL_PRICE, RECIPES, type MachineId, type Stuff } from '../game/mill'
 import { ORES } from '../game/mine'
+import { recipeOf as palRecipe } from '../game/companions'
 import { DECREE_FLOAT, MILL_FLOAT, type FarmGame, type Float } from '../game/useFarmGame'
 import { PX, colors, snap } from '../theme'
 import { SkyLife } from './Ambience'
@@ -178,8 +179,8 @@ const DECREE_AT: [number, number][] = [
 const SCROLL_W = 14 * PX
 const SCROLL_H = 18 * PX
 
-export const needName = (x: Need) => (x.kind === 'produce' ? `${PRODUCE[x.id].name}${x.grade ? ` (${GRADES[x.grade].label})` : ''}` : x.kind === 'ore' ? ORES[x.id].name : ARTISANS[x.id].name)
-export const needSprite = (x: Need): SpriteName => (x.kind === 'produce' ? (x.grade ? (gradeId(x.id, x.grade) as SpriteName) : x.id) : x.kind === 'ore' ? `ore_${x.id}` : `art_${x.id}`)
+export const needName = (x: Need) => (x.kind === 'produce' ? `${PRODUCE[x.id].name}${x.grade ? ` (${GRADES[x.grade].label})` : ''}` : x.kind === 'ore' ? ORES[x.id].name : x.kind === 'art' ? ARTISANS[x.id].name : palRecipe(x.id).name)
+export const needSprite = (x: Need): SpriteName => (x.kind === 'produce' ? (x.grade ? (gradeId(x.id, x.grade) as SpriteName) : x.id) : x.kind === 'ore' ? `ore_${x.id}` : x.kind === 'art' ? `art_${x.id}` : `rc_${x.id}`)
 export const canFulfill = (g: FarmGame, d: Decree) => d.needs.every((x) => g.needHave(x) >= x.n)
 
 function Scroll({ from, ready, floats, onPress, label }: { from: Royal; ready: boolean; floats: Float[]; onPress: () => void; label: string }) {

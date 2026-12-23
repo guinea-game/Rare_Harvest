@@ -3,6 +3,7 @@
 import type { Grade, ProduceId } from './data'
 import type { ArtisanId } from './mill'
 import type { OreId } from './mine'
+import type { RecipeId } from './companions'
 
 export const CASTLE_LEVEL = 30
 export const CASTLE_PRICE = 10000
@@ -11,7 +12,7 @@ export const DECREE_SLOTS = 3
 export const DECREE_DAYS = 7
 
 /** 왕실이 바라는 것 하나. produce 는 등급까지 맞아야 한다. */
-export type Want = { kind: 'produce'; id: ProduceId; grade: Grade } | { kind: 'ore'; id: OreId } | { kind: 'art'; id: ArtisanId }
+export type Want = { kind: 'produce'; id: ProduceId; grade: Grade } | { kind: 'ore'; id: OreId } | { kind: 'art'; id: ArtisanId } | { kind: 'dish'; id: RecipeId } | { kind: 'potion'; id: RecipeId }
 export type Need = Want & { n: number }
 /** from: 의뢰를 보낸 왕실 사람 (없으면 왕 — 왕실 사람이 생기기 전의 저장). */
 export type Decree = { id: number; from?: Royal; needs: Need[]; gold: number; favor: number; diamonds: number; daysLeft: number }
@@ -34,7 +35,7 @@ export const ROYALS: Record<Royal, { name: string; likes: PoolId[]; qty: number;
   },
   queen: {
     name: '여왕 셀레스트',
-    likes: ['cropsHigh', 'artFine', 'gems', 'fruits', 'goods'],
+    likes: ['cropsHigh', 'artFine', 'gems', 'potions', 'fruits', 'goods'],
     qty: 1,
     gold: 0.9,
     favor: 1.5,
@@ -44,7 +45,7 @@ export const ROYALS: Record<Royal, { name: string; likes: PoolId[]; qty: number;
   },
   prince: {
     name: '왕자 루카',
-    likes: ['fish', 'goods', 'artFood', 'oresBase'],
+    likes: ['fish', 'goods', 'artFood', 'potions', 'oresBase'],
     qty: 1,
     gold: 1,
     favor: 1,
@@ -55,7 +56,7 @@ export const ROYALS: Record<Royal, { name: string; likes: PoolId[]; qty: number;
 }
 export const ROYAL_IDS = Object.keys(ROYALS) as Royal[]
 /** 의뢰 후보 무더기. */
-export type PoolId = 'crops' | 'cropsHigh' | 'fruits' | 'fish' | 'goods' | 'oresBase' | 'oresRich' | 'gems' | 'artPlain' | 'artFood' | 'artFine'
+export type PoolId = 'crops' | 'cropsHigh' | 'fruits' | 'fish' | 'goods' | 'oresBase' | 'oresRich' | 'gems' | 'artPlain' | 'artFood' | 'artFine' | 'potions'
 
 export const RANKS: { favor: number; title: string; diamonds: number }[] = [
   { favor: 0, title: '평민', diamonds: 0 },

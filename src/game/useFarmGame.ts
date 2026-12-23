@@ -70,6 +70,29 @@ import { WISH_COST, rollWish } from './plaza'
 import { GEM_DIAMOND, HIT_COST, MINE_DIAMOND, MINE_LEVEL, MINE_PRICE, ORES, ORE_YIELD, ROCK_HP, STONE_COPPER, refillRocks, type MineState, type OreId } from './mine'
 import { ARTISANS, FRUIT_ORDER, MACHINES, MACHINE_IDS, MILL_BATCH, MILL_LEVEL, MILL_PRICE, RECIPES, nightMill, recipeOf, type ArtisanId, type MachineId, type MillState, type Stuff } from './mill'
 import { ERRAND_CHANCE, ERRAND_DAYS, ERRAND_FAME, FOLK_ERRAND, FOLK_WANTS, type Errand } from './folk'
+import {
+  ALCHEMIST_LEVEL,
+  BATCH_MAX,
+  PALS,
+  STAMINA_POTION,
+  VILLAGE_LEVEL,
+  VILLAGE_PRICE,
+  batchItems,
+  finishStar,
+  isOre,
+  itemPrice,
+  judge,
+  masteryLevel,
+  recipeOf as palRecipe,
+  DISH_DAYS,
+  type Item,
+  type Taste,
+  type Pal,
+  type PalId,
+  type RecipeId,
+  type VillageState,
+} from './companions'
+import { MARKET_LEVEL, MARKET_PRICE, SHELF_MAX, payDay, sellDay, workerOf, type MarketState } from './market'
 import { CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
@@ -295,6 +318,9 @@ export function useFarmGame() {
   const setMine = (v: Partial<MineState>) => setExtras((x) => ({ ...x, mine: { ...x.mine, ...v } }))
   const setMill = (v: Partial<MillState>) => setExtras((x) => ({ ...x, mill: { ...x.mill, ...v } }))
   const setCastle = (v: Partial<CastleState>) => setExtras((x) => ({ ...x, castle: { ...x.castle, ...v } }))
+  const setVillage = (v: Partial<VillageState>) => setExtras((x) => ({ ...x, village: { ...x.village, ...v } }))
+  const setMarket = (v: Partial<MarketState>) => setExtras((x) => ({ ...x, market: { ...x.market, ...v } }))
+  const setPal = (who: PalId, v: Partial<Pal>) => setExtras((x) => ({ ...x, village: { ...x.village, [who]: { ...x.village[who], ...v } } }))
   const setRanch = (v: Partial<RanchState>) => setExtras((x) => ({ ...x, ranch: { ...x.ranch, ...v } }))
 
   const setEvent = (event: GameEvent | null) => setExtras((x) => ({ ...x, event }))
@@ -697,12 +723,14 @@ export function useFarmGame() {
       artPlain: art(['flour', 'yarn']),
       artFood: art(['bread', 'pie']),
       artFine: art(['butter', 'cheese', 'jam']),
+      potions: extras.village.known.filter((r) => palRecipe(r).who === 'alchemist').map((r): Wish => ({ need: { kind: 'potion', id: r }, price: itemPrice(r, 1), n: [1, 2] })),
     }
   }
   /** 지금 가질 수 있는 것인지: 해금한 작물 (고급 이상은 한 번이라도 거둔 것), 심은 과일, 연 섬의 산물. */
   const canGet = (w: Want) => {
     const { orchard, fishery, ranch, mine, mill } = extras
     if (w.kind === 'ore') return mine.open
+    if (w.kind === 'dish' || w.kind === 'potion') return extras.village.known.includes(w.id)
     if (w.kind === 'art') return mill.open && RECIPES.some((r) => r.out === w.id && mill.owned.includes(r.machine))
     if (w.grade !== 0 && !(found[gradeId(w.id, w.grade)] > 0)) return false
     if (w.id in CROPS) return unlocked.includes(w.id as CropId)
@@ -710,7 +738,7 @@ export function useFarmGame() {
     if (w.id in FISH) return fishery.open && !FISH[w.id as keyof typeof FISH].magic
     return GOOD_IDS.includes(w.id as (typeof GOOD_IDS)[number]) && ranch.pens.some((p) => p && ANIMALS[p.animal].good === w.id)
   }
-  const wantPrice = (w: Want) => (w.kind === 'produce' ? sellPrice(w.id, w.grade) : w.kind === 'ore' ? ORES[w.id].price : ARTISANS[w.id].price)
+  const wantPrice = (w: Want) => (w.kind === 'produce' ? sellPrice(w.id, w.grade) : w.kind === 'ore' ? ORES[w.id].price : w.kind === 'art' ? ARTISANS[w.id].price : itemPrice(w.id, 1))
   /** 광장 사람 하나가 제 성격에 맞는 부탁을 한다 (가질 수 있는 것이 없으면 다른 사람). */
   const makeErrand = (): Errand | null => {
     const who = (Object.keys(FOLK_WANTS) as FolkId[]).sort(() => Math.random() - 0.5)
@@ -799,6 +827,48 @@ export function useFarmGame() {
     // 광산: 깨진 자리에 새 바위가 솟는다.
     if (extras.mine.open) setMine({ rocks: refillRocks(extras.mine.rocks) })
     // 풍차섬: 기계가 밤새 일한다 (폭풍이 분 날은 이틀 몫). 성섬: 비었거나 기한이 지난 의뢰 자리에 새 의뢰가 붙는다.
+    // 동료 마을: 밤새 연구 판정 · 생산, 사흘 지난 요리는 상한다, 안 들른 동료는 기분이 조금 상한다. 연구가는 Lv.14 에 이사 온다.
+    if (extras.village.open) {
+      const v = extras.village
+      let known = v.known
+      const night = (who: PalId): Pal => {
+        const p = v[who]
+        if (!p.here) return who === 'alchemist' && level >= ALCHEMIST_LEVEL ? { ...p, here: true } : p
+        const finding = p.research ? judge(who, p.research, known, p.mastery) : p.finding
+        if (p.research && finding?.recipe) known = [...known, finding.recipe]
+        const batch = p.batch && { ...p.batch, left: Math.max(0, p.batch.left - 1) }
+        return { ...p, research: null, finding, batch, mood: p.talked < day ? Math.max(0, p.mood - 1) : p.mood }
+      }
+      const cook = night('cook')
+      const alchemist = night('alchemist')
+      const spoiled = v.dishes.filter((d) => next - d.made >= DISH_DAYS).reduce((n, d) => n + d.n, 0)
+      setVillage({ cook, alchemist, known, dishes: v.dishes.filter((d) => next - d.made < DISH_DAYS) })
+      for (const who of ['cook', 'alchemist'] as const) {
+        const f = (who === 'cook' ? cook : alchemist).finding
+        if (v[who].research && f) addLog({ day: next, who: PALS[who].name, text: f.recipe ? `새 레시피를 알아냈다! 「${palRecipe(f.recipe).name}」` : '연구 결과를 알려 주고 싶어 한다.', kind: f.recipe ? 'rare' : 'system' })
+      }
+      if (!v.alchemist.here && alchemist.here) {
+        addLog({ day: next, who: '동료 마을', text: '포션 연구가 리라가 마을로 이사 왔다! 포션 공방이 열렸다.', kind: 'system' })
+        later(() => flash('포션 연구가 리라가 동료 마을에 이사 왔어요!'), 900)
+      }
+      if (spoiled) addLog({ day: next, who: '동료 마을', text: `요리 ${spoiled}개가 상해서 버렸다.`, kind: 'system' })
+    }
+    // 시장섬: 하루 장사 → 아침 일당 · 휴식, 오늘의 유행, 단골 손님, 진열대 요리도 상한다.
+    if (extras.market.open) {
+      const m = extras.market
+      const sales = sellDay(m, (r) => palRecipe(r).taste)
+      const pay = payDay(m.hires, gold)
+      const tastes: Taste[] = ['warm', 'sweet', 'hearty', 'sea', 'mystic']
+      const dishesKnown = extras.village.known.filter((r) => palRecipe(r).who === 'cook')
+      const kept = m.regular && m.regular.daysLeft > 1 ? { ...m.regular, daysLeft: m.regular.daysLeft - 1 } : null
+      const regular = kept ?? (dishesKnown.length && Math.random() < 0.4 ? (() => { const r = pick(dishesKnown); const n = randInt(1, 2); return { recipe: r, n, gold: itemPrice(r, 1) * n * 3, daysLeft: 2 } })() : null)
+      const shelves = sales.shelves.map((sh) => (sh && sh.kind === 'dish' && sh.made !== undefined && next - sh.made >= DISH_DAYS ? null : sh))
+      setMarket({ shelves, cash: sales.cash, hires: pay.hires, trend: pick(tastes), regular, lastSales: sales.income })
+      if (pay.spent) setGold((g) => g - pay.spent)
+      if (sales.sold) addLog({ day: next, who: '시장섬', text: `어제 가게에서 ${sales.sold}개를 팔아 금고에 ${sales.income}G가 쌓였다.`, kind: 'system' })
+      for (const id of pay.quit) addLog({ day: next, who: '시장섬', text: `일당이 밀려 ${workerOf(id).name}이(가) 그만두었다.`, kind: 'system' })
+      if (regular && !kept) addLog({ day: next, who: '시장섬', text: `단골 손님이 ${palRecipe(regular.recipe).name}을(를) 찾는다.`, kind: 'system' })
+    }
     if (extras.mill.open) {
       const slots = nightMill(extras.mill.slots, extras.weather === 'storm')
       const done = MACHINE_IDS.filter((m) => slots[m]?.left === 0 && extras.mill.slots[m]?.left !== 0).length
@@ -1222,6 +1292,208 @@ export function useFarmGame() {
 
   /* ---------- 풍차섬 ---------- */
 
+  /* ---------- 동료 마을섬 ---------- */
+
+  const openVillage = () => {
+    if (extras.village.open || level < VILLAGE_LEVEL || !pay({ gold: VILLAGE_PRICE })) return false
+    setExtras((x) => ({ ...x, village: { ...x.village, open: true, alchemist: { ...x.village.alchemist, here: level >= ALCHEMIST_LEVEL } } }))
+    addLog({ day, who: '농사 일지', text: `동료 마을섬으로 다리를 놓았다! (-${VILLAGE_PRICE}G)`, kind: 'system' })
+    return true
+  }
+  /** 재료 하나의 창고 수 (광석은 등급이 없다). */
+  const itemHave = (x: Item) => (isOre(x.id) ? extras.mine.ores[x.id.slice(4) as OreId] : inventory[x.id][x.grade])
+  const spendItems = (items: Item[], times = 1) => {
+    for (const x of items) {
+      if (isOre(x.id)) {
+        const o = x.id.slice(4) as OreId
+        setExtras((e) => ({ ...e, mine: { ...e.mine, ores: { ...e.mine.ores, [o]: e.mine.ores[o] - times } } }))
+      } else {
+        const id = x.id
+        setInventory((inv) => ({ ...inv, [id]: { ...inv[id], [x.grade]: inv[id][x.grade] - times } }))
+      }
+    }
+  }
+  /** 동료에게 재료 2~3개를 건네 하룻밤 연구를 맡긴다 (하루 한 번, 재료는 하나씩 쓴다). */
+  const startResearch = (who: PalId, items: Item[]) => {
+    const p = extras.village[who]
+    if (!p.here || p.research || items.length < 2 || items.length > 3) return false
+    if (items.some((x) => itemHave(x) < 1)) {
+      flash('재료가 모자라요.')
+      return false
+    }
+    spendItems(items)
+    setPal(who, { research: items, finding: null, mastery: p.mastery + 1 })
+    addLog({ day, who: PALS[who].name, text: '재료를 받아 연구를 시작했다. 내일 아침 결과를 알려 준다.', kind: 'system' })
+    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
+    return true
+  }
+  /** 아침에 받은 연구 결과를 읽었다. */
+  const readFinding = (who: PalId) => setPal(who, { finding: null })
+  /** 하루 첫 대화: 기분이 오른다. */
+  const talkTo = (who: PalId) => {
+    const p = extras.village[who]
+    if (p.talked >= day) return false
+    setPal(who, { talked: day, mood: Math.min(5, p.mood + 1) })
+    return true
+  }
+  /** 이 레시피를 이 품질로 몇 묶음 만들 수 있는지. */
+  const canBatch = (id: RecipeId, star: 1 | 2 | 3) => Math.min(BATCH_MAX, ...batchItems(palRecipe(id), star).map((x) => itemHave(x)))
+  const startBatch = (who: PalId, id: RecipeId, star: 1 | 2 | 3, n: number) => {
+    const p = extras.village[who]
+    const r = palRecipe(id)
+    if (!p.here || p.batch || r.who !== who || !extras.village.known.includes(id)) return false
+    if (n < 1 || canBatch(id, star) < n) {
+      flash('재료가 모자라요.')
+      return false
+    }
+    spendItems(batchItems(r, star), n)
+    setPal(who, { batch: { recipe: id, n, star: finishStar(star, p.mood), left: 1 }, mastery: p.mastery + 1 })
+    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
+    return true
+  }
+  /** 다 만든 요리 · 포션을 받는다. */
+  const takeBatch = (who: PalId) => {
+    const b = extras.village[who].batch
+    if (!b || b.left > 0) return
+    setExtras((x) => {
+      const v = x.village
+      const dish = who === 'cook'
+      return {
+        ...x,
+        village: {
+          ...v,
+          [who]: { ...v[who], batch: null },
+          dishes: dish ? [...v.dishes, { recipe: b.recipe, star: b.star, n: b.n, made: day }] : v.dishes,
+          potions: dish ? v.potions : [...v.potions.filter((q) => !(q.recipe === b.recipe && q.star === b.star)), { recipe: b.recipe, star: b.star, n: b.n + (v.potions.find((q) => q.recipe === b.recipe && q.star === b.star)?.n ?? 0) }],
+        },
+      }
+    })
+    gainXp(XP.harvest * b.n)
+    flash(`${palRecipe(b.recipe).name} ★${b.star} ${b.n}개를 받았어요!`)
+    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium))
+  }
+  /** 만든 것을 꺼낸다: 요리는 오래된 것부터, 포션은 낮은 품질부터. */
+  const takeMade = (kind: 'dish' | 'potion', id: RecipeId, n: number) =>
+    setExtras((x) => {
+      const v = x.village
+      let left = n
+      const cut = <T extends { recipe: RecipeId; star: number; n: number }>(list: T[], order: (a: T, b: T) => number) =>
+        [...list].sort(order).map((d) => {
+          if (d.recipe !== id || !left) return d
+          const k = Math.min(left, d.n)
+          left -= k
+          return { ...d, n: d.n - k }
+        }).filter((d) => d.n > 0)
+      return { ...x, village: kind === 'dish' ? { ...v, dishes: cut(v.dishes, (a, b) => a.made - b.made) } : { ...v, potions: cut(v.potions, (a, b) => a.star - b.star) } }
+    })
+  /** 요리 · 포션 팔기 (같은 레시피 · 품질 묶음). */
+  const sellMade = (kind: 'dish' | 'potion', id: RecipeId, star: 1 | 2 | 3, qty?: number) => {
+    const v = extras.village
+    const have = (kind === 'dish' ? v.dishes : v.potions).filter((d) => d.recipe === id && d.star === star).reduce((s, d) => s + d.n, 0)
+    const n = Math.min(qty ?? have, have)
+    if (!n) return
+    const total = n * itemPrice(id, star)
+    setExtras((x) => {
+      const w = x.village
+      let left = n
+      const cut = <T extends { recipe: RecipeId; star: number; n: number }>(list: T[]) =>
+        list.map((d) => {
+          if (d.recipe !== id || d.star !== star || !left) return d
+          const k = Math.min(left, d.n)
+          left -= k
+          return { ...d, n: d.n - k }
+        }).filter((d) => d.n > 0)
+      return { ...x, village: kind === 'dish' ? { ...w, dishes: cut(w.dishes) } : { ...w, potions: cut(w.potions) } }
+    })
+    earn(total)
+    addLog({ day, who: '장터', text: `${palRecipe(id).name} ${n}개를 팔아 ${total}G를 벌었다.`, kind: 'system' })
+    flash(`+${total}G`)
+  }
+  /** 기력 물약을 마신다. */
+  const drinkPotion = () => {
+    const have = extras.village.potions.filter((q) => q.recipe === 'stamina_potion').reduce((s, q) => s + q.n, 0)
+    if (!have) return
+    if (stamina >= MAX_STAMINA) return flash('기력이 이미 가득 찼어요.')
+    takeMade('potion', 'stamina_potion', 1)
+    setStamina((v) => Math.min(MAX_STAMINA, v + STAMINA_POTION))
+    flash(`꿀꺽! 기력 +${STAMINA_POTION}`)
+  }
+  const palLevel = (who: PalId) => masteryLevel(extras.village[who].mastery)
+
+  /* ---------- 시장섬 ---------- */
+
+  const openMarket = () => {
+    if (extras.market.open || level < MARKET_LEVEL || !pay({ gold: MARKET_PRICE })) return false
+    setMarket({ open: true })
+    addLog({ day, who: '농사 일지', text: `시장섬으로 다리를 놓았다! (-${MARKET_PRICE}G)`, kind: 'system' })
+    return true
+  }
+  /** 진열대 칸을 채운다: 같은 물건이면 8개까지 더 얹고, 다른 물건이면 있던 것은 창고로 돌려놓는다. */
+  const stockShelf = (slot: number, kind: 'dish' | 'potion', recipe: RecipeId, star: 1 | 2 | 3) => {
+    const v = extras.village
+    const cur = extras.market.shelves[slot]
+    const same = cur && cur.recipe === recipe && cur.star === star
+    const room = SHELF_MAX - (same ? cur.n : 0)
+    const pool = (kind === 'dish' ? v.dishes : v.potions).filter((d) => d.recipe === recipe && d.star === star)
+    const have = pool.reduce((s2, d) => s2 + d.n, 0)
+    const n = Math.min(room, have)
+    if (n < 1) return false
+    const made = kind === 'dish' ? Math.min(...v.dishes.filter((d) => d.recipe === recipe && d.star === star).map((d) => d.made)) : undefined
+    setExtras((x) => {
+      const w = x.village
+      let left = n
+      const cut = <T extends { recipe: RecipeId; star: number; n: number }>(list: T[]) =>
+        list.map((d) => {
+          if (d.recipe !== recipe || d.star !== star || !left) return d
+          const k = Math.min(left, d.n)
+          left -= k
+          return { ...d, n: d.n - k }
+        }).filter((d) => d.n > 0)
+      let dishes = kind === 'dish' ? cut(w.dishes) : w.dishes
+      let potions = kind === 'potion' ? cut(w.potions) : w.potions
+      // 바꿔 놓으면 있던 물건은 창고로.
+      if (cur && !same && cur.n) {
+        if (cur.kind === 'dish') dishes = [...dishes, { recipe: cur.recipe, star: cur.star, n: cur.n, made: cur.made ?? day }]
+        else potions = [...potions, { recipe: cur.recipe, star: cur.star, n: cur.n }]
+      }
+      const shelf = { kind, recipe, star, n: (same ? cur.n : 0) + n, made: same ? cur.made : made }
+      return { ...x, village: { ...w, dishes, potions }, market: { ...x.market, shelves: x.market.shelves.map((s2, i) => (i === slot ? shelf : s2)) } }
+    })
+    return true
+  }
+  const setShelfPrice = (slot: number, price: number) => setMarket({ prices: extras.market.prices.map((p, i) => (i === slot ? price : p)) })
+  const hireWorker = (id: string, slot: number) => {
+    const m = extras.market
+    if (m.hires.some((h) => h.id === id)) return setMarket({ hires: m.hires.map((h) => (h.id === id ? { ...h, slot } : h.slot === slot ? { ...h, slot: m.hires.find((x) => x.id === id)!.slot } : h)) })
+    setMarket({ hires: [...m.hires.filter((h) => h.slot !== slot), { id, slot, streak: 0, resting: false, unpaid: 0 }] })
+    flash(`${workerOf(id).name}을(를) 고용했어요. 일당 ${workerOf(id).wage}G는 아침마다 나가요.`)
+  }
+  const fireWorker = (id: string) => setMarket({ hires: extras.market.hires.filter((h) => h.id !== id) })
+  const collectCash = () => {
+    const c = extras.market.cash
+    if (!c) return
+    earn(c)
+    setMarket({ cash: 0 })
+    addLog({ day, who: '시장섬', text: `금고에서 ${c}G를 걷었다.`, kind: 'system' })
+    flash(`금고 +${c}G`)
+  }
+  /** 단골 주문을 건넨다: 큰 보상과 명성. */
+  const serveRegular = () => {
+    const r = extras.market.regular
+    if (!r) return false
+    if (needHave({ kind: 'dish', id: r.recipe, n: r.n }) < r.n) {
+      flash('주문한 요리가 모자라요.')
+      return false
+    }
+    takeMade('dish', r.recipe, r.n)
+    setMarket({ regular: null })
+    earn(r.gold)
+    gainFame(5)
+    addLog({ day, who: '시장섬', text: `단골 손님에게 ${palRecipe(r.recipe).name}을(를) 건넸다. +${r.gold}G · 명성 +5`, kind: 'system' })
+    flash(`단골 손님이 크게 기뻐해요! +${r.gold}G · 명성 +5`)
+    return true
+  }
+
   const openMill = () => {
     if (extras.mill.open || level < MILL_LEVEL || !pay({ gold: MILL_PRICE })) return false
     setMill({ open: true })
@@ -1297,7 +1569,14 @@ export function useFarmGame() {
 
   /* ---------- 성섬 ---------- */
 
-  const needHave = (x: Need) => (x.kind === 'produce' ? inventory[x.id][x.grade] : x.kind === 'ore' ? extras.mine.ores[x.id] : extras.mill.goods[x.id])
+  const needHave = (x: Need) =>
+    x.kind === 'produce'
+      ? inventory[x.id][x.grade]
+      : x.kind === 'ore'
+        ? extras.mine.ores[x.id]
+        : x.kind === 'art'
+          ? extras.mill.goods[x.id]
+          : (x.kind === 'dish' ? extras.village.dishes : extras.village.potions).filter((d) => d.recipe === x.id).reduce((n, d) => n + d.n, 0)
   const openCastle = () => {
     if (extras.castle.open || level < CASTLE_LEVEL || !pay({ gold: CASTLE_PRICE })) return false
     const pools = decreePools()
@@ -1310,7 +1589,8 @@ export function useFarmGame() {
   const give = (x: Need) => {
     if (x.kind === 'produce') setInventory((inv) => ({ ...inv, [x.id]: { ...inv[x.id], [x.grade]: inv[x.id][x.grade] - x.n } }))
     else if (x.kind === 'ore') setExtras((e) => ({ ...e, mine: { ...e.mine, ores: { ...e.mine.ores, [x.id]: e.mine.ores[x.id] - x.n } } }))
-    else spend(x.id, x.n)
+    else if (x.kind === 'art') spend(x.id, x.n)
+    else takeMade(x.kind, x.id, x.n)
   }
   /** 광장 사람의 부탁을 들어준다. 고맙다는 말이 돌아온다 (없으면 null). */
   const doErrand = () => {
@@ -1750,6 +2030,24 @@ export function useFarmGame() {
     fulfill,
     needHave,
     doErrand,
+    openVillage,
+    itemHave,
+    startResearch,
+    readFinding,
+    talkTo,
+    canBatch,
+    startBatch,
+    takeBatch,
+    sellMade,
+    drinkPotion,
+    palLevel,
+    openMarket,
+    stockShelf,
+    setShelfPrice,
+    hireWorker,
+    fireWorker,
+    collectCash,
+    serveRegular,
   }
 }
 

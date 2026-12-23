@@ -307,6 +307,28 @@ export const sprites: Record<SpriteName, number> = {
   mill: require('../assets/pixel/mill.png'),
   castle: require('../assets/pixel/castle.png'),
   decree: require('../assets/pixel/decree.png'),
+  rc_potato_pie: require('../assets/pixel/rc_potato_pie.png'),
+  rc_carrot_soup: require('../assets/pixel/rc_carrot_soup.png'),
+  rc_pumpkin_porridge: require('../assets/pixel/rc_pumpkin_porridge.png'),
+  rc_corn_chowder: require('../assets/pixel/rc_corn_chowder.png'),
+  rc_apple_pie: require('../assets/pixel/rc_apple_pie.png'),
+  rc_tomato_pasta: require('../assets/pixel/rc_tomato_pasta.png'),
+  rc_eggplant_stirfry: require('../assets/pixel/rc_eggplant_stirfry.png'),
+  rc_trout_plate: require('../assets/pixel/rc_trout_plate.png'),
+  rc_salmon_steak: require('../assets/pixel/rc_salmon_steak.png'),
+  rc_strawberry_cake: require('../assets/pixel/rc_strawberry_cake.png'),
+  rc_golden_gratin: require('../assets/pixel/rc_golden_gratin.png'),
+  rc_rainbow_tart: require('../assets/pixel/rc_rainbow_tart.png'),
+  rc_stamina_potion: require('../assets/pixel/rc_stamina_potion.png'),
+  rc_growth_potion: require('../assets/pixel/rc_growth_potion.png'),
+  rc_sea_potion: require('../assets/pixel/rc_sea_potion.png'),
+  rc_shine_potion: require('../assets/pixel/rc_shine_potion.png'),
+  rc_love_potion: require('../assets/pixel/rc_love_potion.png'),
+  rc_brave_potion: require('../assets/pixel/rc_brave_potion.png'),
+  rc_dream_potion: require('../assets/pixel/rc_dream_potion.png'),
+  rc_star_potion: require('../assets/pixel/rc_star_potion.png'),
+  npc_cook: require('../assets/pixel/npc_cook.png'),
+  npc_alchemist: require('../assets/pixel/npc_alchemist.png'),
   decree_king: require('../assets/pixel/decree_king.png'),
   npc_king: require('../assets/pixel/npc_king.png'),
   decree_queen: require('../assets/pixel/decree_queen.png'),
@@ -510,7 +532,7 @@ export const deck = {
   plain: { day: require('../assets/pixel/deck.png'), night: require('../assets/pixel/deck_night.png') },
   winter: { day: require('../assets/pixel/deck_winter.png'), night: require('../assets/pixel/deck_winter_night.png') },
 }
-export type Island = 'ranch' | 'orchard' | 'farm' | 'plaza' | 'fishery' | 'mine' | 'mill' | 'castle'
+export type Island = 'ranch' | 'orchard' | 'farm' | 'plaza' | 'fishery' | 'mine' | 'mill' | 'castle' | 'village' | 'market'
 /** 하늘섬 지도: 바탕 260×140px (섬 없음), 섬 36×32px (fog: 아직 못 가는 섬의 잉크 그림), 현재 위치 핀 9×13px. */
 export const worldMap = require('../assets/pixel/worldmap.png')
 export const mapPin = require('../assets/pixel/map_pin.png')
@@ -523,6 +545,8 @@ export const mapIsles = {
   ranch: { on: require('../assets/pixel/map_ranch.png'), fog: require('../assets/pixel/map_ranch_fog.png') },
   castle: { on: require('../assets/pixel/map_castle.png'), fog: require('../assets/pixel/map_castle_fog.png') },
   mill: { on: require('../assets/pixel/map_mill.png'), fog: require('../assets/pixel/map_mill_fog.png') },
+  village: { on: require('../assets/pixel/map_village.png'), fog: require('../assets/pixel/map_village_fog.png') },
+  market: { on: require('../assets/pixel/map_market.png'), fog: require('../assets/pixel/map_market_fog.png') },
 } as const
 /** 섬 안쪽에 덧대는 다리 61×46px (과수원 왼쪽 → 목장, 광장 오른쪽 → 어장). */
 export const bridgeIn = {
@@ -566,6 +590,18 @@ export const castleScenes = {
   autumn: { front: require('../assets/pixel/castle_front_autumn.webp'), night: require('../assets/pixel/castle_night_autumn.webp') },
   winter: { front: require('../assets/pixel/castle_front_winter.webp'), night: require('../assets/pixel/castle_night_winter.webp') },
 }
+export const villageScenes = {
+  green: { front: require('../assets/pixel/village_front.webp'), night: require('../assets/pixel/village_night.webp') },
+  autumn: { front: require('../assets/pixel/village_front_autumn.webp'), night: require('../assets/pixel/village_night_autumn.webp') },
+  winter: { front: require('../assets/pixel/village_front_winter.webp'), night: require('../assets/pixel/village_night_winter.webp') },
+}
+export const marketScenes = {
+  green: { front: require('../assets/pixel/market_front.webp'), night: require('../assets/pixel/market_night.webp') },
+  autumn: { front: require('../assets/pixel/market_front_autumn.webp'), night: require('../assets/pixel/market_night_autumn.webp') },
+  winter: { front: require('../assets/pixel/market_front_winter.webp'), night: require('../assets/pixel/market_night_winter.webp') },
+}
+/** 동료 마을 요리사 · 포션 연구가 걷기 16×24px, 6프레임 (0~3 걷기, 4~5 제자리). */
+export const palWalks = { cook: require('../assets/pixel/pal_cook.png'), alchemist: require('../assets/pixel/pal_alchemist.png') }
 /** 풍차섬 기계 32×30px, 2프레임 (0 쉼 · 1 일하는 중). */
 export const machineStrips = {
   stone: require('../assets/pixel/machine_stone.png'),

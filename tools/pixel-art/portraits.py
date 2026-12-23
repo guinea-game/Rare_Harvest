@@ -302,6 +302,47 @@ def prince():
     return a
 
 
-for name, draw in (('king', king), ('queen', queen), ('prince', prince), ('innkeeper', innkeeper), ('mage', mage), ('knight', knight), ('healer', healer), ('hero', hero)):
+def cook_face():
+    """요리사 마르코: 높은 흰 모자, 갈색 머리, 콧수염, 흰 조리복에 빨간 목수건."""
+    a = Pic()
+    a.base('#f6c8a0', '#dca07a', '#fff8ee', '#e0d8cc', '#e03c3c')
+    a.rows({19: (8, 15), 20: (9, 14)}, '#e03c3c')
+    hair, dk = '#7a4a2a', '#5a3218'
+    a.rows({7: (5, 18), 8: (4, 6), 9: (4, 5), 10: (4, 5)}, hair)
+    a.rows({8: (17, 19), 9: (18, 19), 10: (18, 19)}, dk)
+    hat, hdk = '#ffffff', '#e0d8cc'
+    a.rows({0: (8, 15), 1: (6, 17), 2: (6, 17), 3: (6, 17), 4: (7, 16), 5: (7, 16), 6: (6, 17)}, hat)
+    a.row(6, 6, 17, hdk)
+    a.pts([(15, 1), (16, 2), (16, 3), (15, 4)], hdk)
+    a.eyes('#5a3218')
+    a.cheeks()
+    a.row(14, 9, 14, hair)
+    a.pts([(8, 15), (15, 15)], hair)
+    a.pts([(11, 15), (12, 15)], MOUTH)
+    return a
+
+
+def alchemist_face():
+    """포션 연구가 리라: 보라 두건, 연보라 앞머리, 동그란 안경, 금 목걸이."""
+    a = Pic()
+    a.base('#ffe0c8', '#f2bca0', '#6a3a9a', '#4e2a78', '#ffd860')
+    hood, hdk, hlt = '#6a3a9a', '#4e2a78', '#8a5ac0'
+    a.rows({3: (7, 16), 4: (5, 18), 5: (4, 19), 6: (4, 19), 7: (3, 20)}, hood)
+    a.rows({8: (3, 5), 9: (3, 4), 10: (3, 4), 11: (2, 4), 12: (2, 4), 13: (2, 4), 14: (2, 5), 15: (2, 6), 16: (2, 7), 17: (2, 8)}, hood)
+    a.rows({8: (18, 20), 9: (19, 20), 10: (19, 20), 11: (19, 21), 12: (19, 21), 13: (19, 21), 14: (18, 21), 15: (17, 21), 16: (16, 21), 17: (15, 21)}, hdk)
+    a.pts([(6, 4), (7, 4), (5, 5)], hlt)
+    hair = '#c8a0f0'
+    a.rows({8: (6, 17), 9: (6, 8)}, hair)
+    a.pts([(11, 9), (12, 9), (15, 9), (16, 9), (17, 9)], hair)
+    a.eyes('#7a4ac8', lashes=True)
+    for x in (7, 13):  # 동그란 안경
+        a.pts([(x, 10), (x + 1, 10), (x + 2, 10), (x + 3, 10), (x, 14), (x + 1, 14), (x + 2, 14), (x + 3, 14), (x, 11), (x, 12), (x, 13), (x + 3, 11), (x + 3, 12), (x + 3, 13)], '#3a1e26')
+    a.pts([(11, 11), (12, 11)], '#3a1e26')
+    a.cheeks(15)
+    a.smile()
+    return a
+
+
+for name, draw in (('cook', cook_face), ('alchemist', alchemist_face), ('king', king), ('queen', queen), ('prince', prince), ('innkeeper', innkeeper), ('mage', mage), ('knight', knight), ('healer', healer), ('hero', hero)):
     draw().outline().save(f'npc_{name}')
 print('portraits →', out)

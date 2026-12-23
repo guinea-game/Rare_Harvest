@@ -145,12 +145,14 @@ export type Errand = { folk: FolkId; need: Need; gold: number; daysLeft: number 
 /** 사람마다 바라는 것 (가질 수 있는 것만 실제로 부탁한다). n: 개수 범위. */
 export const FOLK_WANTS: Record<FolkId, { want: Want; n: [number, number] }[]> = {
   guard: [
+    { want: { kind: 'dish', id: 'potato_pie' }, n: [1, 2] },
     { want: { kind: 'art', id: 'bread' }, n: [1, 2] },
     { want: { kind: 'art', id: 'pie' }, n: [1, 1] },
     { want: { kind: 'produce', id: 'potato', grade: 0 }, n: [3, 5] },
     { want: { kind: 'produce', id: 'carrot', grade: 0 }, n: [3, 5] },
   ],
   knight: [
+    { want: { kind: 'dish', id: 'salmon_steak' }, n: [1, 1] },
     { want: { kind: 'produce', id: 'wheat', grade: 1 }, n: [1, 2] },
     { want: { kind: 'produce', id: 'potato', grade: 1 }, n: [1, 2] },
     { want: { kind: 'produce', id: 'tomato', grade: 1 }, n: [1, 2] },
@@ -158,6 +160,7 @@ export const FOLK_WANTS: Record<FolkId, { want: Want; n: [number, number] }[]> =
     { want: { kind: 'produce', id: 'salmon', grade: 0 }, n: [1, 2] },
   ],
   merchant: [
+    { want: { kind: 'dish', id: 'tomato_pasta' }, n: [1, 2] },
     { want: { kind: 'produce', id: 'pumpkin', grade: 0 }, n: [4, 6] },
     { want: { kind: 'produce', id: 'corn', grade: 0 }, n: [4, 6] },
     { want: { kind: 'produce', id: 'turnip', grade: 0 }, n: [5, 8] },
@@ -165,6 +168,8 @@ export const FOLK_WANTS: Record<FolkId, { want: Want; n: [number, number] }[]> =
     { want: { kind: 'art', id: 'flour' }, n: [2, 4] },
   ],
   child: [
+    { want: { kind: 'dish', id: 'strawberry_cake' }, n: [1, 1] },
+    { want: { kind: 'dish', id: 'apple_pie' }, n: [1, 1] },
     { want: { kind: 'produce', id: 'strawberry', grade: 0 }, n: [2, 4] },
     { want: { kind: 'produce', id: 'watermelon', grade: 0 }, n: [1, 1] },
     { want: { kind: 'produce', id: 'cherry', grade: 0 }, n: [2, 3] },
@@ -179,6 +184,7 @@ export const FOLK_WANTS: Record<FolkId, { want: Want; n: [number, number] }[]> =
     { want: { kind: 'produce', id: 'turnip', grade: 1 }, n: [1, 1] },
   ],
   smith: [
+    { want: { kind: 'dish', id: 'carrot_soup' }, n: [1, 2] },
     { want: { kind: 'ore', id: 'iron' }, n: [3, 5] },
     { want: { kind: 'ore', id: 'copper' }, n: [4, 8] },
     { want: { kind: 'ore', id: 'gold' }, n: [1, 2] },
@@ -192,6 +198,7 @@ export const FOLK_WANTS: Record<FolkId, { want: Want; n: [number, number] }[]> =
     { want: { kind: 'produce', id: 'apple', grade: 0 }, n: [2, 3] },
   ],
   lady: [
+    { want: { kind: 'dish', id: 'pumpkin_porridge' }, n: [1, 1] },
     { want: { kind: 'produce', id: 'milk', grade: 0 }, n: [2, 3] },
     { want: { kind: 'produce', id: 'cherry', grade: 0 }, n: [2, 4] },
     { want: { kind: 'art', id: 'butter' }, n: [1, 2] },

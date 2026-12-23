@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, {
@@ -26,7 +26,6 @@ import { ROUTES, type Route } from './routes'
 /** 걷기 · 일하기 프레임을 넘기는 시계 한 바퀴. */
 const WALK_MS = 22000
 const FARMER_W = 16 * PX
-const FARMER_H = 22 * PX
 const FARMER_FRAMES = 6
 
 /** 탭하면 폴짝 뛰면서 머리 위로 하트가 떠오르는 반응. */
@@ -57,7 +56,21 @@ function Heart({ pop, w }: { pop: SharedValue<number>; w: number }) {
 const WALK_SPEED = 34
 
 /** 섬 길(route)을 따라 갈림목마다 쉬며 일하다가, 이어진 길 하나를 골라 걸어가는 농부. */
-export function Walker({ cx, cy, skin, route }: { cx: number; cy: number; skin: SkinId; route: Route }) {
+export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부', onPress, children }: {
+  cx: number
+  cy: number
+  skin?: SkinId
+  route: Route
+  /** 농부 대신 걸을 다른 사람의 걷기 띠 (6프레임, 폭 16px). */
+  sheet?: number
+  /** 그림 높이 (원본 px). */
+  tall?: number
+  label?: string
+  onPress?: () => void
+  /** 함께 움직이는 것 (말풍선 등). */
+  children?: ReactNode
+}) {
+  const H = tall * PX
   const reduce = useReducedMotion()
   const clock = useLoop(WALK_MS, !reduce)
   const { jump, pop, poke } = useReaction()
@@ -102,7 +115,7 @@ export function Walker({ cx, cy, skin, route }: { cx: number; cy: number; skin: 
   const move = useAnimatedStyle(() => ({
     transform: [
       { translateX: snap(cx + (x.value - 240) * PX - FARMER_W / 2) },
-      { translateY: snap(cy + (y.value - 135) * PX - FARMER_H) - snap(jump.value * 10) },
+      { translateY: snap(cy + (y.value - 135) * PX - H) - snap(jump.value * 10) },
     ],
   }))
   const face = useAnimatedStyle(() => ({ transform: [{ scaleX: left.value ? -1 : 1 }] }))
@@ -113,16 +126,25 @@ export function Walker({ cx, cy, skin, route }: { cx: number; cy: number; skin: 
   })
 
   return (
-    <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: FARMER_W, height: FARMER_H }, move]}>
-      <Pressable onPress={poke} hitSlop={14} accessibilityLabel="농부" style={StyleSheet.absoluteFill}>
+    <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: FARMER_W, height: H }, move]}>
+      <Pressable
+        onPress={() => {
+          poke()
+          onPress?.()
+        }}
+        hitSlop={14}
+        accessibilityLabel={label}
+        style={StyleSheet.absoluteFill}
+      >
         <View style={styles.shadow} />
-        <Animated.View style={[{ width: FARMER_W, height: FARMER_H, overflow: 'hidden' }, face]}>
-          <Animated.View style={[{ width: FARMER_W * FARMER_FRAMES, height: FARMER_H }, frame]}>
-            <Image source={farmerWalks[skin]} contentFit="fill" style={{ width: '100%', height: '100%' }} />
+        <Animated.View style={[{ width: FARMER_W, height: H, overflow: 'hidden' }, face]}>
+          <Animated.View style={[{ width: FARMER_W * FARMER_FRAMES, height: H }, frame]}>
+            <Image source={sheet ?? farmerWalks[skin ?? 'straw']} contentFit="fill" style={{ width: '100%', height: '100%' }} />
           </Animated.View>
         </Animated.View>
       </Pressable>
       <Heart pop={pop} w={FARMER_W} />
+      {children}
     </Animated.View>
   )
 }

@@ -5,6 +5,7 @@ import { FISH, FISH_IDS, FISH_RARES, type FishId, type FishRareId } from './fish
 import { FRUITS, FRUIT_IDS, type FruitId } from './orchard'
 import { GOODS, GOOD_IDS, GOOD_RARES, type GoodId, type GoodRareId } from './ranch'
 import type { DecoId, DogId, SkinId } from './shop'
+import type { RecipeId } from './companions'
 
 export type CropId =
   | 'potato'
@@ -1346,7 +1347,8 @@ export type SpriteName =
   | 'castle'
   | 'decree'
   | `decree_${'king' | 'queen' | 'prince'}`
-  | `npc_${'king' | 'queen' | 'prince'}`
+  | `npc_${'king' | 'queen' | 'prince' | 'cook' | 'alchemist'}`
+  | `rc_${RecipeId}`
   | `art_${'flour' | 'butter' | 'cheese' | 'bread' | 'pie' | 'jam' | 'yarn'}`
   | `ore_${'copper' | 'iron' | 'gold' | 'gem'}`
   | 'ranch'

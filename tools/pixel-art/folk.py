@@ -211,6 +211,57 @@ def guard(f):
     return d.done()
 
 
+def cook(f):
+    """요리사: 높은 흰 모자, 흰 조리복에 빨간 목수건, 국자."""
+    d = Doll()
+    u = -bob(f) if f < 4 else 0
+    legs(d, f % 4 if f < 4 else 0, '#5c5c6c', '#3c2224')
+    d.r(4, 12 + u, 8, 7, '#fff8ee')
+    d.r(4, 12 + u, 2, 7, '#ffffff')
+    d.r(10, 12 + u, 2, 7, '#e0d8cc')
+    d.r(5, 15 + u, 6, 4, '#f0dcb4')  # 앞치마
+    d.r(6, 12 + u, 4, 1, '#e03c3c')  # 목수건
+    d.px([(7, 13 + u), (8, 13 + u)], '#e03c3c')
+    head(d, '#7a4a2a', 7 + u)
+    d.r(5, 3 + u, 6, 4, '#ffffff')  # 요리사 모자
+    d.r(4, 2 + u, 8, 2, '#ffffff')
+    d.r(4, 6 + u, 8, 1, '#e0d8cc')
+    sw = [0, 1, 0, -1, 0, 0][f]
+    st = [0, 0, 0, 0, 0, 1][f]
+    d.r(12, 8 + u + sw - st, 1, 8, '#a8b0b8')  # 국자
+    d.r(11, 15 + u + sw - st, 3, 2, '#a8b0b8')
+    d.r(11, 13 + u + sw, 2, 2, SKIN)
+    return d.done()
+
+
+def alchemist(f):
+    """포션 연구가: 보라 두건 망토, 동그란 안경, 초록 물약 병."""
+    d = Doll()
+    u = -bob(f) if f < 4 else 0
+    s = f % 4 if f < 4 else 0
+    d.r(4, 12 + u, 8, 10 - u, '#6a3a9a')
+    d.r(5, 12 + u, 2, 10 - u, '#8a5ac0')
+    d.r(4, 21, 8, 1, '#4e2a78')
+    d.r(7, 13 + u, 2, 8 - u, '#ffd860')
+    d.px([(5 + (s == 1), 22), (6 + (s == 1), 22), (9 - (s == 3), 22), (10 - (s == 3), 22)], '#3c2224')
+    head(d, '#c8a0f0', 7 + u)
+    d.px([(8, 9 + u), (10, 9 + u), (9, 9 + u)], '#3a1e26')  # 안경
+    d.px([(8, 10 + u), (10, 10 + u)], '#d4f2fc')
+    d.r(4, 5 + u, 8, 3, '#6a3a9a')  # 두건
+    d.r(3, 7 + u, 2, 5, '#6a3a9a')
+    d.r(5, 4 + u, 6, 1, '#8a5ac0')
+    glow = '#c8ffb0' if f == 5 else '#7ad87a'
+    d.r(12, 12 + u, 3, 4, glow)  # 물약 병
+    d.r(13, 10 + u, 1, 2, '#d4f2fc')
+    d.r(11, 13 + u, 2, 2, SKIN)
+    if f == 5:
+        d.px([(13, 8), (14, 6)], '#c8ffb0')
+    return d.done()
+
+
+PALS = {'cook': cook, 'alchemist': alchemist}
+
+
 FOLK = {'knight': knight, 'mage': mage, 'merchant': merchant, 'lady': lady, 'child': child, 'bard': bard, 'smith': smith, 'guard': guard}
 sheet = Image.new('RGBA', (16 * 6 * 4, 24 * 4 * len(FOLK)), (112, 188, 243, 255))
 for i, (name, draw) in enumerate(FOLK.items()):
@@ -218,5 +269,8 @@ for i, (name, draw) in enumerate(FOLK.items()):
     im = Image.fromarray(strip, 'RGBA')
     im.resize((im.width * 8, im.height * 8), Image.NEAREST).save(out / f'folk_{name}.png', optimize=True)
     sheet.alpha_composite(im.resize((im.width * 4, im.height * 4), Image.NEAREST), (0, i * 96))
+for name, draw in PALS.items():
+    im = Image.fromarray(np.hstack([draw(f) for f in range(6)]), 'RGBA')
+    im.resize((im.width * 8, im.height * 8), Image.NEAREST).save(out / f'pal_{name}.png', optimize=True)
 sheet.save(work / 'folk.png')
 print('folk →', out)

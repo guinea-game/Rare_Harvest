@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { BackHandler, StyleSheet, View, type GestureResponderEvent, type HostInstance } from 'react-native'
 import * as SplashScreen from 'expo-splash-screen'
 import Animated from 'react-native-reanimated'
-import { type FolkId, castleScenes, icons, fisheryScenes, millScenes, mineScenes, orchardScenes, plazaScenes, ranchScenes, sceneOf, scenes, type Island } from '../assets'
+import { type FolkId, castleScenes, marketScenes, villageScenes, icons, fisheryScenes, millScenes, mineScenes, orchardScenes, plazaScenes, ranchScenes, sceneOf, scenes, type Island } from '../assets'
 import { isFull } from '../game/fishery'
 import { isRipe } from '../game/orchard'
 import { CROPS, TOOLS, fieldOf, gradeId, type CropId, type SpriteName } from '../game/data'
@@ -34,6 +34,8 @@ import Signpost from './Signpost'
 import Sprite from './Sprite'
 import SlideIn from './SlideIn'
 import WorldMap from './WorldMap'
+import { BookModal, HouseModal, PalModal, VILLAGE_BRIDGE, Village, type VillageOpen } from './Village'
+import { HireModal, MARKET_BRIDGE, Market, RegularModal, ShelfModal, type MarketOpen } from './Market'
 import { medalOf } from '../game/medal'
 import { AudienceModal, HomeModal, LoadModal, MuleRun, MuleStall, type TributeResult } from './Tribute'
 import { setBgmWinter } from './Bgm'
@@ -115,12 +117,12 @@ export default function GameScreen() {
   useEffect(() => {
     if (sceneReady) SplashScreen.hideAsync().catch(() => {})
   }, [sceneReady])
-  const { orchard, fishery, ranch, mine, mill, castle } = g.extras
+  const { orchard, fishery, ranch, mine, mill, castle, village, market } = g.extras
   const [place, setPlace] = useState<Island>('farm')
   // 세이브를 초기화하면 다리도 사라지므로 농장으로 돌아온다.
   // 처음엔 농장섬만 보이고, 레벨이 오르면 섬마다 팻말 · 다리 · 지도가 하나씩 생긴다.
-  const seen = seenIsles(g.level, { orchard: orchard.open, fishery: fishery.open, ranch: ranch.open, mine: mine.open, mill: mill.open, castle: castle.open })
-  const reachable = { ranch: orchard.open && ranch.open, orchard: orchard.open, farm: true, plaza: seen.plaza, fishery: fishery.open, mine: fishery.open && mine.open, mill: fishery.open && mine.open && mill.open, castle: castle.open }
+  const seen = seenIsles(g.level, { orchard: orchard.open, fishery: fishery.open, ranch: ranch.open, mine: mine.open, mill: mill.open, castle: castle.open, village: village.open, market: market.open })
+  const reachable = { ranch: orchard.open && ranch.open, orchard: orchard.open, farm: true, plaza: seen.plaza, fishery: fishery.open, mine: fishery.open && mine.open, mill: fishery.open && mine.open && mill.open, castle: castle.open, village: village.open, market: seen.plaza && market.open }
   const here = reachable[place] ? place : 'farm'
   /** 어장 · 목장 창: 다리 놓기, 또는 미끼를 넣을 통발 / 동물을 들일 우리 번호. */
   const [fishAsk, setFishAsk] = useState<'bridge' | number | null>(null)
@@ -137,6 +139,11 @@ export default function GameScreen() {
   const [homeOpen, setHomeOpen] = useState(false)
   const [machine, setMachine] = useState<MachineId | null>(null)
   const [decree, setDecree] = useState<number | null>(null)
+  /** 동료 마을 · 시장섬 창: 다리 놓기, 동료 가게 · 서재 · 집, 가게 칸 · 일꾼 · 단골. */
+  const [villageAsk, setVillageAsk] = useState(false)
+  const [marketAsk, setMarketAsk] = useState(false)
+  const [villageOpen, setVillageOpen] = useState<VillageOpen | null>(null)
+  const [marketOpen, setMarketOpen] = useState<MarketOpen | null>(null)
   /** 광장 사람의 부탁 창, 들어준 뒤 그 사람이 하는 고맙다는 말. */
   const [errandOpen, setErrandOpen] = useState(false)
   const [heard, setHeard] = useState<{ folk: FolkId; text: string; n: number } | null>(null)
@@ -146,6 +153,8 @@ export default function GameScreen() {
     return () => clearTimeout(t)
   }, [heard])
   const away = here !== 'farm'
+  const villageNews = (['cook', 'alchemist'] as const).some((w) => village[w].finding || village[w].batch?.left === 0)
+  const marketNews = market.cash >= 1 || Boolean(market.regular)
   const millDone = Object.values(mill.slots).some((b) => b?.left === 0)
   const castleReady = castle.decrees.some((d) => d && canFulfill(g, d))
   /** 과수원 창: 다리 놓기, 또는 묘목을 심을 자리 번호. */
@@ -172,7 +181,7 @@ export default function GameScreen() {
   }
   /** 왼쪽 아래 '방금 거둔 것' 버튼 (어느 섬에서나). 펼친 패널에서 창고를 연다. */
   const bag = <BagDrawer g={g} onOpenBag={() => setTab('bag')} />
-  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || merchantOpen || nightBg)
+  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || villageAsk || marketAsk || villageOpen !== null || marketOpen !== null || merchantOpen || nightBg)
   const ex = g.expansion
   // 다음 개간 칸 표시: 레벨 부족 / 골드 부족 / 지금 가능 을 확실히 구분한다.
   const lockState: LockState | undefined = ex ? (g.level < ex.level ? 'level' : g.gold < ex.price ? 'poor' : 'ready') : undefined
@@ -197,6 +206,10 @@ export default function GameScreen() {
       setCastleAsk(false)
       setMachine(null)
       setDecree(null)
+      setVillageAsk(false)
+      setMarketAsk(false)
+      setVillageOpen(null)
+      setMarketOpen(null)
       setErrandOpen(false)
       return true
     })
@@ -288,6 +301,8 @@ export default function GameScreen() {
   const signs = (
     <>
       {seen.orchard && <Signpost label="과수원" left x={Math.max(cx - 350, edges.left + 18)} y={cy - 10} old={!orchard.open} dot={orchard.trees.some((t) => t && isRipe(t))} onPress={() => (orchard.open ? go('orchard') : setOrchardAsk('bridge'))} />}
+      {/* 동료 마을: 농장 뒤 왼쪽 오솔길 끝. */}
+      {seen.village && <Signpost label="동료 마을" left x={Math.max(cx - 300, edges.left + 18)} y={cy - 80} old={!village.open} dot={villageNews} onPress={() => (village.open ? go('village') : setVillageAsk(true))} />}
       {/* 과수원 팻말과 마주 보게 오른쪽 다리 어귀에 선다. */}
       {seen.plaza && <Signpost label="광장" x={Math.min(cx + 350, w - edges.right - 18)} y={cy - 10} onPress={() => go('plaza')} />}
     </>
@@ -329,6 +344,8 @@ export default function GameScreen() {
             <Signpost label="농장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 40} onPress={() => go('farm')} />
             {/* 어장으로 가는 오른쪽 다리 앞. 다리를 놓기 전에는 낡은 팻말. */}
             {seen.fishery && <Signpost label="어장" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!fishery.open} dot={fishery.traps.some((t) => t && isFull(t))} onPress={() => (fishery.open ? go('fishery') : setFishAsk('bridge'))} />}
+            {/* 시장섬: 광장 앞 왼쪽. */}
+            {seen.market && <Signpost label="시장섬" left x={Math.max(cx - 280, edges.left + 26)} y={cy + 100} old={!market.open} dot={marketNews} onPress={() => (market.open ? go('market') : setMarketAsk(true))} />}
           </>
         ) : here === 'orchard' ? (
           <>
@@ -350,6 +367,16 @@ export default function GameScreen() {
             <Signpost label="어장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 4} onPress={() => go('fishery')} />
             {/* 풍차섬으로 가는 오른쪽 다리 앞. */}
             {seen.mill && <Signpost label="풍차섬" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!mill.open} dot={millDone} onPress={() => (mill.open ? go('mill') : setMillAsk(true))} />}
+          </>
+        ) : here === 'village' ? (
+          <>
+            <Village g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onOpen={setVillageOpen} />
+            <Signpost label="농장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 4} onPress={() => go('farm')} />
+          </>
+        ) : here === 'market' ? (
+          <>
+            <Market g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onOpen={setMarketOpen} />
+            <Signpost label="광장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 4} onPress={() => go('plaza')} />
           </>
         ) : here === 'mill' ? (
           <>
@@ -529,7 +556,7 @@ export default function GameScreen() {
               here={here}
               open={reachable}
               seen={seen}
-              dots={{ farm: g.readyCount > 0, orchard: orchard.trees.some((t) => t && isRipe(t)), fishery: fishery.traps.some((t) => t && isFull(t)), ranch: ranch.pens.some((p) => p?.ready), mill: millDone, castle: castleReady }}
+              dots={{ farm: g.readyCount > 0, orchard: orchard.trees.some((t) => t && isRipe(t)), fishery: fishery.traps.some((t) => t && isFull(t)), ranch: ranch.pens.some((p) => p?.ready), mill: millDone, castle: castleReady, village: villageNews, market: marketNews }}
               onGo={(to) => {
                 setMapOpen(false)
                 go(to)
@@ -542,6 +569,8 @@ export default function GameScreen() {
                 else if (to === 'mine') setMineAsk(true)
                 else if (to === 'mill') setMillAsk(true)
                 else if (to === 'castle') setCastleAsk(true)
+                else if (to === 'village') setVillageAsk(true)
+                else if (to === 'market') setMarketAsk(true)
               }}
               onClose={() => setMapOpen(false)}
             />
@@ -640,6 +669,36 @@ export default function GameScreen() {
               }}
             />
           )}
+          {villageAsk && (
+            <BridgeModal
+              to={VILLAGE_BRIDGE}
+              level={g.level}
+              gold={g.gold}
+              onClose={() => setVillageAsk(false)}
+              onConfirm={() => {
+                setVillageAsk(false)
+                if (g.openVillage()) go('village')
+              }}
+            />
+          )}
+          {marketAsk && (
+            <BridgeModal
+              to={MARKET_BRIDGE}
+              level={g.level}
+              gold={g.gold}
+              onClose={() => setMarketAsk(false)}
+              onConfirm={() => {
+                setMarketAsk(false)
+                if (g.openMarket()) go('market')
+              }}
+            />
+          )}
+          {villageOpen?.kind === 'pal' && <PalModal g={g} who={villageOpen.who} onClose={() => setVillageOpen(null)} />}
+          {villageOpen?.kind === 'book' && <BookModal g={g} onClose={() => setVillageOpen(null)} />}
+          {villageOpen?.kind === 'house' && <HouseModal g={g} who={villageOpen.who} onClose={() => setVillageOpen(null)} />}
+          {marketOpen?.kind === 'shelf' && <ShelfModal g={g} slot={marketOpen.slot} onClose={() => setMarketOpen(null)} />}
+          {marketOpen?.kind === 'hire' && <HireModal g={g} onClose={() => setMarketOpen(null)} />}
+          {marketOpen?.kind === 'regular' && <RegularModal g={g} onClose={() => setMarketOpen(null)} />}
           {decree !== null && <DecreeModal g={g} slot={decree} onClose={() => setDecree(null)} />}
           {ranchAsk === 'bridge' && (
             <BridgeModal
@@ -675,7 +734,7 @@ export default function GameScreen() {
             />
           )}
 
-          <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} scene={scene} island={here} pan={pan.style} night={{ farm: scenes, orchard: orchardScenes, plaza: plazaScenes, ranch: ranchScenes, fishery: fisheryScenes, mine: mineScenes, mill: millScenes, castle: castleScenes }[here][scene].night} cx={cx} cy={cy} open={here === 'orchard' ? { left: ranch.open } : here === 'plaza' ? { right: fishery.open } : here === 'fishery' ? { right: mine.open } : here === 'mine' ? { right: mill.open } : undefined} />
+          <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} scene={scene} island={here} pan={pan.style} night={{ farm: scenes, orchard: orchardScenes, plaza: plazaScenes, ranch: ranchScenes, fishery: fisheryScenes, mine: mineScenes, mill: millScenes, castle: castleScenes, village: villageScenes, market: marketScenes }[here][scene].night} cx={cx} cy={cy} open={here === 'orchard' ? { left: ranch.open } : here === 'plaza' ? { right: fishery.open } : here === 'fishery' ? { right: mine.open } : here === 'mine' ? { right: mill.open } : undefined} />
           <Shows shows={g.shows} w={w} h={h} cx={cx} cy={cy} scale={scale} goldRef={wide ? panelGoldRef : goldRef} />
         </View>
       </View>

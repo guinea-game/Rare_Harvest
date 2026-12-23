@@ -270,7 +270,34 @@ def mill():
     return pic
 
 
-ISLES = {'farm': farm, 'orchard': orchard, 'plaza': plaza, 'fishery': fishery, 'mine': mine, 'ranch': ranch, 'castle': castle, 'mill': mill}
+def village():
+    pic, rnd = isle(9)
+    house(pic, 5, 18)
+    # 보라 둥근 지붕 공방
+    pic.r(21, 13, 9, 5, '#f4e2bc')
+    pic.ell(25.5, 13, 5.5, 4, '#9a64d0', dark='#6a3a9a', light='#c8a0f0')
+    pic.r(25, 15, 2, 3, '#8a5a3a')
+    # 가운데 종탑
+    pic.r(16, 6, 4, 11, '#f4e2bc')
+    for i in range(3):
+        pic.r(15 + i, 5 - i, 6 - 2 * i, 1, '#5a86c8')
+    pic.r(17, 9, 2, 2, '#f2c440')
+    return pic
+
+
+def market():
+    pic, rnd = isle(10)
+    for i, (x, c) in enumerate(((4, '#e05a4a'), (14, '#5a86c8'), (24, '#5ab84a'))):
+        pic.r(x + 1, 14, 7, 4, '#c8945a')
+        pic.r(x + 1, 14, 7, 1, '#e0b070')
+        for k in range(9):
+            pic.r(x + k, 9, 1, 3, c if (k // 2) % 2 == 0 else '#fff6ea')
+        pic.r(x, 12, 1, 6, '#8a5a3a'); pic.r(x + 8, 12, 1, 6, '#8a5a3a')
+    pic.r(16, 16, 3, 2, '#f2c440')
+    return pic
+
+
+ISLES = {'farm': farm, 'orchard': orchard, 'plaza': plaza, 'fishery': fishery, 'mine': mine, 'ranch': ranch, 'castle': castle, 'mill': mill, 'village': village, 'market': market}
 
 FOG = ('#d6bc8e', '#c4a678', '#a8885c')
 

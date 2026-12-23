@@ -8,6 +8,7 @@ import { VOLUME_STEPS, setSound, useSound } from '../../game/sound'
 import { SPECIALS, WEATHER_INFO } from '../../game/weather'
 import { ORES, ORE_IDS } from '../../game/mine'
 import { ARTISANS, ARTISAN_IDS } from '../../game/mill'
+import { freshLeft, itemPrice, recipeOf } from '../../game/companions'
 import { BOOK_STAGES, EGG_PRICE, bookRow, claimable, cropTitle, seasonOf, skinSprite } from '../../game/shop'
 import { DEV_GOLD, DEV_LEVEL, type FarmGame } from '../../game/useFarmGame'
 import { FRUIT_IDS } from '../../game/orchard'
@@ -319,7 +320,7 @@ function SettingsPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
   )
 }
 
-type BagCard = { key: string; sprite: SpriteName; name: string; grade?: Grade; count: number; price?: number; sell?: (qty?: number) => void; bg?: string }
+type BagCard = { key: string; sprite: SpriteName; name: string; grade?: Grade; count: number; price?: number; sell?: (qty?: number) => void; bg?: string; /** 팔기 말고 쓰기 (예: 기력 물약 마시기). */ use?: { label: string; run: () => void }; note?: string }
 
 /** 창고: 작물마다 한 줄, 가진 등급만 아이콘 카드로 (넘치면 가로 스크롤). 카드마다 1개 / 전부 팔기, 다이아는 보관만. */
 function BagPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; goldRef: Ref<HostInstance> }) {
@@ -350,6 +351,14 @@ function BagPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; g
     if (g.extras.mine.ores[id] > 0) extra.push({ key: `ore_${id}`, sprite: `ore_${id}`, name: ORES[id].name, count: g.extras.mine.ores[id], price: ORES[id].price, sell: (qty) => g.sellOre(id, qty) })
   for (const id of ARTISAN_IDS)
     if (g.extras.mill.goods[id] > 0) extra.push({ key: `art_${id}`, sprite: `art_${id}`, name: ARTISANS[id].name, count: g.extras.mill.goods[id], price: ARTISANS[id].price, sell: (qty) => g.sellArtisan(id, qty) })
+  const made: BagCard[] = []
+  for (const d of g.extras.village.dishes) {
+    const k = `dish_${d.recipe}_${d.star}_${d.made}`
+    made.push({ key: k, sprite: `rc_${d.recipe}`, name: `${recipeOf(d.recipe).name} ${'★'.repeat(d.star)}`, count: d.n, price: itemPrice(d.recipe, d.star), sell: (qty) => g.sellMade('dish', d.recipe, d.star, qty), note: `${freshLeft(d, g.day)}일 뒤 상함` })
+  }
+  for (const q of g.extras.village.potions)
+    made.push({ key: `potion_${q.recipe}_${q.star}`, sprite: `rc_${q.recipe}`, name: `${recipeOf(q.recipe).name} ${'★'.repeat(q.star)}`, count: q.n, price: itemPrice(q.recipe, q.star), sell: (qty) => g.sellMade('potion', q.recipe, q.star, qty), use: q.recipe === 'stamina_potion' ? { label: '마시기', run: g.drinkPotion } : undefined })
+  if (made.length) rows.push({ key: 'made', label: '요리 · 포션', sprite: 'rc_potato_pie', cards: made })
   if (g.diamonds > 0) extra.push({ key: 'diamond', sprite: 'diamond', name: '다이아몬드', count: g.diamonds, bg: '#e8f6ff' })
   if (extra.length) rows.push({ key: 'extra', label: '기타', sprite: 'bag', cards: extra })
 
@@ -406,14 +415,20 @@ function BagCardView({ c }: { c: BagCard }) {
       </T>
       {c.sell && c.price !== undefined ? (
         <>
-          <T style={{ fontSize: 10, color: colors.muted }}>개당 {c.price}G</T>
+          <T style={{ fontSize: 10, color: colors.muted }}>{c.note ? `${c.price}G · ${c.note}` : `개당 ${c.price}G`}</T>
           <View style={styles.bagBtns}>
             <Pressable onPress={() => c.sell?.(1)} accessibilityRole="button" accessibilityLabel={`${c.name} 1개 팔기`} style={styles.bagBtn}>
               <T bold style={styles.bagBtnText}>1개</T>
             </Pressable>
-            <Pressable onPress={() => c.sell?.()} accessibilityRole="button" accessibilityLabel={`${c.name} 전부 팔기`} style={[styles.bagBtn, styles.bagBtnAll]}>
-              <T bold style={styles.bagBtnText}>전부</T>
-            </Pressable>
+            {c.use ? (
+              <Pressable onPress={c.use.run} accessibilityRole="button" accessibilityLabel={`${c.name} ${c.use.label}`} style={[styles.bagBtn, styles.bagBtnAll]}>
+                <T bold style={styles.bagBtnText}>{c.use.label}</T>
+              </Pressable>
+            ) : (
+              <Pressable onPress={() => c.sell?.()} accessibilityRole="button" accessibilityLabel={`${c.name} 전부 팔기`} style={[styles.bagBtn, styles.bagBtnAll]}>
+                <T bold style={styles.bagBtnText}>전부</T>
+              </Pressable>
+            )}
           </View>
         </>
       ) : (
