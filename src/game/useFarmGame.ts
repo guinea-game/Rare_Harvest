@@ -821,7 +821,7 @@ export function useFarmGame() {
 
     // 과수원: 하루 자란다. 열매가 열리면 열매마다 등급을 정해 둔다 (새 날의 계절로).
     const daySeason = SEASONS[Math.floor(day / 28) % 4]
-    const trees = extras.orchard.trees.map((t) => t && ripen(growTree(t), daySeason, (boost) => seasonFruitGrade(rollGrade(t.fruit, harvests, extras.grown[t.fruit] ?? 0, Math.random(), boost, level), FRUITS[t.fruit].season === daySeason, daySeason, boost)))
+    const trees = extras.orchard.trees.map((t) => t && ripen(growTree(t), daySeason, (boost) => seasonFruitGrade(rollGrade(t.fruit, harvests, extras.grown[t.fruit] ?? 0, Math.random(), boost, level), FRUITS[t.fruit].season === daySeason, daySeason, boost, Math.random(), level)))
     if (trees.some(Boolean)) setOrchard({ trees })
     // 어장: 통발에 물고기가 든다. 목장: 먹은 동물이 산물을 내놓는다 (못 쫓은 늑대가 먹이 하나를 훔쳐 먹었다).
     // 광산: 깨진 자리에 새 바위가 솟는다.
@@ -1173,7 +1173,7 @@ export function useFarmGame() {
     if (!isRipe(t0)) return flash(`${f.tree}에 열매가 열리려면 ${TREE_DAYS - t0.age}일 남았어요.`)
     if (stamina < PICK_COST) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
     // 옛 세이브처럼 등급이 아직 없으면 지금 정한다.
-    const t = ripen(t0, season, (boost) => seasonFruitGrade(rollGrade(t0.fruit, harvests, extras.grown[t0.fruit] ?? 0, Math.random(), boost, level), FRUITS[t0.fruit].season === season, season, boost))
+    const t = ripen(t0, season, (boost) => seasonFruitGrade(rollGrade(t0.fruit, harvests, extras.grown[t0.fruit] ?? 0, Math.random(), boost, level), FRUITS[t0.fruit].season === season, season, boost, Math.random(), level))
     const grade = t.grades![t.picked ?? 0]
     const last = fruitLeft(t) <= 1
     const next: Tree = last ? { fruit: t.fruit, age: 0, stump: true } : { ...t, picked: (t.picked ?? 0) + 1 }

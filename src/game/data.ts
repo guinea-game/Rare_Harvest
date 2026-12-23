@@ -107,7 +107,7 @@ export type Grade = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 
 export type SellGrade = 0 | 1 | 2
 export const SELL_GRADES: SellGrade[] = [0, 1, 2]
 /** 창고에 쌓이는 모든 등급, 낮은 순. */
-export const ALL_GRADES: Grade[] = [0, 1, 8, 2, 3, 13, 14, 15, 16, 9, 4, 10, 5, 6, 7, 11, 12]
+export const ALL_GRADES: Grade[] = [0, 1, 8, 2, 13, 14, 15, 16, 3, 9, 4, 10, 5, 6, 7, 11, 12]
 /** 등급의 높낮이 (번호가 아니라 이걸로 비교한다). */
 export const gradeRank = (grade: Grade) => ALL_GRADES.indexOf(grade)
 
@@ -205,13 +205,13 @@ export const SEASON_TIERS: { tier: SeasonTier; grade: 13 | 14 | 15 | 16; season:
   { tier: 'winter', grade: 16, season: '겨울' },
 ]
 export const isSeasonal = (grade: Grade): grade is 13 | 14 | 15 | 16 => grade >= 13 && grade <= 16
-/** 열매 하나가 계절 과일로 바뀔 확률 (제철 과일 · 가지치기 전). */
-export const SEASON_FRUIT_CHANCE = 0.06
-/** 과수원 열매 등급: 일반~최상급이 나올 자리에서 가끔 그 계절의 계절 과일로 바꾼다. */
-export function seasonFruitGrade(base: Grade, inSeason: boolean, season: string, boost: number, r = Math.random()): Grade {
+/** 열매 하나가 계절 과일로 바뀔 확률 (제철 아님 · 가지치기 전 · 농부 숙련도가 다 오른 뒤). 최상급(2~4%)과 비슷하게 드물다. */
+export const SEASON_FRUIT_CHANCE = 0.015
+/** 과수원 열매 등급: 일반~최상급이 나올 자리에서 가끔 그 계절의 계절 과일로 바꾼다. 제철이면 두 배, 농부 숙련도가 낮으면 덜 나온다. */
+export function seasonFruitGrade(base: Grade, inSeason: boolean, season: string, boost: number, r = Math.random(), level = MASTERY_LEVEL): Grade {
   const t = SEASON_TIERS.find((x) => x.season === season)
   if (!t || gradeRank(base) > gradeRank(2)) return base
-  return r < SEASON_FRUIT_CHANCE * (inSeason ? 2 : 1) * boost ? t.grade : base
+  return r < SEASON_FRUIT_CHANCE * (inSeason ? 2 : 1) * boost * mastery(level) ? t.grade : base
 }
 export const isHighRare = (id: string): id is HighRareId => /_(mythic|celestial|primordial|lucky|bond)$/.test(id)
 
@@ -485,7 +485,7 @@ export const lockedLeftovers = (unlocked: CropId[], stagesDone: number) =>
     .flatMap((u) => u.options)
     .filter((c) => !unlocked.includes(c))
 
-const PRICE_MUL: Record<Grade, number> = { 0: 1, 1: 2, 2: 5, 3: 12, 4: 30, 5: 60, 6: 120, 7: 250, 8: 3, 9: 18, 10: 45, 11: 77, 12: 322, 13: 15, 14: 15, 15: 15, 16: 15 }
+const PRICE_MUL: Record<Grade, number> = { 0: 1, 1: 2, 2: 5, 3: 12, 4: 30, 5: 60, 6: 120, 7: 250, 8: 3, 9: 18, 10: 45, 11: 77, 12: 322, 13: 6, 14: 6, 15: 6, 16: 6 }
 
 export const sellPrice = (crop: ProduceId, grade: Grade) => PRODUCE[crop].price * PRICE_MUL[grade]
 /** 마나 송이 판매가. */
@@ -1208,22 +1208,22 @@ const BASE_RARES: Record<Exclude<RareId, HighRareId | SeasonFruitId>, RareInfo> 
 }
 
 const SEASON_FRUITS: Record<SeasonFruitId, RareInfo> = {
-  cherry_spring: { name: '꽃잎 체리', grade: 13, fame: 20, color: GRADES[13].color, desc: '꼭지에 벚꽃잎이 내려앉은 채 익었다. 봄바람이 불면 꽃잎이 한 장씩 날아간다.', from: '봄에 체리 수확 (계절)' },
-  cherry_summer: { name: '소다 체리', grade: 14, fame: 20, color: GRADES[14].color, desc: '깨물면 톡 하고 탄산이 터진다. 한여름 개울물에 담가 두면 거품이 보글보글 올라온다.', from: '여름에 체리 수확 (계절)' },
-  cherry_autumn: { name: '단풍 체리', grade: 15, fame: 20, color: GRADES[15].color, desc: '단풍잎 한 장을 이불처럼 덮고 익었다. 노을 무렵에 따면 더 붉다.', from: '가을에 체리 수확 (계절)' },
-  cherry_winter: { name: '셔벗 체리', grade: 16, fame: 20, color: GRADES[16].color, desc: '나무에 달린 채로 사각사각 얼었다. 숟가락으로 떠먹는 체리.', from: '겨울에 체리 수확 (계절)' },
-  peach_spring: { name: '꽃잎 복숭아', grade: 13, fame: 20, color: GRADES[13].color, desc: '복사꽃이 지기 전에 열매가 먼저 맺혔다. 껍질에서 꽃향기가 난다.', from: '봄에 복숭아 수확 (계절)' },
-  peach_summer: { name: '소다 복숭아', grade: 14, fame: 20, color: GRADES[14].color, desc: '과즙에 작은 기포가 섞여 있다. 마을 아이들이 복숭아 사이다라고 부른다.', from: '여름에 복숭아 수확 (계절)' },
-  peach_autumn: { name: '단풍 복숭아', grade: 15, fame: 20, color: GRADES[15].color, desc: '늦게까지 가지에 남아 가을빛으로 물들었다. 속살이 꿀처럼 진하다.', from: '가을에 복숭아 수확 (계절)' },
-  peach_winter: { name: '셔벗 복숭아', grade: 16, fame: 20, color: GRADES[16].color, desc: '서리 맞아 하얗게 바랬다. 입에 넣으면 셔벗처럼 사르르 녹는다.', from: '겨울에 복숭아 수확 (계절)' },
-  apple_spring: { name: '꽃잎 사과', grade: 13, fame: 20, color: GRADES[13].color, desc: '사과꽃 한 송이가 그대로 붙어 있다. 꽃이 시들지 않는 동안은 썩지도 않는다.', from: '봄에 사과 수확 (계절)' },
-  apple_summer: { name: '소다 사과', grade: 14, fame: 20, color: GRADES[14].color, desc: '한 입 베면 시원한 거품이 입안에서 튄다. 소나기 온 다음 날에 잘 열린다.', from: '여름에 사과 수확 (계절)' },
-  apple_autumn: { name: '단풍 사과', grade: 15, fame: 20, color: GRADES[15].color, desc: '단풍잎이 꼭지에 붙어 떨어지지 않는다. 가을 잔칫상의 단골손님.', from: '가을에 사과 수확 (계절)' },
-  apple_winter: { name: '꽁꽁 언 사과', grade: 16, fame: 20, color: GRADES[16].color, desc: '얼음에 갇힌 채 달려 있었다. 녹이면 갓 딴 것처럼 아삭하다.', from: '겨울에 사과 수확 (계절)' },
-  mandarin_spring: { name: '꽃잎 귤', grade: 13, fame: 20, color: GRADES[13].color, desc: '하얀 귤꽃이 지기 전에 열렸다. 까면 꽃향기가 방 안에 번진다.', from: '봄에 귤 수확 (계절)' },
-  mandarin_summer: { name: '소다 귤', grade: 14, fame: 20, color: GRADES[14].color, desc: '알맹이마다 탄산이 들어 있다. 한 알 까서 물에 넣으면 귤 소다가 된다.', from: '여름에 귤 수확 (계절)' },
-  mandarin_autumn: { name: '단풍 귤', grade: 15, fame: 20, color: GRADES[15].color, desc: '단풍처럼 붉게 익었다. 아직 겨울이 오지 않았는데도 단맛이 꽉 찼다.', from: '가을에 귤 수확 (계절)' },
-  mandarin_winter: { name: '꽁꽁 언 귤', grade: 16, fame: 20, color: GRADES[16].color, desc: '눈밭에 두면 돌처럼 단단해진다. 살짝 녹여 먹는 맛에 겨울을 기다린다.', from: '겨울에 귤 수확 (계절)' },
+  cherry_spring: { name: '꽃잎 체리', grade: 13, fame: 6, color: GRADES[13].color, desc: '꼭지에 벚꽃잎이 내려앉은 채 익었다. 봄바람이 불면 꽃잎이 한 장씩 날아간다.', from: '봄에 체리 수확 (계절)' },
+  cherry_summer: { name: '소다 체리', grade: 14, fame: 6, color: GRADES[14].color, desc: '깨물면 톡 하고 탄산이 터진다. 한여름 개울물에 담가 두면 거품이 보글보글 올라온다.', from: '여름에 체리 수확 (계절)' },
+  cherry_autumn: { name: '단풍 체리', grade: 15, fame: 6, color: GRADES[15].color, desc: '단풍잎 한 장을 이불처럼 덮고 익었다. 노을 무렵에 따면 더 붉다.', from: '가을에 체리 수확 (계절)' },
+  cherry_winter: { name: '셔벗 체리', grade: 16, fame: 6, color: GRADES[16].color, desc: '나무에 달린 채로 사각사각 얼었다. 숟가락으로 떠먹는 체리.', from: '겨울에 체리 수확 (계절)' },
+  peach_spring: { name: '꽃잎 복숭아', grade: 13, fame: 6, color: GRADES[13].color, desc: '복사꽃이 지기 전에 열매가 먼저 맺혔다. 껍질에서 꽃향기가 난다.', from: '봄에 복숭아 수확 (계절)' },
+  peach_summer: { name: '소다 복숭아', grade: 14, fame: 6, color: GRADES[14].color, desc: '과즙에 작은 기포가 섞여 있다. 마을 아이들이 복숭아 사이다라고 부른다.', from: '여름에 복숭아 수확 (계절)' },
+  peach_autumn: { name: '단풍 복숭아', grade: 15, fame: 6, color: GRADES[15].color, desc: '늦게까지 가지에 남아 가을빛으로 물들었다. 속살이 꿀처럼 진하다.', from: '가을에 복숭아 수확 (계절)' },
+  peach_winter: { name: '셔벗 복숭아', grade: 16, fame: 6, color: GRADES[16].color, desc: '서리 맞아 하얗게 바랬다. 입에 넣으면 셔벗처럼 사르르 녹는다.', from: '겨울에 복숭아 수확 (계절)' },
+  apple_spring: { name: '꽃잎 사과', grade: 13, fame: 6, color: GRADES[13].color, desc: '사과꽃 한 송이가 그대로 붙어 있다. 꽃이 시들지 않는 동안은 썩지도 않는다.', from: '봄에 사과 수확 (계절)' },
+  apple_summer: { name: '소다 사과', grade: 14, fame: 6, color: GRADES[14].color, desc: '한 입 베면 시원한 거품이 입안에서 튄다. 소나기 온 다음 날에 잘 열린다.', from: '여름에 사과 수확 (계절)' },
+  apple_autumn: { name: '단풍 사과', grade: 15, fame: 6, color: GRADES[15].color, desc: '단풍잎이 꼭지에 붙어 떨어지지 않는다. 가을 잔칫상의 단골손님.', from: '가을에 사과 수확 (계절)' },
+  apple_winter: { name: '꽁꽁 언 사과', grade: 16, fame: 6, color: GRADES[16].color, desc: '얼음에 갇힌 채 달려 있었다. 녹이면 갓 딴 것처럼 아삭하다.', from: '겨울에 사과 수확 (계절)' },
+  mandarin_spring: { name: '꽃잎 귤', grade: 13, fame: 6, color: GRADES[13].color, desc: '하얀 귤꽃이 지기 전에 열렸다. 까면 꽃향기가 방 안에 번진다.', from: '봄에 귤 수확 (계절)' },
+  mandarin_summer: { name: '소다 귤', grade: 14, fame: 6, color: GRADES[14].color, desc: '알맹이마다 탄산이 들어 있다. 한 알 까서 물에 넣으면 귤 소다가 된다.', from: '여름에 귤 수확 (계절)' },
+  mandarin_autumn: { name: '단풍 귤', grade: 15, fame: 6, color: GRADES[15].color, desc: '단풍처럼 붉게 익었다. 아직 겨울이 오지 않았는데도 단맛이 꽉 찼다.', from: '가을에 귤 수확 (계절)' },
+  mandarin_winter: { name: '꽁꽁 언 귤', grade: 16, fame: 6, color: GRADES[16].color, desc: '눈밭에 두면 돌처럼 단단해진다. 살짝 녹여 먹는 맛에 겨울을 기다린다.', from: '겨울에 귤 수확 (계절)' },
 }
 
 export const RARES = {
