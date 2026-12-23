@@ -620,7 +620,7 @@ export const machineStrips = {
 }
 /** 광장에 매어 둔 성섬행 열기구 28×44px. */
 export const balloonArt = require('../assets/pixel/balloon.png')
-/** 깨지는 바위 28×22px, 3프레임 (0 멀쩡 · 1 금 · 2 크게 갈라짐). */
+/** 깨지는 바위 32×28px, 3프레임 (0 멀쩡 · 1 금 · 2 크게 갈라짐). */
 export const rockStrips = {
   stone: require('../assets/pixel/rock_stone.png'),
   copper: require('../assets/pixel/rock_copper.png'),

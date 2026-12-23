@@ -146,18 +146,18 @@ export function BaitModal({ g, onPick, onClose }: { g: FarmGame; onPick: (b: Bai
 
 /* ---------- 광산 ---------- */
 
-const ROCK_W = 28 * PX
-const ROCK_H = 22 * PX
+const ROCK_W = 32 * PX
+const ROCK_H = 28 * PX
 /** 바위 자리 (섬 그림 기준, 밑동 가운데). 레일이 지나는 가운데는 비운다. */
 const ROCK_AT: [number, number][] = [
-  [140, 128],
-  [186, 120],
-  [296, 120],
-  [344, 128],
-  [126, 170],
-  [184, 186],
-  [298, 186],
-  [356, 170],
+  [136, 126],
+  [192, 116],
+  [292, 118],
+  [348, 136],
+  [108, 166],
+  [172, 190],
+  [306, 180],
+  [380, 164],
 ]
 
 function RockSlot({ rock, index, floats, onPress }: { rock: Rock | null; index: number; floats: Float[]; onPress: () => void }) {

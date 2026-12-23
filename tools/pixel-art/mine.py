@@ -1,6 +1,6 @@
 """광산섬: 광석 아이콘 넷, 섬 아이콘, 깨지는 바위 (종류마다 3단계 금).  python mine.py <out dir>
 
-광석 · 섬 아이콘은 24px, 바위는 28×22px 세 장 가로띠 (0 멀쩡 · 1 금 · 2 크게 갈라짐). 모두 8배로 키워 저장.
+광석 · 섬 아이콘은 24px, 바위는 32×28px 세 장 가로띠 (0 멀쩡 · 1 금 · 2 크게 갈라짐). 모두 8배로 키워 저장.
 """
 import math
 import sys
@@ -105,39 +105,90 @@ m.r(3, 19, 3, 2, VEIN['copper'][0])
 m.r(18, 18, 2, 2, VEIN['gold'][0])
 save(m.outline().image(), 'mine')
 
-# ---------- 깨지는 바위 (28×22, 3장) ----------
+# ---------- 깨지는 바위 (32×28, 3장) ----------
+# 덩어리 셋을 겹친 울퉁불퉁한 돌: 윗면은 밝고, 오른쪽 · 아래는 어둡고, 바닥엔 짙은 띠. 광석은 돌 밖으로 비죽 튀어나온다.
+import random as _r
+RW, RH = 32, 28
+ROCK = ('#b8aca4', '#7e7274', '#eee6dc', '#584e56')  # 몸 · 그늘 · 빛 · 바닥
+
+
+def boulder(a, seed, big):
+    """둥근 봉우리 하나에 어깨 둘: 윗면 4px 은 밝고, 왼쪽은 보통, 오른쪽 아래는 그늘, 바닥 2줄은 짙다."""
+    rnd = _r.Random(seed)
+    s = 1.12 if big else 1.0
+    lumps = [(15 + rnd.randint(-1, 1), 15, 8.5 * s, 9.5 * s), (8, 20, 6.5 * s, 5.5 * s), (23, 20 + rnd.randint(-1, 1), 6.5 * s, 5.5 * s), (16, 21, 11 * s, 5 * s)]
+    inside = lambda x, y: any(((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1 for cx, cy, rx, ry in lumps)
+    top = {}
+    for x in range(RW):
+        for y in range(RH):
+            if inside(x, y):
+                top.setdefault(x, y)
+    for x in range(RW):
+        for y in range(RH):
+            if not inside(x, y):
+                continue
+            depth = y - top[x]
+            right = x > 17 + (y - 12) * 0.3
+            c = ROCK[2] if depth <= 3 and not (right and depth > 1) else ROCK[1] if right else ROCK[0]
+            if not inside(x, y + 2):
+                c = ROCK[3]
+            a.p(x, y, c)
+    # 면을 나누는 결
+    for y in range(13, 24):
+        x = round(17 + (y - 12) * 0.3)
+        if inside(x, y) and inside(x, y + 2):
+            a.p(x, y, ROCK[1])
+    for _ in range(4):
+        x, y = rnd.randint(6, 26), rnd.randint(14, 22)
+        if inside(x, y) and inside(x + 1, y) and inside(x, y + 2):
+            a.p(x, y, ROCK[3] if x > 18 else ROCK[1])
+    return inside
+
+
+def nugget(a, x, y, c, dk, lt, w=3, h=3):
+    for j in range(h):
+        for i in range(w):
+            a.p(x + i, y + j, dk if (i == w - 1 or j == h - 1) else c)
+    a.p(x, y, lt)
+
+
 CRACKS = [
     [],
-    [(13, 6), (14, 7), (14, 8), (15, 9), (14, 10)],
-    [(13, 6), (14, 7), (14, 8), (15, 9), (14, 10), (13, 11), (13, 12), (14, 13), (12, 14), (16, 9), (17, 10), (18, 10), (11, 11), (10, 12), (9, 12)],
+    [(15, 9), (16, 10), (16, 11), (17, 12), (16, 13), (16, 14)],
+    [(15, 9), (16, 10), (16, 11), (17, 12), (16, 13), (16, 14), (15, 15), (15, 16), (16, 17), (14, 18), (18, 12), (19, 13), (20, 13), (21, 14), (13, 15), (12, 16), (11, 16), (10, 17)],
 ]
-SPOTS = [(8, 9, 3, 2), (17, 12, 4, 2), (11, 14, 3, 2), (19, 7, 2, 2), (7, 14, 2, 1)]
+SEEDS = {'stone': 3, 'copper': 5, 'iron': 7, 'gold': 11, 'gem': 13}
+NUGS = [(9, 13), (20, 17), (12, 19), (17, 8), (25, 20)]
 for kind in ('stone', *VEIN):
-    strip = Image.new('RGBA', (28 * 3, 22))
+    strip = Image.new('RGBA', (RW * 3, RH))
     for f in range(3):
-        a = Pic(28, 22)
+        a = Pic(RW, RH)
         big = kind in ('gold', 'gem')
-        a.blob(14, 12.5, 12.5 if big else 11.5, 8.5 if big else 7.5, STONE[0], STONE[1], STONE[2])
+        inside = boulder(a, SEEDS[kind], big)
         if kind == 'gem':
-            for x0, h, cc in ((8, 7, ('#e8c4ff', '#b06ae8', '#7a3ac0')), (12, 10, ('#c4f0ff', '#5ac8e8', '#2a8ab8')), (17, 6, ('#e8c4ff', '#b06ae8', '#7a3ac0'))):
+            # 돌 위로 수정 송이가 솟는다.
+            for x0, h, cc in ((9, 9, ('#e8c4ff', '#b06ae8', '#7a3ac0')), (14, 13, ('#c4f0ff', '#5ac8e8', '#2a8ab8')), (19, 8, ('#e8c4ff', '#b06ae8', '#7a3ac0')), (23, 5, ('#c4f0ff', '#5ac8e8', '#2a8ab8'))):
+                base = 15
                 for y in range(h):
-                    for x in range(3):
-                        a.p(x0 + x, 11 - y + 2, cc[0] if x == 0 else cc[2] if x == 2 else cc[1])
-                a.p(x0, 13 - h + 1, '#ffffff')
+                    for x in range(4):
+                        if y == h - 1 and x in (0, 3):
+                            continue
+                        a.p(x0 + x, base - y, cc[0] if x == 0 else cc[2] if x == 3 else cc[1])
+                a.p(x0 + 1, base - h + 1, '#ffffff')
         elif kind != 'stone':
             c, dk, lt = VEIN[kind]
-            for x, y, w, h in SPOTS:
-                a.r(x, y, w, h, c)
-                a.p(x, y, lt)
-                a.p(x + w - 1, y + h - 1, dk)
+            for i, (x, y) in enumerate(NUGS):
+                if inside(x, y) or i < 3:
+                    nugget(a, x, y, c, dk, lt, 4 if i == 0 else 3, 3 if i < 3 else 2)
             if kind == 'gold':
-                for x, y in ((6, 7), (21, 10)):
+                for x, y in ((7, 8), (25, 12), (16, 6)):
                     a.p(x, y, '#ffffff')
         for x, y in CRACKS[f]:
-            a.p(x, y, '#3e3244')
+            if (x, y) in a.g:
+                a.p(x, y, '#3e3244')
         if f == 2:
-            for x, y in ((5, 8), (22, 6), (24, 15)):
+            for x, y in ((5, 20), (27, 17), (24, 23), (7, 24)):
                 a.p(x, y, '#cfc6bc')
-        strip.paste(a.outline().image(), (f * 28, 0))
+        strip.paste(a.outline().image(), (f * RW, 0))
     save(strip, f'rock_{kind}')
 print('mine →', out)
