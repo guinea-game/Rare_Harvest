@@ -273,7 +273,7 @@ export function PalModal({ g, who, onClose }: { g: FarmGame; who: PalId; onClose
           {known.map((id) => (
             <RecipeRow key={id} g={g} r={recipeOf(id)} who={who} />
           ))}
-          <T style={styles.note}>한 번에 {BATCH_MAX}개까지, 하룻밤 걸려요. ★ 은 재료 등급 (★ 일반 · ★★ 고급 · ★★★ 최상급). {who === 'cook' ? '요리는 사흘이면 상해요.' : '포션은 상하지 않아요.'}</T>
+          <T style={styles.note}>한 번에 {BATCH_MAX}개까지, 하룻밤 걸려요. ★ 은 재료 등급 (★ 일반 · ★★ 고급 · ★★★ 최상급). {who === 'cook' ? '요리는 사흘이면 상해요.' : '포션은 상하지 않아요.'} 창고에서 바로 팔면 도매가(60%)이고, 제값은 시장섬 가게에서 받아요.</T>
         </View>
       ) : (
         <T style={styles.note}>아직 아는 레시피가 없어요. 먼저 연구해 주세요!</T>

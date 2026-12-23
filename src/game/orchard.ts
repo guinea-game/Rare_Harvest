@@ -17,7 +17,7 @@ export const FRUIT_IDS = Object.keys(FRUITS) as FruitId[]
 export const ORCHARD_LEVEL = 12
 export const ORCHARD_PRICE = 1500
 /** 묘목 값. 열매를 다 따면 밑동만 남아서 다시 심어야 한다. */
-export const TREE_PRICE = 20
+export const TREE_PRICE = 60
 /** 심고 나서 열매가 열릴 때까지 걸리는 날. 하루에 한 단계씩 자란다. */
 export const TREE_DAYS = 6
 export const TREE_SLOTS = 12

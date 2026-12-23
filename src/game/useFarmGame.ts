@@ -81,6 +81,7 @@ import {
   finishStar,
   isOre,
   itemPrice,
+  wholesale,
   judge,
   masteryLevel,
   recipeOf as palRecipe,
@@ -1392,7 +1393,7 @@ export function useFarmGame() {
     const have = (kind === 'dish' ? v.dishes : v.potions).filter((d) => d.recipe === id && d.star === star).reduce((s, d) => s + d.n, 0)
     const n = Math.min(qty ?? have, have)
     if (!n) return
-    const total = n * itemPrice(id, star)
+    const total = n * wholesale(id, star)
     setExtras((x) => {
       const w = x.village
       let left = n

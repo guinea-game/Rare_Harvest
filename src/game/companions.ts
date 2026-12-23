@@ -10,13 +10,15 @@ export const VILLAGE_PRICE = 1500
 /** 포션 연구가가 마을로 이사 오는 레벨. */
 export const ALCHEMIST_LEVEL = 14
 /** 한 번에 만드는 묶음 수. */
-export const BATCH_MAX = 3
+export const BATCH_MAX = 5
 /** 요리가 상하기까지의 날. */
 export const DISH_DAYS = 3
 /** 기력 물약 한 병이 채우는 기력. */
 export const STAMINA_POTION = 40
-/** 품질(★)마다 값 배율. */
-export const STAR_MUL = [0, 1, 1.6, 2.5] as const
+/** 품질(★)마다 값 배율. 재료 등급 값(고급 2배 · 최상급 5배)보다 남는 게 늘 많도록. */
+export const STAR_MUL = [0, 1, 1.8, 3.5] as const
+/** 창고에서 바로 팔 때 받는 몫 (도매가). 제값은 시장섬 가게에서 받는다. */
+export const WHOLESALE = 0.6
 
 export type PalId = 'cook' | 'alchemist'
 export const PALS: Record<PalId, { name: string; job: string; place: string }> = {
@@ -76,7 +78,7 @@ export const RECIPES = [
   R('salmon_steak', 'cook', '연어 스테이크', ['salmon', 'tomato'], 2, 85, 'sea', '두툼한 연어를 겉만 바삭하게.'),
   R('strawberry_cake', 'cook', '딸기 케이크', ['strawberry', 'wheat', 'milk'], 2, 95, 'sweet', '생크림 위에 딸기가 왕관처럼.'),
   R('golden_gratin', 'cook', '황금 감자 그라탱', ['potato', 'milk', 'wheat'], 3, 220, 'hearty', '희귀한 감자로만 만드는 황금빛 그라탱.', 'potato'),
-  R('rainbow_tart', 'cook', '무지개 과일 타르트', ['apple', 'cherry', 'wheat'], 3, 240, 'sweet', '한 입마다 다른 과일 맛이 난다.', 'apple'),
+  R('rainbow_tart', 'cook', '무지개 과일 타르트', ['apple', 'cherry', 'wheat'], 3, 380, 'sweet', '한 입마다 다른 과일 맛이 난다.', 'apple'),
   R('stamina_potion', 'alchemist', '기력 물약', ['carrot', 'mandarin'], 1, 50, 'mystic', `마시면 기력이 ${STAMINA_POTION} 차오른다.`),
   R('growth_potion', 'alchemist', '성장 물약', ['wheat', 'ore_copper'], 1, 45, 'mystic', '식물들이 좋아하는 초록 물약.'),
   R('sea_potion', 'alchemist', '바다의 물약', ['carp', 'turnip'], 1, 55, 'mystic', '물속에서도 숨이 오래 간다는 소문.'),
@@ -84,7 +86,7 @@ export const RECIPES = [
   R('love_potion', 'alchemist', '사랑의 물약', ['strawberry', 'cherry', 'goatmilk'], 2, 120, 'mystic', '두 사람이 나눠 마시면... 비밀.'),
   R('brave_potion', 'alchemist', '용기의 물약', ['salmon', 'ore_iron'], 2, 90, 'mystic', '기사들이 시합 전에 꼭 마신다.'),
   R('dream_potion', 'alchemist', '꿈의 물약', ['mane', 'grape'], 3, 180, 'mystic', '마시고 자면 원하는 꿈을 꾼다.'),
-  R('star_potion', 'alchemist', '별빛 물약', ['ore_gem', 'grape'], 3, 300, 'mystic', '희귀한 포도로만 우러나는 밤하늘 빛.', 'grape'),
+  R('star_potion', 'alchemist', '별빛 물약', ['ore_gem', 'grape'], 3, 650, 'mystic', '희귀한 포도로만 우러나는 밤하늘 빛.', 'grape'),
 ] as const satisfies readonly Recipe[]
 export type RecipeId = (typeof RECIPES)[number]['id']
 export const recipeOf = (id: RecipeId): Recipe => RECIPES.find((r) => r.id === id)!
@@ -177,6 +179,7 @@ export const batchItems = (r: Recipe, star: 1 | 2 | 3): Item[] => r.needs.map((i
 /** 기분이 좋으면 가끔 품질이 한 단계 오른다. */
 export const finishStar = (star: 1 | 2 | 3, mood: number, rnd: () => number = Math.random): 1 | 2 | 3 => (mood >= 4 && star < 3 && rnd() < 0.3 ? ((star + 1) as 2 | 3) : star)
 export const itemPrice = (id: RecipeId, star: 1 | 2 | 3) => Math.round(recipeOf(id).price * STAR_MUL[star])
+export const wholesale = (id: RecipeId, star: 1 | 2 | 3) => Math.round(itemPrice(id, star) * WHOLESALE)
 /** 요리를 먹을 수 있는 남은 날 (오늘 포함, 1 이면 오늘 밤 상한다). */
 export const freshLeft = (d: Dish, day: number) => DISH_DAYS - (day - d.made)
 

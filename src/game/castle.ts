@@ -80,7 +80,7 @@ export const royalAsk = (d: Decree) => ROYALS[d.from ?? 'king'].asks[d.id % ROYA
 
 const randInt = (lo: number, hi: number, rnd: () => number) => lo + Math.floor(rnd() * (hi - lo + 1))
 
-/** 왕실 사람 하나가 좋아하는 무더기에서 서로 다른 것 1~3개를 골라 의뢰 하나를 만든다. 값어치의 두 배 남짓을 골드로 준다. */
+/** 왕실 사람 하나가 좋아하는 무더기에서 서로 다른 것 1~3개를 골라 의뢰 하나를 만든다. 값어치의 세 배 가까이 골드로 준다 (광장 부탁 2.5배보다 후하게). */
 export function makeDecree(id: number, all: Partial<Record<PoolId, Wish[]>>, rnd: () => number = Math.random): Decree | null {
   const from = ROYAL_IDS[Math.floor(rnd() * ROYAL_IDS.length)]
   const r = ROYALS[from]
@@ -100,7 +100,7 @@ export function makeDecree(id: number, all: Partial<Record<PoolId, Wish[]>>, rnd
     id,
     from,
     needs,
-    gold: Math.round((value * 2.2 * r.gold) / 10) * 10,
+    gold: Math.round((value * 2.8 * r.gold) / 10) * 10,
     favor: Math.max(1, Math.round((value / 35) * r.favor)),
     diamonds: rnd() < r.gem ? 1 + (value > 400 ? 1 : 0) : 0,
     daysLeft: DECREE_DAYS,

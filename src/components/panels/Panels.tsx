@@ -8,7 +8,7 @@ import { VOLUME_STEPS, setSound, useSound } from '../../game/sound'
 import { SPECIALS, WEATHER_INFO } from '../../game/weather'
 import { ORES, ORE_IDS } from '../../game/mine'
 import { ARTISANS, ARTISAN_IDS } from '../../game/mill'
-import { freshLeft, itemPrice, recipeOf } from '../../game/companions'
+import { freshLeft, recipeOf, wholesale } from '../../game/companions'
 import { BOOK_STAGES, EGG_PRICE, bookRow, claimable, cropTitle, seasonOf, skinSprite } from '../../game/shop'
 import { DEV_GOLD, DEV_LEVEL, type FarmGame } from '../../game/useFarmGame'
 import { FRUIT_IDS } from '../../game/orchard'
@@ -354,10 +354,10 @@ function BagPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; g
   const made: BagCard[] = []
   for (const d of g.extras.village.dishes) {
     const k = `dish_${d.recipe}_${d.star}_${d.made}`
-    made.push({ key: k, sprite: `rc_${d.recipe}`, name: `${recipeOf(d.recipe).name} ${'★'.repeat(d.star)}`, count: d.n, price: itemPrice(d.recipe, d.star), sell: (qty) => g.sellMade('dish', d.recipe, d.star, qty), note: `${freshLeft(d, g.day)}일 뒤 상함` })
+    made.push({ key: k, sprite: `rc_${d.recipe}`, name: `${recipeOf(d.recipe).name} ${'★'.repeat(d.star)}`, count: d.n, price: wholesale(d.recipe, d.star), sell: (qty) => g.sellMade('dish', d.recipe, d.star, qty), note: `${freshLeft(d, g.day)}일 뒤 상함` })
   }
   for (const q of g.extras.village.potions)
-    made.push({ key: `potion_${q.recipe}_${q.star}`, sprite: `rc_${q.recipe}`, name: `${recipeOf(q.recipe).name} ${'★'.repeat(q.star)}`, count: q.n, price: itemPrice(q.recipe, q.star), sell: (qty) => g.sellMade('potion', q.recipe, q.star, qty), use: q.recipe === 'stamina_potion' ? { label: '마시기', run: g.drinkPotion } : undefined })
+    made.push({ key: `potion_${q.recipe}_${q.star}`, sprite: `rc_${q.recipe}`, name: `${recipeOf(q.recipe).name} ${'★'.repeat(q.star)}`, count: q.n, price: wholesale(q.recipe, q.star), sell: (qty) => g.sellMade('potion', q.recipe, q.star, qty), use: q.recipe === 'stamina_potion' ? { label: '마시기', run: g.drinkPotion } : undefined })
   if (made.length) rows.push({ key: 'made', label: '요리 · 포션', sprite: 'rc_potato_pie', cards: made })
   if (g.diamonds > 0) extra.push({ key: 'diamond', sprite: 'diamond', name: '다이아몬드', count: g.diamonds, bg: '#e8f6ff' })
   if (extra.length) rows.push({ key: 'extra', label: '기타', sprite: 'bag', cards: extra })

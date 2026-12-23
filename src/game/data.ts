@@ -271,7 +271,7 @@ export const CROPS: Record<
   },
   wheat: {
     name: '밀',
-    days: 4,
+    days: 3,
     color: '#e6bf4f',
     price: 6,
     ripe: 'wheat_ripe',
