@@ -14,6 +14,7 @@ python mine.py ../../assets/pixel
 python worldmap.py ../../assets/pixel
 python millcastle.py ../../assets/pixel
 python companions.py ../../assets/pixel
+python monsters.py ../../assets/pixel
 python quirks.py ../../assets/pixel "$work"
 python tiles.py ../../assets/pixel "$work"
 python ambient.py ../../assets/pixel "$work"

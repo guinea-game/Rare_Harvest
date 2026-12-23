@@ -34,6 +34,8 @@ import Signpost from './Signpost'
 import Sprite from './Sprite'
 import SlideIn from './SlideIn'
 import WorldMap from './WorldMap'
+import { IslandMonster, TameModal } from './Monsters'
+import type { MonsterId } from '../game/monsters'
 import { BookModal, HouseModal, PalModal, VILLAGE_BRIDGE, Village, type VillageOpen } from './Village'
 import { HireModal, MARKET_BRIDGE, Market, RegularModal, ShelfModal, type MarketOpen } from './Market'
 import { medalOf } from '../game/medal'
@@ -42,7 +44,7 @@ import { setBgmWinter } from './Bgm'
 import { CASTLE_BRIDGE, Castle, DecreeModal, MILL_BRIDGE, MachineModal, Mill, canFulfill } from './SkyIsles'
 import type { MachineId } from '../game/mill'
 import BagDrawer from './BagDrawer'
-import Toolbar, { BadgeButton, OrchardToolbar, SleepButton } from './Toolbar'
+import Toolbar, { BadgeButton, OrchardToolbar, SleepButton, FisheryToolbar, type FisheryTool } from './Toolbar'
 
 const NO_FLOATS: Float[] = []
 
@@ -144,6 +146,7 @@ export default function GameScreen() {
   const [marketAsk, setMarketAsk] = useState(false)
   const [villageOpen, setVillageOpen] = useState<VillageOpen | null>(null)
   const [marketOpen, setMarketOpen] = useState<MarketOpen | null>(null)
+  const [monsterAsk, setMonsterAsk] = useState<MonsterId | null>(null)
   /** 광장 사람의 부탁 창, 들어준 뒤 그 사람이 하는 고맙다는 말. */
   const [errandOpen, setErrandOpen] = useState(false)
   const [heard, setHeard] = useState<{ folk: FolkId; text: string; n: number } | null>(null)
@@ -160,6 +163,7 @@ export default function GameScreen() {
   /** 과수원 창: 다리 놓기, 또는 묘목을 심을 자리 번호. */
   const [orchardAsk, setOrchardAsk] = useState<'bridge' | number | null>(null)
   const [orchardTool, setOrchardTool] = useState<OrchardTool>('picker')
+  const [fisheryTool, setFisheryTool] = useState<FisheryTool>('worm')
   const { event } = g.extras
   const [merchantOpen, setMerchantOpen] = useState(false)
   const goldRef = useRef<HostInstance>(null)
@@ -181,7 +185,7 @@ export default function GameScreen() {
   }
   /** 왼쪽 아래 '방금 거둔 것' 버튼 (어느 섬에서나). 펼친 패널에서 창고를 연다. */
   const bag = <BagDrawer g={g} onOpenBag={() => setTab('bag')} />
-  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || villageAsk || marketAsk || villageOpen !== null || marketOpen !== null || merchantOpen || nightBg)
+  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || villageAsk || marketAsk || villageOpen !== null || marketOpen !== null || monsterAsk !== null || merchantOpen || nightBg)
   const ex = g.expansion
   // 다음 개간 칸 표시: 레벨 부족 / 골드 부족 / 지금 가능 을 확실히 구분한다.
   const lockState: LockState | undefined = ex ? (g.level < ex.level ? 'level' : g.gold < ex.price ? 'poor' : 'ready') : undefined
@@ -210,6 +214,7 @@ export default function GameScreen() {
       setMarketAsk(false)
       setVillageOpen(null)
       setMarketOpen(null)
+      setMonsterAsk(null)
       setErrandOpen(false)
       return true
     })
@@ -356,7 +361,7 @@ export default function GameScreen() {
           </>
         ) : here === 'fishery' ? (
           <>
-            <Fishery g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onBait={setFishAsk} />
+            <Fishery g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onBait={setFishAsk} tool={fisheryTool} />
             <Signpost label="광장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 4} onPress={() => go('plaza')} />
             {/* 광산으로 가는 오른쪽 다리 앞. 다리를 놓기 전에는 낡은 팻말. */}
             {seen.mine && <Signpost label="광산" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!mine.open} onPress={() => (mine.open ? go('mine') : setMineAsk(true))} />}
@@ -441,6 +446,9 @@ export default function GameScreen() {
         </View>
         </>
         )}
+        <View style={StyleSheet.absoluteFill} pointerEvents={menuOpen ? 'none' : 'box-none'}>
+          <IslandMonster g={g} island={here} cx={cx} cy={cy} onOpen={setMonsterAsk} />
+        </View>
         </SlideIn>
         </Animated.View>
 
@@ -500,6 +508,8 @@ export default function GameScreen() {
           <View style={[styles.toolbar, { left: edges.left, right: edges.right, bottom: edges.bottom }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
             {here === 'orchard' ? (
               <OrchardToolbar tool={orchardTool} setTool={setOrchardTool} season={g.season} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
+            ) : here === 'fishery' ? (
+              <FisheryToolbar tool={fisheryTool} setTool={setFisheryTool} bait={fishery.bait} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
             ) : away ? (
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingBottom: 1 }} pointerEvents="box-none">
                 {bag}
@@ -693,6 +703,7 @@ export default function GameScreen() {
               }}
             />
           )}
+          {monsterAsk && <TameModal g={g} m={monsterAsk} onClose={() => setMonsterAsk(null)} />}
           {villageOpen?.kind === 'pal' && <PalModal g={g} who={villageOpen.who} onClose={() => setVillageOpen(null)} />}
           {villageOpen?.kind === 'book' && <BookModal g={g} onClose={() => setVillageOpen(null)} />}
           {villageOpen?.kind === 'house' && <HouseModal g={g} who={villageOpen.who} onClose={() => setVillageOpen(null)} />}

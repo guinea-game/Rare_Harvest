@@ -95,7 +95,7 @@ function Goldfish({ cx, cy, onPress }: { cx: number; cy: number; onPress: () => 
   )
 }
 
-export function Fishery({ g, scene, cx, cy, disabled, onBait }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; onBait: (slot: number) => void }) {
+export function Fishery({ g, scene, cx, cy, disabled, onBait, tool = 'net' }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; onBait: (slot: number) => void; /** 도구바에서 고른 미끼: 빈 통발을 누르면 바로 넣는다. 'net' 이면 미끼 고르기 창. */ tool?: BaitId | 'net' }) {
   const frame = backdropFrame(cx, cy)
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents={disabled ? 'none' : 'box-none'}>
@@ -109,7 +109,7 @@ export function Fishery({ g, scene, cx, cy, disabled, onBait }: { g: FarmGame; s
         const p = at(cx, cy, ...TRAP_AT[i])
         return (
           <View key={i} style={{ position: 'absolute', left: p.left - TRAP_W / 2, top: p.top - TRAP_H }} pointerEvents="box-none">
-            <TrapSlot trap={trap} index={i} floats={g.floats.filter((f) => f.idx === TRAP_FLOAT + i)} onPress={() => (trap ? g.pullTrap(i) : onBait(i))} />
+            <TrapSlot trap={trap} index={i} floats={g.floats.filter((f) => f.idx === TRAP_FLOAT + i)} onPress={() => (trap ? g.pullTrap(i) : tool === 'net' ? onBait(i) : g.setTrap(i, tool, true))} />
           </View>
         )
       })}

@@ -601,6 +601,14 @@ export const marketScenes = {
   winter: { front: require('../assets/pixel/market_front_winter.webp'), night: require('../assets/pixel/market_night_winter.webp') },
 }
 /** 동료 마을 요리사 · 포션 연구가 걷기 16×24px, 6프레임 (0~3 걷기, 4~5 제자리). */
+/** 길들인 몬스터 걷기 16×24px, 6프레임 (0~3 통통 걷기, 4~5 제자리). */
+export const monsterWalks = {
+  slime: require('../assets/pixel/mon_slime.png'),
+  acorn: require('../assets/pixel/mon_acorn.png'),
+  otter: require('../assets/pixel/mon_otter.png'),
+  golem: require('../assets/pixel/mon_golem.png'),
+  fluff: require('../assets/pixel/mon_fluff.png'),
+}
 export const palWalks = { cook: require('../assets/pixel/pal_cook.png'), alchemist: require('../assets/pixel/pal_alchemist.png') }
 /** 풍차섬 기계 32×30px, 2프레임 (0 쉼 · 1 일하는 중). */
 export const machineStrips = {

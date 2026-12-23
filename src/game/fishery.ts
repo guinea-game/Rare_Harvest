@@ -89,5 +89,6 @@ export function catchFish(bait: BaitId, season: string, rnd: () => number = Math
 }
 export const catchCount = (fish: FishId, season: string) => (FISH[fish].season === season ? 2 : 1)
 
-export type FisheryState = { open: boolean; traps: (Trap | null)[]; bait: Record<BaitId, number> }
+/** lastBait: 통발마다 마지막으로 넣은 미끼 (수달 도깨비가 다시 넣는다). */
+export type FisheryState = { open: boolean; traps: (Trap | null)[]; bait: Record<BaitId, number>; lastBait?: (BaitId | null)[] }
 export const emptyFishery = (): FisheryState => ({ open: false, traps: Array(TRAP_SLOTS).fill(null), bait: { worm: 0, shiny: 0, magic: 0 } })
