@@ -29,9 +29,11 @@ type Props = {
   goldRef: Ref<HostInstance>
   /** 왕궁 작위 단계 (0 이면 배지 없음). */
   rank?: number
+  /** 농부 이름 (정하기 전엔 게임 이름). */
+  name?: string
 }
 
-export function Header({ skin, unit, level, levelXp, levelXpNeed, stamina, gold, diamonds, fame, onProfile, onSettings, goldRef, rank = 0 }: Props) {
+export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina, gold, diamonds, fame, onProfile, onSettings, goldRef, rank = 0 }: Props) {
   return (
     <View style={styles.row} pointerEvents="box-none">
       <Pressable
@@ -46,7 +48,7 @@ export function Header({ skin, unit, level, levelXp, levelXpNeed, stamina, gold,
               <T bold style={styles.levelText}>Lv.{level}</T>
             </View>
             {rank >= 1 && <Sprite name={`rank_${Math.min(6, rank) as 1 | 2 | 3 | 4 | 5 | 6}`} size={18} />}
-            <T bold style={[chipText, styles.title]}>희귀작물 키우기</T>
+            <T bold style={[chipText, styles.title]} numberOfLines={1}>{name || '희귀작물 키우기'}</T>
           </View>
           <View style={styles.energy} accessibilityLabel={`기력 ${stamina} / ${MAX_STAMINA}`}>
             <View style={[styles.energyFill, { width: `${(stamina / MAX_STAMINA) * 100}%` }]}>

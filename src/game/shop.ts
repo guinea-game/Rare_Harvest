@@ -102,6 +102,13 @@ export const DOG_CHANCE = 0.03
 /* ---------- 농부 옷 ---------- */
 
 /** 겉모습만 바뀐다. 맨 앞은 처음부터 가진 옷. */
+export type Gender = 'f' | 'm'
+export type Profile = { name: string; gender: Gender }
+/** 이름 글자 수 한도. */
+export const NAME_MAX = 8
+/** 꼬마가 부르는 호칭. */
+export const callOf = (p: Profile | null) => (p?.gender === 'f' ? '누나' : p?.gender === 'm' ? '형' : '누나… 형')
+
 export type SkinId = 'straw' | 'braid' | 'berry' | 'frog' | 'bee' | 'wizard' | 'santa' | 'king' | 'noble' | 'royal'
 /** rank: 이 작위를 받으면 왕실에서 하사하는 옷 (상점에서 살 수 없다). */
 export const SKINS: { id: SkinId; name: string; price: Price; rank?: string }[] = [
@@ -151,6 +158,8 @@ export type Extras = {
   monsters: Record<MonsterId, Monster>
   /** 매일 출석. */
   attendance: Attendance
+  /** 처음 켤 때 정한 농부 이름과 성별 (옛 세이브엔 없다: 다음에 켤 때 묻는다). */
+  profile: Profile | null
   /** 교배종: 가진 수, 한 번이라도 거둔 것. */
   hybrids: Partial<Record<HybridId, number>>
   hybridFound: HybridId[]
@@ -179,7 +188,7 @@ export type Extras = {
   /** 노새가 마지막으로 왕궁에 다녀온 날. */
   tributeDay: number
 }
-export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), mine: emptyMine(), mill: emptyMill(), castle: emptyCastle(), village: emptyVillage(), market: emptyMarket(), monsters: emptyMonsters(), attendance: emptyAttendance(), hybrids: {}, hybridFound: [], friends: {}, story: 0, errand: null, ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0, weather: null, viewLock: false, medals: [], tributeDay: 0 })
+export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), mine: emptyMine(), mill: emptyMill(), castle: emptyCastle(), village: emptyVillage(), market: emptyMarket(), monsters: emptyMonsters(), attendance: emptyAttendance(), profile: null, hybrids: {}, hybridFound: [], friends: {}, story: 0, errand: null, ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0, weather: null, viewLock: false, medals: [], tributeDay: 0 })
 
 /**
  * 저장된 값에 빠진 항목을 채운다. 종류가 생기기 전에 데려온 강아지는 누렁이다.

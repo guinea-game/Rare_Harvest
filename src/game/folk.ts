@@ -5,7 +5,7 @@ import type { Special } from './weather'
 import type { Need, Want } from './castle'
 
 /** honor: 가진 훈장 중 가장 높은 것의 이름 (없으면 없음). 훈장을 받으면 사람들이 더 정중하게 대한다. */
-export type FolkTalk = { season: string; rain: boolean; weather: Special | null; honor?: string; /** 왕궁 작위 이름 (기사부터): 사람들이 작위로 부른다. */ rank?: string }
+export type FolkTalk = { season: string; rain: boolean; weather: Special | null; honor?: string; /** 왕궁 작위 이름 (기사부터): 사람들이 작위로 부른다. */ rank?: string; /** 농부 이름 · 꼬마가 부르는 호칭 ({호칭}). */ name?: string; call?: string }
 
 type Lines = { name: string; any: string[]; honor?: string[]; rain?: string[]; season?: Partial<Record<string, string[]>>; weather?: Partial<Record<Special, string[]>> }
 
@@ -53,7 +53,7 @@ export const FOLK_LINES: Record<FolkId, Lines> = {
     name: '꼬마',
     honor: ['우와, 그거 진짜 {훈장}이에요? 한 번만 만져 봐도 돼요?', '나도 크면 농부님처럼 훈장 받을 거예요!'],
     any: [
-      '농부 아저씨! 아니 누나? 아무튼 안녕!',
+      '농부 {호칭}! 안녕!',
       '분수에 동전 던지면 소원이 이뤄진대! 나는 강아지 갖고 싶어.',
       '나 커서 열기구 타고 성섬 갈 거다!',
       '황금 나비 봤어? 잡으면 부자 된대!',
@@ -122,7 +122,13 @@ export const FOLK_LINES: Record<FolkId, Lines> = {
 /** 지금 날씨 · 계절에 맞는 말 하나 (방금 한 말은 피한다). */
 export function folkLine(id: FolkId, ctx: FolkTalk, last?: string, rnd: () => number = Math.random): string {
   // 작위를 받은 뒤로는 절반쯤 작위로 부르며 말을 건넨다.
-  if (ctx.rank && rnd() < 0.5) return `${ctx.rank}님! ${folkLine(id, { ...ctx, rank: undefined }, last, rnd)}`
+  if (ctx.rank && rnd() < 0.5) return `${ctx.name ? `${ctx.name} ` : ''}${ctx.rank}님! ${folkLine(id, { ...ctx, rank: undefined, name: undefined }, last, rnd)}`
+  // 이름을 정했으면 가끔 이름을 부르며 말을 건넨다 (꼬마는 호칭으로).
+  if (ctx.name && id !== 'child' && rnd() < 0.25) return `${ctx.name}님, ${folkLine(id, { ...ctx, name: undefined }, last, rnd)}`
+  return plainLine(id, ctx, last, rnd).replace('{호칭}', ctx.call ?? '누나… 형')
+}
+
+function plainLine(id: FolkId, ctx: FolkTalk, last: string | undefined, rnd: () => number): string {
   const l = FOLK_LINES[id]
   // 훈장을 받은 뒤로는 절반쯤 정중한 인사를 건넨다. {훈장} 은 가장 높은 훈장 이름.
   if (ctx.honor && l.honor?.length && rnd() < 0.5) {

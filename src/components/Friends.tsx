@@ -10,6 +10,7 @@ import { FRIENDS, MAX_HEARTS, PERKS, PERK_HEARTS, STORY_HEARTS, STORY_REWARD, gi
 import { HYBRID_IDS } from '../game/hybrids'
 import { rewardText } from '../game/attendance'
 import type { FarmGame } from '../game/useFarmGame'
+import { callOf } from '../game/shop'
 import { colors } from '../theme'
 import { Modal } from './Orchard'
 import { YellowButton } from './panels/Panels'
@@ -40,7 +41,7 @@ export function FriendModal({ g, id, line, onClose }: { g: FarmGame; id: FolkId;
         <T bold style={{ fontSize: 16, color: '#5a4024' }}>{name}의 이야기 {story + 1}</T>
         <View style={{ alignSelf: 'stretch', gap: 6 }}>
           {info.stories[story].map((line, i) => (
-            <T key={i} style={styles.line}>“{line}”</T>
+            <T key={i} style={styles.line}>“{line.replace('{호칭}', callOf(g.extras.profile))}”</T>
           ))}
         </View>
         <View style={{ alignSelf: 'stretch' }}>

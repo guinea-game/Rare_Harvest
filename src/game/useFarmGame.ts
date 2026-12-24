@@ -128,6 +128,9 @@ import {
   type SkinId,
   type Extras,
   type Price,
+  type Gender,
+  NAME_MAX,
+  callOf,
 } from './shop'
 import type { EffectName, FolkId } from '../assets'
 import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './storage'
@@ -1030,7 +1033,7 @@ export function useFarmGame() {
     if (Math.random() < CHILD_GIFT_CHANCE * perk('child')) {
       const tip = randInt(3, 8) * 10
       setGold((g) => g + tip)
-      addLog({ day: next, who: '꼬마', text: `"주웠어! 농부 누나… 형 줄게!" 꼬마가 ${tip}G를 갖다줬다.`, kind: 'system' })
+      addLog({ day: next, who: '꼬마', text: `"주웠어! 농부 ${callOf(extras.profile)} 줄게!" 꼬마가 ${tip}G를 갖다줬다.`, kind: 'system' })
     }
     // 몬스터 간식을 먹이고, 길들이기 전인 몬스터는 가끔 섬에 나타난다.
     for (const m of MONSTER_IDS) {
@@ -1257,6 +1260,13 @@ export function useFarmGame() {
     flash(`새 옷으로 갈아입었어요! (${skin.name})`, { icon: skinSprite(id), color: '#8a5ac0' })
   }
 
+  /** 처음 켤 때 이름과 성별을 정한다. 여자 농부는 땋은 머리 옷을 처음부터 입는다. */
+  const setProfile = (name: string, gender: Gender) => {
+    const clean = name.trim().slice(0, NAME_MAX)
+    if (!clean) return false
+    setExtras((x) => ({ ...x, profile: { name: clean, gender }, ...(gender === 'f' && !x.profile && { skins: x.skins.includes('braid') ? x.skins : [...x.skins, 'braid'], skin: 'braid' as SkinId }) }))
+    return true
+  }
   const wearSkin = (id: SkinId) => {
     if (extras.skins.includes(id)) setExtras((x) => ({ ...x, skin: id }))
   }
@@ -2220,6 +2230,7 @@ export function useFarmGame() {
   }
 
   return {
+    setProfile,
     toolPrice,
     treePrice,
     sellHybrid,
