@@ -74,10 +74,10 @@ export function IslandMonster({ g, island, cx, cy, onOpen }: { g: FarmGame; isla
       onPress={() => {
         // 수달 도깨비: 누르면 다 찬 통발을 한 번에 걷는다.
         if (m === 'otter' && !off && g.otterCollect() > 0) return setSay((s) => ({ text: '통발 걷어 왔어요! 퐁당!', n: (s?.n ?? 0) + 1 }))
-        // 구름 양: 누르면 배고픈 동물 모두에게 건초를 먹인다.
-        if (m === 'fluff' && !off && g.fluffFeed() > 0) return setSay((s) => ({ text: '다들 배불러요~ 폭신폭신!', n: (s?.n ?? 0) + 1 }))
+        // 구름 양: 누르면 동물들이 내놓은 산물을 한 번에 걷는다.
+        if (m === 'fluff' && !off && g.fluffCollect() > 0) return setSay((s) => ({ text: '산물 다 모아 왔어요~ 폭신폭신!', n: (s?.n ?? 0) + 1 }))
         const lines = MONSTERS[m].lines
-        setSay((s) => ({ text: off ? '쉬는 중이에요. 쿨쿨...' : hungry ? (dailySnack(m) ? `내일 간식(${ingName(MONSTERS[m].food)})이 없어요... 없으면 쉬어야 해요.` : (m === 'acorn' ? '배고파요... 사과가 있어야 가지치기를 더 할 수 있어요.' : m === 'otter' ? '배고파요... 붕어가 있어야 통발을 더 걷을 수 있어요.' : '배고파요... 양털이 있어야 동물들을 더 먹일 수 있어요.')) : lines[((s?.n ?? 0) + 1) % lines.length], n: (s?.n ?? 0) + 1 }))
+        setSay((s) => ({ text: off ? '쉬는 중이에요. 쿨쿨...' : hungry ? (dailySnack(m) ? `내일 간식(${ingName(MONSTERS[m].food)})이 없어요... 없으면 쉬어야 해요.` : (m === 'acorn' ? '배고파요... 사과가 있어야 가지치기를 더 할 수 있어요.' : m === 'otter' ? '배고파요... 붕어가 있어야 통발을 더 걷을 수 있어요.' : '배고파요... 양털이 있어야 산물을 더 걷을 수 있어요.')) : lines[((s?.n ?? 0) + 1) % lines.length], n: (s?.n ?? 0) + 1 }))
       }}
       onLongPress={() => onOpen(m)}
     >
@@ -142,8 +142,8 @@ export function TameModal({ g, m, onClose }: { g: FarmGame; m: MonsterId; onClos
         </View>
       )}
       {mon.tamed && !up && <T bold style={{ fontSize: 12, color: '#c8902a' }}>최고 레벨!{dailySnack(m) ? ' 간식은 이틀에 한 번만 먹어요.' : ''}</T>}
-      {mon.tamed && !dailySnack(m) && <T style={styles.note}>다음 {ingName(info.food)}까지 {Math.max(0, perSnack(m, mon) - workDone(m, mon))}{m === 'acorn' ? '그루' : '마리'} 남았어요.</T>}
-      {!mon.tamed && <T style={styles.note}>{dailySnack(m) ? '길들이면 아침마다 같은 먹이를 간식으로 하나 먹고 일해요. 간식이 없으면 그날은 쉬어요.' : (m === 'acorn' ? '길들이면 밤마다 가지치기를 대신 해 줘요. 6그루를 칠 때마다 사과를 하나 먹고 (레벨이 오르면 9 · 12그루), 사과가 없으면 멈춰요.' : m === 'otter' ? '길들이면 누를 때마다 다 찬 통발을 한 번에 걷어 줘요. 6마리를 걷을 때마다 붕어를 하나 먹고 (레벨이 오르면 12 · 18마리), 붕어가 없으면 멈춰요.' : '길들이면 누를 때마다 배고픈 동물 모두에게 건초를 먹여 줘요. 6마리를 먹일 때마다 양털을 하나 먹고 (레벨이 오르면 12 · 18마리), 양털이 없으면 멈춰요.')}</T>}
+      {mon.tamed && !dailySnack(m) && <T style={styles.note}>다음 {ingName(info.food)}까지 {Math.max(0, perSnack(m, mon) - workDone(m, mon))}{m === 'acorn' ? '그루' : m === 'otter' ? '마리' : '개'} 남았어요.</T>}
+      {!mon.tamed && <T style={styles.note}>{dailySnack(m) ? '길들이면 아침마다 같은 먹이를 간식으로 하나 먹고 일해요. 간식이 없으면 그날은 쉬어요.' : (m === 'acorn' ? '길들이면 밤마다 가지치기를 대신 해 줘요. 6그루를 칠 때마다 사과를 하나 먹고 (레벨이 오르면 9 · 12그루), 사과가 없으면 멈춰요.' : m === 'otter' ? '길들이면 누를 때마다 다 찬 통발을 한 번에 걷어 줘요. 6마리를 걷을 때마다 붕어를 하나 먹고 (레벨이 오르면 12 · 18마리), 붕어가 없으면 멈춰요.' : '길들이면 누를 때마다 동물들이 내놓은 산물을 한 번에 걷어 줘요. 6개를 걷을 때마다 양털을 하나 먹고 (레벨이 오르면 12 · 18개), 양털이 없으면 멈춰요.')}</T>}
     </Modal>
   )
 }

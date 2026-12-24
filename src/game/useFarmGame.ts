@@ -96,7 +96,7 @@ import {
   type VillageState,
 } from './companions'
 import { MARKET_LEVEL, MARKET_PRICE, SHELF_MAX, payDay, sellDay, workerOf, type MarketState } from './market'
-import { ACORN_PER_APPLE, dailySnack, FLUFF_HAY_LEVEL, GOLEM_CLEAR, MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, FLUFF_PER_WOOL, OTTER_PER_FISH, SLIME_WATER, TAME_HEARTS, UPGRADES, isOn, levelOf, needsSnack, type MonsterId } from './monsters'
+import { ACORN_PER_APPLE, dailySnack, GOLEM_CLEAR, MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, FLUFF_PER_WOOL, OTTER_PER_FISH, SLIME_WATER, TAME_HEARTS, UPGRADES, isOn, levelOf, needsSnack, type MonsterId } from './monsters'
 import { LETTERS, RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
@@ -1992,22 +1992,18 @@ export function useFarmGame() {
     return pulled
   }
 
-  /** 구름 양을 누르면: 배고픈 동물 모두에게 창고 건초를 먹인다 (기력 안 듦). Lv.2 부터는 건초가 떨어지면 밀로 만든다.
-   * 먹인 동물 수만큼 양털을 먹고, 양털이 없으면 멈춘다. 돌려주는 값: 먹인 동물 수. */
-  const fluffFeed = () => {
+  /** 구름 양을 누르면: 동물들이 내놓은 산물을 한 번에 걷는다 (기력 안 듦). 걷은 산물 수만큼 양털을 먹고, 양털이 없으면 멈춘다.
+   * 돌려주는 값: 걷은 동물 수. */
+  const fluffCollect = () => {
     const mon = extras.monsters.fluff
     if (!mon.tamed || !isOn(mon) || !extras.ranch.open) return 0
     const per = FLUFF_PER_WOOL[levelOf(mon) - 1]
-    const canMake = levelOf(mon) >= FLUFF_HAY_LEVEL
     let tended = mon.tended ?? 0
     let wool = 0
-    let wheat = 0
-    let hay = extras.ranch.hay
-    let fed = 0
+    let done = 0
     let hungry = false
-    let noHay = false
-    const pens = extras.ranch.pens.map((p) => {
-      if (!p || p.fed || hungry || noHay) return p
+    const pens = extras.ranch.pens.map((p, slot) => {
+      if (!p || !p.ready || hungry) return p
       if (tended >= per) {
         if (inventory.wool[0] - wool < 1) {
           hungry = true
@@ -2016,29 +2012,23 @@ export function useFarmGame() {
         wool++
         tended -= per
       }
-      if (hay <= 0 && canMake && inventory.wheat[0] - wheat > 0) {
-        wheat++
-        hay += HAY_PER_WHEAT
-      }
-      if (hay <= 0) {
-        noHay = true
-        return p
-      }
-      hay--
-      tended++
-      fed++
-      return { ...p, fed: true }
+      const good = ANIMALS[p.animal].good
+      const roll = () => rollGrade(good, harvests, extras.grown[good] ?? 0, undefined, loveBoost(p) * (weather === 'rainbow' ? RAINBOW_BOOST : 1), level)
+      const grades = extra('pail') ? [roll(), 0 as Grade] : [roll()]
+      gather(good, grades, PEN_FLOAT + slot, GOODS[good].name)
+      tended += grades.length
+      done++
+      return { ...p, ready: false }
     })
-    if (!fed) {
-      if (hungry) flash('구름 양이 배고파해요. 양털(일반)이 있어야 더 먹여요.')
-      else if (noHay) flash('창고에 건초가 없어요.')
+    if (!done) {
+      if (hungry) flash('구름 양이 배고파해요. 양털(일반)이 있어야 더 걷어요.')
       return 0
     }
-    setRanch({ pens, hay })
-    if (wool || wheat) setInventory((inv) => ({ ...inv, wool: { ...inv.wool, 0: inv.wool[0] - wool }, wheat: { ...inv.wheat, 0: inv.wheat[0] - wheat } }))
+    setRanch({ pens })
+    if (wool) setInventory((inv) => ({ ...inv, wool: { ...inv.wool, 0: inv.wool[0] - wool } }))
     setExtras((x) => ({ ...x, monsters: { ...x.monsters, fluff: { ...x.monsters.fluff, tended } } }))
-    flash(`구름 양이 동물 ${fed}마리에게 건초를 먹였어요!${wool ? ` (양털 ${wool}개를 먹었어요)` : ''}${hungry ? ' 양털이 없어서 나머지는 못 먹였어요.' : noHay ? ' 건초가 모자라요.' : ''}`)
-    return fed
+    flash(`구름 양이 동물 ${done}마리의 산물을 걷었어요!${wool ? ` (양털 ${wool}개를 먹었어요)` : ''}${hungry ? ' 양털이 없어서 나머지는 못 걷었어요.' : ''}`)
+    return done
   }
 
   /* ---------- 목장섬 ---------- */
@@ -2368,7 +2358,7 @@ export function useFarmGame() {
   }
 
   return {
-    fluffFeed,
+    fluffCollect,
     otterCollect,
     readMail,
     takeMailGift,
