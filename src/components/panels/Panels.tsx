@@ -212,7 +212,7 @@ function FarmerPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
           <Sprite name={skinSprite(g.extras.skin, g.extras.profile?.gender)} size={72} />
         </View>
         <View style={{ flex: 1, alignItems: 'flex-start' }}>
-          <T bold style={{ fontSize: 18 }}>한결</T>
+          <T bold style={{ fontSize: 18 }}>{g.extras.profile?.name ?? '농부'}</T>
           <T style={{ fontSize: 12, color: colors.mutedDark }}>직업 · 농부 (비주류)</T>
           <View style={styles.tierBadge}>
             <T style={{ fontSize: 11, color: colors.sageText }}>{g.tier.title}</T>
