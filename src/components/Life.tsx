@@ -3,7 +3,7 @@
 import { Image } from 'expo-image'
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated'
+import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
 import { festaDecor, folk, lifeLoops, loops, type FolkId, type Island } from '../assets'
 import { FOLK_LINES, folkLine, type FolkTalk } from '../game/folk'
 import { PX, snap } from '../theme'
@@ -113,30 +113,6 @@ export function FarmVisitor({ day, cx, cy, talk }: { day: number; cx: number; cy
         </View>
       )}
     </Walker>
-  )
-}
-
-/** 노을: 기력이 반 아래면 오후 볕, 4분의 1 아래면 붉은 노을이 하늘부터 번진다 (위에서 아래로 계단처럼 옅어지는 띠). */
-export function Dusk({ stamina, max, h }: { stamina: number; max: number; h: number }) {
-  const reduce = useReducedMotion()
-  const level = stamina / max <= 0.25 ? 2 : stamina / max <= 0.5 ? 1 : 0
-  const o = useSharedValue(level)
-  useEffect(() => {
-    o.value = withTiming(level, { duration: reduce ? 0 : 1800, easing: Easing.inOut(Easing.quad) })
-  }, [level, o, reduce])
-  const warm = useAnimatedStyle(() => ({ opacity: Math.min(1, o.value) }))
-  const red = useAnimatedStyle(() => ({ opacity: Math.max(0, o.value - 1) }))
-  const bands = 6
-  const band = (color: string, k: number) =>
-    Array.from({ length: bands }, (_, i) => <View key={i} style={{ position: 'absolute', left: 0, right: 0, top: (i * h) / bands, height: h / bands + 1, backgroundColor: color, opacity: k * (1 - i / bands) }} />)
-  return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Animated.View style={[StyleSheet.absoluteFill, warm]}>{band('#ffb050', 0.22)}</Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, red]}>
-        {band('#ff5a48', 0.3)}
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: '#3a1a40', opacity: 0.12 }]} />
-      </Animated.View>
-    </View>
   )
 }
 

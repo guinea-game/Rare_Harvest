@@ -34,7 +34,8 @@ import Signpost from './Signpost'
 import Sprite from './Sprite'
 import SlideIn from './SlideIn'
 import WorldMap from './WorldMap'
-import { Dusk, FarmVisitor, IslandLife } from './Life'
+import { FarmVisitor, IslandLife } from './Life'
+import { IslandGlow, setDusk } from './Dusk'
 import { CastleHonors, LetterModal, RankCeremony } from './Honors'
 import { RANKS, RANK_CARPET, rankOf } from '../game/castle'
 import { IslandMonster, TameModal } from './Monsters'
@@ -109,6 +110,8 @@ export default function GameScreen() {
     )
   }, [nightBg])
   const scene = sceneOf(g.season)
+  // 기력을 쓸수록 해가 기운다 (노을).
+  useEffect(() => setDusk(1 - g.stamina / MAX_STAMINA), [g.stamina])
   // 겨울이면 배경음을 겨울 곡으로.
   useEffect(() => setBgmWinter(g.season === '겨울'), [g.season])
   /** 대기 화면(터치하여 시작)을 지났는지. 앱을 켤 때마다 한 번 보인다. */
@@ -463,7 +466,7 @@ export default function GameScreen() {
         </Animated.View>
 
         <Weather rain={g.rain} special={g.weather} season={g.season} w={w} h={h} cx={cx} cy={cy} />
-        <Dusk stamina={g.stamina} max={MAX_STAMINA} h={h} />
+        <IslandGlow />
         </Animated.View>
 
         {event?.kind === 'butterfly' && !away && !nightBg && (

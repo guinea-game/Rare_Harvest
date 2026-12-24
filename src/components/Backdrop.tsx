@@ -7,6 +7,7 @@ import { BG_H, BG_W, PX, SIDE_W, SKY_UP, snap } from '../theme'
 import { PixelStrip } from './PixelStrip'
 import { SeenIsles } from './seen'
 import { useLoop } from './useLoop'
+import { DuskSky } from './Dusk'
 
 /** 배경 그림이 놓이는 자리. 밭 한가운데(cx, cy)에 그림 한가운데를 맞추고, 크기는 늘 그대로다. */
 export const backdropFrame = (cx: number, cy: number) => ({ position: 'absolute', left: cx - BG_W / 2, top: cy - BG_H / 2, width: BG_W, height: BG_H }) as const
@@ -90,6 +91,7 @@ export default function Backdrop({ island, scene, night, cx, cy, onLoad, open = 
     <View style={backdropFrame(cx, cy)} pointerEvents="none">
       <View style={{ position: 'absolute', left: -BG_W * 2, right: -BG_W * 2, top: -SKY_UP - BG_H * 4, height: BG_H * 4 + PX, backgroundColor: sky[time].top }} />
       <Image source={sky[time].source} onLoad={onLoad} contentFit="fill" style={{ position: 'absolute', left: -SIDE_W, top: -SKY_UP, width: BG_W + SIDE_W * 2, height: BG_H + SKY_UP }} />
+      {!night && <DuskSky top={-SKY_UP - BG_H * 4} from={-SKY_UP} horizon={BG_H * 0.5} bottom={BG_H * 1.6} />}
       {FAR[island].filter((f) => !seen || seen[f.id === 'home' ? 'farm' : f.id]).map((f) => (
         <FarIsle key={f.id} {...f} scene={scene} time={time} />
       ))}
