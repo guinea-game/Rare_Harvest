@@ -96,7 +96,7 @@ import {
   type VillageState,
 } from './companions'
 import { MARKET_LEVEL, MARKET_PRICE, SHELF_MAX, payDay, sellDay, workerOf, type MarketState } from './market'
-import { ACORN_PER_APPLE, dailySnack, FLUFF_HAY_LEVEL, GOLEM_CLEAR, MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, PAY_RATE, SLIME_WATER, TAME_HEARTS, UPGRADES, isOn, levelOf, needsSnack, type MonsterId } from './monsters'
+import { ACORN_PER_APPLE, dailySnack, FLUFF_HAY_LEVEL, GOLEM_CLEAR, MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, OTTER_PER_FISH, SLIME_WATER, TAME_HEARTS, UPGRADES, isOn, levelOf, needsSnack, type MonsterId } from './monsters'
 import { LETTERS, RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
@@ -1011,19 +1011,7 @@ export function useFarmGame() {
     }
     let traps = extras.fishery.traps.map((t) => t && growTrap(t))
     const filled = traps.filter((t, i) => t && isFull(t) && !isFull(extras.fishery.traps[i]!)).length
-    // 수달 도깨비: 빈 통발에 전에 넣던 미끼를 다시 넣는다 (지렁이가 없으면 사서).
-    const bait = { ...extras.fishery.bait }
-    if (works.otter) {
-      const last = extras.fishery.lastBait ?? []
-      traps = traps.map((t, i) => {
-        const b = last[i]
-        if (t || !b) return t
-        if (bait[b] > 0) bait[b]--
-        else if (b === 'worm' && gold - monsterSpent >= (BAITS.worm.price.gold ?? 0) * PAY_RATE[lv('otter')]) monsterSpent += (BAITS.worm.price.gold ?? 0) * PAY_RATE[lv('otter')]
-        else return t
-        return { bait: b, nights: 0 }
-      })
-    }
+    const bait = extras.fishery.bait
     if (traps.some(Boolean)) setFishery({ traps, bait })
     const robbed = extras.event?.kind === 'wolf' ? extras.ranch.pens.findIndex((p) => p?.fed) : -1
     let pens = extras.ranch.pens.map((p, i) => p && nightPen(i === robbed ? { ...p, fed: false } : p))
@@ -1979,6 +1967,44 @@ export function useFarmGame() {
     gather(fish, grades, TRAP_FLOAT + slot, FISH[fish].name)
   }
 
+  /** 수달 도깨비를 누르면: 다 찬 통발을 한 번에 걷는다 (기력 안 듦). 걷은 물고기 수만큼 붕어를 먹고, 붕어가 없으면 멈춘다.
+   * 돌려주는 값: 걷은 통발 수 (못 걷었으면 0). */
+  const otterCollect = () => {
+    const mon = extras.monsters.otter
+    if (!mon.tamed || !isOn(mon) || !extras.fishery.open) return 0
+    const per = OTTER_PER_FISH[levelOf(mon) - 1]
+    let caught = mon.caught ?? 0
+    let carps = 0
+    let hungry = false
+    let pulled = 0
+    const traps = extras.fishery.traps.map((t, slot) => {
+      if (!t || !isFull(t) || hungry) return t
+      if (caught >= per) {
+        if (inventory.carp[0] - carps < 1) {
+          hungry = true
+          return t
+        }
+        carps++
+        caught -= per
+      }
+      const fish = catchFish(t.bait, season, Math.random, weather === 'fog' ? FOG_MAGIC : 0)
+      const grades = Array.from({ length: catchCount(fish, season) + (extra('net') ? 1 : 0) }, () => rollGrade(fish, harvests, extras.grown[fish] ?? 0, undefined, BAITS[t.bait].boost, level))
+      gather(fish, grades, TRAP_FLOAT + slot, FISH[fish].name)
+      caught += grades.length
+      pulled++
+      return null
+    })
+    if (!pulled) {
+      if (hungry) flash('수달 도깨비가 배고파해요. 붕어(일반)가 있어야 더 걷어요.')
+      return 0
+    }
+    setFishery({ traps })
+    if (carps) setInventory((inv) => ({ ...inv, carp: { ...inv.carp, 0: inv.carp[0] - carps } }))
+    setExtras((x) => ({ ...x, monsters: { ...x.monsters, otter: { ...x.monsters.otter, caught } } }))
+    flash(`수달 도깨비가 통발 ${pulled}개를 걷었어요!${carps ? ` (붕어 ${carps}개를 먹었어요)` : ''}${hungry ? ' 붕어가 없어서 나머지는 못 걷었어요.' : ''}`)
+    return pulled
+  }
+
   /* ---------- 목장섬 ---------- */
 
   const openRanch = () => {
@@ -2306,6 +2332,7 @@ export function useFarmGame() {
   }
 
   return {
+    otterCollect,
     readMail,
     takeMailGift,
     answerMail,
