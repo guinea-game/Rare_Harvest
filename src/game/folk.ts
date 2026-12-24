@@ -11,7 +11,7 @@ type Lines = { name: string; any: string[]; honor?: string[]; rain?: string[]; s
 
 export const FOLK_LINES: Record<FolkId, Lines> = {
   guard: {
-    name: '경비병',
+    name: '토비 경비병',
     honor: ['충성! {훈장}을 받으신 분이시군요. 지나가시지요!', '농부님 오시면 길을 비켜 드리라는 명을 받았습니다.'],
     any: [
       '경매장 앞은 이상 무! ...아, 농부님이시군요.',
@@ -24,7 +24,7 @@ export const FOLK_LINES: Record<FolkId, Lines> = {
     weather: { storm: ['바람에 깃발이 날아가지 않게 꽉 잡고 있습니다!'], fog: ['안개 낀 날은 더 눈을 크게 뜹니다. ...잘 안 보이지만요.'] },
   },
   knight: {
-    name: '기사',
+    name: '레온 기사',
     honor: ['{훈장}을 받으셨다고요? 기사단에서도 이야기가 자자합니다.', '귀하의 밭이 왕국을 먹여 살리지요. 경례를 받아 주십시오.'],
     any: [
       '명예로운 농부여, 오늘도 땅을 지키는가!',
@@ -37,7 +37,7 @@ export const FOLK_LINES: Record<FolkId, Lines> = {
     season: { 겨울: ['갑옷이 얼음장 같구려. 따뜻한 호박파이 한 조각이 그립소.'] },
   },
   merchant: {
-    name: '상인',
+    name: '길버트 상인',
     honor: ['어이쿠, {훈장} 어르신! 오늘은 특별히 모시겠습니다요.', '훈장 받은 농부님 물건이라 하면 값이 두 배로 뛰어요!'],
     any: [
       '싸게 사서 비싸게! 경매장에 좋은 작물을 맡겨 보시게.',
@@ -50,7 +50,7 @@ export const FOLK_LINES: Record<FolkId, Lines> = {
     season: { 가을: ['가을엔 호박이 잘 팔려. 호박파이는 더 잘 팔리고!'], 여름: ['수박 철이야! 시원하게 한 통 어때?'] },
   },
   child: {
-    name: '꼬마',
+    name: '꼬마 단이',
     honor: ['우와, 그거 진짜 {훈장}이에요? 한 번만 만져 봐도 돼요?', '나도 크면 농부님처럼 훈장 받을 거예요!'],
     any: [
       '농부 {호칭}! 안녕!',
@@ -64,7 +64,7 @@ export const FOLK_LINES: Record<FolkId, Lines> = {
     weather: { rainbow: ['무지개다! 무지개 끝에 보물 있대!'] },
   },
   mage: {
-    name: '마법사',
+    name: '셀린 마법사',
     honor: ['{훈장}… 왕께서 아무에게나 주시는 게 아니지요. 존경합니다.', '당신의 작물엔 이제 작은 축복이 깃들어 있군요.'],
     any: [
       '흠... 그대 밭에서 마나의 기운이 느껴지는군.',
@@ -77,7 +77,7 @@ export const FOLK_LINES: Record<FolkId, Lines> = {
     weather: { fog: ['안개 낀 날엔 마법 물고기가 더 잘 든다네. 비밀이야.'], storm: ['번개의 기운이... 오늘은 실험하기 딱 좋군!'] },
   },
   smith: {
-    name: '대장장이',
+    name: '브론 대장장이',
     honor: ['{훈장} 받은 분 연장은 내가 공짜로 손봐 드리지!', '허허, 그 훈장 테두리 세공 좀 보게. 왕궁 장인 솜씨야.'],
     any: [
       '쾅! 쾅! ...어, 왔나? 도구 손볼 거 있으면 말해.',
@@ -91,7 +91,7 @@ export const FOLK_LINES: Record<FolkId, Lines> = {
     weather: { heat: ['이 더위에 화덕까지... 오늘은 진짜 녹겠군.'] },
   },
   bard: {
-    name: '음유시인',
+    name: '피오 음유시인',
     honor: ['♪ {훈장}의 농부여, 하늘섬에 이름을 새기네 ♪', '새 노래 주인공으로 모셔도 될까요? 벌써 두 절이나 지었답니다.'],
     any: [
       '♪ 하늘섬 농부의 노래를 들어 보시겠소? 씨 뿌리고~ 물 주고~ ♪',
@@ -105,7 +105,7 @@ export const FOLK_LINES: Record<FolkId, Lines> = {
     weather: { rainbow: ['무지개라니! 오늘 노래는 일곱 빛깔로 하겠소.'] },
   },
   lady: {
-    name: '귀부인',
+    name: '엘레나 귀부인',
     honor: ['어머, {훈장}의 주인공이시군요. 다음 다과회에 꼭 모시고 싶어요.', '왕궁에서 당신 이야기를 들었답니다. 정말 영광이에요.'],
     any: [
       '어머, 흙냄새... 아니, 좋은 의미로요. 건강한 냄새죠.',

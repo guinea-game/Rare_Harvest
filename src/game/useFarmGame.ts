@@ -1033,7 +1033,7 @@ export function useFarmGame() {
     if (Math.random() < CHILD_GIFT_CHANCE * perk('child')) {
       const tip = randInt(3, 8) * 10
       setGold((g) => g + tip)
-      addLog({ day: next, who: '꼬마', text: `"주웠어! 농부 ${callOf(extras.profile)} 줄게!" 꼬마가 ${tip}G를 갖다줬다.`, kind: 'system' })
+      addLog({ day: next, who: FOLK_LINES.child.name, text: `"주웠어! 농부 ${callOf(extras.profile)} 줄게!" 꼬마가 ${tip}G를 갖다줬다.`, kind: 'system' })
     }
     // 몬스터 간식을 먹이고, 길들이기 전인 몬스터는 가끔 섬에 나타난다.
     for (const m of MONSTER_IDS) {
