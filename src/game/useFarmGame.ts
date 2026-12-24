@@ -131,6 +131,8 @@ import {
 import type { EffectName, FolkId } from '../assets'
 import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './storage'
 import { PLACES, REVEAL_LEVEL, isleName } from './world'
+import { ATTEND_REWARDS, canAttend, nextAttendDay, rewardText, todayKey, type Reward } from './attendance'
+import { ACHIEVEMENTS, achieved, readyCount as achievementsReady, type AchieveCtx, type Stats } from './achievements'
 import { MULE_LOAD, dueMedals, isTribute, medalOf, tributeReward, type Load } from './medal'
 
 
@@ -178,6 +180,9 @@ const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]
 const randInt = (lo: number, hi: number) => lo + Math.floor(Math.random() * (hi - lo + 1))
 const NO_UNSEEN: Unseen = { town: false, requests: false, trades: false }
 
+/** 업적 '모든 섬': 다리를 놓아 여는 섬들. */
+const BRIDGES = ['orchard', 'fishery', 'ranch', 'mine', 'mill', 'castle', 'village', 'market'] as const
+
 const haptic = (fn: () => Promise<void>) => {
   fn().catch(() => {})
 }
@@ -222,6 +227,9 @@ export function useFarmGame() {
   const [inventory, setInventory] = useState<Inventory>(save?.inventory ?? emptyInventory)
   const [found, setFound] = useState<Record<RareId, number>>(save?.found ?? emptyFound)
   const [harvests, setHarvests] = useState(save?.harvests ?? 0)
+  /** 출석에 쓰는 실제 날짜. 켤 때, 다시 열 때 (refreshToday) 바뀐다. */
+  const [today, setToday] = useState(todayKey)
+  const refreshToday = useCallback(() => setToday(todayKey()), [])
   const [log, setLog] = useState<LogEntry[]>(save?.log ?? START_LOG)
   const [npcs, setNpcs] = useState<Record<NpcId, NpcState>>(() => (save ? { ...initialNpcs(), ...save.npcs } : startNpcs()))
   const [orders, setOrders] = useState<Order[]>(save?.orders ?? [])
@@ -301,6 +309,20 @@ export function useFarmGame() {
   const canClaim = produce.some((c) => claimable(c, found, extras.bookRewards[c] ?? 0))
   const dayOfSeason = ((day - 1) % 28) + 1
   const level = levelFromXp(xp)
+  /** 업적 판정에 쓰는 지금 상태와 받을 수 있는 업적 수. */
+  const achieveCtx: AchieveCtx = {
+    harvests,
+    level,
+    rares: Object.values(found).filter((n) => n > 0).length,
+    islands: BRIDGES.filter((b) => extras[b].open).length,
+    monsters: Object.values(extras.monsters).filter((m) => m.tamed).length,
+    rank: rankOf(extras.castle.favor),
+    recipes: extras.village.known.length,
+    medals: extras.medals.length,
+    ...extras.stats,
+    attendDay: extras.attendance.day,
+  }
+  const achieveReady = achievementsReady(achieveCtx, extras.achievements)
   const levelXp = xp - xpForLevel(level)
   const levelXpNeed = xpForLevel(level + 1) - xpForLevel(level)
   /** 레벨이 닿았는데 아직 고르지 않은 해금 단계 (발견 창이 먼저). */
@@ -370,6 +392,12 @@ export function useFarmGame() {
   }
 
   /** 고급 이상 발견. 처음 찾은 항목만 발견 창(도감 기록)을 띄우고, 이후엔 알림만 띄운다. */
+  /** 업적에 세는 횟수 하나 올리기, 출석 · 업적 보상 주기. */
+  const bump = (k: keyof Stats, n = 1) => setExtras((x) => ({ ...x, stats: { ...x.stats, [k]: x.stats[k] + n } }))
+  const grant = (r: Reward) => {
+    if (r.gold) earn(r.gold)
+    if (r.diamonds) setDiamonds((d) => d + r.diamonds!)
+  }
   const gainXp = (amount: number) => {
     const before = levelFromXp(xp)
     const after = levelFromXp(xp + amount)
@@ -1337,6 +1365,7 @@ export function useFarmGame() {
     const n = ore ? randInt(lo, hi) : 0
     const gem = Math.random() < (rock.kind === 'gem' ? GEM_DIAMOND : MINE_DIAMOND)
     setMine({ rocks: rocks.map((r, i) => (i === slot ? null : r)), ores: ore ? { ...ores, [ore]: ores[ore] + n } : ores })
+    bump('rocks')
     gainXp(XP.harvest)
     if (gem) {
       setDiamonds((d) => d + 1)
@@ -1703,6 +1732,7 @@ export function useFarmGame() {
     }
     give(e.need)
     setExtras((x) => ({ ...x, errand: null }))
+    bump('errands')
     earn(e.gold)
     gainFame(ERRAND_FAME)
     addLog({ day, who: '광장', text: `광장 사람의 부탁을 들어주었다. +${e.gold}G · 명성 +${ERRAND_FAME}`, kind: 'system' })
@@ -1718,6 +1748,7 @@ export function useFarmGame() {
       return false
     }
     for (const x of d.needs) give(x)
+    bump('decrees')
     const before = rankOf(extras.castle.favor)
     const favor = extras.castle.favor + d.favor
     const after = rankOf(favor)
@@ -1813,6 +1844,7 @@ export function useFarmGame() {
     const fish = catchFish(t.bait, season, Math.random, weather === 'fog' ? FOG_MAGIC : 0)
     const grades = Array.from({ length: catchCount(fish, season) }, () => rollGrade(fish, harvests, extras.grown[fish] ?? 0, undefined, BAITS[t.bait].boost, level))
     gather(fish, grades, TRAP_FLOAT + slot, FISH[fish].name)
+    bump('fish', grades.length)
   }
 
   /* ---------- 목장섬 ---------- */
@@ -2036,7 +2068,40 @@ export function useFarmGame() {
     flash(`+${total}G`)
   }
 
+  /* ---------- 출석 · 업적 ---------- */
+
+  const attendable = canAttend(extras.attendance, today)
+  const attend = () => {
+    const now = todayKey()
+    setToday(now)
+    if (!canAttend(extras.attendance, now)) return null
+    const n = nextAttendDay(extras.attendance, now)
+    const r = ATTEND_REWARDS[n - 1]
+    grant(r)
+    setExtras((x) => ({ ...x, attendance: { last: now, day: n } }))
+    addLog({ day, who: '출석', text: `${n}일째 출석! ${rewardText(r)}`, kind: 'system' })
+    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+    return n
+  }
+  const claimAchievement = (id: string) => {
+    const a = ACHIEVEMENTS.find((x) => x.id === id)
+    if (!a || extras.achievements.includes(id) || !achieved(a, achieveCtx)) return false
+    grant(a.reward)
+    setExtras((x) => ({ ...x, achievements: [...x.achievements, id] }))
+    addLog({ day, who: '업적', text: `「${a.name}」 달성! ${rewardText(a.reward)}`, kind: 'rare' })
+    flash(`업적 「${a.name}」 보상 ${rewardText(a.reward)}`, { icon: 'diamond', color: '#c89a2a' })
+    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+    return true
+  }
+
   return {
+    today,
+    refreshToday,
+    attendable,
+    attend,
+    achieveCtx,
+    achieveReady,
+    claimAchievement,
     plots,
     tool,
     setTool,

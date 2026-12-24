@@ -10,6 +10,8 @@ import { emptyCastle, type CastleState } from './castle'
 import { emptyVillage, type VillageState } from './companions'
 import { emptyMarket, type MarketState } from './market'
 import { emptyMonsters, type Monster, type MonsterId } from './monsters'
+import { emptyAttendance, type Attendance } from './attendance'
+import { emptyStats, type Stats } from './achievements'
 import type { Errand } from './folk'
 import { FRUITS, TREE_SLOTS, emptyOrchard, type OrchardState } from './orchard'
 import { emptyRanch, type RanchState } from './ranch'
@@ -145,6 +147,11 @@ export type Extras = {
   market: MarketState
   /** 섬마다 한 마리씩: 길들이기 진행과 간식. */
   monsters: Record<MonsterId, Monster>
+  /** 매일 출석. */
+  attendance: Attendance
+  /** 업적: 받은 업적, 업적에 세는 횟수. */
+  achievements: string[]
+  stats: Stats
   /** 광장 사람 하나의 부탁 (없으면 null). */
   errand: Errand | null
   ranch: RanchState
@@ -166,7 +173,7 @@ export type Extras = {
   /** 노새가 마지막으로 왕궁에 다녀온 날. */
   tributeDay: number
 }
-export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), mine: emptyMine(), mill: emptyMill(), castle: emptyCastle(), village: emptyVillage(), market: emptyMarket(), monsters: emptyMonsters(), errand: null, ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0, weather: null, viewLock: false, medals: [], tributeDay: 0 })
+export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), mine: emptyMine(), mill: emptyMill(), castle: emptyCastle(), village: emptyVillage(), market: emptyMarket(), monsters: emptyMonsters(), attendance: emptyAttendance(), achievements: [], stats: emptyStats(), errand: null, ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0, weather: null, viewLock: false, medals: [], tributeDay: 0 })
 
 /**
  * 저장된 값에 빠진 항목을 채운다. 종류가 생기기 전에 데려온 강아지는 누렁이다.
