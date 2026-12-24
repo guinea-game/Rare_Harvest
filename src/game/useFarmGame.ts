@@ -133,7 +133,7 @@ import type { EffectName, FolkId } from '../assets'
 import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './storage'
 import { PLACES, REVEAL_LEVEL, isleName } from './world'
 import { HYBRIDS, HYBRID_CHANCE, HYBRID_LEVEL, hybridOf, neighbors, type HybridId } from './hybrids'
-import { STORY_REWARD, giftPoints, heartsOf, newFriend, storiesOpen, type Gift } from './friends'
+import { CHILD_GIFT_CHANCE, STORY_REWARD, giftPoints, perkOf, heartsOf, newFriend, storiesOpen, type Gift } from './friends'
 import { CHAPTERS, chapterNow } from './story'
 import { ATTEND_REWARDS, canAttend, nextAttendDay, rewardText, todayKey, type Reward } from './attendance'
 import { MULE_LOAD, dueMedals, isTribute, medalOf, tributeReward, type Load } from './medal'
@@ -309,6 +309,12 @@ export function useFarmGame() {
   const canClaim = produce.some((c) => claimable(c, found, extras.bookRewards[c] ?? 0))
   const dayOfSeason = ((day - 1) % 28) + 1
   const level = levelFromXp(xp)
+  /** 광장 사람과 친해져 받는 도움: 0 · 0.5 (♥3) · 1 (♥5). */
+  const perk = (id: FolkId) => perkOf(extras.friends[id])
+  /** 상인: 창고에서 파는 값. 대장장이: 도구 강화값. 귀부인: 묘목값. */
+  const merch = (n: number) => Math.round(n * (1 + 0.1 * perk('merchant')))
+  const toolPrice = (n: number) => Math.round(n * (1 - 0.2 * perk('smith')))
+  const treePrice = Math.round(TREE_PRICE * (1 - 0.3 * perk('lady')))
   const levelXp = xp - xpForLevel(level)
   const levelXpNeed = xpForLevel(level + 1) - xpForLevel(level)
   /** 레벨이 닿았는데 아직 고르지 않은 해금 단계 (발견 창이 먼저). */
@@ -820,7 +826,7 @@ export function useFarmGame() {
           return h ? [h] : []
         })
         if (!mates.length) return
-        const hybrid = Math.random() < HYBRID_CHANCE ? pick(mates) : undefined
+        const hybrid = Math.random() < HYBRID_CHANCE + 0.15 * perk('mage') ? pick(mates) : undefined
         field[i] = { ...field[i], crossed: true, ...(hybrid && { hybrid }) }
         if (hybrid) crossed.push(hybrid)
       })
@@ -830,7 +836,8 @@ export function useFarmGame() {
     // 쫓지 않은 까마귀는 밤사이 작물 하나를 물어 간다.
     const { event } = extras
     const prey = event?.kind === 'crow' ? event.plots.filter((i) => field[i].crop) : []
-    const stolen = prey.length ? pick(prey) : null
+    // 경비병과 친하면 까마귀를 쫓아 준다.
+    const stolen = prey.length && Math.random() >= perk('guard') ? pick(prey) : null
     const stolenCrop = stolen === null ? null : field[stolen].crop
     if (stolen !== null) field[stolen] = { ...field[stolen], crop: null, growth: 0, watered: false, harvested: true, hybrid: undefined, crossed: undefined }
     // 폭풍: 다 자란 작물 몇 개가 쓰러진다. 울타리 장식이 있으면 하나만.
@@ -898,7 +905,7 @@ export function useFarmGame() {
     let monsterSpent = 0
     if (works.acorn) {
       trees = trees.map((t) => {
-        const price = TREE_PRICE * PAY_RATE[lv('acorn')]
+        const price = treePrice * PAY_RATE[lv('acorn')]
         if (!t?.stump || gold - monsterSpent < price) return t
         monsterSpent += price
         return { fruit: t.fruit, age: 0 }
@@ -1019,6 +1026,12 @@ export function useFarmGame() {
     if (wheat) setInventory((inv) => ({ ...inv, wheat: { ...inv.wheat, 0: inv.wheat[0] - wheat } }))
     if (pens.some(Boolean)) setRanch({ pens, hay })
     if (monsterSpent) setGold((g) => g - monsterSpent)
+    // 꼬마와 친하면 가끔 아침에 용돈을 갖다준다.
+    if (Math.random() < CHILD_GIFT_CHANCE * perk('child')) {
+      const tip = randInt(3, 8) * 10
+      setGold((g) => g + tip)
+      addLog({ day: next, who: '꼬마', text: `"주웠어! 농부 누나… 형 줄게!" 꼬마가 ${tip}G를 갖다줬다.`, kind: 'system' })
+    }
     // 몬스터 간식을 먹이고, 길들이기 전인 몬스터는 가끔 섬에 나타난다.
     for (const m of MONSTER_IDS) {
       const f = MONSTERS[m].food
@@ -1253,9 +1266,9 @@ export function useFarmGame() {
   const upgradeTool = (t: ToolId) => {
     const lv = extras.tools[t] + 1
     const tier = TOOL_TIERS[t][lv]
-    if (!tier || !pay({ gold: tier.price })) return
+    if (!tier || !pay({ gold: toolPrice(tier.price) })) return
     setExtras((x) => ({ ...x, tools: { ...x.tools, [t]: lv } }))
-    addLog({ day, who: '도구상점', text: `${toolName(t, lv)}${t === 'sickle' ? '으로' : '로'} 강화했다. (-${tier.price}G)`, kind: 'system' })
+    addLog({ day, who: '도구상점', text: `${toolName(t, lv)}${t === 'sickle' ? '으로' : '로'} 강화했다. (-${toolPrice(tier.price)}G)`, kind: 'system' })
     flash(`${toolName(t, lv)} 완성!`, { icon: toolSprite(t, lv), color: '#5a86c8' })
   }
 
@@ -1289,9 +1302,9 @@ export function useFarmGame() {
 
   /** 빈자리나 밑동에 묘목을 심는다. */
   const plantTree = (slot: number, fruit: FruitId) => {
-    if ((extras.orchard.trees[slot] && !extras.orchard.trees[slot]!.stump) || !pay({ gold: TREE_PRICE })) return false
+    if ((extras.orchard.trees[slot] && !extras.orchard.trees[slot]!.stump) || !pay({ gold: treePrice })) return false
     setOrchard({ trees: extras.orchard.trees.map((t, i) => (i === slot ? { fruit, age: 0, rest: 0 } : t)) })
-    addLog({ day, who: '과수원', text: `${FRUITS[fruit].tree}를 심었다. (-${TREE_PRICE}G)`, kind: 'system' })
+    addLog({ day, who: '과수원', text: `${FRUITS[fruit].tree}를 심었다. (-${treePrice}G)`, kind: 'system' })
     return true
   }
 
@@ -1414,7 +1427,7 @@ export function useFarmGame() {
     const have = extras.mine.ores[id]
     const n = Math.min(qty ?? have, have)
     if (!n) return
-    const total = n * ORES[id].price
+    const total = merch(n * ORES[id].price)
     earn(total)
     setMine({ ores: { ...extras.mine.ores, [id]: have - n } })
     addLog({ day, who: '장터', text: `${ORES[id].name} ${n}개를 팔아 ${total}G를 벌었다.`, kind: 'system' })
@@ -1523,7 +1536,7 @@ export function useFarmGame() {
     const have = (kind === 'dish' ? v.dishes : v.potions).filter((d) => d.recipe === id && d.star === star).reduce((s, d) => s + d.n, 0)
     const n = Math.min(qty ?? have, have)
     if (!n) return
-    const total = n * wholesale(id, star)
+    const total = merch(n * wholesale(id, star))
     setExtras((x) => {
       const w = x.village
       let left = n
@@ -1749,7 +1762,7 @@ export function useFarmGame() {
     const have = extras.mill.goods[id]
     const n = Math.min(qty ?? have, have)
     if (!n) return
-    const total = n * ARTISANS[id].price
+    const total = merch(n * ARTISANS[id].price)
     earn(total)
     setMill({ goods: { ...extras.mill.goods, [id]: have - n } })
     addLog({ day, who: '장터', text: `${ARTISANS[id].name} ${n}개를 팔아 ${total}G를 벌었다.`, kind: 'system' })
@@ -1796,10 +1809,12 @@ export function useFarmGame() {
     }
     give(e.need)
     setExtras((x) => ({ ...x, errand: null }))
-    earn(e.gold)
+    // 음유시인과 친하면 부탁한 사람이 더 후하게 갚는다.
+    const paid = Math.round(e.gold * (1 + 0.5 * perk('bard')))
+    earn(paid)
     gainFame(ERRAND_FAME)
-    addLog({ day, who: '광장', text: `광장 사람의 부탁을 들어주었다. +${e.gold}G · 명성 +${ERRAND_FAME}`, kind: 'system' })
-    flash(`부탁 완료! +${e.gold}G · 명성 +${ERRAND_FAME}`)
+    addLog({ day, who: '광장', text: `광장 사람의 부탁을 들어주었다. +${paid}G · 명성 +${ERRAND_FAME}`, kind: 'system' })
+    flash(`부탁 완료! +${paid}G · 명성 +${ERRAND_FAME}`)
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
     return FOLK_ERRAND[e.folk].thanks
   }
@@ -1812,7 +1827,8 @@ export function useFarmGame() {
     }
     for (const x of d.needs) give(x)
     const before = rankOf(extras.castle.favor)
-    const favor = extras.castle.favor + d.favor
+    // 기사와 친하면 신임이 더 쌓인다.
+    const favor = extras.castle.favor + Math.round(d.favor * (1 + 0.2 * perk('knight')))
     const after = rankOf(favor)
     const gift = d.diamonds + RANKS.slice(before + 1, after + 1).reduce((n, r) => n + r.diamonds, 0)
     setExtras((e) => ({ ...e, castle: { ...e.castle, favor, decrees: e.castle.decrees.map((x, i) => (i === slot ? null : x)) } }))
@@ -2086,6 +2102,7 @@ export function useFarmGame() {
       }
     }
     if (!count) return flash('팔 작물이 없습니다.')
+    total = merch(total)
     earn(total)
     // 희귀 이상은 남겨 두고 (줄마다 따로 판다) 일반 · 고급 · 최상급만 비운다.
     setInventory((inv) => {
@@ -2104,15 +2121,15 @@ export function useFarmGame() {
     if (crop === 'egg') {
       const n = Math.min(qty ?? extras.eggs, extras.eggs)
       if (!n) return
-      earn(n * EGG_PRICE)
+      earn(merch(n * EGG_PRICE))
       setExtras((x) => ({ ...x, eggs: x.eggs - n }))
-      addLog({ day, who: '장터', text: `달걀 ${n}개를 팔아 ${n * EGG_PRICE}G를 벌었다.`, kind: 'system' })
-      return flash(`+${n * EGG_PRICE}G`)
+      addLog({ day, who: '장터', text: `달걀 ${n}개를 팔아 ${merch(n * EGG_PRICE)}G를 벌었다.`, kind: 'system' })
+      return flash(`+${merch(n * EGG_PRICE)}G`)
     }
     if (crop === 'mana_mushroom') {
       const n = Math.min(qty ?? manaMushrooms, manaMushrooms)
       if (!n) return
-      const total = n * MANA_PRICE
+      const total = merch(n * MANA_PRICE)
       earn(total)
       setManaMushrooms((m) => m - n)
       addLog({ day, who: '장터', text: `마나 송이 ${n}개를 팔아 ${total}G를 벌었다.`, kind: 'system' })
@@ -2122,7 +2139,7 @@ export function useFarmGame() {
     const have = inventory[crop][grade]
     const n = Math.min(qty ?? have, have)
     if (!n) return
-    const total = n * sellPrice(crop, grade)
+    const total = merch(n * sellPrice(crop, grade))
     earn(total)
     setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], [grade]: inv[crop][grade] - n } }))
     addLog({ day, who: '장터', text: `${produceName(crop, grade)} ${n}개를 팔아 ${total}G를 벌었다.`, kind: 'system' })
@@ -2136,9 +2153,10 @@ export function useFarmGame() {
     const k = Math.min(n, have)
     if (!k) return
     setExtras((x) => ({ ...x, hybrids: { ...x.hybrids, [id]: (x.hybrids[id] ?? 0) - k } }))
-    earn(HYBRIDS[id].price * k)
-    addLog({ day, who: '장터', text: `${HYBRIDS[id].name} ${k}개를 팔아 ${HYBRIDS[id].price * k}G를 벌었다.`, kind: 'system' })
-    flash(`+${HYBRIDS[id].price * k}G`)
+    const total = merch(HYBRIDS[id].price * k)
+    earn(total)
+    addLog({ day, who: '장터', text: `${HYBRIDS[id].name} ${k}개를 팔아 ${total}G를 벌었다.`, kind: 'system' })
+    flash(`+${total}G`)
   }
   /** 광장 사람에게 하루 한 번 선물. 돌려주는 값: 얻은 마음 점수 (못 주면 0). */
   const giveGift = (folk: FolkId, gift: Gift) => {
@@ -2202,6 +2220,8 @@ export function useFarmGame() {
   }
 
   return {
+    toolPrice,
+    treePrice,
     sellHybrid,
     giveGift,
     readFriendStory,

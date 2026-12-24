@@ -45,7 +45,7 @@ export function ToolShopPanel(props: Props) {
               {next ? (
                 <>
                   <T style={styles.now}>지금: {toolName(t, lv)} · {tierLines(t, lv).join(' · ')}</T>
-                  <BuyButton name={toolName(t, show)} price={{ gold: next.price }} g={g} onPress={() => g.upgradeTool(t)} />
+                  <BuyButton name={toolName(t, show)} price={{ gold: g.toolPrice(next.price) }} g={g} onPress={() => g.upgradeTool(t)} />
                 </>
               ) : (
                 <T bold style={styles.done}>최고 단계예요</T>

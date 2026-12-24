@@ -266,7 +266,7 @@ export function BridgeModal({ level, gold, onConfirm, onClose, to = ORCHARD_BRID
 }
 
 /** 빈자리에 심을 묘목 고르기. */
-export function PlantModal({ gold, season, onPlant, onClose }: { gold: number; season: string; onPlant: (f: FruitId) => void; onClose: () => void }) {
+export function PlantModal({ gold, season, price = TREE_PRICE, onPlant, onClose }: { gold: number; season: string; price?: number; onPlant: (f: FruitId) => void; onClose: () => void }) {
   return (
     <Modal maxWidth={560} onClose={onClose}>
       <T bold style={{ fontSize: 17, color: '#5a4024' }}>어떤 나무를 심을까요?</T>
@@ -278,7 +278,7 @@ export function PlantModal({ gold, season, onPlant, onClose }: { gold: number; s
             <T style={styles.line}>개당 {FRUITS[id].price}G</T>
             <T style={[styles.line, FRUITS[id].season === season && { color: '#4f8a2a' }]}>제철 {FRUITS[id].season}</T>
             <View style={{ alignSelf: 'stretch', marginTop: 4 }}>
-              <YellowButton label={`${TREE_PRICE}G`} onPress={() => onPlant(id)} />
+              <YellowButton label={`${price}G`} onPress={() => onPlant(id)} />
             </View>
           </View>
         ))}

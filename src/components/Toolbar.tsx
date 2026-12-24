@@ -268,10 +268,9 @@ const ORCHARD_TOOLS: Slot[] = [
   { id: 'shears', label: '가지치기', cost: PRUNE_COST },
   { id: 'picker', label: '과일 따기', cost: PICK_COST },
 ]
-const SAPLINGS: Slot[] = FRUIT_IDS.map((id) => ({ id, label: FRUITS[id].tree, cost: 0, price: TREE_PRICE }))
 
 /** 과수원 도구바: 키우는 순서대로 묘목 (3칸, 빈자리나 밑동을 누르면 바로 심는다) | 가지치기 · 과일 따기. */
-export function OrchardToolbar({ tool, setTool, season, onSleep, unit, width, bag }: { tool: OrchardTool; setTool: (t: OrchardTool) => void; season: string; onSleep: () => void; unit: number; width: number; bag?: ReactNode }) {
+export function OrchardToolbar({ tool, setTool, season, onSleep, unit, width, bag, treePrice = TREE_PRICE }: { treePrice?: number; tool: OrchardTool; setTool: (t: OrchardTool) => void; season: string; onSleep: () => void; unit: number; width: number; bag?: ReactNode }) {
   const gridWidth = Math.min(width * 0.7, width - 168, 445)
   return (
     <View style={styles.bar} pointerEvents="box-none">
@@ -279,7 +278,7 @@ export function OrchardToolbar({ tool, setTool, season, onSleep, unit, width, ba
         {bag}
       </View>
       <Trim corner={2} lip={4} style={[styles.grid, { width: gridWidth }]}>
-        <SeedStrip seeds={SAPLINGS} what="묘목" tool={tool} setTool={(id) => setTool(id as OrchardTool)} ripe={(id) => FRUITS[id as FruitId].season === season} />
+        <SeedStrip seeds={FRUIT_IDS.map((id) => ({ id, label: FRUITS[id].tree, cost: 0, price: treePrice }))} what="묘목" tool={tool} setTool={(id) => setTool(id as OrchardTool)} ripe={(id) => FRUITS[id as FruitId].season === season} />
         <Divider />
         <View style={{ flex: ORCHARD_TOOLS.length, flexDirection: 'row', gap: GAP }}>
           {ORCHARD_TOOLS.map((t) => (

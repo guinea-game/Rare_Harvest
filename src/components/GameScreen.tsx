@@ -573,7 +573,7 @@ export default function GameScreen() {
 
           <View style={[styles.toolbar, { left: edges.left, right: edges.right, bottom: edges.bottom }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
             {here === 'orchard' ? (
-              <OrchardToolbar tool={orchardTool} setTool={setOrchardTool} season={g.season} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
+              <OrchardToolbar treePrice={g.treePrice} tool={orchardTool} setTool={setOrchardTool} season={g.season} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
             ) : here === 'fishery' ? (
               <FisheryToolbar tool={fisheryTool} setTool={setFisheryTool} bait={fishery.bait} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
             ) : away ? (
@@ -798,7 +798,7 @@ export default function GameScreen() {
           {typeof fishAsk === 'number' && <BaitModal g={g} onClose={() => setFishAsk(null)} onPick={(b, buy) => g.setTrap(fishAsk, b, buy) && setFishAsk(null)} />}
           {typeof ranchAsk === 'number' && <AnimalModal g={g} onClose={() => setRanchAsk(null)} onPick={(a) => g.buyAnimal(ranchAsk, a) && setRanchAsk(null)} />}
           {typeof orchardAsk === 'number' && (
-            <PlantModal gold={g.gold} season={g.season} onClose={() => setOrchardAsk(null)} onPlant={(f) => g.plantTree(orchardAsk, f) && setOrchardAsk(null)} />
+            <PlantModal gold={g.gold} season={g.season} price={g.treePrice} onClose={() => setOrchardAsk(null)} onPlant={(f) => g.plantTree(orchardAsk, f) && setOrchardAsk(null)} />
           )}
 
           {showUnlock && g.pendingUnlock && (

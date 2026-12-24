@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { folk, type FolkId } from '../assets'
 import type { Want } from '../game/castle'
 import { FOLK_LINES } from '../game/folk'
-import { FRIENDS, MAX_HEARTS, STORY_HEARTS, STORY_REWARD, giftPoints, heartsOf, storiesOpen, type Gift } from '../game/friends'
+import { FRIENDS, MAX_HEARTS, PERKS, PERK_HEARTS, STORY_HEARTS, STORY_REWARD, giftPoints, heartsOf, storiesOpen, type Gift } from '../game/friends'
 import { HYBRID_IDS } from '../game/hybrids'
 import { rewardText } from '../game/attendance'
 import type { FarmGame } from '../game/useFarmGame'
@@ -60,6 +60,17 @@ export function FriendModal({ g, id, line, onClose }: { g: FarmGame; id: FolkId;
       </T>
       {line && !thanks && <T style={styles.line}>“{line}”</T>}
       {thanks && <T bold style={{ fontSize: 13, color: '#4f8a2a' }}>{thanks}</T>}
+
+      <View style={styles.box}>
+        <T bold style={styles.head}>친해지면 도와줘요</T>
+        {PERK_HEARTS.map((h, k) => (
+          <View key={h} style={styles.row}>
+            <T bold style={{ width: 34, fontSize: 12, color: hearts >= h ? '#d04870' : '#c8b8a0' }}>♥{h}</T>
+            <T style={{ flex: 1, fontSize: 12, color: hearts >= h ? colors.text : '#b0a080' }}>{PERKS[id][k]}</T>
+            {hearts >= h && <T bold style={{ fontSize: 11, color: '#4f8a2a' }}>받는 중</T>}
+          </View>
+        ))}
+      </View>
 
       <View style={styles.box}>
         <T bold style={styles.head}>선물하기 {gifted ? '· 오늘은 이미 선물했어요' : '· 하루 한 번'}</T>

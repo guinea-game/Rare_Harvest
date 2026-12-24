@@ -123,3 +123,23 @@ export function giftPoints(folk: FolkId, g: Gift): number {
   if (f.likes.some(same)) return 1
   return 0
 }
+
+/* ---------- 친해지면 계속 받는 도움 ---------- */
+
+/** ♥3 이면 절반, ♥5 이면 전부. */
+export const PERK_HEARTS = [3, 5] as const
+export const perkOf = (f?: Friend) => (heartsOf(f) >= 5 ? 1 : heartsOf(f) >= 3 ? 0.5 : 0)
+
+/** 사람마다 도와주는 것: ♥3 · ♥5 일 때 설명. */
+export const PERKS: Record<FolkId, [string, string]> = {
+  guard: ['까마귀가 절반은 작물을 못 훔쳐 가요.', '까마귀가 작물을 훔쳐 가지 못해요.'],
+  knight: ['왕실 의뢰 신임 +10%', '왕실 의뢰 신임 +20%'],
+  merchant: ['창고에서 파는 값 +5%', '창고에서 파는 값 +10%'],
+  child: ['가끔 아침에 작은 용돈을 갖다줘요.', '자주 아침에 작은 용돈을 갖다줘요.'],
+  mage: ['교배 확률 +7%', '교배 확률 +15%'],
+  smith: ['도구 강화값 −10%', '도구 강화값 −20%'],
+  bard: ['광장 부탁 보상 +25%', '광장 부탁 보상 +50%'],
+  lady: ['과수원 묘목값 −15%', '과수원 묘목값 −30%'],
+}
+/** 꼬마의 아침 용돈: 하루 확률 (♥5 기준). */
+export const CHILD_GIFT_CHANCE = 0.3
