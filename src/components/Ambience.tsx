@@ -80,13 +80,12 @@ export function Butterflies() {
   return useReducedMotion() ? null : BUTTERFLIES.map((b) => <Butterfly key={b.x} {...b} />)
 }
 
-/** 섬 위: 굴뚝 연기, 폭포, 나비. */
-export function GroundLife({ butterflies }: { butterflies: boolean }) {
+/** 섬 위: 굴뚝 연기, 폭포. 나비는 밭보다 위에 따로 그린다 (GameScreen). */
+export function GroundLife() {
   return (
     <View style={{ position: 'absolute' }}>
       <PixelStrip {...loops.smoke} loop style={{ position: 'absolute', left: (242 - 8) * PX, top: (27 - 38) * PX }} />
       <PixelStrip {...loops.waterfall} loop style={{ position: 'absolute', left: 73 * PX, top: 197 * PX }} />
-      {butterflies && <Butterflies />}
     </View>
   )
 }
