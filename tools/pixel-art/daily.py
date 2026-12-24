@@ -1,4 +1,4 @@
-"""출석 · 업적 · 알림: 출석 달력, 업적 트로피 (16px, 8배), 안드로이드 알림 아이콘 (흰 새싹, 96px).  python daily.py <out dir>"""
+"""출석 · 알림: 출석 달력 (16px, 8배), 안드로이드 알림 아이콘 (흰 새싹, 96px).  python daily.py <out dir>"""
 import sys
 from pathlib import Path
 from PIL import Image
@@ -49,24 +49,6 @@ def calendar():
     return p.outline()
 
 
-def trophy():
-    p = Pic(16, 16)
-    G, D, L = '#f0c040', '#c8902a', '#fff2a0'
-    for y in range(2, 8):
-        w = 5 if y < 6 else 5 - (y - 5) * 2
-        p.r(8 - w, y, w * 2, 1, G)
-    p.r(4, 2, 2, 4, L)                    # 빛
-    p.r(10, 3, 2, 4, D)                   # 그늘
-    p.p(2, 3, G); p.p(1, 4, G); p.p(2, 5, G)      # 손잡이
-    p.p(13, 3, G); p.p(14, 4, G); p.p(13, 5, G)
-    p.r(7, 8, 2, 2, D)                    # 목
-    p.r(5, 10, 6, 1, G)
-    p.r(4, 11, 8, 3, '#7a4a2a')           # 받침
-    p.r(6, 12, 4, 1, G)
-    p.p(7, 4, '#ffffff'); p.p(8, 3, '#ffffff'); p.p(8, 4, '#ffffff'); p.p(9, 4, '#ffffff'); p.p(8, 5, '#ffffff')   # 별
-    return p.outline()
-
-
 def notify_icon():
     """안드로이드 알림 아이콘은 흰 실루엣 + 투명. 24px 새싹을 4배 → 96px."""
     p = Pic(24, 24)
@@ -83,5 +65,4 @@ def notify_icon():
 
 
 calendar().save('icon_attend')
-trophy().save('icon_trophy')
 notify_icon().save('notify_icon', 4)

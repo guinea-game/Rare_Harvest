@@ -1,10 +1,9 @@
-// 매일 출석 · 업적 창.
+// 매일 출석 창.
 
 import { Image } from 'expo-image'
 import { useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { icons } from '../assets'
-import { ACHIEVEMENTS, achieved, type AchieveCtx } from '../game/achievements'
 import { ATTEND_REWARDS, canAttend, nextAttendDay, rewardText, type Attendance, type Reward } from '../game/attendance'
 import { colors } from '../theme'
 import { Modal } from './Orchard'
@@ -60,48 +59,6 @@ export function AttendanceModal({ attendance, date, onAttend, onClose }: { atten
   )
 }
 
-/** 업적: 받을 수 있는 것 → 진행 중 → 받은 것 순서. */
-export function AchievementsModal({ ctx, claimed, onClaim, onClose }: { ctx: AchieveCtx; claimed: string[]; onClaim: (id: string) => boolean; onClose: () => void }) {
-  const rank = (id: string, ok: boolean) => (claimed.includes(id) ? 2 : ok ? 0 : 1)
-  const list = ACHIEVEMENTS.map((a) => ({ a, ok: achieved(a, ctx) })).sort((x, y) => rank(x.a.id, x.ok) - rank(y.a.id, y.ok))
-  return (
-    <Modal maxWidth={380} onClose={onClose}>
-      <Image source={icons.trophy} contentFit="fill" style={{ width: 56, height: 56 }} />
-      <T bold style={{ fontSize: 17, color: '#5a4024' }}>업적</T>
-      <T style={styles.note}>{claimed.length} / {ACHIEVEMENTS.length} 달성</T>
-      <View style={{ alignSelf: 'stretch', gap: 6 }}>
-        {list.map(({ a, ok }) => {
-          const have = claimed.includes(a.id)
-          const now = Math.min(a.of(ctx), a.goal)
-          return (
-            <View key={a.id} style={[styles.row, have && { opacity: 0.55 }]}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <T bold style={{ fontSize: 13, color: '#5a4024' }}>{a.name}</T>
-                <T style={{ fontSize: 11, color: colors.muted }}>{a.desc}</T>
-                <View style={styles.bar}>
-                  <View style={[styles.fill, { width: `${(now / a.goal) * 100}%` }, ok && { backgroundColor: '#5ab84a' }]} />
-                </View>
-                <T style={{ fontSize: 10, color: colors.muted }}>{now} / {a.goal}</T>
-              </View>
-              <View style={{ alignItems: 'center', gap: 2, width: 64 }}>
-                <RewardIcon r={a.reward} />
-                <T bold style={{ fontSize: 11, color: '#5a4024' }}>{a.reward.gold ? `${a.reward.gold}G` : `${a.reward.diamonds}개`}</T>
-                {have ? (
-                  <T bold style={{ fontSize: 11, color: '#4f8a2a' }}>받음</T>
-                ) : ok ? (
-                  <Pressable onPress={() => onClaim(a.id)} accessibilityRole="button" accessibilityLabel={`${a.name} 보상 받기`} style={({ pressed }) => [styles.claim, pressed && { transform: [{ translateY: 2 }] }]}>
-                    <T bold style={{ fontSize: 12, color: '#2c1d0e' }}>받기</T>
-                  </Pressable>
-                ) : null}
-              </View>
-            </View>
-          )
-        })}
-      </View>
-    </Modal>
-  )
-}
-
 const styles = StyleSheet.create({
   note: { fontSize: 12, color: colors.muted, textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, alignSelf: 'stretch' },
@@ -110,8 +67,4 @@ const styles = StyleSheet.create({
   cellDone: { backgroundColor: '#e8f4d8', borderColor: '#8cc070' },
   cellNow: { borderColor: '#d8503c', borderWidth: 3 },
   stamp: { position: 'absolute', top: 2, right: 5, fontSize: 14, color: '#d8503c' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, borderRadius: 6, backgroundColor: '#fff6e0', borderWidth: 2, borderColor: '#e8d4b0' },
-  bar: { height: 6, borderRadius: 3, backgroundColor: '#e8d4b0', overflow: 'hidden' },
-  fill: { height: 6, backgroundColor: '#f0c040' },
-  claim: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 5, backgroundColor: '#ffd35c', borderBottomWidth: 3, borderBottomColor: '#c8902a' },
 })

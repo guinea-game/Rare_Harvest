@@ -37,7 +37,7 @@ import WorldMap from './WorldMap'
 import { FarmVisitor, IslandLife } from './Life'
 import { IslandGlow, setDusk } from './Dusk'
 import { CastleHonors, LetterModal, RankCeremony } from './Honors'
-import { AchievementsModal, AttendanceModal } from './Daily'
+import { AttendanceModal } from './Daily'
 import { askNotify, cancelNotify, scheduleNotify, type Pending } from '../game/notify'
 import { RANKS, RANK_CARPET, rankOf } from '../game/castle'
 import { IslandMonster, TameModal } from './Monsters'
@@ -158,9 +158,8 @@ export default function GameScreen() {
   const [marketOpen, setMarketOpen] = useState<MarketOpen | null>(null)
   const [monsterAsk, setMonsterAsk] = useState<MonsterId | null>(null)
   const [letterOpen, setLetterOpen] = useState(false)
-  /** 출석 · 업적 창. 출석은 받을 게 있으면 켜자마자 연다 (처음 며칠은 빼고). */
+  /** 출석 창. 출석은 받을 게 있으면 켜자마자 연다 (처음 며칠은 빼고). */
   const [attendOpen, setAttendOpen] = useState(() => g.attendable && g.level >= 3)
-  const [achieveOpen, setAchieveOpen] = useState(false)
   /** 광장 사람의 부탁 창, 들어준 뒤 그 사람이 하는 고맙다는 말. */
   const [errandOpen, setErrandOpen] = useState(false)
   const [heard, setHeard] = useState<{ folk: FolkId; text: string; n: number } | null>(null)
@@ -226,7 +225,7 @@ export default function GameScreen() {
   }
   /** 왼쪽 아래 '방금 거둔 것' 버튼 (어느 섬에서나). 펼친 패널에서 창고를 연다. */
   const bag = <BagDrawer g={g} onOpenBag={() => setTab('bag')} />
-  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || villageAsk || marketAsk || villageOpen !== null || marketOpen !== null || monsterAsk !== null || letterOpen || attendOpen || achieveOpen || g.ceremony !== null || merchantOpen || nightBg)
+  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || villageAsk || marketAsk || villageOpen !== null || marketOpen !== null || monsterAsk !== null || letterOpen || attendOpen || g.ceremony !== null || merchantOpen || nightBg)
   const ex = g.expansion
   // 다음 개간 칸 표시: 레벨 부족 / 골드 부족 / 지금 가능 을 확실히 구분한다.
   const lockState: LockState | undefined = ex ? (g.level < ex.level ? 'level' : g.gold < ex.price ? 'poor' : 'ready') : undefined
@@ -552,9 +551,6 @@ export default function GameScreen() {
             <BadgeButton label="출석" onPress={() => setAttendOpen(true)} unit={unit} bg="#fde4d8" dot={g.attendable}>
               <Image source={icons.attend} contentFit="fill" style={{ width: unit * 0.6, height: unit * 0.6 }} />
             </BadgeButton>
-            <BadgeButton label="업적" onPress={() => setAchieveOpen(true)} unit={unit} bg="#fff2c8" dot={g.achieveReady > 0}>
-              <Image source={icons.trophy} contentFit="fill" style={{ width: unit * 0.6, height: unit * 0.6 }} />
-            </BadgeButton>
           </View>
 
           <View style={[styles.toolbar, { left: edges.left, right: edges.right, bottom: edges.bottom }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
@@ -756,7 +752,6 @@ export default function GameScreen() {
             />
           )}
           {attendOpen && <AttendanceModal attendance={g.extras.attendance} date={g.today} onAttend={g.attend} onClose={() => setAttendOpen(false)} />}
-          {achieveOpen && <AchievementsModal ctx={g.achieveCtx} claimed={g.extras.achievements} onClaim={g.claimAchievement} onClose={() => setAchieveOpen(false)} />}
           {letterOpen && castle.letter && <LetterModal letter={castle.letter} onRead={g.readLetter} onClose={() => setLetterOpen(false)} />}
           {g.ceremony !== null && <RankCeremony rank={g.ceremony} skin={g.extras.skin} onClose={g.endCeremony} />}
           {monsterAsk && <TameModal g={g} m={monsterAsk} onClose={() => setMonsterAsk(null)} />}
