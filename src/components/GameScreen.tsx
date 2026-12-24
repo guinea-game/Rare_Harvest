@@ -40,6 +40,7 @@ import { CastleHonors, LetterModal, RankCeremony } from './Honors'
 import { AttendanceModal } from './Daily'
 import { FriendModal } from './Friends'
 import { ProfileSetup } from './Profile'
+import { setGender } from '../game/look'
 import { HybridBook } from './Hybrids'
 import { StoryModal } from './Story'
 import { HYBRID_LEVEL } from '../game/hybrids'
@@ -120,6 +121,8 @@ export default function GameScreen() {
   const scene = sceneOf(g.season)
   // 기력을 쓸수록 해가 기운다 (노을).
   useEffect(() => setDusk(1 - g.stamina / MAX_STAMINA), [g.stamina])
+  const gender = g.extras.profile?.gender ?? null
+  useLayoutEffect(() => setGender(gender), [gender])
   // 겨울이면 배경음을 겨울 곡으로.
   useEffect(() => setBgmWinter(g.season === '겨울'), [g.season])
   /** 대기 화면(터치하여 시작)을 지났는지. 앱을 켤 때마다 한 번 보인다. */

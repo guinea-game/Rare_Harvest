@@ -107,9 +107,50 @@ for i, (name, (hat, colors, face)) in enumerate(SKINS.items()):
     up = lambda f: np.vstack([f[1:], np.zeros((1, 16, 4), np.uint8)])  # 발을 디딜 때 1px 떠오른다
     walk = [frame(top, pal, 'a', 'stand'), up(frame(top, pal, 'b', 'left')), frame(top, pal, 'a', 'stand'), up(frame(top, pal, 'c', 'right')), frame(top, pal, 'd', 'stand', 1, 1), frame(top, pal, 'd', 'stand', 3, 2)]
     strip = save(np.hstack(walk), 'farmer_walk' if name == 'straw' else f'farmer_walk_{name}')
-    if name != 'straw':
-        card(walk[0], f'skin_{name}', 4, 1)
+    card(walk[0], f'skin_{name}', 4, 1)
     sheet.alpha_composite(strip.resize((96 * 6, 22 * 6), Image.NEAREST), ((i % 2) * 620 + 10, (i // 2) * 140 + 6))
+
+# ---------- 여자 농부 ----------
+# 같은 옷의 여자 그림: 모자와 옷 색은 그대로, 얼굴은 어깨까지 내려오는 긴 머리 (H: 머리 그늘), 다리는 치마.
+FACE_F = ['.khhhhhhhhhhhk..', '.khhhsshsshhhk..', '.kHhsssesssehHk.', '.kHhsssesssehHk.', '.kHSspssssspHHk.', '.kHkSsssssskHHk.']
+LEGS_F = {
+    'stand': ['...kbbbbbbbk....', '....kskkksk.....', '....kookook.....', '....kkkkkkk.....'],
+    'left': ['...kbbbbbbbk....', '....kkokskk.....', '....kookook.....', '.....kkkkkk.....'],
+    'right': ['...kbbbbbbbk....', '....kskkokk.....', '....kookookk....', '....kkkk.kkk....'],
+}
+# 어깨에 닿는 머리끝 (몸통 첫 두 줄 양옆, 빈칸에만 그린다).
+HAIR_TIPS = {0: {1: 'k', 2: 'H', 12: 'H', 13: 'H', 14: 'k'}, 1: {1: 'k', 2: 'k', 13: 'k', 14: 'k'}}
+
+
+def darker(c, k=0.72):
+    r, g, b = (int(c[i:i + 2], 16) for i in (1, 3, 5))
+    return '#%02x%02x%02x' % (int(r * k), int(g * k), int(b * k))
+
+
+def frame_f(top, pal, body, legs, dip=0, lean=0):
+    t = [('.' * lean + r)[:16] for r in top]
+    torso = []
+    for j, row in enumerate(BODY[body]):
+        r = list(row)
+        for x, c in HAIR_TIPS.get(j, {}).items():
+            x += lean
+            if x < 16 and r[x] == '.':
+                r[x] = c
+        torso.append(''.join(r))
+    rows = ['.' * 16] * (1 + dip) + t + torso + LEGS_F[legs][dip:]
+    return paint(rows, pal, 16, 22)
+
+
+for i, (name, (hat, colors, face)) in enumerate(SKINS.items()):
+    pal = {**PAL, **colors}
+    pal.setdefault('H', darker(pal['h']))
+    top = hat + (face or FACE_F)
+    assert all(len(r) == 16 for r in top), name
+    up = lambda f: np.vstack([f[1:], np.zeros((1, 16, 4), np.uint8)])
+    walk = [frame_f(top, pal, 'a', 'stand'), up(frame_f(top, pal, 'b', 'left')), frame_f(top, pal, 'a', 'stand'), up(frame_f(top, pal, 'c', 'right')), frame_f(top, pal, 'd', 'stand', 1, 1), frame_f(top, pal, 'd', 'stand', 3, 2)]
+    strip = save(np.hstack(walk), f'farmer_walk_f_{name}')
+    card(walk[0], f'skin_f_{name}', 4, 1)
+    sheet.alpha_composite(strip.resize((48 * 6, 11 * 6), Image.NEAREST), ((i % 4) * 300 + 10, 860 + (i // 4) * 50))
 
 # ---------- 강아지 ----------
 BASE = {'k': '#4a2a2c', 'd': '#e0a05a', 'D': '#b87838', 'c': '#fff0d8', 'p': '#ff8a9c'}

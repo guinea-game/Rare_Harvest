@@ -209,7 +209,7 @@ function FarmerPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
     <Panel title="나의 농부" onClose={onClose}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={styles.portrait}>
-          <Sprite name={skinSprite(g.extras.skin)} size={72} />
+          <Sprite name={skinSprite(g.extras.skin, g.extras.profile?.gender)} size={72} />
         </View>
         <View style={{ flex: 1, alignItems: 'flex-start' }}>
           <T bold style={{ fontSize: 18 }}>한결</T>

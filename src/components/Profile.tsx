@@ -1,4 +1,4 @@
-// 처음 켤 때: 농부 이름과 성별 정하기. 이름은 좌상단 상태창에, 성별은 꼬마가 부르는 호칭과 처음 입는 옷에 쓰인다.
+// 처음 켤 때: 농부 이름과 성별 정하기. 이름은 좌상단 상태창에, 성별은 옷 그림(남 · 여)과 꼬마가 부르는 호칭에 쓰인다.
 
 import { useState } from 'react'
 import { Pressable, StyleSheet, TextInput, View } from 'react-native'
@@ -9,9 +9,9 @@ import { YellowButton } from './panels/Panels'
 import Sprite from './Sprite'
 import T from './T'
 
-const GENDERS: { id: Gender; label: string; sprite: 'farmer' | 'skin_braid' }[] = [
-  { id: 'f', label: '여자', sprite: 'skin_braid' },
-  { id: 'm', label: '남자', sprite: 'farmer' },
+const GENDERS: { id: Gender; label: string; sprite: 'skin_straw' | 'skin_f_straw' }[] = [
+  { id: 'f', label: '여자', sprite: 'skin_f_straw' },
+  { id: 'm', label: '남자', sprite: 'skin_straw' },
 ]
 
 export function ProfileSetup({ onDone }: { onDone: (name: string, gender: Gender) => boolean }) {

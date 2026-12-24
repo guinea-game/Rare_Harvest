@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useGender } from '../game/look'
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, {
@@ -11,7 +12,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated'
-import { estateOf, farmTiers, barnImages, boardImage, bridgeImages, dogStrips, farmerWalks, loops, type Scene } from '../assets'
+import { estateOf, farmTiers, barnImages, boardImage, bridgeImages, dogStrips, farmerWalks, farmerWalksF, loops, type Scene } from '../assets'
 import type { SpriteName } from '../game/data'
 import type { DecoId, DogId, SkinId } from '../game/shop'
 import { GroundLife, SkyLife } from './Ambience'
@@ -71,6 +72,7 @@ export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부'
   /** 함께 움직이는 것 (말풍선 등). */
   children?: ReactNode
 }) {
+  const gender = useGender()
   const H = tall * PX
   const reduce = useReducedMotion()
   const clock = useLoop(WALK_MS, !reduce)
@@ -140,7 +142,7 @@ export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부'
         <View style={styles.shadow} />
         <Animated.View style={[{ width: FARMER_W, height: H, overflow: 'hidden' }, face]}>
           <Animated.View style={[{ width: FARMER_W * FARMER_FRAMES, height: H }, frame]}>
-            <Image source={sheet ?? farmerWalks[skin ?? 'straw']} contentFit="fill" style={{ width: '100%', height: '100%' }} />
+            <Image source={sheet ?? (gender === 'f' ? farmerWalksF : farmerWalks)[skin ?? 'straw']} contentFit="fill" style={{ width: '100%', height: '100%' }} />
           </Animated.View>
         </Animated.View>
       </Pressable>

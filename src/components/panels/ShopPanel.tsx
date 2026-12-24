@@ -197,7 +197,7 @@ function Skins({ g }: { g: FarmGame }) {
   return (
     <View style={styles.grid}>
       {SKINS.map((k) => (
-        <Card key={k.id} art={art(skinSprite(k.id))} name={k.name} lines={[]}>
+        <Card key={k.id} art={art(skinSprite(k.id, g.extras.profile?.gender))} name={k.name} lines={[]}>
           {skins.includes(k.id) ? (
             <OwnedButton on={skin === k.id} now="입는 중" pick="입기" label={`${k.name} 입기`} onPress={() => g.wearSkin(k.id)} />
           ) : k.rank ? (

@@ -1365,7 +1365,8 @@ export type SpriteName =
   | 'chick'
   | 'puppy'
   | `puppy_${Exclude<DogId, 'mutt'>}`
-  | `skin_${Exclude<SkinId, 'straw'>}`
+  | `skin_${SkinId}`
+  | `skin_f_${SkinId}`
   | `rank_${1 | 2 | 3 | 4 | 5 | 6}`
   | 'rank_flag'
   | 'royal_letter'

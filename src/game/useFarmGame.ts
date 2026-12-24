@@ -1257,14 +1257,14 @@ export function useFarmGame() {
     if (!skin || skin.rank || extras.skins.includes(id) || !pay(skin.price)) return
     setExtras((x) => ({ ...x, skins: [...x.skins, id], skin: id }))
     addLog({ day, who: '상점', text: `옷을 샀다: ${skin.name}`, kind: 'system' })
-    flash(`새 옷으로 갈아입었어요! (${skin.name})`, { icon: skinSprite(id), color: '#8a5ac0' })
+    flash(`새 옷으로 갈아입었어요! (${skin.name})`, { icon: skinSprite(id, extras.profile?.gender), color: '#8a5ac0' })
   }
 
-  /** 처음 켤 때 이름과 성별을 정한다. 여자 농부는 땋은 머리 옷을 처음부터 입는다. */
+  /** 처음 켤 때 이름과 성별을 정한다 (성별에 따라 옷 그림이 남 · 여로 나온다). */
   const setProfile = (name: string, gender: Gender) => {
     const clean = name.trim().slice(0, NAME_MAX)
     if (!clean) return false
-    setExtras((x) => ({ ...x, profile: { name: clean, gender }, ...(gender === 'f' && !x.profile && { skins: x.skins.includes('braid') ? x.skins : [...x.skins, 'braid'], skin: 'braid' as SkinId }) }))
+    setExtras((x) => ({ ...x, profile: { name: clean, gender } }))
     return true
   }
   const wearSkin = (id: SkinId) => {

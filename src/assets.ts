@@ -6,6 +6,17 @@ import type { MedalId } from './game/medal'
 // expo-image 에는 최근접 확대가 없어 원본 1px 을 8px 로 미리 키운 PNG 다 (작물 24px → 192px).
 export const sprites: Record<SpriteName, number> = {
   skin_braid: require('../assets/pixel/skin_braid.png'),
+  skin_straw: require('../assets/pixel/skin_straw.png'),
+  skin_f_straw: require('../assets/pixel/skin_f_straw.png'),
+  skin_f_braid: require('../assets/pixel/skin_f_braid.png'),
+  skin_f_berry: require('../assets/pixel/skin_f_berry.png'),
+  skin_f_frog: require('../assets/pixel/skin_f_frog.png'),
+  skin_f_bee: require('../assets/pixel/skin_f_bee.png'),
+  skin_f_wizard: require('../assets/pixel/skin_f_wizard.png'),
+  skin_f_santa: require('../assets/pixel/skin_f_santa.png'),
+  skin_f_king: require('../assets/pixel/skin_f_king.png'),
+  skin_f_noble: require('../assets/pixel/skin_f_noble.png'),
+  skin_f_royal: require('../assets/pixel/skin_f_royal.png'),
   skin_berry: require('../assets/pixel/skin_berry.png'),
   skin_frog: require('../assets/pixel/skin_frog.png'),
   skin_bee: require('../assets/pixel/skin_bee.png'),
@@ -790,6 +801,20 @@ export const farmerWalks: Record<SkinId, number> = {
   king: require('../assets/pixel/farmer_walk_king.png'),
   noble: require('../assets/pixel/farmer_walk_noble.png'),
   royal: require('../assets/pixel/farmer_walk_royal.png'),
+}
+
+/** 여자 농부: 같은 옷, 긴 머리 · 원피스. */
+export const farmerWalksF: Record<SkinId, number> = {
+  straw: require('../assets/pixel/farmer_walk_f_straw.png'),
+  braid: require('../assets/pixel/farmer_walk_f_braid.png'),
+  berry: require('../assets/pixel/farmer_walk_f_berry.png'),
+  frog: require('../assets/pixel/farmer_walk_f_frog.png'),
+  bee: require('../assets/pixel/farmer_walk_f_bee.png'),
+  wizard: require('../assets/pixel/farmer_walk_f_wizard.png'),
+  santa: require('../assets/pixel/farmer_walk_f_santa.png'),
+  king: require('../assets/pixel/farmer_walk_f_king.png'),
+  noble: require('../assets/pixel/farmer_walk_f_noble.png'),
+  royal: require('../assets/pixel/farmer_walk_f_royal.png'),
 }
 /** 강아지 종류별 띠. 크기와 프레임은 loops.dog 와 같다. */
 export const dogStrips: Record<DogId, number> = {

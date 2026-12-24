@@ -4,8 +4,9 @@ import { Image } from 'expo-image'
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated'
-import { farmerWalks, honorArt, royalWalks, throneHall, type Island } from '../assets'
+import { farmerWalks, farmerWalksF, honorArt, royalWalks, throneHall, type Island } from '../assets'
 import { useStage } from '../useStage'
+import { useGender } from '../game/look'
 import { RANKS, RANK_CARPET, RANK_DUKE, type Letter } from '../game/castle'
 import type { SkinId } from '../game/shop'
 import { PX, colors, snap } from '../theme'
@@ -35,6 +36,7 @@ const CONFETTI = Array.from({ length: 34 }, (_, i) => ({
  * 빛이 번쩍이며 작위 문장이 떠오르고 꽃가루가 쏟아진 뒤, 왕이 새 작위를 선포한다.
  */
 export function RankCeremony({ rank, skin, onClose }: { rank: number; skin: SkinId; onClose: () => void }) {
+  const gender = useGender()
   const reduce = useReducedMotion()
   const { w, h } = useStage()
   const k = Math.min(PX, (w - 24) / HALL_W, (h - 24) / HALL_H)
@@ -89,7 +91,7 @@ export function RankCeremony({ rank, skin, onClose }: { rank: number; skin: Skin
         {/* 농부: 융단을 걸어 올라온다. */}
         <Animated.View style={[{ position: 'absolute', left: (156 - 12) * k, top: 0, width: 24 * k, height: 33 * k, overflow: 'hidden' }, farmer]}>
           <Animated.View style={[{ width: 24 * k * 6, height: 33 * k }, farmerFrame]}>
-            <Image source={farmerWalks[skin]} contentFit="fill" style={{ width: '100%', height: '100%' }} />
+            <Image source={(gender === 'f' ? farmerWalksF : farmerWalks)[skin]} contentFit="fill" style={{ width: '100%', height: '100%' }} />
           </Animated.View>
         </Animated.View>
         {/* 꽃가루 */}

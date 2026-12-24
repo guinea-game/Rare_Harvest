@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type Ref } from 'react'
 import { Pressable, StyleSheet, View, type HostInstance } from 'react-native'
 import type { IconName } from '../assets'
 import { skinSprite, type SkinId } from '../game/shop'
+import { useGender } from '../game/look'
 import { MAX_STAMINA } from '../game/data'
 import { WEATHER_INFO, type Special } from '../game/weather'
 import { colors } from '../theme'
@@ -34,6 +35,7 @@ type Props = {
 }
 
 export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina, gold, diamonds, fame, onProfile, onSettings, goldRef, rank = 0 }: Props) {
+  const gender = useGender()
   return (
     <View style={styles.row} pointerEvents="box-none">
       <Pressable
@@ -63,7 +65,7 @@ export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina,
           </View>
         </Trim>
         <Medallion size={unit} style={[styles.portrait, { marginTop: -unit / 2 }]}>
-          <Sprite name={skinSprite(skin)} style={{ marginTop: skin === 'straw' ? -4 : 0 }} />
+          <Sprite name={skinSprite(skin, gender)} style={{ marginTop: skin === 'straw' && gender !== 'f' ? -4 : 0 }} />
         </Medallion>
       </Pressable>
 
