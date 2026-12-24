@@ -918,10 +918,7 @@ export function useFarmGame() {
     // 어장: 통발에 물고기가 든다. 목장: 먹은 동물이 산물을 내놓는다 (못 쫓은 늑대가 먹이 하나를 훔쳐 먹었다).
     // 광산: 깨진 자리에 새 바위가 솟는다.
     if (extras.mine.open) {
-      // 돌멩이 골렘: 광석 없는 돌덩이를 치워, 그 자리에 새 바위가 솟게 한다.
-      let n = works.golem ? GOLEM_CLEAR[lv('golem')] : 0
-      const cleared = extras.mine.rocks.map((r) => (r?.kind === 'stone' && n-- > 0 ? null : r))
-      setMine({ rocks: refillRocks(cleared) })
+      setMine({ rocks: refillRocks(extras.mine.rocks) })
     }
     // 풍차섬: 기계가 밤새 일한다 (폭풍이 분 날은 이틀 몫). 성섬: 비었거나 기한이 지난 의뢰 자리에 새 의뢰가 붙는다.
     // 동료 마을: 밤새 연구 판정 · 생산, 사흘 지난 요리는 상한다, 안 들른 동료는 기분이 조금 상한다. 연구가는 Lv.14 에 이사 온다.
@@ -1450,6 +1447,37 @@ export function useFarmGame() {
     }
     float(ROCK_FLOAT + slot, ore ? `+${n} ${ORES[ore].name}` : '돌덩이뿐이네', ore === 'gem' || gem ? 'gem' : 'unearth', ore === 'gem' || ore === 'gold')
     haptic(() => Haptics.impactAsync(ore === 'gem' || gem ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Medium))
+  }
+  /** 돌멩이 골렘을 누르면: 광석 없는 돌덩이를 한 번에 몇 개 깬다 (Lv.1 2 · Lv.2 4 · Lv.3 6, 기력 안 듦). 한 번에 구리 광석 하나를 먹는다.
+   * 깬 돌덩이는 직접 깰 때처럼 가끔 구리 · 다이아가 나오고, 그 자리에는 다음 날 새 바위가 솟는다. 돌려주는 값: 깬 수. */
+  const golemBreak = () => {
+    const mon = extras.monsters.golem
+    if (!mon.tamed || !isOn(mon) || !extras.mine.open) return 0
+    const { rocks, ores } = extras.mine
+    const stones = rocks.flatMap((r, i) => (r?.kind === 'stone' ? [i] : []))
+    if (!stones.length) return 0
+    if (ores.copper < 1) {
+      flash('돌멩이 골렘이 배고파해요. 구리 광석이 있어야 깨 줘요.')
+      return 0
+    }
+    const pick = stones.slice(0, GOLEM_CLEAR[levelOf(mon) - 1])
+    let copper = -1
+    let gems = 0
+    for (const slot of pick) {
+      const got = Math.random() < STONE_COPPER ? 1 + (extra('pick') ? 1 : 0) : 0
+      copper += got
+      if (Math.random() < MINE_DIAMOND) gems++
+      gainXp(XP.harvest)
+      float(ROCK_FLOAT + slot, got ? `+${got} ${ORES.copper.name}` : '와장창!', 'unearth')
+    }
+    setMine({ rocks: rocks.map((r, i) => (pick.includes(i) ? null : r)), ores: { ...ores, copper: ores.copper + copper } })
+    if (gems) {
+      setDiamonds((d) => d + gems)
+      addLog({ day, who: '광산', text: `돌멩이 골렘이 깬 바위에서 다이아몬드 ${gems}개가 나왔다!`, kind: 'rare' })
+    }
+    flash(`돌멩이 골렘이 돌덩이 ${pick.length}개를 깼어요! (구리 광석 1개를 먹었어요)`)
+    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium))
+    return pick.length
   }
   /** 광석을 판다. qty 를 주면 그만큼, 없으면 전부. */
   const sellOre = (id: OreId, qty?: number) => {
@@ -2358,6 +2386,7 @@ export function useFarmGame() {
   }
 
   return {
+    golemBreak,
     fluffCollect,
     otterCollect,
     readMail,
