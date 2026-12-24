@@ -97,7 +97,7 @@ import {
   type VillageState,
 } from './companions'
 import { MARKET_LEVEL, MARKET_PRICE, SHELF_MAX, payDay, sellDay, workerOf, type MarketState } from './market'
-import { FLUFF_HAY_LEVEL, GOLEM_CLEAR, MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, PAY_RATE, SLIME_WATER, TAME_HEARTS, UPGRADES, isOn, levelOf, needsSnack, type MonsterId } from './monsters'
+import { ACORN_PER_APPLE, ACORN_PRUNE, dailySnack, FLUFF_HAY_LEVEL, GOLEM_CLEAR, MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, PAY_RATE, SLIME_WATER, TAME_HEARTS, UPGRADES, isOn, levelOf, needsSnack, type MonsterId } from './monsters'
 import { LETTERS, RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
@@ -821,7 +821,7 @@ export function useFarmGame() {
     const lv = (m: MonsterId) => levelOf(mons[m]) - 1
     const islandOpen: Record<MonsterId, boolean> = { slime: true, acorn: extras.orchard.open, otter: extras.fishery.open, golem: extras.mine.open, fluff: extras.ranch.open }
     const foodLeft = (f: Ingredient) => (isOre(f) ? extras.mine.ores[f.slice(4) as OreId] : inventory[f][0])
-    const eats = Object.fromEntries(MONSTER_IDS.map((m) => [m, needsSnack(mons[m], next)])) as Record<MonsterId, boolean>
+    const eats = Object.fromEntries(MONSTER_IDS.map((m) => [m, dailySnack(m) && needsSnack(mons[m], next)])) as Record<MonsterId, boolean>
     const works = Object.fromEntries(MONSTER_IDS.map((m) => [m, mons[m].tamed && isOn(mons[m]) && islandOpen[m] && (!eats[m] || foodLeft(MONSTERS[m].food) > 0)])) as Record<MonsterId, boolean>
     const keep = TOOL_TIERS.water[extras.tools.water].keep ?? 0
     // 폭염 날 물을 두 번 준 작물은 밤새 두 단계 자란다.
@@ -920,15 +920,32 @@ export function useFarmGame() {
     // 과수원: 하루 자란다. 열매가 열리면 열매마다 등급을 정해 둔다 (새 날의 계절로).
     const daySeason = SEASONS[Math.floor(day / 28) % 4]
     let trees = extras.orchard.trees.map((t) => t && ripen(growTree(t), daySeason, (boost) => seasonFruitGrade(rollGrade(t.fruit, harvests, extras.grown[t.fruit] ?? 0, Math.random(), boost, level), FRUITS[t.fruit].season === daySeason, daySeason, boost, Math.random(), level)))
-    // 도토리 정령: 밑동 자리에 같은 묘목을 다시 심는다 (골드가 있는 만큼).
+    // 도토리 정령: 가지치기할 때가 된 나무를 대신 친다. 정해진 그루를 칠 때마다 사과(일반)를 하나 먹고, 사과가 없으면 멈춘다.
     let monsterSpent = 0
+    let acornCount = mons.acorn.pruned ?? 0
+    let apples = 0
+    let prunedNow = 0
+    let acornHungry = false
     if (works.acorn) {
+      const cap = ACORN_PRUNE[lv('acorn')]
+      const per = ACORN_PER_APPLE[lv('acorn')]
       trees = trees.map((t) => {
-        const price = treePrice * PAY_RATE[lv('acorn')]
-        if (!t?.stump || gold - monsterSpent < price) return t
-        monsterSpent += price
-        return { fruit: t.fruit, age: 0 }
+        if (!t || !canPrune(t) || prunedNow >= cap || acornHungry) return t
+        if (acornCount >= per) {
+          if (inventory.apple[0] - apples < 1) {
+            acornHungry = true
+            return t
+          }
+          apples++
+          acornCount = 0
+        }
+        acornCount++
+        prunedNow++
+        return { ...t, pruned: true }
       })
+      if (apples) setInventory((inv) => ({ ...inv, apple: { ...inv.apple, 0: inv.apple[0] - apples } }))
+      if (prunedNow) addLog({ day: next, who: MONSTERS.acorn.name, text: `나무 ${prunedNow}그루를 가지치기했다.${apples ? ` (사과 ${apples}개를 먹었다)` : ''}`, kind: 'system' })
+      if (acornHungry) addLog({ day: next, who: MONSTERS.acorn.name, text: '사과가 없어서 가지치기를 멈췄다.', kind: 'system' })
     }
     if (trees.some(Boolean)) setOrchard({ trees })
     // 어장: 통발에 물고기가 든다. 목장: 먹은 동물이 산물을 내놓는다 (못 쫓은 늑대가 먹이 하나를 훔쳐 먹었다).
@@ -1059,7 +1076,7 @@ export function useFarmGame() {
         else setInventory((inv) => ({ ...inv, [f]: { ...inv[f], 0: inv[f][0] - 1 } }))
       } else if (!works[m] && mons[m].tamed && isOn(mons[m]) && islandOpen[m]) addLog({ day: next, who: MONSTERS[m].name, text: `간식(${ingName(f)})이 없어서 오늘은 쉬었다.`, kind: 'system' })
     }
-    setExtras((x) => ({ ...x, monsters: Object.fromEntries(MONSTER_IDS.map((m) => [m, { ...x.monsters[m], fed: works[m] && eats[m] ? next : x.monsters[m].fed, wild: !x.monsters[m].tamed && islandOpen[m] && Math.random() < APPEAR_CHANCE }])) as typeof x.monsters }))
+    setExtras((x) => ({ ...x, monsters: Object.fromEntries(MONSTER_IDS.map((m) => [m, { ...x.monsters[m], fed: works[m] && eats[m] ? next : x.monsters[m].fed, ...(m === 'acorn' && { pruned: acornCount }), wild: !x.monsters[m].tamed && islandOpen[m] && Math.random() < APPEAR_CHANCE }])) as typeof x.monsters }))
     if (robbed >= 0) addLog({ day: next, who: '목장', text: `늑대가 ${ANIMALS[pens[robbed]!.animal].name}의 먹이를 훔쳐 먹었다.`, kind: 'system' })
     if (filled) addLog({ day: next, who: '어장', text: `통발 ${filled}개에 물고기가 들었다.`, kind: 'system' })
     if (laidGoods) addLog({ day: next, who: '목장', text: `동물 ${laidGoods}마리가 산물을 내놓았다.`, kind: 'system' })

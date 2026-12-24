@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
 import { monsterWalks, type Island } from '../assets'
 import { ingName, isOre } from '../game/companions'
-import { JOBS, MAX_LEVEL, MONSTERS, TAME_HEARTS, UPGRADES, isOn, levelOf, monsterOn, needsSnack, type MonsterId } from '../game/monsters'
+import { ACORN_PER_APPLE, JOBS, MAX_LEVEL, dailySnack, MONSTERS, TAME_HEARTS, UPGRADES, isOn, levelOf, monsterOn, needsSnack, type MonsterId } from '../game/monsters'
 import type { OreId } from '../game/mine'
 import type { FarmGame } from '../game/useFarmGame'
 import { PX, colors, snap } from '../theme'
@@ -62,7 +62,7 @@ export function IslandMonster({ g, island, cx, cy, onOpen }: { g: FarmGame; isla
   const start = Math.min(2, route.nodes.length - 1)
   const r = startAt(route, start)
   const off = !isOn(mon)
-  const hungry = needsSnack(mon, g.day + 1) && foodHave(g, m) < 1
+  const hungry = dailySnack(m) ? needsSnack(mon, g.day + 1) && foodHave(g, m) < 1 : (mon.pruned ?? 0) >= ACORN_PER_APPLE[levelOf(mon) - 1] && foodHave(g, m) < 1
   return (
     <Walker
       cx={cx}
@@ -73,7 +73,7 @@ export function IslandMonster({ g, island, cx, cy, onOpen }: { g: FarmGame; isla
       label={MONSTERS[m].name}
       onPress={() => {
         const lines = MONSTERS[m].lines
-        setSay((s) => ({ text: off ? '쉬는 중이에요. 쿨쿨...' : hungry ? `내일 간식(${ingName(MONSTERS[m].food)})이 없어요... 없으면 쉬어야 해요.` : lines[((s?.n ?? 0) + 1) % lines.length], n: (s?.n ?? 0) + 1 }))
+        setSay((s) => ({ text: off ? '쉬는 중이에요. 쿨쿨...' : hungry ? (dailySnack(m) ? `내일 간식(${ingName(MONSTERS[m].food)})이 없어요... 없으면 쉬어야 해요.` : '배고파요... 사과가 있어야 가지치기를 더 할 수 있어요.') : lines[((s?.n ?? 0) + 1) % lines.length], n: (s?.n ?? 0) + 1 }))
       }}
       onLongPress={() => onOpen(m)}
     >
@@ -130,15 +130,16 @@ export function TameModal({ g, m, onClose }: { g: FarmGame; m: MonsterId; onClos
       {mon.tamed && up && (
         <View style={[styles.up, { alignSelf: 'stretch' }]}>
           <T bold style={{ fontSize: 13, color: '#5a4024' }}>Lv.{lv + 1}로 올리기</T>
-          <T style={styles.note}>{JOBS[m][lv]}{lv + 1 === MAX_LEVEL ? ' 간식은 이틀에 한 번만 먹어요.' : ''}</T>
+          <T style={styles.note}>{JOBS[m][lv]}{lv + 1 === MAX_LEVEL && dailySnack(m) ? ' 간식은 이틀에 한 번만 먹어요.' : ''}</T>
           <T bold style={{ fontSize: 12, color: g.gold >= up.gold && have >= up.food ? '#4f8a2a' : '#b0452f' }}>
             {up.gold}G (보유 {g.gold}G) · {ingName(info.food)} {up.food}개 (가진 것 {have})
           </T>
           <YellowButton label="레벨 올리기" onPress={() => g.upgradeMonster(m)} />
         </View>
       )}
-      {mon.tamed && !up && <T bold style={{ fontSize: 12, color: '#c8902a' }}>최고 레벨! 간식은 이틀에 한 번만 먹어요.</T>}
-      {!mon.tamed && <T style={styles.note}>길들이면 아침마다 같은 먹이를 간식으로 하나 먹고 일해요. 간식이 없으면 그날은 쉬어요.</T>}
+      {mon.tamed && !up && <T bold style={{ fontSize: 12, color: '#c8902a' }}>최고 레벨!{dailySnack(m) ? ' 간식은 이틀에 한 번만 먹어요.' : ''}</T>}
+      {mon.tamed && !dailySnack(m) && <T style={styles.note}>다음 사과까지 {Math.max(0, ACORN_PER_APPLE[lv - 1] - (mon.pruned ?? 0))}그루 남았어요.</T>}
+      {!mon.tamed && <T style={styles.note}>{dailySnack(m) ? '길들이면 아침마다 같은 먹이를 간식으로 하나 먹고 일해요. 간식이 없으면 그날은 쉬어요.' : '길들이면 밤마다 가지치기를 대신 해 줘요. 12그루를 칠 때마다 사과를 하나 먹고, 사과가 없으면 멈춰요.'}</T>}
     </Modal>
   )
 }
