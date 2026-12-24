@@ -1,26 +1,41 @@
-// 광장 경매장: 좋은 작물을 맡기면 밤마다 값이 오르고, 사흘째 밤이 지나면 마지막 값에 팔린다.
+// 광장 경매장: 진열대 셋에 창고의 좋은 작물을 올리고 시작하면, 한 작물씩 손님들이 팻말을 빠르게 들어 값을 부른다.
+// 시세와 비교해 마음에 드는 팻말을 누르면 그 값에 팔린다. 한 작물에 부르기는 세 번까지 (끝까지 안 고르면 유찰, 작물은 창고에 그대로).
 
-import { sellPrice, type Grade, type ProduceId } from './data'
+import type { Grade, ProduceId } from './data'
 
-/** 한꺼번에 맡길 수 있는 개수. */
-export const AUCTION_SLOTS = 3
-/** 맡긴 뒤 팔릴 때까지 지나는 밤. */
-export const AUCTION_NIGHTS = 3
-/** 첫 값 = 시세의 70%. 끝까지 두면 평균 1.4배쯤 되지만, 아무도 안 나서면 손해를 본다. */
-const START_MUL = 0.7
+/** 진열대 수: 한 번에 올려 두고 차례로 경매하는 작물 수. */
+export const PEDESTALS = 3
+/** 한 작물에 값을 부르게 할 수 있는 횟수. */
+export const ROUNDS = 3
+/** 한 번 부를 때 들리는 팻말 수. */
+export const BIDS_PER_ROUND = 7
+/** 팻말 하나가 들려 있는 시간 (ms). 이 사이에 눌러야 그 값에 팔린다. */
+export const BID_MS = 1300
+/** 손님 자리 수. */
+export const SEATS = 4
 
-export type Lot = { id: number; crop: ProduceId; grade: Exclude<Grade, 0>; nights: number; bid: number; bidder: string }
+export type Bid = { seat: number; price: number }
 
-const BIDDERS = ['수염 난 수집가', '왕궁 요리사', '보석 상인', '모자 쓴 신사', '이웃 마을 촌장', '비밀스러운 마법사', '꽃집 할머니', '떠돌이 음유시인']
-
-export const startBid = (crop: ProduceId, grade: Grade) => Math.max(1, Math.round(sellPrice(crop, grade) * START_MUL))
-
-/** 하룻밤: 25% 는 조용하고, 65% 는 누가 조금 더 부르고, 10% 는 경쟁이 붙어 훌쩍 뛴다. */
-export function nightBid(lot: Lot): Lot {
-  const nights = lot.nights + 1
-  const r = Math.random()
-  if (r < 0.25) return { ...lot, nights }
-  const mul = r < 0.9 ? 1.1 + Math.random() * 0.35 : 1.6 + Math.random() * 0.4
-  const others = BIDDERS.filter((b) => b !== lot.bidder)
-  return { ...lot, nights, bid: Math.max(lot.bid + 1, Math.round(lot.bid * mul)), bidder: others[Math.floor(Math.random() * others.length)] }
+/**
+ * 한 번 부를 때 나오는 값들: 경매답게 손님들이 차례로 값을 올려 부른다.
+ * 시세의 90% 에서 시작해 (상점보다 많이 싸게 팔리지 않게) 한 번에 4~15% 씩 오르고, 가끔 경쟁이 붙어 20~30% 훌쩍 뛴다 (시세의 1.9배까지).
+ * 몇 번 올라갈지는 매번 달라서 (4~BIDS_PER_ROUND 번), 더 기다리다 아무도 안 올리면 그 부르기는 끝난다.
+ * 같은 손님이 두 번 연달아 들지 않는다.
+ */
+export function roundBids(market: number): Bid[] {
+  const bids: Bid[] = []
+  const n = 4 + Math.floor(Math.random() * (BIDS_PER_ROUND - 3))
+  let price = market * 0.9
+  for (let i = 0; i < n; i++) {
+    if (i > 0) price *= Math.random() < 0.15 ? 1.2 + Math.random() * 0.1 : 1.04 + Math.random() * 0.11
+    price = Math.min(price, market * 1.9)
+    const prev = bids[i - 1]
+    let seat = Math.floor(Math.random() * (SEATS - 1))
+    if (prev && seat >= prev.seat) seat++
+    bids.push({ seat, price: Math.max(1, Math.round(price), prev ? prev.price + 1 : 1) })
+  }
+  return bids
 }
+
+/** 옛 경매(밤새 맡겨 두기)에 올려 둔 작물. 새 방식에선 쓰지 않고, 남아 있으면 밤에 창고로 돌려준다. */
+export type Lot = { id: number; crop: ProduceId; grade: Exclude<Grade, 0>; nights: number; bid: number; bidder: string }

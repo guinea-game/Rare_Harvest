@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native'
 import Animated, {
   Easing,
   cancelAnimation,
+  interpolateColor,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -11,7 +12,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated'
-import { raysSheet, type Island, type Scene } from '../assets'
+import type { Island, Scene } from '../assets'
 import { CROPS, GRADES, RARES, type CropId, type Grade, type RareId, type SpriteName } from '../game/data'
 import { BG_H, CASTLE_UP, colors } from '../theme'
 import type { usePan } from '../usePan'
@@ -19,14 +20,77 @@ import Backdrop, { backdropFrame } from './Backdrop'
 import Dim from './Dim'
 import { YellowButton } from './panels/Panels'
 import PopIn from './PopIn'
-import { PixelStrip } from './PixelStrip'
 import Sprite, { Icon } from './Sprite'
 import T from './T'
 import Trim from './Trim'
 
-/** 작물 뒤에서 두 프레임으로 돌아가는 빛살. */
+/** '#rrggbb' 를 흰색 쪽으로 섞은 파스텔 'rgb(...)'. k: 흰색 비율. */
+function pastel(hex: string, k: number) {
+  const n = parseInt(hex.replace('#', '').slice(0, 6), 16)
+  const mix = (c: number) => Math.round(c + (255 - c) * k)
+  return `rgb(${mix((n >> 16) & 255)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`
+}
+
+/** 반짝이 자리 (가운데 기준, 크기). */
+const SPARKS: { x: number; y: number; s: number; delay: number }[] = [
+  { x: -44, y: -30, s: 1, delay: 0 },
+  { x: 40, y: -40, s: 0.7, delay: 380 },
+  { x: 48, y: 18, s: 1, delay: 760 },
+  { x: -50, y: 26, s: 0.7, delay: 1140 },
+  { x: -10, y: -54, s: 0.6, delay: 570 },
+  { x: 14, y: 50, s: 0.8, delay: 950 },
+]
+
+/** 오로라 빛: 청록 → 하늘 → 보라 → 분홍 → 다시 청록. 반짝이마다 다른 자리에서 시작해 천천히 돈다. */
+const AURORA = ['#2fe0b0', '#4ab4ff', '#a066ff', '#ff5fc0', '#2fe0b0']
+const AURORA_CORE = ['#c9fff0', '#d6eeff', '#eadcff', '#ffd9f1', '#c9fff0']
+const AURORA_STOPS = [0, 0.25, 0.5, 0.75, 1]
+
+/** 네 갈래로 반짝이는 별 하나: 커졌다 사라졌다를 되풀이하며 오로라 빛으로 색이 바뀐다. */
+function Spark({ x, y, s, delay, hue }: (typeof SPARKS)[number] & { hue: number }) {
+  const t = useSharedValue(0)
+  const c = useSharedValue(hue)
+  const still = useReducedMotion()
+  useEffect(() => {
+    if (still) {
+      t.value = 0.7
+      return
+    }
+    t.value = withDelay(delay, withRepeat(withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.quad) }), -1))
+    c.value = withRepeat(withTiming(hue + 1, { duration: 4000, easing: Easing.linear }), -1)
+    return () => {
+      cancelAnimation(t)
+      cancelAnimation(c)
+    }
+  }, [t, c, still, delay, hue])
+  const twinkle = useAnimatedStyle(() => {
+    const u = Math.sin(t.value * Math.PI)
+    return { opacity: u, transform: [{ scale: s * (0.3 + 0.7 * u) }] }
+  })
+  const bar = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(c.value % 1, AURORA_STOPS, AURORA) }))
+  const core = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(c.value % 1, AURORA_STOPS, AURORA_CORE) }))
+  return (
+    <Animated.View pointerEvents="none" style={[styles.spark, { left: 60 + x - 9, top: 60 + y - 9 }, twinkle]}>
+      <Animated.View style={[styles.sparkBar, { width: 18, height: 2, top: 8, left: 0 }, bar]} />
+      <Animated.View style={[styles.sparkBar, { width: 2, height: 18, top: 0, left: 8 }, bar]} />
+      <Animated.View style={[styles.sparkCore, { width: 6, height: 6, top: 6, left: 6 }, core]} />
+    </Animated.View>
+  )
+}
+
+/** 작물 뒤의 연한 파스텔 빛 (가운데가 진하고 바깥으로 옅어진다) 과 반짝이. */
 function Glow({ color }: { color: string }) {
-  return <PixelStrip source={raysSheet} frames={2} fps={3} w={60} h={60} loop tint={color} style={{ position: 'absolute' }} />
+  const tint = pastel(color, 0.55)
+  return (
+    <View pointerEvents="none" style={styles.glow}>
+      {[120, 104, 88, 72, 56].map((d) => (
+        <View key={d} style={{ position: 'absolute', width: d, height: d, borderRadius: d / 2, backgroundColor: tint, opacity: 0.22 }} />
+      ))}
+      {SPARKS.map((p, i) => (
+        <Spark key={i} {...p} hue={i / SPARKS.length} />
+      ))}
+    </View>
+  )
 }
 
 /** 고급 이상 작물을 처음 찾았을 때만 뜨는 발견 창 — two-column card so it fits a landscape phone without scrolling. */
@@ -39,7 +103,6 @@ export function DiscoveryModal({ id, first, onClose, onRecord }: { id: RareId; f
         <View accessibilityViewIsModal accessibilityLabel="희귀 작물 발견">
           <Trim corner={2} lip={4} style={styles.cardInner}>
           <View style={styles.left}>
-            <T style={[styles.kicker, { color: GRADES[rare.grade].color }]}>{`${grade} · 새로운 발견`}</T>
             <View style={styles.glowBox}>
               <Glow color={rare.color} />
               <Sprite name={id} size={72} />
@@ -47,7 +110,12 @@ export function DiscoveryModal({ id, first, onClose, onRecord }: { id: RareId; f
             <T bold style={styles.name}>{rare.name}</T>
           </View>
           <View style={styles.right}>
-            <T bold style={{ fontSize: 14, color: '#5a4024' }}>{first ? '어라? 평소에 키우던 작물과 달라요!' : `처음 보는 ${grade} 작물이에요!`}</T>
+            <View style={styles.titleRow}>
+              <View style={[styles.gradeTag, { backgroundColor: GRADES[rare.grade].color }]}>
+                <T bold style={styles.gradeText}>{grade}</T>
+              </View>
+              <T bold style={{ flexShrink: 1, fontSize: 14, color: '#5a4024' }}>{first ? '어라? 평소에 키우던 작물과 달라요!' : '새로운 발견!!'}</T>
+            </View>
             <T style={styles.desc}>{rare.desc}</T>
             {first && (
               <View style={styles.unlock}>
@@ -271,8 +339,18 @@ const styles = StyleSheet.create({
   left: { width: 170, alignItems: 'center', justifyContent: 'center' },
   right: { flex: 1, justifyContent: 'center', gap: 10 },
   kicker: { fontSize: 11, letterSpacing: 3, color: colors.muted },
-  glowBox: { width: 120, height: 120, marginVertical: 10, alignItems: 'center', justifyContent: 'center' },
-  name: { fontSize: 20, textAlign: 'center' },
+  glow: { position: 'absolute', width: 120, height: 120, alignItems: 'center', justifyContent: 'center' },
+  spark: { position: 'absolute', width: 18, height: 18 },
+  sparkBar: { position: 'absolute' },
+  sparkCore: { position: 'absolute' },
+  // 빛 상자 위쪽은 빈 빛이라 끌어올려서, 작물과 이름이 카드 가운데보다 아래로 처져 보이지 않게.
+  glowBox: { width: 120, height: 120, marginTop: -20, marginBottom: 10, alignItems: 'center', justifyContent: 'center' },
+  // 작물 그림 바로 밑에 붙게 빛 상자 아래 여백만큼 끌어올린다.
+  name: { fontSize: 20, textAlign: 'center', marginTop: -18 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  // 등급 강조 프레임: 등급 색 바탕에 진한 테두리.
+  gradeTag: { paddingHorizontal: 6, paddingVertical: 1, borderWidth: 2, borderColor: '#3a2416' },
+  gradeText: { fontSize: 10, color: '#ffffff', letterSpacing: 1, textShadowColor: '#3a2416', textShadowOffset: { width: 1, height: 1 }, textShadowRadius: 0 },
   desc: { fontSize: 13, lineHeight: 20, color: '#6b5a3e' },
   unlock: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#ffe7a3', paddingVertical: 6 },
   fame: { alignItems: 'center', backgroundColor: colors.sage, paddingVertical: 7 },

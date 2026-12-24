@@ -2,20 +2,20 @@ import { memo } from 'react'
 import { Image } from 'expo-image'
 import { StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
-import { boltImage, clouds, loops, rainbowImage, rainSheet, seasonSheets } from '../assets'
+import { boltImage, clouds, loops, rainbowImage, rainSheet, seasonSheets, type Island } from '../assets'
 import type { Special } from '../game/weather'
 import { BG_H, BG_W, PX, snap } from '../theme'
 import { PixelStrip } from './PixelStrip'
 import { useLoop } from './useLoop'
 
 /** 위아래로 이어지는 그림을 끝없이 내린다. slant: 한 장 내려오는 동안 왼쪽으로 밀리는 거리, sway: 좌우로 흔들리는 폭. */
-function Falling({ source, ms, left, height, slant = 0, sway = 0 }: { source: number; ms: number; left: number; height: number; slant?: number; sway?: number }) {
+function Falling({ source, ms, left, height, slant = 0, sway = 0, opacity = 1 }: { source: number; ms: number; left: number; height: number; slant?: number; sway?: number; opacity?: number }) {
   const t = useLoop(ms, !useReducedMotion())
   const a = useAnimatedStyle(() => ({
     transform: [{ translateX: -snap(t.value * slant) + snap(Math.sin(t.value * Math.PI * 4) * sway) }, { translateY: snap(t.value * BG_H) - BG_H }],
   }))
   return (
-    <Animated.View style={[{ position: 'absolute', top: 0, left: left - 20 }, a]}>
+    <Animated.View style={[{ position: 'absolute', top: 0, left: left - 20, opacity }, a]}>
       {Array.from({ length: Math.ceil(height / BG_H) + 1 }, (_, i) => (
         <View key={i} style={{ flexDirection: 'row', marginLeft: -i * slant }}>
           <Image source={source} contentFit="fill" style={{ width: BG_W, height: BG_H }} />
@@ -26,7 +26,38 @@ function Falling({ source, ms, left, height, slant = 0, sway = 0 }: { source: nu
   )
 }
 
-const SPLASHES = [0, 1, 2].flatMap((c) => [0, 1].map((r) => ({ x: c * 160 * PX, y: r * 80 * PX, phase: (c * 0.33 + r * 0.5) % 1 })))
+/** 빗줄기 겹: 한 번 내려오는 데 걸리는 시간(서로 나눠떨어지지 않게), 옆으로 비킨 거리, 진하기. */
+const RAIN_LAYERS = [
+  { ms: 1930, dx: 211, opacity: 0.4 },
+  { ms: 1370, dx: 67, opacity: 0.6 },
+]
+
+/**
+ * 빗방울이 튀는 자리 (배경 그림 기준 원본 px, 80×40 조각의 왼쪽 위). 섬마다 모든 계절 · 단계의 그림에서 땅인 곳만 골랐다
+ * (섬 그림이 비어 있는 하늘에는 튀지 않게). 조각마다 튀는 그림의 다른 부분을 보여 줘 같은 무늬가 겹치지 않는다.
+ */
+const SPLASH_AT: Record<Island, [number, number][]> = {
+  farm: [[200, 130], [30, 110], [370, 110], [110, 195], [290, 195]],
+  plaza: [[200, 130], [335, 95], [65, 110], [290, 190], [125, 195]],
+  orchard: [[200, 130], [65, 110], [335, 110], [275, 195], [120, 190]],
+  fishery: [[200, 130], [65, 110], [335, 110], [125, 195], [280, 190]],
+  mine: [[200, 130], [65, 110], [335, 110], [125, 195], [280, 190]],
+  ranch: [[200, 130], [65, 110], [335, 110], [275, 195], [120, 190]],
+  mill: [[200, 130], [65, 110], [335, 110], [125, 195], [280, 190]],
+  castle: [[200, 130], [65, 110], [335, 110], [125, 195], [280, 190]],
+  village: [[200, 130], [340, 125], [65, 110], [125, 195], [270, 195]],
+  market: [[200, 130], [65, 110], [335, 110], [125, 195], [280, 190]],
+}
+const SPLASH_W = 80
+const SPLASH_H = 40
+
+function Splashes({ island, left, top }: { island: Island; left: number; top: number }) {
+  return SPLASH_AT[island].map(([x, y], i) => (
+    <View key={i} style={{ position: 'absolute', left: left + x * PX, top: top + y * PX, width: SPLASH_W * PX, height: SPLASH_H * PX, overflow: 'hidden' }}>
+      <PixelStrip {...loops.splash} loop phase={(i * 0.37) % 1} style={{ position: 'absolute', left: -(i % 2) * SPLASH_W * PX, top: -(Math.floor(i / 2) % 2) * SPLASH_H * PX }} />
+    </View>
+  ))
+}
 
 /** ms 에 한 번(보통 12초), 먼 하늘의 번개. 화면은 옅게 한 번만 밝아진다 (빠르게 깜박이지 않게). */
 function Lightning({ left, top, ms = 12000 }: { left: number; top: number; ms?: number }) {
@@ -85,7 +116,7 @@ function HeatGlow({ left, top }: { left: number; top: number }) {
 }
 
 /** 밭 위로 내리는 것: 비(+ 튀는 물방울 · 번개), 겨울이면 함박눈, 맑은 날엔 계절 입자. 특별한 날씨(폭풍 · 무지개 · 폭염 · 안개)는 그 위에 덧그린다. 터치는 그대로 흘려보낸다. */
-function Weather({ rain, special, season, w, h, cx, cy }: { rain: boolean; special: Special | null; season: string; w: number; h: number; cx: number; cy: number }) {
+function Weather({ rain, special, season, w, h, cx, cy, island }: { rain: boolean; special: Special | null; season: string; w: number; h: number; cx: number; cy: number; /** 지금 있는 섬: 빗방울이 이 섬 땅에만 튄다. */ island: Island }) {
   const still = useReducedMotion()
   const left = cx - BG_W / 2
   const top = cy - BG_H / 2
@@ -118,11 +149,11 @@ function Weather({ rain, special, season, w, h, cx, cy }: { rain: boolean; speci
       ) : rain ? (
         <>
           <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(48,62,104,0.26)' }]} />
-          <Falling key="rain" source={rainSheet} ms={special === 'storm' ? 600 : 900} left={left} height={h} slant={special === 'storm' ? BG_H / 2 : BG_H / 4} />
-          {special === 'storm' && <Falling key="rain-near" source={rainSheet} ms={480} left={left - 120} height={h} slant={BG_H / 2} />}
-          {SPLASHES.map((s) => (
-            <PixelStrip key={`${s.x}-${s.y}`} {...loops.splash} loop phase={s.phase} style={{ position: 'absolute', left: left + s.x, top: cy - 100 + s.y }} />
+          {/* 빗줄기 두 겹: 먼 비는 느리고 옅게, 가까운 비는 조금 빠르고 진하게. 속도 · 자리가 서로 어긋나 같은 무늬가 짧게 되풀이되는 게 보이지 않는다. */}
+          {RAIN_LAYERS.map((r) => (
+            <Falling key={`rain-${r.ms}`} source={rainSheet} ms={special === 'storm' ? r.ms * 0.65 : r.ms} left={left - r.dx} height={h} slant={special === 'storm' ? BG_H / 2 : BG_H / 4} opacity={r.opacity} />
           ))}
+          <Splashes island={island} left={left} top={top} />
           {!still && <Lightning left={cx + w * 0.16} top={-10} ms={special === 'storm' ? 4500 : 12000} />}
           {!still && special === 'storm' && <Lightning left={cx - w * 0.34} top={-20} ms={6700} />}
         </>

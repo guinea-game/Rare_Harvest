@@ -64,7 +64,6 @@ import {
   type Unseen,
 } from './npcs'
 import { makeToasts, type Toast } from './toasts'
-import { AUCTION_NIGHTS, AUCTION_SLOTS, nightBid, startBid } from './auction'
 import { FERT_PLUS_BOOST, FERT_PLUS_PRICE, ISLE_TOOLS, TOOL_TIERS, isleTool, isleToolName, isleToolSprite, toolCost, toolName, toolSprite, type IsleToolId, type ToolId } from './tools'
 import { WISH_COST, rollWish } from './plaza'
 import { GEM_DIAMOND, MINE_DIAMOND, MINE_LEVEL, MINE_PRICE, ORES, ORE_YIELD, ROCK_HP, STONE_COPPER, refillRocks, type MineState, type OreId } from './mine'
@@ -96,7 +95,7 @@ import {
   type VillageState,
 } from './companions'
 import { MARKET_LEVEL, MARKET_PRICE, SHELF_MAX, payDay, sellDay, workerOf, type MarketState } from './market'
-import { ACORN_PER_APPLE, dailySnack, GOLEM_CLEAR, MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, FLUFF_PER_WOOL, OTTER_PER_FISH, SLIME_WATER, TAME_HEARTS, UPGRADES, isOn, levelOf, needsSnack, type MonsterId } from './monsters'
+import { ACORN_PER_APPLE, dailySnack, GOLEM_CLEAR, MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, FLUFF_PER_WOOL, MONSTER_LEVEL, OTTER_PER_FISH, SLIME_WATER, TAME_HEARTS, UPGRADES, isOn, levelOf, needsSnack, type MonsterId } from './monsters'
 import { LETTERS, RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
@@ -133,7 +132,7 @@ import {
 } from './shop'
 import type { EffectName, FolkId } from '../assets'
 import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './storage'
-import { PLACES, REVEAL_LEVEL, isleName } from './world'
+import { FOLK_LEVEL, PLACES, PLAZA_SHOP_LEVEL, REVEAL_LEVEL, isleName } from './world'
 import { CHILD_GIFT_CHANCE, giftPoints, perkOf, heartsOf, newFriend, type PersonId, type Gift } from './friends'
 import { CHAPTERS, chapterNow } from './story'
 import { personName } from './people'
@@ -362,6 +361,11 @@ export function useFarmGame() {
   const markSeen = useCallback((tab: RumorTab) => setUnseen((u) => (u[tab] ? { ...u, [tab]: false } : u)), [])
 
   const flash = toasts.flash
+  /** 처음으로 심은 작물에 물을 다 줬을 때: '하루 마치기' 버튼에 테두리와 화살표를 띄운다 (잠들면 꺼진다). */
+  const [sleepHint, setSleepHint] = useState(false)
+  /** 오늘 물을 준 칸: 드래그로 여러 칸을 한 번에 주면 밭 상태가 아직 안 바뀌어 있어서 따로 센다. 잠들면 비운다. */
+  const wateredToday = useRef(new Set<number>())
+  const tired = () => flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
 
   const float = (idx: number, text: string, fx?: EffectName, rare?: boolean) => {
     const id = ++uid.current
@@ -421,6 +425,23 @@ export function useFarmGame() {
         const text = id === 'plaza' ? '광장으로 가는 다리가 놓였다! 하늘섬 지도도 생겼다.' : `${isleName(id)}(으)로 가는 팻말이 섰다.`
         addLog({ day, who: '농사 일지', text, kind: 'system' })
         flash(id === 'plaza' ? '광장으로 가는 다리가 생겼어요! 지도도 열렸어요.' : `${isleName(id)} 팻말이 생겼어요! 다리를 놓으면 건너갈 수 있어요.`)
+      }
+      // 광장 건물 · 광장 사람들 · 섬 몬스터가 레벨마다 하나씩 풀린다.
+      const opens = (at: number) => before < at && after >= at
+      for (const [id, name] of [['tools', '도구상점'], ['auction', '경매장']] as const) {
+        if (!opens(PLAZA_SHOP_LEVEL[id])) continue
+        addLog({ day, who: '광장', text: `${name}이 문을 열었다.`, kind: 'system' })
+        flash(`광장에 ${name}이 문을 열었어요!`)
+      }
+      if (opens(FOLK_LEVEL)) {
+        addLog({ day, who: '광장', text: '광장 사람들과 이야기를 나눌 수 있게 됐다.', kind: 'system' })
+        flash('광장 사람들에게 말을 걸어 보세요! 부탁도 해 올 거예요.')
+      }
+      for (const m of MONSTER_IDS) {
+        if (!opens(MONSTER_LEVEL[m])) continue
+        const where = MONSTERS[m].island === 'farm' ? '농장' : isleName(MONSTERS[m].island)
+        addLog({ day, who: '농사 일지', text: `${where}에 ${MONSTERS[m].name}이(가) 나타나기 시작했다.`, kind: 'system' })
+        flash(`${where}에 ${MONSTERS[m].name}이(가) 나타나기 시작해요!`)
       }
     }
   }
@@ -617,7 +638,7 @@ export function useFarmGame() {
     const cost = toolCost(tool, extras.tools)
     const spend = () => {
       if (stamina < cost) {
-        flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
+        tired()
         return false
       }
       setStamina((s) => s - cost)
@@ -679,6 +700,13 @@ export function useFarmGame() {
         return float(idx, '금방 말라요! 한 번 더', 'sprinkle')
       }
       update({ watered: true, sip: undefined })
+      wateredToday.current.add(idx)
+      if (!extras.waterHint && !wateredToday.current.has(-1) && plots.every((x, i) => !x.crop || x.growth >= CROPS[x.crop].days || x.watered || wateredToday.current.has(i))) {
+        wateredToday.current.add(-1) // 같은 드래그 안에서 두 번 띄우지 않게
+        setExtras((x) => ({ ...x, waterHint: true }))
+        setSleepHint(true)
+        flash('물을 다 줬어요! 하루 마치기를 누르면 밤사이 작물이 자라요.')
+      }
       gainXp(XP.water)
       return float(idx, '촉촉', 'sprinkle')
     }
@@ -799,6 +827,8 @@ export function useFarmGame() {
   }
 
   const sleep = () => {
+    setSleepHint(false)
+    wateredToday.current.clear()
     const sky = rollWeather(SEASONS[Math.floor(day / 28) % 4], rain)
     const tomorrowRain = sky.rain
     const next = day + 1
@@ -921,7 +951,7 @@ export function useFarmGame() {
       setMine({ rocks: refillRocks(extras.mine.rocks) })
     }
     // 풍차섬: 기계가 밤새 일한다 (폭풍이 분 날은 이틀 몫). 성섬: 비었거나 기한이 지난 의뢰 자리에 새 의뢰가 붙는다.
-    // 동료 마을: 밤새 연구 판정 · 생산, 사흘 지난 요리는 상한다, 안 들른 동료는 기분이 조금 상한다. 연구가는 Lv.14 에 이사 온다.
+    // 동료 마을: 밤새 연구 판정 · 생산, 사흘 지난 요리는 상한다, 안 들른 동료는 기분이 조금 상한다. 연구가는 ALCHEMIST_LEVEL 에 이사 온다.
     if (extras.village.open) {
       const v = extras.village
       let known = v.known
@@ -973,7 +1003,7 @@ export function useFarmGame() {
     {
       const e = extras.errand
       const kept = e && e.daysLeft > 1 ? { ...e, daysLeft: e.daysLeft - 1 } : null
-      const errand = kept ?? (Math.random() < ERRAND_CHANCE ? makeErrand() : null)
+      const errand = kept ?? (level >= FOLK_LEVEL && Math.random() < ERRAND_CHANCE ? makeErrand() : null)
       setExtras((x) => ({ ...x, errand }))
       if (errand && !kept) addLog({ day: next, who: '광장', text: '광장에서 누군가 부탁할 일이 있는 눈치다. (머리 위 !)', kind: 'system' })
     }
@@ -1031,7 +1061,7 @@ export function useFarmGame() {
         else setInventory((inv) => ({ ...inv, [f]: { ...inv[f], 0: inv[f][0] - 1 } }))
       } else if (!works[m] && mons[m].tamed && isOn(mons[m]) && islandOpen[m]) addLog({ day: next, who: MONSTERS[m].name, text: `간식(${ingName(f)})이 없어서 오늘은 쉬었다.`, kind: 'system' })
     }
-    setExtras((x) => ({ ...x, monsters: Object.fromEntries(MONSTER_IDS.map((m) => [m, { ...x.monsters[m], fed: works[m] && eats[m] ? next : x.monsters[m].fed, ...(m === 'acorn' && { pruned: acornCount }), wild: !x.monsters[m].tamed && islandOpen[m] && Math.random() < APPEAR_CHANCE }])) as typeof x.monsters }))
+    setExtras((x) => ({ ...x, monsters: Object.fromEntries(MONSTER_IDS.map((m) => [m, { ...x.monsters[m], fed: works[m] && eats[m] ? next : x.monsters[m].fed, ...(m === 'acorn' && { pruned: acornCount }), wild: !x.monsters[m].tamed && islandOpen[m] && level >= MONSTER_LEVEL[m] && Math.random() < APPEAR_CHANCE }])) as typeof x.monsters }))
     if (robbed >= 0) addLog({ day: next, who: '목장', text: `늑대가 ${ANIMALS[pens[robbed]!.animal].name}의 먹이를 훔쳐 먹었다.`, kind: 'system' })
     if (filled) addLog({ day: next, who: '어장', text: `통발 ${filled}개에 물고기가 들었다.`, kind: 'system' })
     if (laidGoods) addLog({ day: next, who: '목장', text: `동물 ${laidGoods}마리가 산물을 내놓았다.`, kind: 'system' })
@@ -1089,13 +1119,17 @@ export function useFarmGame() {
       setDiamonds((d) => d + 1)
       addLog({ day: next, who: '강아지', text: '다이아몬드를 물어 왔다!', kind: 'rare' })
     }
-    // 경매: 밤마다 값이 움직이고, 기한이 찬 것은 마지막 값에 팔린다.
-    const lots = extras.auction.map(nightBid)
-    const sold = lots.filter((l) => l.nights >= AUCTION_NIGHTS)
-    const soldGold = sold.reduce((n, l) => n + l.bid, 0)
-    if (lots.length) setExtras((x) => ({ ...x, auction: lots.filter((l) => l.nights < AUCTION_NIGHTS) }))
-    if (soldGold) setGold((v) => v + soldGold)
-    for (const l of sold) addLog({ day: next, who: '경매장', text: `${produceName(l.crop, l.grade)} 낙찰! +${l.bid}G${l.bidder ? ` (${l.bidder})` : ''}`, kind: 'system' })
+    // 경매장이 그 자리에서 파는 방식으로 바뀌었다: 옛 방식으로 맡겨 둔 작물은 창고로 돌려준다.
+    const lots = extras.auction
+    if (lots.length) {
+      setInventory((inv) => {
+        const n = { ...inv }
+        for (const l of lots) n[l.crop] = { ...n[l.crop], [l.grade]: n[l.crop][l.grade] + 1 }
+        return n
+      })
+      setExtras((x) => ({ ...x, auction: [] }))
+      addLog({ day: next, who: '경매장', text: `경매 방식이 바뀌어 맡겨 둔 작물 ${lots.length}개를 창고로 돌려받았다.`, kind: 'system' })
+    }
     // 새로 열매가 열린 나무가 있으면 알린다.
     const bore = trees.filter((t, i) => t && isRipe(t) && !isRipe(extras.orchard.trees[i]!)).length
     if (bore) addLog({ day: next, who: '과수원', text: `나무 ${bore}그루에 열매가 열렸다.`, kind: 'system' })
@@ -1114,7 +1148,6 @@ export function useFarmGame() {
       later(() => flash(bentN ? `폭풍이 몰아쳐 작물 ${bentN}개가 쓰러졌어요! (거두면 일반 등급)` : info.note, { color: info.color }), morning)
     }
     else if (news) later(() => flash(news, { color: '#8a5ac0' }), morning)
-    else if (sold.length) later(() => flash(`경매장에서 ${sold.length}개가 팔렸어요! +${soldGold}G`, { icon: 'gavel', color: '#8658b8' }), morning)
     else if (gem) later(() => flash('강아지가 다이아몬드를 물어 왔어요!', { icon: 'diamond', color: '#4aa8e0' }), morning)
     else if (bore) later(() => flash('과수원에 열매가 열렸어요!', { icon: 'orchard', color: '#5d9a3a' }), morning)
     else if (filled) later(() => flash('어장 통발에 물고기가 들었어요!', { icon: 'fishery', color: '#3a8ac8' }), morning)
@@ -1287,23 +1320,21 @@ export function useFarmGame() {
     flash(`고급 비료 ${n}개! 비료를 들고 자라는 작물을 누르세요.`, { icon: 'fert_plus', color: '#8a62c0' })
   }
 
-  /** 창고의 고급 이상 작물 하나를 경매에 맡긴다. */
-  const listLot = (crop: ProduceId, grade: Exclude<Grade, 0>) => {
-    if (extras.auction.length >= AUCTION_SLOTS) return flash(`한 번에 ${AUCTION_SLOTS}개까지 맡길 수 있어요.`)
-    if (!inventory[crop][grade]) return
-    setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], [grade]: inv[crop][grade] - 1 } }))
-    setExtras((x) => ({ ...x, auction: [...x.auction, { id: Math.max(0, ...x.auction.map((l) => l.id)) + 1, crop, grade, nights: 0, bid: startBid(crop, grade), bidder: '' }] }))
-    addLog({ day, who: '경매장', text: `경매에 맡겼다: ${produceName(crop, grade)} (시작 ${startBid(crop, grade)}G)`, kind: 'system' })
+  /** 오늘 경매에 참여했는지 (하루 한 번). */
+  const auctionedToday = extras.auctionDay === day
+  /** 경매를 시작한다: 오늘 참여한 것으로 적어 둔다. 이미 했으면 false. */
+  const startAuction = () => {
+    if (auctionedToday) return false
+    setExtras((x) => ({ ...x, auctionDay: day }))
+    return true
   }
-
-  /** 기한을 기다리지 않고 지금 값에 판다. */
-  const acceptLot = (id: number) => {
-    const lot = extras.auction.find((l) => l.id === id)
-    if (!lot) return
-    setExtras((x) => ({ ...x, auction: x.auction.filter((l) => l.id !== id) }))
-    earn(lot.bid)
-    addLog({ day, who: '경매장', text: `${produceName(lot.crop, lot.grade)} 판매 +${lot.bid}G`, kind: 'system' })
-    flash(`+${lot.bid}G`)
+  /** 경매에서 고른 팻말 값에 창고의 작물 하나를 판다. */
+  const auctionSell = (crop: ProduceId, grade: Exclude<Grade, 0>, price: number, bidder: string) => {
+    if (!inventory[crop][grade]) return false
+    setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], [grade]: inv[crop][grade] - 1 } }))
+    earn(price)
+    addLog({ day, who: '경매장', text: `${produceName(crop, grade)} 낙찰! +${price}G (${bidder})`, kind: 'system' })
+    return true
   }
 
   /* ---------- 과수원섬 ---------- */
@@ -1336,7 +1367,7 @@ export function useFarmGame() {
     if (!t0 || t0.stump) return
     const f = FRUITS[t0.fruit]
     if (!isRipe(t0)) return flash(`${f.tree}에 열매가 열리려면 ${TREE_DAYS - t0.age}일 남았어요.`)
-    if (stamina < PICK_COST) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
+    if (stamina < PICK_COST) return tired()
     // 옛 세이브처럼 등급이 아직 없으면 지금 정한다.
     const t = ripen(t0, season, (boost) => seasonFruitGrade(rollGrade(t0.fruit, harvests, extras.grown[t0.fruit] ?? 0, Math.random(), boost, level), FRUITS[t0.fruit].season === season, season, boost, Math.random(), level))
     const grade = t.grades![t.picked ?? 0]
@@ -1373,7 +1404,7 @@ export function useFarmGame() {
     if (t.pruned) return flash('이미 가지치기를 했어요.')
     if (!canPrune(t)) return flash(`가지치기는 심고 ${PRUNE_AGE}일이 지나야 할 수 있어요.`)
     const pruneCost = tool2('basket').cost
-    if (stamina < pruneCost) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
+    if (stamina < pruneCost) return tired()
     setStamina((v) => v - pruneCost)
     setOrchard({ trees: extras.orchard.trees.map((x, i) => (i === slot ? { ...t, pruned: true } : x)) })
     gainXp(XP.harvest)
@@ -1426,7 +1457,7 @@ export function useFarmGame() {
     const rock = rocks[slot]
     if (!rock) return
     const hitCost = tool2('pick').cost
-    if (stamina < hitCost) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
+    if (stamina < hitCost) return tired()
     setStamina((v) => v - hitCost)
     const hit = rock.hit + 1
     if (hit < ROCK_HP[rock.kind]) {
@@ -1980,7 +2011,7 @@ export function useFarmGame() {
     if (!t) return
     if (!isFull(t)) return flash(`물고기가 들려면 ${TRAP_NIGHTS - t.nights}일 남았어요.`)
     const pullCost = tool2('net').cost
-    if (stamina < pullCost) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
+    if (stamina < pullCost) return tired()
     setStamina((v) => v - pullCost)
     setFishery({ traps: traps.map((x, i) => (i === slot ? null : x)) })
     const fish = catchFish(t.bait, season, Math.random, weather === 'fog' ? FOG_MAGIC : 0)
@@ -2116,7 +2147,7 @@ export function useFarmGame() {
     const a = ANIMALS[p.animal]
     if (p.ready) {
       const collectCost = tool2('pail').cost
-      if (stamina < collectCost) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
+      if (stamina < collectCost) return tired()
       setStamina((v) => v - collectCost)
       setRanch({ pens: pens.map((x, i) => (i === slot ? { ...p, ready: false } : x)) })
       const good = a.good
@@ -2216,7 +2247,7 @@ export function useFarmGame() {
   /** 개발용: 몬스터를 지금 섬에 불러낸다 (길들이기 전인 것만). */
   const devMonsters = () => {
     if (!__DEV__) return
-    setExtras((x) => ({ ...x, monsters: Object.fromEntries(MONSTER_IDS.map((m) => [m, { ...x.monsters[m], wild: !x.monsters[m].tamed }])) as typeof x.monsters }))
+    setExtras((x) => ({ ...x, monsters: Object.fromEntries(MONSTER_IDS.map((m) => [m, { ...x.monsters[m], wild: !x.monsters[m].tamed && level >= MONSTER_LEVEL[m] }])) as typeof x.monsters }))
   }
   /** 개발자: 몬스터 하나를 바로 길들인다 (오늘부터 일한다). */
   const devTame = (m: MonsterId) => {
@@ -2470,6 +2501,7 @@ export function useFarmGame() {
     chooseUnlock,
     act,
     sleep,
+    sleepHint,
     sell,
     sellItem,
     manaMushrooms,
@@ -2490,8 +2522,9 @@ export function useFarmGame() {
     wearSkin,
     claimBook,
     upgradeTool,
-    listLot,
-    acceptLot,
+    auctionSell,
+    auctionedToday,
+    startAuction,
     openOrchard,
     plantTree,
     pickTree,

@@ -58,6 +58,26 @@ export const sprites: Record<SpriteName, number> = {
   mandarin_top: require('../assets/pixel/mandarin_top.png'),
   snow_mandarin: require('../assets/pixel/snow_mandarin.png'),
   sun_mandarin: require('../assets/pixel/sun_mandarin.png'),
+  apricot_ripe: require('../assets/pixel/apricot_ripe.png'),
+  apricot_top: require('../assets/pixel/apricot_top.png'),
+  honey_apricot: require('../assets/pixel/honey_apricot.png'),
+  moon_apricot: require('../assets/pixel/moon_apricot.png'),
+  plum_ripe: require('../assets/pixel/plum_ripe.png'),
+  plum_top: require('../assets/pixel/plum_top.png'),
+  dew_plum: require('../assets/pixel/dew_plum.png'),
+  starnight_plum: require('../assets/pixel/starnight_plum.png'),
+  pear_ripe: require('../assets/pixel/pear_ripe.png'),
+  pear_top: require('../assets/pixel/pear_top.png'),
+  fullmoon_pear: require('../assets/pixel/fullmoon_pear.png'),
+  golden_pear: require('../assets/pixel/golden_pear.png'),
+  persimmon_ripe: require('../assets/pixel/persimmon_ripe.png'),
+  persimmon_top: require('../assets/pixel/persimmon_top.png'),
+  hongsi_persimmon: require('../assets/pixel/hongsi_persimmon.png'),
+  thousand_persimmon: require('../assets/pixel/thousand_persimmon.png'),
+  lemon_ripe: require('../assets/pixel/lemon_ripe.png'),
+  lemon_top: require('../assets/pixel/lemon_top.png'),
+  sugar_lemon: require('../assets/pixel/sugar_lemon.png'),
+  thunder_lemon: require('../assets/pixel/thunder_lemon.png'),
   cherry_spring: require('../assets/pixel/cherry_spring.png'),
   cherry_summer: require('../assets/pixel/cherry_summer.png'),
   cherry_autumn: require('../assets/pixel/cherry_autumn.png'),
@@ -74,6 +94,26 @@ export const sprites: Record<SpriteName, number> = {
   mandarin_summer: require('../assets/pixel/mandarin_summer.png'),
   mandarin_autumn: require('../assets/pixel/mandarin_autumn.png'),
   mandarin_winter: require('../assets/pixel/mandarin_winter.png'),
+  apricot_spring: require('../assets/pixel/apricot_spring.png'),
+  apricot_summer: require('../assets/pixel/apricot_summer.png'),
+  apricot_autumn: require('../assets/pixel/apricot_autumn.png'),
+  apricot_winter: require('../assets/pixel/apricot_winter.png'),
+  plum_spring: require('../assets/pixel/plum_spring.png'),
+  plum_summer: require('../assets/pixel/plum_summer.png'),
+  plum_autumn: require('../assets/pixel/plum_autumn.png'),
+  plum_winter: require('../assets/pixel/plum_winter.png'),
+  pear_spring: require('../assets/pixel/pear_spring.png'),
+  pear_summer: require('../assets/pixel/pear_summer.png'),
+  pear_autumn: require('../assets/pixel/pear_autumn.png'),
+  pear_winter: require('../assets/pixel/pear_winter.png'),
+  persimmon_spring: require('../assets/pixel/persimmon_spring.png'),
+  persimmon_summer: require('../assets/pixel/persimmon_summer.png'),
+  persimmon_autumn: require('../assets/pixel/persimmon_autumn.png'),
+  persimmon_winter: require('../assets/pixel/persimmon_winter.png'),
+  lemon_spring: require('../assets/pixel/lemon_spring.png'),
+  lemon_summer: require('../assets/pixel/lemon_summer.png'),
+  lemon_autumn: require('../assets/pixel/lemon_autumn.png'),
+  lemon_winter: require('../assets/pixel/lemon_winter.png'),
   cherry_mythic: require('../assets/pixel/cherry_mythic.png'),
   cherry_celestial: require('../assets/pixel/cherry_celestial.png'),
   cherry_primordial: require('../assets/pixel/cherry_primordial.png'),
@@ -94,10 +134,40 @@ export const sprites: Record<SpriteName, number> = {
   mandarin_primordial: require('../assets/pixel/mandarin_primordial.png'),
   mandarin_lucky: require('../assets/pixel/mandarin_lucky.png'),
   mandarin_bond: require('../assets/pixel/mandarin_bond.png'),
+  apricot_mythic: require('../assets/pixel/apricot_mythic.png'),
+  apricot_celestial: require('../assets/pixel/apricot_celestial.png'),
+  apricot_primordial: require('../assets/pixel/apricot_primordial.png'),
+  apricot_lucky: require('../assets/pixel/apricot_lucky.png'),
+  apricot_bond: require('../assets/pixel/apricot_bond.png'),
+  plum_mythic: require('../assets/pixel/plum_mythic.png'),
+  plum_celestial: require('../assets/pixel/plum_celestial.png'),
+  plum_primordial: require('../assets/pixel/plum_primordial.png'),
+  plum_lucky: require('../assets/pixel/plum_lucky.png'),
+  plum_bond: require('../assets/pixel/plum_bond.png'),
+  pear_mythic: require('../assets/pixel/pear_mythic.png'),
+  pear_celestial: require('../assets/pixel/pear_celestial.png'),
+  pear_primordial: require('../assets/pixel/pear_primordial.png'),
+  pear_lucky: require('../assets/pixel/pear_lucky.png'),
+  pear_bond: require('../assets/pixel/pear_bond.png'),
+  persimmon_mythic: require('../assets/pixel/persimmon_mythic.png'),
+  persimmon_celestial: require('../assets/pixel/persimmon_celestial.png'),
+  persimmon_primordial: require('../assets/pixel/persimmon_primordial.png'),
+  persimmon_lucky: require('../assets/pixel/persimmon_lucky.png'),
+  persimmon_bond: require('../assets/pixel/persimmon_bond.png'),
+  lemon_mythic: require('../assets/pixel/lemon_mythic.png'),
+  lemon_celestial: require('../assets/pixel/lemon_celestial.png'),
+  lemon_primordial: require('../assets/pixel/lemon_primordial.png'),
+  lemon_lucky: require('../assets/pixel/lemon_lucky.png'),
+  lemon_bond: require('../assets/pixel/lemon_bond.png'),
   cherry: require('../assets/pixel/cherry.png'),
   peach: require('../assets/pixel/peach.png'),
   apple: require('../assets/pixel/apple.png'),
   mandarin: require('../assets/pixel/mandarin.png'),
+  apricot: require('../assets/pixel/apricot.png'),
+  plum: require('../assets/pixel/plum.png'),
+  pear: require('../assets/pixel/pear.png'),
+  persimmon: require('../assets/pixel/persimmon.png'),
+  lemon: require('../assets/pixel/lemon.png'),
   orchard: require('../assets/pixel/orchard.png'),
   picker: require('../assets/pixel/picker.png'),
   shears: require('../assets/pixel/shears.png'),
@@ -558,6 +628,12 @@ export const farmTiers = [
 export const estateOf = (rank: number) => (rank >= 6 ? 3 : rank >= 4 ? 2 : rank >= 2 ? 1 : 0)
 /** 작위 수여식 무대: 왕좌의 방 320×180px. */
 export const throneHall = require('../assets/pixel/throne_hall.png')
+/** 광장 경매장 안 (320×180 원본, 4배). 진열대 셋 · 손님 · 팻말은 게임이 얹는다. */
+export const auctionHall = require('../assets/pixel/auction_hall.png')
+/** 경매 극장: 객석 뒤에서 본 무대 (320×180 원본, 4배). 작물 · 팻말 · 의사봉은 게임이 얹는다. */
+export const auctionTheater = require('../assets/pixel/auction_theater.png')
+/** 어장 연못의 물만 하얗게 칠한 가림판 (노을에 물빛을 물들인다). */
+export const pondWater = require('../assets/pixel/pond_water.webp')
 export type Scene = keyof typeof scenes
 export const sceneOf = (season: string): Scene => (season === '가을' ? 'autumn' : season === '겨울' ? 'winter' : 'green')
 export const orchardScenes = {
@@ -760,11 +836,16 @@ export const treeArt = {
   peach: { spring: require('../assets/pixel/tree_peach_spring.png'), summer: require('../assets/pixel/tree_peach_summer.png'), autumn: require('../assets/pixel/tree_peach_autumn.png'), winter: require('../assets/pixel/tree_peach_winter.png') },
   apple: { spring: require('../assets/pixel/tree_apple_spring.png'), summer: require('../assets/pixel/tree_apple_summer.png'), autumn: require('../assets/pixel/tree_apple_autumn.png'), winter: require('../assets/pixel/tree_apple_winter.png') },
   mandarin: { spring: require('../assets/pixel/tree_mandarin_spring.png'), summer: require('../assets/pixel/tree_mandarin_summer.png'), autumn: require('../assets/pixel/tree_mandarin_autumn.png'), winter: require('../assets/pixel/tree_mandarin_winter.png') },
+  apricot: { spring: require('../assets/pixel/tree_apricot_spring.png'), summer: require('../assets/pixel/tree_apricot_summer.png'), autumn: require('../assets/pixel/tree_apricot_autumn.png'), winter: require('../assets/pixel/tree_apricot_winter.png') },
+  plum: { spring: require('../assets/pixel/tree_plum_spring.png'), summer: require('../assets/pixel/tree_plum_summer.png'), autumn: require('../assets/pixel/tree_plum_autumn.png'), winter: require('../assets/pixel/tree_plum_winter.png') },
+  pear: { spring: require('../assets/pixel/tree_pear_spring.png'), summer: require('../assets/pixel/tree_pear_summer.png'), autumn: require('../assets/pixel/tree_pear_autumn.png'), winter: require('../assets/pixel/tree_pear_winter.png') },
+  persimmon: { spring: require('../assets/pixel/tree_persimmon_spring.png'), summer: require('../assets/pixel/tree_persimmon_summer.png'), autumn: require('../assets/pixel/tree_persimmon_autumn.png'), winter: require('../assets/pixel/tree_persimmon_winter.png') },
+  lemon: { spring: require('../assets/pixel/tree_lemon_spring.png'), summer: require('../assets/pixel/tree_lemon_summer.png'), autumn: require('../assets/pixel/tree_lemon_autumn.png'), winter: require('../assets/pixel/tree_lemon_winter.png') },
 }
 /** 열매를 다 따고 남은 밑동. */
 export const treeStumps = { plain: require('../assets/pixel/tree_stump.png'), winter: require('../assets/pixel/tree_stump_winter.png') }
 export const treeSceneOf = (season: string) => (season === '봄' ? 'spring' : season === '여름' ? 'summer' : season === '가을' ? 'autumn' : 'winter')
-export const fruitDrops = { cherry: require('../assets/pixel/fruit_drop_cherry.png'), peach: require('../assets/pixel/fruit_drop_peach.png'), apple: require('../assets/pixel/fruit_drop_apple.png'), mandarin: require('../assets/pixel/fruit_drop_mandarin.png') }
+export const fruitDrops = { cherry: require('../assets/pixel/fruit_drop_cherry.png'), peach: require('../assets/pixel/fruit_drop_peach.png'), apple: require('../assets/pixel/fruit_drop_apple.png'), mandarin: require('../assets/pixel/fruit_drop_mandarin.png'), apricot: require('../assets/pixel/fruit_drop_apricot.png'), plum: require('../assets/pixel/fruit_drop_plum.png'), pear: require('../assets/pixel/fruit_drop_pear.png'), persimmon: require('../assets/pixel/fruit_drop_persimmon.png'), lemon: require('../assets/pixel/fruit_drop_lemon.png') }
 export const treeSpots = { soil: require('../assets/pixel/tree_spot.png'), winter: require('../assets/pixel/tree_spot_winter.png') }
 
 export const clouds = [require('../assets/pixel/cloud_0.png'), require('../assets/pixel/cloud_1.png'), require('../assets/pixel/cloud_2.png')]

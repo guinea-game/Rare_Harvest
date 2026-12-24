@@ -1,4 +1,4 @@
-"""출석 달력 (16px), 편지 봉투 (16×12, 하트 도장). 8배.  python daily.py <out dir>"""
+"""출석 달력 (18px, 아웃라인 2px), 편지 봉투 (16×12, 하트 도장). 8배.  python daily.py <out dir>"""
 import sys
 from pathlib import Path
 from PIL import Image
@@ -21,7 +21,9 @@ class Pic:
             for i in range(x, x + w):
                 self.p(i, j, c)
 
-    def outline(self):
+    def outline(self, n=1):
+        for _ in range(n - 1):
+            self.outline()
         edge = {(x + dx, y + dy) for x, y in self.g for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))} - set(self.g)
         for x, y in edge:
             self.p(x, y, INK)
@@ -35,7 +37,10 @@ class Pic:
 
 
 def calendar():
-    p = Pic(16, 16)
+    """아웃라인 2px: 바깥 테두리가 들어가도록 18px 캔버스에 1px 안쪽으로 그린다."""
+    p = Pic(18, 18)
+    draw = p.p
+    p.p = lambda x, y, c: draw(x + 1, y + 1, c)
     p.r(2, 3, 12, 11, '#fff6e0')          # 종이
     p.r(2, 3, 12, 3, '#d8503c')           # 빨간 머리
     p.r(2, 3, 12, 1, '#f07a5a')
@@ -46,7 +51,8 @@ def calendar():
     p.r(10, 10, 2, 2, '#f0c040')
     p.p(9, 9, '#5ab84a'); p.p(10, 10, '#5ab84a'); p.p(11, 9, '#5ab84a'); p.p(12, 8, '#5ab84a')
     p.r(2, 13, 12, 1, '#e8d4b0')
-    return p.outline()
+    p.p = draw
+    return p.outline(2)
 
 
 def envelope():

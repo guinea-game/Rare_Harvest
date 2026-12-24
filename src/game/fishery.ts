@@ -67,7 +67,7 @@ export const BAITS: Record<BaitId, { name: string; price: Price; boost: number; 
 }
 export const BAIT_IDS = Object.keys(BAITS) as BaitId[]
 
-export const FISHERY_LEVEL = 15
+export const FISHERY_LEVEL = 20
 export const FISHERY_PRICE = 2000
 export const TRAP_SLOTS = 6
 /** 미끼를 넣고 이만큼 밤이 지나면 물고기가 든다. */

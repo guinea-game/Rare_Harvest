@@ -53,6 +53,17 @@ export function DuskSky({ top, from, horizon, bottom }: { top: number; from: num
   )
 }
 
+/** 노을빛의 세기 (0 낮 ~ 1 해 질 녘), 2.4초에 걸쳐 바뀐다. 물빛처럼 노을을 따라 물드는 것에 쓴다. */
+export function useDuskGlow() {
+  const d = useSyncExternalStore(subscribeDusk, getDusk, getDusk)
+  const reduce = useReducedMotion()
+  const a = useSharedValue(glowOf(d))
+  useEffect(() => {
+    a.value = withTiming(glowOf(d), { duration: reduce ? 0 : 2400, easing: Easing.inOut(Easing.quad) })
+  }, [d, a, reduce])
+  return a
+}
+
 /** 섬에 비치는 노을빛: 아주 옅은 주황 막 하나 (하늘이 먼저 물들고, 섬은 살짝만). */
 export function IslandGlow() {
   const d = useSyncExternalStore(subscribeDusk, getDusk, getDusk)

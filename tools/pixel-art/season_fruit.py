@@ -1,6 +1,6 @@
 """계절 과일 (희귀도 '계절'): 과일 그림 위에 계절 장식을 얹는다.
 
-봄 꽃잎 · 여름 소다 · 가을 단풍 · 겨울 셔벗(체리·복숭아) / 꽁꽁 언(사과·귤).
+봄 꽃잎 · 여름 소다 · 가을 단풍 · 겨울 셔벗(체리·복숭아·살구·자두) / 꽁꽁 언(사과·귤·배·감·레몬).
 기본 과일 그림(assets/pixel/{fruit}.png, 24px 를 8배)을 읽어 {fruit}_{season}.png 로 쓴다.
 
     python3 season_fruit.py ../../assets/pixel
@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-FRUITS = ('cherry', 'peach', 'apple', 'mandarin')
+FRUITS = ('cherry', 'peach', 'apple', 'mandarin', 'apricot', 'plum', 'pear', 'persimmon', 'lemon')
 SCALE = 8
 
 
@@ -92,7 +92,7 @@ def winter(g, fruit):
     """셔벗(체리·복숭아): 파스텔로 바래고 서리가 앉는다. 꽁꽁 언(사과·귤): 얼음에 갇히고 고드름이 달린다."""
     b, k = body(g), ink(g)
     ys, xs = np.nonzero(g[..., 3] > 0)
-    if fruit in ('cherry', 'peach'):
+    if fruit in ('cherry', 'peach', 'apricot', 'plum'):
         tint(g, b, '#fff4f8', 0.42)
         for y, x in zip(ys, xs):
             if b[y, x] and (x * 3 + y * 5) % 11 == 0:

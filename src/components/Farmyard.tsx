@@ -236,6 +236,18 @@ function Barn({ scene, style }: { scene: Scene; style: StyleProp<ViewStyle> }) {
   )
 }
 
+/** 거두는 섬(과수원 · 어장 · 광산 · 목장)의 창고. (x, bottom): 섬 그림 480×270 기준 가운데 · 밑동. 누르면 창고가 열린다. */
+export function IsleBarn({ cx, cy, x, bottom, scene, onPress }: { cx: number; cy: number; x: number; bottom: number; scene: Scene; onPress: () => void }) {
+  const [down, setDown] = useState(false)
+  const box = { position: 'absolute', left: cx + (x - 240) * PX - BARN_W / 2, top: cy + (bottom - 135) * PX - BARN_H, width: BARN_W, height: BARN_H } as const
+  return (
+    <>
+      <Barn scene={scene} style={[box, down && { transform: [{ translateY: 2 }] }]} />
+      <Pressable onPress={onPress} onPressIn={() => setDown(true)} onPressOut={() => setDown(false)} hitSlop={4} accessibilityRole="button" accessibilityLabel="창고 건물" style={box} />
+    </>
+  )
+}
+
 /** 출렁다리 마디. 0 이 섬에 닿은 것, 뒤로 갈수록 바깥. */
 const SPANS = [0, 1, 2, 3, 4]
 

@@ -10,8 +10,8 @@ export const ANIMALS: Record<AnimalId, { name: string; good: GoodId; price: Pric
   cow: { name: '젖소', good: 'milk', price: { gold: 600 }, level: 0 },
   sheep: { name: '양', good: 'wool', price: { gold: 500 }, level: 0 },
   goat: { name: '염소', good: 'goatmilk', price: { gold: 450 }, level: 0 },
-  unicorn: { name: '유니콘', good: 'mane', price: { diamonds: 30 }, level: 25 },
-  griffin: { name: '그리핀', good: 'feather', price: { diamonds: 50 }, level: 30 },
+  unicorn: { name: '유니콘', good: 'mane', price: { diamonds: 30 }, level: 31 },
+  griffin: { name: '그리핀', good: 'feather', price: { diamonds: 50 }, level: 36 },
 }
 export const ANIMAL_IDS = Object.keys(ANIMALS) as AnimalId[]
 
@@ -60,7 +60,7 @@ export type GoodRareId = keyof typeof GOOD_RARES
 
 /* ---------- 우리 ---------- */
 
-export const RANCH_LEVEL = 18
+export const RANCH_LEVEL = 24
 export const RANCH_PRICE = 3000
 export const PEN_SLOTS = 6
 export const HAY_PRICE = 3

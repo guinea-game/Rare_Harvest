@@ -51,6 +51,10 @@ export const isleName = (id: MapIsle) => WORLD.find((w) => w.id === id)?.name ??
 
 /** 광장으로 가는 다리가 생기는 레벨. 처음엔 농장섬만 보인다. */
 export const PLAZA_LEVEL = 3
+/** 광장 건물이 문을 여는 레벨. 그 전엔 건물만 보이고 눌러도 들어갈 수 없다. */
+export const PLAZA_SHOP_LEVEL = { shop: 3, tools: 5, auction: 7 } as const
+/** 이 레벨부터 광장 사람들과 이야기하고 (말 걸기 · 친해지기), 부탁도 받는다. */
+export const FOLK_LEVEL = 4
 /**
  * 섬이 보이기 시작하는 레벨. 그 전에는 팻말 · 다리 · 지도 · 멀리 보이는 섬 그림이 모두 없다.
  * 보인 뒤에도 다리를 놓아야 하는 섬은 낡은 팻말로 서 있다가 다리를 놓으면 건너갈 수 있다.

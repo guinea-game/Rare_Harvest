@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
 import { monsterWalks, type Island } from '../assets'
 import { ingName, isOre } from '../game/companions'
-import { JOBS, MAX_LEVEL, countsWork, dailySnack, perSnack, workDone, MONSTERS, TAME_HEARTS, UPGRADES, isOn, levelOf, monsterOn, needsSnack, type MonsterId } from '../game/monsters'
+import { JOBS, MAX_LEVEL, countsWork, dailySnack, perSnack, workDone, MONSTERS, MONSTER_LEVEL, TAME_HEARTS, UPGRADES, isOn, levelOf, monsterOn, needsSnack, type MonsterId } from '../game/monsters'
 import type { OreId } from '../game/mine'
 import type { FarmGame } from '../game/useFarmGame'
 import { PX, colors, snap } from '../theme'
@@ -57,7 +57,7 @@ export function IslandMonster({ g, island, cx, cy, onOpen }: { g: FarmGame; isla
   }, [say])
   if (!m) return null
   const mon = g.extras.monsters[m]
-  if (!mon.tamed) return mon.wild ? <Wild m={m} cx={cx} cy={cy} onPress={() => onOpen(m)} /> : null
+  if (!mon.tamed) return mon.wild && g.level >= MONSTER_LEVEL[m] ? <Wild m={m} cx={cx} cy={cy} onPress={() => onOpen(m)} /> : null
   const route = ROUTES[island]
   const start = Math.min(2, route.nodes.length - 1)
   const r = startAt(route, start)

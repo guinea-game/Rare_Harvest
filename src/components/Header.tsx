@@ -32,9 +32,12 @@ type Props = {
   rank?: number
   /** 농부 이름 (정하기 전엔 게임 이름). */
   name?: string
+  /** 출석 버튼 (재산 왼쪽). attendable: 오늘 받을 게 있으면 점을 띄운다. */
+  onAttend?: () => void
+  attendable?: boolean
 }
 
-export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina, gold, diamonds, fame, onProfile, onSettings, goldRef, rank = 0 }: Props) {
+export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina, gold, diamonds, fame, onProfile, onSettings, goldRef, rank = 0, onAttend, attendable }: Props) {
   const gender = useGender()
   return (
     <View style={styles.row} pointerEvents="box-none">
@@ -70,6 +73,12 @@ export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina,
       </Pressable>
 
       <View style={styles.resources}>
+        {onAttend && (
+          <Pressable onPress={onAttend} hitSlop={6} accessibilityRole="button" accessibilityLabel={attendable ? '출석, 받을 보상 있음' : '출석'} style={({ pressed }) => [styles.attend, pressed && { transform: [{ scale: 0.92 }] }]}>
+            <Icon name="attend" size={32} />
+            {attendable && <View style={styles.attendDot} pointerEvents="none" />}
+          </Pressable>
+        )}
         <View ref={goldRef} collapsable={false}>
           <GoldCounter gold={gold} />
         </View>
@@ -185,6 +194,8 @@ const styles = StyleSheet.create({
   counterLabel: { fontSize: 11 },
   counterValue: { fontSize: 12, minWidth: 16, textAlign: 'right' },
   settings: { marginLeft: -16 },
+  attend: { marginTop: -2 },
+  attendDot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, backgroundColor: '#ff8a3d', borderWidth: 2, borderColor: '#fff6ea' },
   settingsBox: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#5c4234' },
   counterIcon: { position: 'absolute', left: -12, top: -2 },
   calendar: {

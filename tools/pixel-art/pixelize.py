@@ -137,6 +137,15 @@ def hexc(s):
     return tuple(int(s[i:i + 2], 16) for i in (1, 3, 5))
 
 
+def stamp_eye(g, cx, cy):
+    """물고기 점 눈: 2x2 짙은 점에 왼쪽 위 한 칸 하이라이트."""
+    n = g.shape[0]
+    x, y = int(cx * n / 100), int(cy * n / 100)
+    for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)):
+        put(g, x + dx, y + dy, EYE)
+    put(g, x, y, (0xff, 0xff, 0xff))
+
+
 def stamp_spark(g, x, y, s, fill):
     u = len(g) / 100
     px, py = int(x * u), int(y * u)
@@ -164,6 +173,8 @@ def build(svg, im, n):
     g = finish(vote(im, n))
     for m in re.finditer(r'<!--face (\S+) (\S+) (\S+)-->', svg):
         stamp_face(g, *(float(v) for v in m.groups()))
+    for m in re.finditer(r'<!--eye (\S+) (\S+)-->', svg):
+        stamp_eye(g, *(float(v) for v in m.groups()))
     for m in re.finditer(r'<!--aura (\S+) \S+ \S+-->', svg):
         stamp_aura(g, m.group(1))
     for m in re.finditer(r'<!--spark (\S+) (\S+) (\S+) (\S+)-->', svg):
@@ -178,7 +189,7 @@ def save(g, path, scale=SCALE):
 
 # ---------- 신화 · 천계 · 태초 · 히든(럭키 · 인연): 18px 로 다시 찍은 작물 + 24px 등급 장식 ----------
 
-CROPS = ['potato', 'wheat', 'turnip', 'carrot', 'pumpkin', 'strawberry', 'corn', 'tomato', 'eggplant', 'sweetpotato', 'watermelon', 'grape', 'cherry', 'peach', 'apple', 'mandarin', 'carp', 'trout', 'salmon', 'smelt', 'merfish', 'seadrake', 'milk', 'wool', 'goatmilk', 'mane', 'feather']
+CROPS = ['potato', 'wheat', 'turnip', 'carrot', 'pumpkin', 'strawberry', 'corn', 'tomato', 'eggplant', 'sweetpotato', 'watermelon', 'grape', 'cherry', 'peach', 'apple', 'mandarin', 'apricot', 'plum', 'pear', 'persimmon', 'lemon', 'carp', 'trout', 'salmon', 'smelt', 'merfish', 'seadrake', 'milk', 'wool', 'goatmilk', 'mane', 'feather']
 
 
 def ring(g, r0, r1, pick, cy=12):
