@@ -79,5 +79,5 @@ export function isleTierLines(t: IsleToolId, level: number) {
 /* ---------- 고급 비료 ---------- */
 
 /** 자라는 작물에 뿌리면 그 작물은 고급 이상으로 거두고, 더 좋은 등급이 나올 확률도 오른다. 하나 값. */
-export const FERT_PLUS_PRICE = 80
+export const FERT_PLUS_PRICE = 30
 export const FERT_PLUS_BOOST = 2

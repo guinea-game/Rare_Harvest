@@ -82,7 +82,7 @@ export function ToolShopPanel(props: Props) {
       </View>
       <T bold style={styles.head}>비료</T>
       <View style={styles.grid}>
-        <Card wide art={<Sprite name="fert_plus" />} name="고급 비료" lines={['자라는 작물에 뿌리면', '고급 이상으로 거둬요', `좋은 등급 확률 ×2 · 가진 것 ${g.extras.fertPlus}`]}>
+        <Card wide art={<Sprite name="fert_plus" />} name="고급 비료" lines={['자라는 작물에 뿌리면', '고급 이상으로 거둬요', '비싼 작물일수록 이득', `좋은 등급 확률 ×2 · 가진 것 ${g.extras.fertPlus}`]}>
           <T style={styles.now}>1개 사기</T>
           <BuyButton name="고급 비료 1개" price={{ gold: FERT_PLUS_PRICE }} g={g} onPress={() => g.buyFertPlus(1)} />
           <T style={styles.now}>5개 사기</T>
