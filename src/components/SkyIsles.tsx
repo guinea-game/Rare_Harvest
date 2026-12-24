@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { GuardRelief } from './Guards'
 import { Bubble, useTalk } from './Talk'
 import { personName } from '../game/people'
 import type { PersonId } from '../game/friends'
@@ -209,6 +210,14 @@ function Scroll({ from, ready, floats, onPress, label }: { from: Royal; ready: b
   )
 }
 
+/** 왕과 여왕이 그날 정원을 돌아다닐 확률. */
+const ROYAL_WALK_CHANCE = 0.2
+/** 날짜마다 정해지는 0~1 (다시 그려도 같은 값). */
+const dayRoll = (day: number, salt: number) => {
+  const v = Math.sin(day * 12.9898 + salt * 78.233) * 43758.5453
+  return v - Math.floor(v)
+}
+
 /** 성섬 왕실 사람: 길을 걷다가 누르면 한마디, 꾹 누르면 친해지기 창. */
 function RoyalWalker({ g, who, cx, cy, start, onFriend }: { g: FarmGame; who: 'king' | 'queen' | 'prince'; cx: number; cy: number; start: number; onFriend: (id: PersonId, line: string) => void }) {
   const { say, speak } = useTalk(g, who)
@@ -252,7 +261,9 @@ export function Castle({ g, scene, cx, cy, disabled, onDecree, onFriend }: { g: 
       </View>
       <Gate g={g} cx={cx} cy={cy} onFriend={onFriend} />
       <Walker cx={cx} cy={cy} route={ROUTES.castle} skin={g.extras.skin} />
-      {(['king', 'queen', 'prince'] as const).map((who, k) => (
+      <GuardRelief cx={cx} cy={cy} />
+      {/* 왕자는 늘 정원을 돌아다니고, 왕과 여왕은 날마다 각각 20% 확률로 나온다. */}
+      {(['king', 'queen', 'prince'] as const).filter((who) => who === 'prince' || dayRoll(g.day, who === 'king' ? 1 : 2) < ROYAL_WALK_CHANCE).map((who, k) => (
         <RoyalWalker key={who} g={g} who={who} cx={cx} cy={cy} start={k + 1} onFriend={onFriend} />
       ))}
       {decrees.map((d, i) => {

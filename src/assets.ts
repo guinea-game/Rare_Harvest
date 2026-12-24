@@ -690,6 +690,8 @@ export const festaDecor = {
 /** 작위의 보이는 것들: 저택 84×64, 레드카펫 48×12, 금색 차양 60×10. */
 export const honorArt = { mansion: require('../assets/pixel/mansion.png'), carpet: require('../assets/pixel/red_carpet.png'), awning: require('../assets/pixel/awning_gold.png') }
 /** 왕실 가족 걷기 16×24px, 6프레임. */
+/** 성섬 근위병 교대: 행진하는 근위병 16×24, 4프레임 (0 섬 · 1 왼발 · 2 섬 · 3 오른발). */
+export const castleGuard = require('../assets/pixel/castle_guard.png')
 export const royalWalks = { king: require('../assets/pixel/pal_king.png'), queen: require('../assets/pixel/pal_queen.png'), prince: require('../assets/pixel/pal_prince.png') }
 export const palWalks = { cook: require('../assets/pixel/pal_cook.png'), alchemist: require('../assets/pixel/pal_alchemist.png') }
 /** 풍차섬 기계 32×30px, 2프레임 (0 쉼 · 1 일하는 중). */
