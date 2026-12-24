@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from seasons import hexc
+import isle_shade as shade
 
 out, work = Path(sys.argv[1]), Path(sys.argv[2])
 blank = lambda w, h: np.zeros((h, w, 4), np.uint8)
@@ -159,20 +160,24 @@ save(np.hstack(frames), 'merchant')
 
 # ---------- 눈사람 (28x34) ----------
 g = blank(28, 34)
+
+
+def _put(x, y, c):
+    if 0 <= x < 28 and 0 <= y < 34:
+        g[y, x] = hexc(c)
+
+
+# 섬 배경 화풍 (isle_shade.py): 눈 색 하양 → 연하늘 → 푸른 회색, 테두리도 푸른 회색.
 for cx, cy, r in ((14, 24, 9), (14, 11, 6.6)):
-    for y in range(34):
-        for x in range(28):
-            d = math.hypot(x + 0.5 - cx, y + 0.5 - cy)
-            if d < r:
-                v = ((cx - x) * 0.6 + (cy - y) * 0.8) / r
-                g[y, x] = hexc('#5c6c98' if d > r - 1 else '#ffffff' if v > 0 else '#dce8f6' if v > -0.5 else '#b4c8e4')
+    shade.ball(_put, cx, cy, r, rim=shade.SNOW_EDGE)
 for x, y in ((11, 10), (16, 10), (14, 22), (14, 26)):
     g[y, x] = g[y - (y < 12), x] = hexc('#2c2440')
 g[12, 14:18] = hexc('#ff8a2a')
 g[13, 14:16] = hexc('#d8641c')
-g[15:18, 9:19] = hexc('#e8404c')
-g[17, 9:19] = hexc('#b02838')
-g[17:22, 17:20] = hexc('#e8404c')
+g[15:18, 9:19] = hexc('#e03c3c')
+g[17, 9:19] = hexc('#a82c34')
+g[17:22, 17:20] = hexc('#e03c3c')
+g[21, 17:20] = hexc('#a82c34')
 for x0, x1, y0, y1, c in ((9, 19, 0, 5, '#3a3658'), (6, 22, 5, 7, '#2c2848')):
     g[y0:y1, x0:x1] = hexc(c)
 g[4, 9:19] = hexc('#ffcb3a')

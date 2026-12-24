@@ -328,9 +328,13 @@ function SettingsPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
 
 type BagCard = { key: string; sprite: SpriteName; name: string; grade?: Grade; count: number; price?: number; sell?: (qty?: number) => void; bg?: string; /** 팔기 말고 쓰기 (예: 기력 물약 마시기). */ use?: { label: string; run: () => void }; note?: string }
 
-/** 창고: 작물마다 한 줄, 가진 등급만 아이콘 카드로 (넘치면 가로 스크롤). 카드마다 1개 / 전부 팔기, 다이아는 보관만. */
-function BagPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; goldRef: Ref<HostInstance> }) {
-  const rows: { key: string; label: string; sprite: SpriteName; cards: BagCard[] }[] = []
+type BagRow = { key: string; label: string; sprite: SpriteName; cards: BagCard[] }
+type BagTab = BookPlace | 'etc'
+
+/** 창고: 도감처럼 장소마다 탭 (그 밖의 것은 기타). 작물마다 한 줄, 가진 등급만 아이콘 카드로 (넘치면 가로 스크롤). 카드마다 1개 / 전부 팔기, 다이아는 보관만. */
+function BagPanel({ g, place, onClose, goldRef }: { g: FarmGame; /** 지금 있는 섬: 이 섬 탭부터 연다. */ place: Island; onClose: () => void; goldRef: Ref<HostInstance> }) {
+  const byTab: Record<BagTab, BagRow[]> = { farm: [], orchard: [], fishery: [], ranch: [], etc: [] }
+  const rows: BagRow[] = []
   for (const k of g.produce) {
     const cards: BagCard[] = []
     for (const gr of ALL_GRADES) {
@@ -346,11 +350,11 @@ function BagPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; g
         sell: (qty) => g.sellItem(k, gr, qty),
       })
     }
-    if (cards.length) rows.push({ key: k, label: PRODUCE[k].name, sprite: k, cards })
+    if (cards.length) byTab[BOOK_PLACES.find((p) => p.has(k))?.id ?? 'etc'].push({ key: k, label: PRODUCE[k].name, sprite: k, cards })
   }
   const extra: BagCard[] = []
   if (g.manaMushrooms > 0)
-    extra.push({ key: 'mana', sprite: 'mana_mushroom', name: '마나 송이', grade: 3, count: g.manaMushrooms, price: MANA_PRICE, sell: (qty) => g.sellItem('mana_mushroom', undefined, qty) })
+    byTab.farm.push({ key: 'mana', label: '마나 송이', sprite: 'mana_mushroom', cards: [{ key: 'mana', sprite: 'mana_mushroom', name: '마나 송이', grade: 3, count: g.manaMushrooms, price: MANA_PRICE, sell: (qty) => g.sellItem('mana_mushroom', undefined, qty) }] })
   if (g.extras.eggs > 0)
     extra.push({ key: 'egg', sprite: 'egg', name: '달걀', count: g.extras.eggs, price: EGG_PRICE, sell: (qty) => g.sellItem('egg', undefined, qty) })
   for (const id of ORE_IDS)
@@ -364,15 +368,19 @@ function BagPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; g
   }
   for (const q of g.extras.village.potions)
     made.push({ key: `potion_${q.recipe}_${q.star}`, sprite: `rc_${q.recipe}`, name: `${recipeOf(q.recipe).name} ${'★'.repeat(q.star)}`, count: q.n, price: wholesale(q.recipe, q.star), sell: (qty) => g.sellMade('potion', q.recipe, q.star, qty), use: q.recipe === 'stamina_potion' ? { label: '마시기', run: g.drinkPotion } : undefined })
-  if (made.length) rows.push({ key: 'made', label: '요리 · 포션', sprite: 'rc_potato_pie', cards: made })
+  if (made.length) byTab.etc.push({ key: 'made', label: '요리 · 포션', sprite: 'rc_potato_pie', cards: made })
   if (g.diamonds > 0) extra.push({ key: 'diamond', sprite: 'diamond', name: '다이아몬드', count: g.diamonds, bg: '#e8f6ff' })
-  if (extra.length) rows.push({ key: 'extra', label: '기타', sprite: 'bag', cards: extra })
+  if (extra.length) byTab.etc.push({ key: 'extra', label: '기타', sprite: 'bag', cards: extra })
+  const tabs = [...BOOK_PLACES.filter((p) => g.produce.some(p.has)), { id: 'etc' as const, label: '기타' }]
+  const [tab, setTab] = useState<BagTab>(() => tabs.find((t) => t.id === place)?.id ?? 'farm')
+  rows.push(...byTab[tab])
 
   return (
     <Panel
       title="창고"
       icon="bag"
       onClose={onClose}
+      header={tabs.length > 1 ? <PanelTabs tabs={tabs} tab={tab} onChange={setTab} /> : undefined}
       extra={
         // 창고 창이 상단바의 재산 칸을 가리므로, 팔 때 동전이 날아올 자리를 여기에 둔다.
         <View ref={goldRef} collapsable={false}>
@@ -381,7 +389,7 @@ function BagPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; g
       }
     >
       {rows.length === 0 ? (
-        <T style={styles.empty}>창고가 비어 있어요. 작물을 수확하면 여기에 쌓여요.</T>
+        <T style={styles.empty}>{tab === 'etc' ? '광석 · 장인 물품 · 요리 · 다이아몬드가 여기에 쌓여요.' : `${tabs.find((t) => t.id === tab)?.label ?? ''}에서 거둔 것이 여기에 쌓여요.`}</T>
       ) : (
         <View style={{ gap: 10 }}>
           {rows.map((row) => (
@@ -752,7 +760,7 @@ function RumorPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
 export function TabPanel({ tab, g, place, onClose, panelGoldRef }: { tab: Exclude<Tab, 'shop'>; g: FarmGame; /** 지금 있는 섬: 도감이 이 섬 탭부터 연다. */ place: Island; onClose: () => void; panelGoldRef: Ref<HostInstance> }) {
   if (tab === 'settings') return <SettingsPanel g={g} onClose={onClose} />
   if (tab === 'farmer') return <FarmerPanel g={g} onClose={onClose} />
-  if (tab === 'bag') return <BagPanel g={g} onClose={onClose} goldRef={panelGoldRef} />
+  if (tab === 'bag') return <BagPanel g={g} place={place} onClose={onClose} goldRef={panelGoldRef} />
   if (tab === 'book') return <BookPanel g={g} place={place} onClose={onClose} goldRef={panelGoldRef} />
   return <RumorPanel g={g} onClose={onClose} />
 }

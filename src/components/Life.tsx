@@ -19,14 +19,6 @@ const at = (cx: number, cy: number, x: number, y: number) => ({ left: cx + (x - 
 
 /** 섬마다 움직이는 것: [띠, 섬 그림 위 왼쪽 위 자리, 위상]. */
 const LIFE: Partial<Record<Island, { strip: keyof typeof lifeLoops | 'smoke'; x: number; y: number; phase: number }[]>> = {
-  fishery: [
-    { strip: 'glint', x: 196, y: 148, phase: 0 },
-    { strip: 'glint', x: 282, y: 150, phase: 0.35 },
-    { strip: 'glint', x: 236, y: 166, phase: 0.6 },
-    { strip: 'glint', x: 302, y: 170, phase: 0.15 },
-    { strip: 'glint', x: 186, y: 168, phase: 0.8 },
-    { strip: 'glint', x: 250, y: 138, phase: 0.5 },
-  ],
   // 성섬: 새 성(원경 성 2배)은 깃발을 그림에 갖고 있어 따로 펄럭이는 깃발을 두지 않는다.
   mine: [
     { strip: 'lantern', x: 216, y: 85, phase: 0 },

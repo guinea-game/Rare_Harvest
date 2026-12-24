@@ -9,17 +9,18 @@ import numpy as np
 
 hexc = lambda s: np.array([int(s[i:i + 2], 16) for i in (1, 3, 5)])
 
-# 원래 파란 물빛 → 에메랄드 (깊은 곳일수록 짙은 청록, 물가는 옅은 옥빛).
+# 원래 파란 물빛 → 에메랄드 (물가는 옅은 옥빛, 깊어질수록 탁해지지 않고 채도 높은 진한 파랑).
 WATER = {
-    '#2c5a94': '#0b5e6e', '#2a6cb8': '#0d7680', '#4591d7': '#14989e', '#5695cb': '#1fa8a6',
-    '#5eafef': '#2bbdb3', '#68b4ef': '#3cc6b9', '#70bcf3': '#45ccbe', '#83c8f7': '#5fd9c8',
-    '#90c9ef': '#84e0d6', '#98d3f9': '#8ee8dc', '#addefa': '#c4f7ec',
+    '#2c5a94': '#2280cc', '#2a6cb8': '#2488d2', '#4591d7': '#2a9cdc', '#5695cb': '#2ea4da',
+    '#5eafef': '#32b2d6', '#68b4ef': '#3abad6', '#70bcf3': '#40c0d4', '#83c8f7': '#4ac8d2',
+    '#90c9ef': '#7ad8d8', '#98d3f9': '#86e0dc', '#addefa': '#c4f7ec',
 }
 FOAM = '#c4f7ec'
 SAND = '#edd994'
 SEED = (180, 150)  # 연못 안 한 점
 
 STONE = ('#6e6268', '#8f8486', '#b0a6a4', '#cfc8c2', '#ece8e0')  # 테두리 → 밝은 면
+STONE_BASE = '#4e4448'  # 땅에 닿는 바닥 줄 (테두리보다 진하게)
 GRASS = ('#367a53', '#48945f', '#66ad4a', '#9bd457')
 STALK = ('#367a53', '#48945f')
 LEAF = '#66ad4a'
@@ -57,24 +58,33 @@ def put(g, x, y, c):
 
 
 def stone(g, x, y, w, h):
-    """(x, y) = 바닥 가운데. 위가 밝고 아래 오른쪽이 어두운 둥근 돌."""
+    """(x, y) = 바닥 가운데. 위가 밝고 아래 오른쪽이 어두운 돌. 바닥은 평평하게 땅에 앉히고,
+    아랫부분을 어둡게 눌러 무게를 싣고, 발밑에 진한 그림자를 깐다 (둥둥 떠 보이지 않게)."""
     x0 = x - w // 2
+    top = y - h + 1
+    # 발밑 그림자: 바닥 줄 바로 아래 두 줄, 오른쪽으로 조금 더 길게. 밑에 있던 색을 어둡게 (반투명 없이).
+    for dy, lo, hi, k in ((1, 0, w + 1, 0.72), (2, 2, w, 0.86)):
+        for i in range(lo, hi):
+            yy, xx = y + dy, x0 + i
+            if 0 <= yy < g.shape[0] and 0 <= xx < g.shape[1]:
+                g[yy, xx] = (g[yy, xx].astype(float) * k).astype(g.dtype)
+    # 줄마다 양옆을 얼마나 깎는지: 위만 둥글고, 아래 두 줄은 꽉 차게 (평평한 바닥).
+    inset = [3, 1] if w >= 12 else [2, 1] if w >= 8 else [1]
+    def inside(i, j):
+        k = inset[j] if j < len(inset) else 0
+        return 0 <= j < h and k <= i < w - k
     for j in range(h):
         for i in range(w):
-            # 모서리를 깎은 둥근 모양
-            if (j == 0 or j == h - 1) and (i == 0 or i == w - 1):
+            if not inside(i, j):
                 continue
-            edge = j == 0 or j == h - 1 or i == 0 or i == w - 1 or ((j == 1 or j == h - 2) and (i == 0 or i == w - 1))
-            if edge:
+            if j == h - 1:
+                c = STONE_BASE
+            elif not (inside(i - 1, j) and inside(i + 1, j) and inside(i, j - 1)):
                 c = STONE[0]
             else:
-                t = (j - 1) / max(1, h - 3) * 0.7 + (i - 1) / max(1, w - 3) * 0.3
-                c = STONE[4] if t < 0.15 else STONE[3] if t < 0.45 else STONE[2] if t < 0.8 else STONE[1]
-            put(g, x0 + i, y - h + 1 + j, c)
-    # 바닥에 드리운 그림자 한 줄
-    for i in range(1, w - 1):
-        if g[y + 1, x0 + i].tolist() == hexc(SAND).tolist():
-            put(g, x0 + i, y + 1, '#d8c27e')
+                t = (j - 1) / max(1, h - 3) * 0.75 + (i - 1) / max(1, w - 3) * 0.25
+                c = STONE[4] if t < 0.12 else STONE[3] if t < 0.4 else STONE[2] if t < 0.68 else STONE[1] if t < 0.9 else STONE[0]
+            put(g, x0 + i, top + j, c)
 
 
 def tuft(g, x, y, k):
@@ -137,7 +147,7 @@ def wobble(t):
     """물가 출렁임 (타원 반지름에 곱할 몫). 위쪽 가운데 부두 자리는 그대로."""
     n = 0.09 * math.sin(2 * t + 1.0) + 0.06 * math.sin(3 * t + 2.3) + 0.045 * math.sin(5 * t + 0.7) + 0.03 * math.sin(7 * t + 4.1)
     bump = lambda at, wide: math.exp(-(math.atan2(math.sin(t - math.radians(at)), math.cos(t - math.radians(at))) / wide) ** 2)
-    n += 0.075 * bump(-42, 0.38) - 0.035 * bump(8, 0.4)  # 오른쪽 위가 꺾여 들어가 찌그러지지 않게
+    n += 0.075 * bump(-42, 0.38) + 0.06 * bump(-68, 0.3) + 0.03 * bump(-48, 0.3) - 0.045 * bump(-15, 0.35) - 0.03 * bump(10, 0.4)  # 오른쪽 위가 꺾여 들어가 찌그러지지 않게 (부두 옆까지 펴고, 오른쪽 볼록은 줄인다)
     pier = math.exp(-((math.atan2(math.sin(t + math.pi / 2), math.cos(t + math.pi / 2))) / 0.35) ** 2)
     return n * (1 - pier)
 
@@ -186,6 +196,28 @@ def reshape(g, mask):
     return out
 
 
+def soften(g, mask):
+    """깊이 단계는 그대로 두고 경계만 자연스럽게: 경계를 1~2칸 일렁이게 밀고, 경계 한 줄은 바둑판 점묘로 섞는다."""
+    H, W = mask.shape
+    code = g[..., 0] << 16 | g[..., 1] << 8 | g[..., 2]
+    band = np.isin(code, [int(c[1:], 16) for c in WATER.values()]) & mask
+    yy, xx = np.mgrid[0:H, 0:W]
+    ox = np.rint(1.6 * np.sin(yy * 0.31 + xx * 0.05) + 1.0 * np.sin(xx * 0.13 + 1.7)).astype(int)
+    oy = np.rint(0.9 * np.sin(xx * 0.17 + yy * 0.07 + 0.6)).astype(int)
+    sx, sy = np.clip(xx + ox, 0, W - 1), np.clip(yy + oy, 0, H - 1)
+    take = band & band[sy, sx]
+    out = g.copy()
+    out[take] = g[sy, sx][take]
+    # 경계 한 줄: 옆 칸 색과 바둑판으로 섞는다
+    oc = out[..., 0] << 16 | out[..., 1] << 8 | out[..., 2]
+    for dx, dy in ((1, 0), (0, 1)):
+        nb = np.roll(np.roll(oc, -dy, 0), -dx, 1)
+        nbm = np.roll(np.roll(band, -dy, 0), -dx, 1)
+        mix = band & nbm & (nb != oc) & ((xx + yy) % 2 == 0)
+        out[mix] = np.roll(np.roll(out, -dy, 0), -dx, 1)[mix]
+    return out
+
+
 def pond(g):
     _check()
     g = g.copy()
@@ -194,6 +226,20 @@ def pond(g):
     for a, b in WATER.items():
         hit = mask & np.all(g == hexc(a), axis=-1)
         g[hit] = hexc(b)
+    g = soften(g, mask)
+    # 물 안쪽에 박힌 하얀 물결 대시는 지운다 (움직이는 윤슬은 앱이 그린다, Pond.tsx). 물가 거품 · 배 둘레는 남긴다.
+    H, W = mask.shape
+    code = g[..., 0] << 16 | g[..., 1] << 8 | g[..., 2]
+    dash = np.isin(code, [int(c[1:], 16) for c in (FOAM, '#8ee8dc', '#84e0d6')]) & mask
+    deep = mask.copy()
+    for _ in range(2):
+        deep &= np.roll(deep, 1, 0) & np.roll(deep, -1, 0) & np.roll(deep, 1, 1) & np.roll(deep, -1, 1)
+    for x0, y0, x1, y1 in KEEP:
+        deep[y0 - 2:y1 + 2, x0 - 2:x1 + 2] = False
+    for y, x in zip(*np.nonzero(dash & deep)):
+        near = [tuple(g[y + dy, x + dx]) for dy in (-1, 0, 1) for dx in (-2, -1, 0, 1, 2) if not dash[y + dy, x + dx]]
+        if near:
+            g[y, x] = max(set(near), key=near.count)
     ys, xs = np.nonzero(mask)
     c = ((xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2)
     deg = math.radians
@@ -206,21 +252,26 @@ def pond(g):
     yy, xx = np.mgrid[0:H, 0:W]
     g[mask & near & ((xx // 2 + yy) % 5 != 0)] = hexc(FOAM)
     # 각도: 0° 오른쪽, 90° 아래 (화면 기준). 위쪽 가운데(-100°~-70°)는 부두라 비운다.
-    for a, inset, w, h in ((-150, -1, 10, 7), (-142, -6, 6, 4), (-157, -7, 5, 3),
-                           (-52, -1, 9, 6), (-44, -6, 5, 4),
-                           (20, -1, 10, 7), (26, -2, 6, 4), (-4, -7, 5, 3),
-                           (94, -1, 11, 7), (101, -2, 6, 5), (88, -5, 5, 3),
-                           (163, -1, 8, 6), (170, -5, 5, 3), (-118, -2, 6, 4), (58, -1, 7, 5)):
-        x, y = edge(mask, c, deg(a), inset)
-        stone(g, x, y, w, h)
     for i, (a, inset) in enumerate(((-168, -4), (-160, -9), (-128, -4), (-122, -8), (-108, -3), (-62, -4), (-56, -9),
                                     (-34, -3), (-12, -5), (22, -4), (28, -9), (46, -5), (70, -4), (76, -8),
                                     (112, -4), (118, -8), (132, -4), (156, -6), (176, -4), (-178, -8))):
         x, y = edge(mask, c, deg(a), inset)
         tuft(g, x, y, i)
+    # 돌 무더기 (풀 위에 그려 가려지지 않게): 큰 돌 뒤에 두고 작은 돌을 앞에 겹쳐 쌓는다 (아래쪽 · 앞쪽일수록 나중에 그려 앞으로).
+    # (각도, 안쪽, [(dx, dy, w, h), ...])
+    for a, inset, pile in ((-150, -1, ((0, 0, 15, 10), (8, 2, 8, 6), (-8, 1, 5, 3))),
+                           (-52, -1, ((0, 0, 14, 9), (-8, 2, 8, 6), (8, 1, 6, 4))),
+                           (20, -1, ((0, 0, 14, 9), (-7, 2, 8, 5), (8, 1, 5, 3))),
+                           (94, -1, ((0, 0, 16, 10), (9, 2, 9, 6), (-9, 2, 6, 4), (2, 3, 5, 3))),
+                           (163, -1, ((0, 0, 10, 7), (5, 1, 6, 4))),
+                           (-118, -2, ((0, 0, 6, 4),)), (58, -1, ((0, 0, 8, 5), (4, 1, 5, 3)))):
+        x, y = edge(mask, c, deg(a), inset)
+        for dx, dy, w, h in sorted(pile, key=lambda p: p[1]):
+            stone(g, x + dx, y + dy, w, h)
     for a, inset, stalks in ((-161, 2, ((0, 9), (3, 12), (5, 8), (8, 10))), (-30, 2, ((0, 10), (3, 13), (6, 9))),
                              (156, 2, ((0, 8), (3, 11), (6, 9), (9, 12))), (34, 2, ((0, 9), (3, 12), (6, 8))),
                              (-136, 1, ((0, 8), (3, 10)))):
         x, y = edge(mask, c, deg(a), inset)
         cattails(g, x, y, stalks, mask)
     return g
+

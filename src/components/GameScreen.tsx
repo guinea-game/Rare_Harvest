@@ -10,6 +10,7 @@ import { MAX_STAMINA, CROPS, TOOLS, fieldOf, gradeId, type CropId, type SpriteNa
 import { toolCost, toolSprite } from '../game/tools'
 import { useFarmGame, type Float } from '../game/useFarmGame'
 import { PLACES, seenIsles } from '../game/world'
+import { loadLastPlace, saveLastPlace } from '../game/lastPlace'
 import { SeenIsles } from './seen'
 import { BG_H, CASTLE_UP, colors, snap } from '../theme'
 import { usePan } from '../usePan'
@@ -223,6 +224,19 @@ export default function GameScreen() {
     else pan.reset()
     setPlace(to)
   }
+  // 껐다 켜도 마지막 섬에서 다시 시작하도록 기억해 둔다 (시작 화면을 지난 뒤부터).
+  useEffect(() => {
+    if (started) saveLastPlace(here)
+  }, [started, here])
+  /** 시작 화면에서 들어갈 때: 마지막으로 있던 섬으로 (미끄러지지 않고 바로). 못 가는 섬이면 농장. */
+  const enter = async () => {
+    const to = await loadLastPlace()
+    setStarted(true)
+    if (to === 'farm' || !reachable[to]) return seeFarm(500)
+    if (to === 'orchard') pan.showField(ORCHARD_FRONT, h - edges.bottom - TOOLBAR_H - 4)
+    else pan.reset()
+    setPlace(to)
+  }
   /** 왼쪽 아래 '방금 거둔 것' 버튼 (어느 섬에서나). 펼친 패널에서 창고를 연다. */
   const bag = <BagDrawer g={g} onOpenBag={() => setTab('bag')} />
   const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || villageAsk || marketAsk || villageOpen !== null || marketOpen !== null || monsterAsk !== null || letterOpen || attendOpen || (started && !g.extras.profile) || friend !== null || storyOpen || g.ceremony !== null || merchantOpen || nightBg)
@@ -367,10 +381,7 @@ export default function GameScreen() {
           {!sceneReady ? (
             <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.sky }]} />
           ) : (
-          <TitleScreen cy={cy} info={g.day > 1 ? `Lv.${g.level} · ${g.season} ${g.dayOfSeason}일째` : undefined} onStart={() => {
-            setStarted(true)
-            seeFarm(500)
-          }} />
+          <TitleScreen cy={cy} info={g.day > 1 ? `Lv.${g.level} · ${g.season} ${g.dayOfSeason}일째` : undefined} onStart={enter} />
           )}
         </View>
       </View>

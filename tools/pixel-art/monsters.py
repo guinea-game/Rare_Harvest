@@ -33,10 +33,10 @@ class Doll:
                 if u * u + v * v <= 1:
                     self.g[y, x] = hexc(dark if u + v > 0.75 else light if u + v < -0.8 else c)
 
-    def done(self):
+    def done(self, ink=INK):
         a = self.g[..., 3] > 0
         p = np.pad(a, 1)
-        self.g[~a & (p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:])] = INK
+        self.g[~a & (p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:])] = ink
         return self.g
 
 
@@ -51,15 +51,43 @@ def eyes(d, x, y):
 
 
 def slime(f):
+    """말랑한 젤리 찹쌀떡: 밝은 하늘색, 아래로 갈수록 옅어짐 (바닥 반사광), 왼쪽 위 큰 하이라이트, 오른쪽 가장자리 음영."""
     d = Doll()
     u = hop(f)
     squash = 1 if f in (0, 2, 5) else 0
-    d.blob(8, 18 + u + squash * 0.5, 6.5 + squash, 5 - squash * 0.5, '#6ad0f0', '#3a90c8', '#c8f0ff')
-    d.r(4, 22, 9, 1, '#3a90c8') if u == 0 else None
-    eyes(d, 6, 17 + u)
-    d.px([(8, 19 + u)], '#ff8aa0')
-    d.px([(5, 14 + u)], '#ffffff')
-    return d.done()
+    rx, ry = 7.2 + squash * 0.5, 6.4 - squash * 0.6
+    bottom = 22 + u  # 바닥은 평평하게 잘린 타원 (아래 테두리 한 줄이 들어가게)
+    cx, cy = 8, bottom - ry * 0.78
+    top = cy - ry
+    ramp = ('#4aa8ec', '#62baf2', '#7ccaf6', '#98d8fa', '#b4e4fb', '#d0f0fd', '#ecfaff')  # 위 → 아래 (밝은 하늘색)
+    for y in range(24):
+        for x in range(16):
+            px, py = x + 0.5, y + 0.5
+            ux, uy = (px - cx) / rx, (py - cy) / ry
+            if ux * ux + uy * uy > 1 or py > bottom:
+                continue
+            t = (py - top) / (bottom - top)
+            k = t * (len(ramp) - 1) - 0.6 * ux
+            if ux * ux + uy * uy > 0.62 and ux > 0.35 and t < 0.8:
+                k -= 1  # 오른쪽 가장자리 음영
+            if py > bottom - 1.6 and abs(ux) < 0.8:
+                k = len(ramp) - 1  # 바닥 반사광
+            d.g[y, x] = hexc(ramp[int(np.clip(round(k), 0, len(ramp) - 1))])
+    # 왼쪽 위 큰 하이라이트 (가운데 하양, 둘레 민트)
+    hx, hy = cx - 3, top + 2.6
+    for y in range(24):
+        for x in range(16):
+            if d.g[y, x, 3] == 0:
+                continue
+            e = ((x + 0.5 - hx) / 2.4) ** 2 + ((y + 0.5 - hy) / 1.6) ** 2
+            if e <= 0.4:
+                d.g[y, x] = hexc('#ffffff')
+            elif e <= 1:
+                d.g[y, x] = hexc('#d8f2ff')
+    ey = int(round(cy + 0.6))
+    d.px([(5, ey), (5, ey + 1), (11, ey), (11, ey + 1)], '#1e2e4a')
+    d.px([(8, ey + 2)], '#3a6a9a')  # 오 하고 벌린 작은 입
+    return d.done(hexc('#2e6a9c'))
 
 
 def acorn(f):

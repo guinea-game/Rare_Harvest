@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { Image } from 'expo-image'
 import { StyleSheet, View } from 'react-native'
-import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
+import Animated, { useAnimatedStyle, useReducedMotion, type SharedValue } from 'react-native-reanimated'
 import { boltImage, clouds, loops, rainbowImage, rainSheet, seasonSheets, type Island } from '../assets'
 import type { Special } from '../game/weather'
 import { BG_H, BG_W, PX, snap } from '../theme'
@@ -9,11 +9,12 @@ import { PixelStrip } from './PixelStrip'
 import { useLoop } from './useLoop'
 
 /** 위아래로 이어지는 그림을 끝없이 내린다. slant: 한 장 내려오는 동안 왼쪽으로 밀리는 거리, sway: 좌우로 흔들리는 폭. */
-function Falling({ source, ms, left, height, slant = 0, sway = 0, opacity = 1 }: { source: number; ms: number; left: number; height: number; slant?: number; sway?: number; opacity?: number }) {
+function Falling({ source, ms, left, height, slant = 0, sway = 0, opacity = 1, smooth = false }: { source: number; ms: number; left: number; height: number; slant?: number; sway?: number; opacity?: number; /** 그림 칸(2pt) 단위로 끊지 않고 부드럽게 (천천히 내리는 눈: 끊으면 몇 프레임마다 덜컥거린다). */ smooth?: boolean }) {
   const t = useLoop(ms, !useReducedMotion())
-  const a = useAnimatedStyle(() => ({
-    transform: [{ translateX: -snap(t.value * slant) + snap(Math.sin(t.value * Math.PI * 4) * sway) }, { translateY: snap(t.value * BG_H) - BG_H }],
-  }))
+  const a = useAnimatedStyle(() => {
+    const q = smooth ? (v: number) => v : snap
+    return { transform: [{ translateX: -q(t.value * slant) + q(Math.sin(t.value * Math.PI * 4) * sway) }, { translateY: q(t.value * BG_H) - BG_H }] }
+  })
   return (
     <Animated.View style={[{ position: 'absolute', top: 0, left: left - 20, opacity }, a]}>
       {Array.from({ length: Math.ceil(height / BG_H) + 1 }, (_, i) => (
@@ -30,6 +31,79 @@ function Falling({ source, ms, left, height, slant = 0, sway = 0, opacity = 1 }:
 const RAIN_LAYERS = [
   { ms: 1930, dx: 211, opacity: 0.4 },
   { ms: 1370, dx: 67, opacity: 0.6 },
+]
+
+/** 꽃잎 그림 (season_spring.png 에서 꽃잎 하나만 오려 쓴다): 그림 속 자리 · 크기 (원본 px, 4배 그림). */
+const PETAL_CUTS = [
+  { x: 436, y: 52, w: 12, h: 8 },
+  { x: 164, y: 92, w: 12, h: 12 },
+]
+/**
+ * 꽃잎 무리: 화면 가로 자리(0~1), 퍼진 폭, 꽃잎 수, 한 바퀴(ms), 그중 떨어지는 동안의 몫.
+ * 무리마다 한 바퀴가 서로 나눠떨어지지 않아, 여기저기서 다른 때에 한 줌씩 흩날리고 나머지 동안은 비어 있다.
+ */
+const PETAL_GROUPS = [
+  { at: 0.12, spread: 0.1, n: 5, ms: 17300, fall: 0.62 },
+  { at: 0.3, spread: 0.08, n: 4, ms: 21100, fall: 0.5 },
+  { at: 0.47, spread: 0.12, n: 6, ms: 19700, fall: 0.56 },
+  { at: 0.63, spread: 0.07, n: 3, ms: 25300, fall: 0.42 },
+  { at: 0.79, spread: 0.1, n: 5, ms: 23900, fall: 0.47 },
+  { at: 0.93, spread: 0.06, n: 3, ms: 28700, fall: 0.38 },
+]
+
+/** 꽃잎 한 장: 무리 시계를 따라 자기 차례에 위에서 아래로 흩날리고, 다 내려오면 다음 차례까지 쉰다. */
+function Petal({ t, x, y0, h, ph, fall, drift, sway, cut }: { t: SharedValue<number>; x: number; y0: number; h: number; ph: number; fall: number; drift: number; sway: number; cut: (typeof PETAL_CUTS)[number] }) {
+  const a = useAnimatedStyle(() => {
+    const u = ((t.value + ph) % 1) / fall // 0~1 떨어지는 동안, 1 넘으면 쉰다
+    if (u > 1) return { opacity: 0, transform: [{ translateX: 0 }, { translateY: -40 }] }
+    return {
+      opacity: 1,
+      transform: [{ translateX: -u * drift + Math.sin(u * Math.PI * 3 + ph * 9) * sway }, { translateY: y0 + u * (h + 60) - 30 }],
+    }
+  })
+  const k = BG_W / 1920
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x, top: 0, width: cut.w * k, height: cut.h * k, overflow: 'hidden' }, a]}>
+      <Image source={seasonSheets.spring} contentFit="fill" style={{ position: 'absolute', left: -cut.x * k, top: -cut.y * k, width: BG_W, height: BG_H }} />
+    </Animated.View>
+  )
+}
+
+function PetalGroup({ g, gi, w, h }: { g: (typeof PETAL_GROUPS)[number]; gi: number; w: number; h: number }) {
+  const t = useLoop(g.ms, true)
+  return Array.from({ length: g.n }, (_, j) => {
+    const r = ((j * 7 + gi * 3) % 11) / 10 - 0.5 // -0.5 ~ 0.5
+    return (
+      <Petal
+        key={j}
+        t={t}
+        x={(g.at + r * g.spread * 2) * w}
+        y0={((j * 37 + gi * 13) % 70) - 20}
+        h={h}
+        ph={(gi * 0.23 + j * 0.035) % 1}
+        fall={g.fall}
+        drift={90 + ((j * 29) % 60)}
+        sway={8 + ((j * 5) % 7)}
+        cut={PETAL_CUTS[(j + gi) % PETAL_CUTS.length]}
+      />
+    )
+  })
+}
+
+/** 봄 꽃잎: 화면 전체에 고르게 내리지 않고, 여기저기서 다른 때에 한 줌씩 흩날린다. */
+function Petals({ w, h }: { w: number; h: number }) {
+  if (useReducedMotion()) return null
+  return PETAL_GROUPS.map((g, gi) => <PetalGroup key={gi} g={g} gi={gi} w={w} h={h} />)
+}
+
+/**
+ * 함박눈 겹: 한 번 내려오는 시간(서로 나눠떨어지지 않게, 천천히), 옆으로 비킨 거리, 내려오며 밀리는 거리, 진하기. 좌우로 흔들지 않고 비스듬히 곧게 내린다.
+ * 같은 눈 그림이라도 속도 · 자리가 어긋나 합쳐진 무늬가 짧게 되감기는 게 보이지 않는다.
+ */
+const SNOW_LAYERS = [
+  { ms: 10300, dx: 0, slant: 130, opacity: 0.6 },
+  { ms: 7300, dx: 211, slant: 190, opacity: 0.8 },
+  { ms: 5300, dx: 97, slant: 240, opacity: 1 },
 ]
 
 /**
@@ -139,12 +213,12 @@ function Weather({ rain, special, season, w, h, cx, cy, island }: { rain: boolea
       )}
       {special === 'storm' && <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,24,56,0.22)' }]} />}
       {rain && season === '겨울' ? (
-        // 겨울에는 비 대신 함박눈: 가까운 눈과 먼 눈 두 겹이 빠르게 내린다.
+        // 겨울에는 비 대신 함박눈: 먼 눈 · 중간 눈 · 가까운 눈 세 겹 (SNOW_LAYERS).
         <>
           <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(96,116,160,0.24)' }]} />
-          <Falling key="snow-far" source={seasonSheets.winter} ms={9000} left={left} height={h} slant={150} sway={8} />
-          <Falling key="snow-mid" source={seasonSheets.winter} ms={6200} left={left - 170} height={h} slant={230} sway={12} />
-          <Falling key="snow-near" source={seasonSheets.winter} ms={4600} left={left - 90} height={h} slant={270} sway={16} />
+          {SNOW_LAYERS.map((l) => (
+            <Falling key={`snow-${l.ms}`} source={seasonSheets.winter} ms={l.ms} left={left - l.dx} height={h} slant={l.slant} opacity={l.opacity} smooth />
+          ))}
         </>
       ) : rain ? (
         <>
@@ -159,7 +233,7 @@ function Weather({ rain, special, season, w, h, cx, cy, island }: { rain: boolea
         </>
       ) : (
         <>
-          {season === '봄' && <Falling key="spring" source={seasonSheets.spring} ms={17000} left={left} height={h} slant={120} sway={14} />}
+          {season === '봄' && <Petals w={w} h={h} />}
           {season === '여름' && (
             <View style={{ position: 'absolute', left, top: cy - BG_H / 2 }}>
               {FIREFLIES.map((f) => (
