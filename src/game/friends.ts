@@ -1,9 +1,8 @@
 // 사람(NPC)과 친해지기: 하루 한 번 선물을 건네면 마음(♥)이 쌓인다. ♥ 2 · 4 · 5 가 되면 그 사람이 속 얘기를 조금씩 더 꺼낸다 (말 걸 때 대사가 늘어날 뿐, 따로 알리지 않는다).
-// 좋아하는 것 +1, 무척 좋아하는 것 +3, 교배종은 누구나 +3 (가장 좋아하는 교배종은 +5).
+// 좋아하는 것 +1, 무척 좋아하는 것 +3.
 
 import type { FolkId } from '../assets'
 import type { Want } from './castle'
-import type { HybridId } from './hybrids'
 import type { ProduceId } from './data'
 import type { ArtisanId } from './mill'
 import type { OreId } from './mine'
@@ -31,13 +30,12 @@ const D = (id: RecipeId): Want => ({ kind: 'dish', id })
 const O = (id: OreId): Want => ({ kind: 'ore', id })
 const Po = (id: RecipeId): Want => ({ kind: 'potion', id })
 
-type Folk = { loves: Want[]; likes: Want[]; hybrid: HybridId; /** ♥2 · 4 · 5 에 늘어나는 속 얘기 (묶음마다 순서대로 한 줄씩). */ stories: string[][] }
+type Folk = { loves: Want[]; likes: Want[]; /** ♥2 · 4 · 5 에 늘어나는 속 얘기 (묶음마다 순서대로 한 줄씩). */ stories: string[][] }
 
 export const FRIENDS: Record<PersonId, Folk> = {
   guard: {
     loves: [A('bread'), D('trout_plate'), Po('stamina_potion')],
     likes: [P('potato'), P('wheat'), P('carrot'), P('apple')],
-    hybrid: 'honey_potato',
     stories: [
       ['사실 저, 밤에 근무 서는 게 무서워요.', '까마귀 소리만 들려도 깜짝 놀라거든요.', '농부님 빵 냄새를 맡으면 이상하게 용기가 나요. 이거, 받아 주세요.'],
       ['예전에 기사 시험에 떨어졌어요. 그래서 경비병이 됐죠.', '그런데 요즘은 이 자리가 좋아요. 광장 사람들 얼굴을 매일 보니까요.', '농부님도 매일 와 주시잖아요. 그게 제일 좋아요.'],
@@ -47,7 +45,6 @@ export const FRIENDS: Record<PersonId, Folk> = {
   knight: {
     loves: [D('salmon_steak'), Po('brave_potion'), O('iron')],
     likes: [P('salmon'), P('trout'), P('corn'), A('cheese')],
-    hybrid: 'sun_pumpkin',
     stories: [
       ['젊을 적 나는 용과 싸우러 북쪽 산에 갔었소.', '용은 없었고, 굶주린 마을만 있었지. 그때 깨달았소. 칼보다 곡식이 사람을 구한다는 걸.', '그대 같은 농부를 보면 그때가 떠오르는구려.'],
       ['갑옷 안쪽에 작은 주머니가 있소. 고향 밀알 한 줌이 들어 있지.', '언젠가 은퇴하면 그걸 심을 생각이오.', '…그대 밭 한 귀퉁이를 빌려줄 수 있겠소? 하하, 농담이오. 반쯤은.'],
@@ -57,7 +54,6 @@ export const FRIENDS: Record<PersonId, Folk> = {
   merchant: {
     loves: [O('gold'), A('jam'), Po('shine_potion')],
     likes: [P('grape'), P('peach'), P('cherry'), O('copper')],
-    hybrid: 'marble_melon',
     stories: [
       ['흐흐, 선물이라니. 장사꾼한테 공짜만큼 무서운 게 없는데.', '…그래도 고맙네. 진심이야. 이건 덤일세.', '다음에 좋은 물건 들어오면 제일 먼저 알려 주지.'],
       ['사실 난 원래 바닷가 어부 집 아들이었어.', '배가 무서워서 도망쳐 나와 장사를 시작했지. 아버지는 아직 화가 나 계실 거야.', '…가끔 어장섬에서 물고기를 사 가는 건, 그냥 그리워서야.'],
@@ -67,7 +63,6 @@ export const FRIENDS: Record<PersonId, Folk> = {
   child: {
     loves: [D('strawberry_cake'), P('strawberry'), A('pie')],
     likes: [P('watermelon'), P('mandarin'), P('sweetpotato'), P('cherry')],
-    hybrid: 'berry_turnip',
     stories: [
       ['있잖아, 나 비밀 있어. 분수에 동전 던진 거, 사실 단추였어.', '동전이 없어서… 소원 안 이뤄지면 어떡해?', '이거 줄게. 내 보물 상자에서 꺼낸 거야. 대신 비밀 지켜!'],
       ['우리 엄마는 성에서 빨래 일을 해. 밤늦게 와.', '그래서 나 혼자 광장에서 놀아. 근데 이제 안 심심해.', '농부 {호칭}이 와 주니까!'],
@@ -77,7 +72,6 @@ export const FRIENDS: Record<PersonId, Folk> = {
   mage: {
     loves: [Po('dream_potion'), O('gem'), P('mane')],
     likes: [P('grape'), P('eggplant'), P('merfish'), P('feather')],
-    hybrid: 'night_eggplant',
     stories: [
       ['흐음, 이 작물에서 미약한 마력이 느껴지는군요.', '농부님 밭의 흙이 특별한 걸까요, 농부님 손이 특별한 걸까요.', '연구 자료로 쓰겠습니다. 답례로 이걸.'],
       ['저는 마법 학교에서 쫓겨났답니다. 꽃을 피우는 마법만 연구해서요.', '쓸모없다고 했죠. 전쟁에도, 돈벌이에도.', '그런데 농부님 밭을 보면, 그게 제일 쓸모 있는 마법 같아요.'],
@@ -87,7 +81,6 @@ export const FRIENDS: Record<PersonId, Folk> = {
   smith: {
     loves: [O('iron'), O('gold'), D('potato_pie')],
     likes: [O('copper'), P('potato'), A('bread'), P('milk')],
-    hybrid: 'carrot_potato',
     stories: [
       ['허허, 대장장이한테 선물이라니. 손이 투박해서 받기가 쑥스럽구먼.', '농부 양반 낫, 다음엔 공짜로 갈아 주지.', '이것도 가져가게. 남는 거야.'],
       ['내 아버지도, 할아버지도 대장장이였네.', '근데 우리 집안은 칼은 안 만들어. 괭이랑 낫만 만들지. 그게 가훈이야.', '농부 양반 같은 사람이 있으니 이 일이 즐겁구먼.'],
@@ -97,7 +90,6 @@ export const FRIENDS: Record<PersonId, Folk> = {
   bard: {
     loves: [A('cheese'), P('peach'), Po('love_potion')],
     likes: [P('apple'), P('grape'), P('goatmilk'), D('apple_pie')],
-    hybrid: 'grape_berry',
     stories: [
       ['오오, 선물에 대한 노래를 지어야겠군요!', '"농부가 건넨 한 알의 열매, 음유시인의 마음을 울렸네~"', '…아직 다듬는 중이에요. 대신 이걸 받아 주세요.'],
       ['저는 왕국 끝에서 끝까지 노래하며 다녔어요.', '그런데 이 광장에서 처음으로 짐을 풀었죠. 왜인지 아세요?', '여기엔 노래할 이야기가 매일 생기거든요. 농부님 이야기요.'],
@@ -107,7 +99,6 @@ export const FRIENDS: Record<PersonId, Folk> = {
   lady: {
     loves: [D('rainbow_tart'), A('yarn'), P('cherry')],
     likes: [P('peach'), P('strawberry'), P('wool'), D('pumpkin_porridge')],
-    hybrid: 'tomaberry',
     stories: [
       ['어머, 이렇게 예쁜 걸 주시다니요.', '정원에 두고 매일 볼게요. 답례로 이걸 받아 주세요.', '다음엔 차 한잔 하러 오세요.'],
       ['사실 저는 귀족 집안 딸이지만, 정원 가꾸는 게 제일 좋아요.', '집에서는 숙녀답지 않다고 혼나요. 흙 묻은 손이라고.', '농부님은 손에 흙이 묻어도 멋지시던걸요.'],
@@ -117,7 +108,6 @@ export const FRIENDS: Record<PersonId, Folk> = {
   king: {
     loves: [D('golden_gratin'), O('gold'), A('pie')],
     likes: [P('wheat'), P('potato'), A('bread'), P('apple')],
-    hybrid: 'sun_pumpkin',
     stories: [
       ['왕관이 무거워 보인다고? 허허, 그대는 솔직하군.', '사실 어릴 적 꿈은 농부였다네. 아버님께는 비밀이었지.'],
       ['밤마다 창밖으로 백성들 집의 불빛을 센다네.', '불이 하나라도 꺼지면 잠이 안 와. 그대 섬의 불빛도 세고 있지.'],
@@ -127,7 +117,6 @@ export const FRIENDS: Record<PersonId, Folk> = {
   queen: {
     loves: [D('rainbow_tart'), Po('love_potion'), P('cherry')],
     likes: [P('strawberry'), P('peach'), A('jam'), A('yarn')],
-    hybrid: 'grape_berry',
     stories: [
       ['궁정 사람들은 내가 꽃을 좋아하는 줄 알지만, 사실 흙냄새를 더 좋아해요.', '…왕께는 비밀이에요.'],
       ['어머니는 시골 정원사의 딸이셨어요.', '그래서인지 그대 섬 이야기를 들으면 마음이 편해져요.'],
@@ -137,7 +126,6 @@ export const FRIENDS: Record<PersonId, Folk> = {
   prince: {
     loves: [D('potato_pie'), P('watermelon'), Po('brave_potion')],
     likes: [P('corn'), P('carp'), A('bread'), P('mandarin')],
-    hybrid: 'marble_melon',
     stories: [
       ['쉿, 나 사실 검술 수업 땡땡이치고 왔어.', '선생님한테 들키면 그대가 숨겨 줘야 해!'],
       ['나도 언젠가 아버지처럼 왕이 돼야 한대.', '근데 솔직히 모르겠어. 난 그대처럼 섬을 누비고 싶은데.'],
@@ -147,7 +135,6 @@ export const FRIENDS: Record<PersonId, Folk> = {
   gate: {
     loves: [A('bread'), D('trout_plate'), O('iron')],
     likes: [P('potato'), P('carrot'), A('cheese'), P('milk')],
-    hybrid: 'honey_potato',
     stories: [
       ['근무 중엔 말을 아껴야 하는데… 농부님은 예외로 하죠.', '성문 앞은 생각보다 심심하거든요.'],
       ['동생이 광장 경비병 한스예요. 형제가 둘 다 창을 들었죠.', '그 녀석, 농부님 칭찬을 입에 달고 산답니다.'],
@@ -157,7 +144,6 @@ export const FRIENDS: Record<PersonId, Folk> = {
   peddler: {
     loves: [O('gem'), A('jam'), P('seadrake')],
     likes: [P('grape'), P('salmon'), O('gold'), A('cheese')],
-    hybrid: 'night_eggplant',
     stories: [
       ['수레 바퀴가 삐걱거려도 이 섬에는 꼭 들르지.', '여기 작물은 어디 가서 팔아도 이름값을 한다네.'],
       ['젊을 땐 바다 건너 나라까지 다녔어. 별의별 걸 다 봤지.', '그래도 이렇게 반겨 주는 섬은 드물었어.'],
@@ -167,7 +153,6 @@ export const FRIENDS: Record<PersonId, Folk> = {
   toby: {
     loves: [D('strawberry_cake'), P('watermelon'), A('pie')],
     likes: [P('strawberry'), P('mandarin'), P('corn'), A('bread')],
-    hybrid: 'berry_turnip',
     stories: [
       ['나 목소리 크지? 손님들이 내 목소리 듣고 온대!', '일당 모아서 엄마 생일 선물 살 거야.'],
       ['광장에 단이라는 애 알아? 걔랑 나랑 누가 더 크게 외치나 내기했어.', '내가 이겼어! …아마도.'],
@@ -177,7 +162,6 @@ export const FRIENDS: Record<PersonId, Folk> = {
   bram: {
     loves: [O('gold'), A('cheese'), D('salmon_steak')],
     likes: [P('grape'), P('salmon'), A('butter'), O('copper')],
-    hybrid: 'corn_wheat',
     stories: [
       ['금고 셈은 한 푼도 틀린 적이 없다네.', '…딱 한 번, 젊을 때 빼고. 그 얘긴 다음에 하지.'],
       ['젊을 때 셈을 틀려서 가게를 날렸지. 그 뒤로 숫자를 세 번씩 센다네.', '실수한 사람이 제일 꼼꼼해지는 법이야.'],
@@ -187,7 +171,6 @@ export const FRIENDS: Record<PersonId, Folk> = {
   ella: {
     loves: [D('rainbow_tart'), A('jam'), P('peach')],
     likes: [P('cherry'), P('strawberry'), A('yarn'), D('apple_pie')],
-    hybrid: 'tomaberry',
     stories: [
       ['요리 설명은 이야기를 파는 거예요. 맛보다 먼저 마음을 열거든요.', '농부님 작물에는 이야기가 많아서 설명하기 쉬워요.'],
       ['원래는 연극 배우였어요. 무대가 사라지고 나서 여기 왔죠.', '이제 가게 앞이 제 무대예요.'],
@@ -197,7 +180,6 @@ export const FRIENDS: Record<PersonId, Folk> = {
   finn: {
     loves: [A('cheese'), P('grape'), Po('dream_potion')],
     likes: [P('apple'), P('peach'), P('goatmilk'), A('jam')],
-    hybrid: 'rainbow_radish',
     stories: [
       ['유행하는 맛은 바람 냄새로 알아요. 오늘은 달콤한 바람이네요.', '노래로 부르면 손님이 따라 흥얼거리죠.'],
       ['광장 음유시인 테오가 제 스승이에요. 아직 한참 멀었지만요.', '스승님은 농부님 노래를 만든다던데, 저도 질 수 없죠.'],
@@ -209,7 +191,6 @@ export const FRIENDS: Record<PersonId, Folk> = {
 /** 이 선물이 얼마나 마음에 드는지 (0 이면 줄 수 없다). */
 export function giftPoints(folk: PersonId, g: Gift): number {
   const f = FRIENDS[folk]
-  if (g.kind === 'hybrid') return g.id === f.hybrid ? 5 : 3
   const same = (w: Want) => w.kind === g.kind && w.id === g.id
   if (f.loves.some(same)) return 3
   if (f.likes.some(same)) return 1
@@ -228,7 +209,7 @@ export const PERKS: Partial<Record<PersonId, [string, string]>> = {
   knight: ['왕실 의뢰 신임 +10%', '왕실 의뢰 신임 +20%'],
   merchant: ['창고에서 파는 값 +5%', '창고에서 파는 값 +10%'],
   child: ['가끔 아침에 작은 용돈을 갖다줘요.', '자주 아침에 작은 용돈을 갖다줘요.'],
-  mage: ['교배 확률 +7%', '교배 확률 +15%'],
+  mage: ['괭이질에 마나 송이가 더 잘 나와요 (+50%)', '괭이질에 마나 송이가 두 배로 잘 나와요'],
   smith: ['도구 강화값 −10%', '도구 강화값 −20%'],
   bard: ['광장 부탁 보상 +25%', '광장 부탁 보상 +50%'],
   lady: ['과수원 묘목값 −15%', '과수원 묘목값 −30%'],

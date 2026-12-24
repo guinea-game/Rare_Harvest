@@ -44,9 +44,7 @@ import { ProfileSetup } from './Profile'
 import { talkOf } from './Talk'
 import { personLine } from '../game/people'
 import { setGender } from '../game/look'
-import { HybridBook } from './Hybrids'
 import { StoryModal } from './Story'
-import { HYBRID_LEVEL } from '../game/hybrids'
 import { callOf } from '../game/shop'
 import { askNotify, cancelNotify, scheduleNotify, type Pending } from '../game/notify'
 import { RANKS, RANK_CARPET, rankOf } from '../game/castle'
@@ -54,6 +52,8 @@ import { IslandMonster, TameModal } from './Monsters'
 import type { MonsterId } from '../game/monsters'
 import { BookModal, HouseModal, PalModal, VILLAGE_BRIDGE, Village, type VillageOpen } from './Village'
 import { HireModal, MARKET_BRIDGE, Market, RegularModal, ShelfModal, type MarketOpen } from './Market'
+import { Butterflies } from './Ambience'
+import { backdropFrame } from './Backdrop'
 import { medalOf } from '../game/medal'
 import { AudienceModal, HomeModal, LoadModal, MuleRun, MuleStall, type TributeResult } from './Tribute'
 import { setBgmWinter } from './Bgm'
@@ -170,8 +170,7 @@ export default function GameScreen() {
   const [marketOpen, setMarketOpen] = useState<MarketOpen | null>(null)
   const [monsterAsk, setMonsterAsk] = useState<MonsterId | null>(null)
   const [letterOpen, setLetterOpen] = useState(false)
-  /** 교배 도감 · 광장 친구 · 왕국 이야기 창. */
-  const [hybridOpen, setHybridOpen] = useState(false)
+  /** 광장 친구 · 왕국 이야기 창. */
   const [friend, setFriend] = useState<{ id: PersonId; line: string } | null>(null)
   const [storyOpen, setStoryOpen] = useState(false)
   /** 출석 창. 출석은 받을 게 있으면 켜자마자 연다 (처음 며칠은 빼고). */
@@ -241,7 +240,7 @@ export default function GameScreen() {
   }
   /** 왼쪽 아래 '방금 거둔 것' 버튼 (어느 섬에서나). 펼친 패널에서 창고를 연다. */
   const bag = <BagDrawer g={g} onOpenBag={() => setTab('bag')} />
-  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || villageAsk || marketAsk || villageOpen !== null || marketOpen !== null || monsterAsk !== null || letterOpen || attendOpen || (started && !g.extras.profile) || hybridOpen || friend !== null || storyOpen || g.ceremony !== null || merchantOpen || nightBg)
+  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || villageAsk || marketAsk || villageOpen !== null || marketOpen !== null || monsterAsk !== null || letterOpen || attendOpen || (started && !g.extras.profile) || friend !== null || storyOpen || g.ceremony !== null || merchantOpen || nightBg)
   const ex = g.expansion
   // 다음 개간 칸 표시: 레벨 부족 / 골드 부족 / 지금 가능 을 확실히 구분한다.
   const lockState: LockState | undefined = ex ? (g.level < ex.level ? 'level' : g.gold < ex.price ? 'poor' : 'ready') : undefined
@@ -496,6 +495,13 @@ export default function GameScreen() {
           )}
         </View>
 
+        {/* 나비는 밭 위로 날아다닌다 (배경 층에 두면 밭 칸 밑으로 지나간다). */}
+        {!g.rain && scene !== 'winter' && (
+          <View style={backdropFrame(cx, cy)} pointerEvents="none">
+            <Butterflies />
+          </View>
+        )}
+
         {/* 팻말과 손님은 드래그 층보다 위에 있어야 눌린다. */}
         <View style={StyleSheet.absoluteFill} pointerEvents={menuOpen ? 'none' : 'box-none'}>
           {signs}
@@ -562,11 +568,6 @@ export default function GameScreen() {
             {seen.plaza && (
               <BadgeButton label="지도" onPress={() => setMapOpen(true)} unit={unit} bg="#f6e6c0">
                 <Sprite name="map" />
-              </BadgeButton>
-            )}
-            {here === 'farm' && g.level >= HYBRID_LEVEL && (
-              <BadgeButton label="교배" onPress={() => setHybridOpen(true)} unit={unit} bg="#dff0d0">
-                <Sprite name="hybrid_book" size={unit * 0.6} />
               </BadgeButton>
             )}
             {here === 'castle' && castle.open && (
@@ -778,7 +779,6 @@ export default function GameScreen() {
             />
           )}
           {started && !g.extras.profile && <ProfileSetup onDone={g.setProfile} />}
-          {hybridOpen && <HybridBook g={g} onClose={() => setHybridOpen(false)} />}
           {friend && <FriendModal key={friend.id} g={g} id={friend.id} line={friend.line} onClose={() => setFriend(null)} />}
           {storyOpen && <StoryModal g={g} onClose={() => setStoryOpen(false)} />}
           {attendOpen && <AttendanceModal attendance={g.extras.attendance} date={g.today} onAttend={g.attend} onClose={() => setAttendOpen(false)} />}

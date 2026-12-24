@@ -41,7 +41,6 @@ import {
   sellPrice,
   tierIndex,
   PRODUCE,
-  fieldOf,
   type CropId,
   type ProduceId,
   type Grade,
@@ -135,7 +134,6 @@ import {
 import type { EffectName, FolkId } from '../assets'
 import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './storage'
 import { PLACES, REVEAL_LEVEL, isleName } from './world'
-import { HYBRIDS, HYBRID_CHANCE, HYBRID_LEVEL, hybridOf, neighbors, type HybridId } from './hybrids'
 import { CHILD_GIFT_CHANCE, giftPoints, perkOf, heartsOf, newFriend, type PersonId, type Gift } from './friends'
 import { CHAPTERS, chapterNow } from './story'
 import { personName } from './people'
@@ -645,7 +643,7 @@ export function useFarmGame() {
       if (!spend()) return
       update({ tilled: true, harvested: false })
       gainXp(XP.hoe)
-      if (bookUnlocked && Math.random() < 0.04) {
+      if (bookUnlocked && Math.random() < 0.04 * (1 + perk('mage'))) {
         setManaMushrooms((n) => n + 1)
         discover('mana_mushroom', idx)
       }
@@ -690,20 +688,6 @@ export function useFarmGame() {
       if (!spend()) return
       setHarvests((h) => h + 1)
       gainXp(XP.harvest)
-      if (plot.hybrid) {
-        const h = plot.hybrid
-        const first = !extras.hybridFound.includes(h)
-        setExtras((x) => ({ ...x, hybrids: { ...x.hybrids, [h]: (x.hybrids[h] ?? 0) + 1 }, hybridFound: x.hybridFound.includes(h) ? x.hybridFound : [...x.hybridFound, h] }))
-        gainFame(first ? 10 : 3)
-        float(idx, `+1 ${HYBRIDS[h].name}`, first ? 'burst' : 'harvest')
-        if (first) {
-          addLog({ day, who: '교배 도감', text: `새 교배종 「${HYBRIDS[h].name}」을 거두었다!`, kind: 'rare' })
-          later(() => flash(`새 교배종 「${HYBRIDS[h].name}」! 교배 도감에 실렸어요.`, { icon: `hy_${h}`, color: HYBRIDS[h].color }), 500)
-        }
-        haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
-        update({ crop: null, growth: 0, watered: false, harvested: true, star: undefined, bent: undefined, sip: undefined, hybrid: undefined, crossed: undefined, rich: undefined, cycles: (plot.cycles ?? 0) + 1 })
-        return
-      }
       const crop = plot.crop
       const boost = (inSeason(crop, season) ? SEASON_BOOST : 1) * (weather === 'rainbow' ? RAINBOW_BOOST : 1)
       // 폭풍에 쓰러진 작물은 일반 등급만 (별똥별이 떨어진 칸은 고급).
@@ -732,7 +716,7 @@ export function useFarmGame() {
       const cycles = (plot.cycles ?? 0) + 1
       const debris = cycles % DEBRIS_EVERY === 0 ? (Math.random() < 0.5 ? 'stone' : 'root') : undefined
       const depleted = cycles % DEPLETE_EVERY === 0 && Math.random() < DEPLETE_CHANCE
-      update({ crop: null, growth: 0, watered: false, harvested: true, star: undefined, bent: undefined, sip: undefined, hybrid: undefined, crossed: undefined, rich: undefined, cycles, ...(debris && { debris }), ...(depleted && { depleted }) })
+      update({ crop: null, growth: 0, watered: false, harvested: true, star: undefined, bent: undefined, sip: undefined, rich: undefined, cycles, ...(debris && { debris }), ...(depleted && { depleted }) })
       // 돌 · 뿌리 · 황폐화는 처음 한 번만 알린다. 그 뒤로는 밭 칸 그림과 눌렀을 때 안내로 충분하다.
       const firstDebris = debris && !extras.seen.includes(debris)
       if (firstDebris) {
@@ -753,7 +737,7 @@ export function useFarmGame() {
     if (plot.depleted) return skip('땅이 황폐해요. 비료를 먼저 뿌려 주세요.')
     if (!unlocked.includes(tool)) return skip('아직 심을 수 없는 작물입니다.')
     if (!spend()) return
-    update({ crop: tool, growth: 0, watered: rain, harvested: false, hybrid: undefined, crossed: undefined, rich: undefined })
+    update({ crop: tool, growth: 0, watered: rain, harvested: false, rich: undefined })
     gainXp(XP.plant)
     float(idx, `${CROPS[tool].name} 파종`, 'sow')
   }
@@ -789,7 +773,6 @@ export function useFarmGame() {
   const canGet = (w: Want) => {
     const { orchard, fishery, ranch, mine, mill } = extras
     if (w.kind === 'ore') return mine.open
-    if (w.kind === 'hybrid') return extras.hybridFound.includes(w.id)
     if (w.kind === 'dish' || w.kind === 'potion') return extras.village.known.includes(w.id)
     if (w.kind === 'art') return mill.open && RECIPES.some((r) => r.out === w.id && mill.owned.includes(r.machine))
     if (w.grade !== 0 && !(found[gradeId(w.id, w.grade)] > 0)) return false
@@ -798,7 +781,7 @@ export function useFarmGame() {
     if (w.id in FISH) return fishery.open && !FISH[w.id as keyof typeof FISH].magic
     return GOOD_IDS.includes(w.id as (typeof GOOD_IDS)[number]) && ranch.pens.some((p) => p && ANIMALS[p.animal].good === w.id)
   }
-  const wantPrice = (w: Want) => (w.kind === 'hybrid' ? HYBRIDS[w.id].price : w.kind === 'produce' ? sellPrice(w.id, w.grade) : w.kind === 'ore' ? ORES[w.id].price : w.kind === 'art' ? ARTISANS[w.id].price : itemPrice(w.id, 1))
+  const wantPrice = (w: Want) => (w.kind === 'produce' ? sellPrice(w.id, w.grade) : w.kind === 'ore' ? ORES[w.id].price : w.kind === 'art' ? ARTISANS[w.id].price : itemPrice(w.id, 1))
   /** 광장 사람 하나가 제 성격에 맞는 부탁을 한다 (가질 수 있는 것이 없으면 다른 사람). */
   const makeErrand = (): Errand | null => {
     const who = (Object.keys(FOLK_WANTS) as FolkId[]).sort(() => Math.random() - 0.5)
@@ -834,32 +817,13 @@ export function useFarmGame() {
       const growth = Math.min(c.days, x.growth + step)
       return { ...x, growth, watered: tomorrowRain || Math.random() < keep, sip: undefined }
     })
-    // 교배: 오늘 심은 씨앗 옆에 짝이 맞는 다 자란 작물이 있으면, 가끔 교배 싹이 튼다 (씨앗마다 한 번만 따진다).
-    const crossed: HybridId[] = []
-    if (level >= HYBRID_LEVEL) {
-      const { cols, rows } = fieldOf(level)
-      plots.forEach((x, i) => {
-        if (!x.crop || x.growth > 0 || x.crossed || x.hybrid || i >= cols * rows) return
-        const mates = neighbors(i, cols, rows).flatMap((n) => {
-          const y = plots[n]
-          const h = y.crop && y.growth >= CROPS[y.crop].days ? hybridOf(x.crop!, y.crop) : null
-          return h ? [h] : []
-        })
-        if (!mates.length) return
-        const hybrid = Math.random() < HYBRID_CHANCE + 0.15 * perk('mage') ? pick(mates) : undefined
-        field[i] = { ...field[i], crossed: true, ...(hybrid && { hybrid }) }
-        if (hybrid) crossed.push(hybrid)
-      })
-    }
-    for (const h of crossed) addLog({ day: next, who: '농사 일지', text: `밭에 반짝이는 교배 싹이 텄다! (${HYBRIDS[h].name}${extras.hybridFound.includes(h) ? '' : ' · 처음 보는 품종'})`, kind: 'rare' })
-    if (crossed.length) later(() => flash(`교배 싹이 ${crossed.length}개 텄어요! 반짝이는 칸을 키워 거두면 교배종이 나와요.`), 1200)
     // 쫓지 않은 까마귀는 밤사이 작물 하나를 물어 간다.
     const { event } = extras
     const prey = event?.kind === 'crow' ? event.plots.filter((i) => field[i].crop) : []
     // 경비병과 친하면 까마귀를 쫓아 준다.
     const stolen = prey.length && Math.random() >= perk('guard') ? pick(prey) : null
     const stolenCrop = stolen === null ? null : field[stolen].crop
-    if (stolen !== null) field[stolen] = { ...field[stolen], crop: null, growth: 0, watered: false, harvested: true, hybrid: undefined, crossed: undefined, rich: undefined }
+    if (stolen !== null) field[stolen] = { ...field[stolen], crop: null, growth: 0, watered: false, harvested: true, rich: undefined }
     // 폭풍: 다 자란 작물 몇 개가 쓰러진다. 울타리 장식이 있으면 하나만.
     let bentN = 0
     if (sky.special === 'storm') {
@@ -1843,9 +1807,7 @@ export function useFarmGame() {
   /* ---------- 성섬 ---------- */
 
   const needHave = (x: Need) =>
-    x.kind === 'hybrid'
-      ? extras.hybrids[x.id] ?? 0
-      : x.kind === 'produce'
+    x.kind === 'produce'
       ? inventory[x.id][x.grade]
       : x.kind === 'ore'
         ? extras.mine.ores[x.id]
@@ -1865,10 +1827,7 @@ export function useFarmGame() {
     if (x.kind === 'produce') setInventory((inv) => ({ ...inv, [x.id]: { ...inv[x.id], [x.grade]: inv[x.id][x.grade] - x.n } }))
     else if (x.kind === 'ore') setExtras((e) => ({ ...e, mine: { ...e.mine, ores: { ...e.mine.ores, [x.id]: e.mine.ores[x.id] - x.n } } }))
     else if (x.kind === 'art') spend(x.id, x.n)
-    else if (x.kind === 'hybrid') {
-      const id = x.id
-      setExtras((e) => ({ ...e, hybrids: { ...e.hybrids, [id]: (e.hybrids[id] ?? 0) - x.n } }))
-    } else takeMade(x.kind, x.id, x.n)
+    else takeMade(x.kind, x.id, x.n)
   }
   /** 광장 사람의 부탁을 들어준다. 고맙다는 말이 돌아온다 (없으면 null). */
   const doErrand = () => {
@@ -2225,18 +2184,8 @@ export function useFarmGame() {
     flash(`+${total}G`)
   }
 
-  /* ---------- 교배 · 광장 친구 · 왕국 이야기 ---------- */
+  /* ---------- 광장 친구 · 왕국 이야기 ---------- */
 
-  const sellHybrid = (id: HybridId, n = 1) => {
-    const have = extras.hybrids[id] ?? 0
-    const k = Math.min(n, have)
-    if (!k) return
-    setExtras((x) => ({ ...x, hybrids: { ...x.hybrids, [id]: (x.hybrids[id] ?? 0) - k } }))
-    const total = merch(HYBRIDS[id].price * k)
-    earn(total)
-    addLog({ day, who: '장터', text: `${HYBRIDS[id].name} ${k}개를 팔아 ${total}G를 벌었다.`, kind: 'system' })
-    flash(`+${total}G`)
-  }
   /** 광장 사람에게 하루 한 번 선물. 돌려주는 값: 얻은 마음 점수 (못 주면 0). */
   const giveGift = (folk: PersonId, gift: Gift) => {
     const f = extras.friends[folk] ?? newFriend()
@@ -2299,7 +2248,6 @@ export function useFarmGame() {
     setProfile,
     toolPrice,
     treePrice,
-    sellHybrid,
     giveGift,
     tellLine,
     storyNow,

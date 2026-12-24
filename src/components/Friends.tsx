@@ -4,9 +4,7 @@ import { Image } from 'expo-image'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { folk, loops } from '../assets'
-import type { Want } from '../game/castle'
 import { FRIENDS, MAX_HEARTS, PERKS, PERK_HEARTS, giftPoints, heartsOf, type Gift, type PersonId } from '../game/friends'
-import { HYBRID_IDS } from '../game/hybrids'
 import { workerOf } from '../game/market'
 import { isFolk, personName } from '../game/people'
 import type { FarmGame } from '../game/useFarmGame'
@@ -28,7 +26,7 @@ export function FriendModal({ g, id, line, onClose }: { g: FarmGame; id: PersonI
   const perks = PERKS[id]
   const [thanks, setThanks] = useState<string | null>(null)
 
-  const gifts: Gift[] = [...info.loves, ...info.likes, ...HYBRID_IDS.filter((h) => (g.extras.hybrids[h] ?? 0) > 0).map((h): Want => ({ kind: 'hybrid', id: h }))]
+  const gifts: Gift[] = [...info.loves, ...info.likes]
 
   return (
     <Modal maxWidth={400} onClose={onClose}>
@@ -59,7 +57,7 @@ export function FriendModal({ g, id, line, onClose }: { g: FarmGame; id: PersonI
         {gifts.map((x) => {
           const have = g.needHave({ ...x, n: 1 })
           const pts = giftPoints(id, x)
-          const tag = x.kind === 'hybrid' ? (pts === 5 ? '제일 좋아함' : '교배종') : pts === 3 ? '무척 좋아함' : '좋아함'
+          const tag = pts === 3 ? '무척 좋아함' : '좋아함'
           const can = have > 0 && !gifted
           return (
             <View key={`${x.kind}-${x.id}`} style={styles.row}>

@@ -274,7 +274,7 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
         {plaza && SPANS.map((k) => (
           <Image key={k} source={bridgeImages[scene]} contentFit="fill" style={[styles.bridge, { left: (432 + k * 47) * PX }, k % 2 === 0 && styles.flip]} />
         ))}
-        <GroundLife butterflies={!rain && scene !== 'winter'} />
+        <GroundLife />
       </View>
       <Barn scene={scene} style={[barn, barnDown && { transform: [{ translateY: 2 }] }]} />
       <Board crops={boardCrops} style={[board, boardDown && { transform: [{ translateY: 2 }] }]} />
