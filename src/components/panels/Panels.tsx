@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import Constants from 'expo-constants'
-import { Platform, Pressable, ScrollView, StyleSheet, View, type HostInstance, type ScrollViewInstance } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, View, type HostInstance, type ScrollViewInstance } from 'react-native'
 import { ALL_GRADES, CROPS, GRADES, HIDDEN_TIERS, MANA_PRICE, PRODUCE, RARES, gradeId, produceName, sellPrice, type Grade, type ProduceId, type RareId, type SpriteName } from '../../game/data'
 import { NPCS, RUMOR_TABS, npcLabel, type NpcId, type RumorTab } from '../../game/npcs'
 import { EVENT_KINDS, EVENT_LABEL } from '../../game/events'
 import { VOLUME_STEPS, setSound, useSound } from '../../game/sound'
-import { askNotify } from '../../game/notify'
 import { SPECIALS, WEATHER_INFO } from '../../game/weather'
 import { ORES, ORE_IDS } from '../../game/mine'
 import { ARTISANS, ARTISAN_IDS } from '../../game/mill'
@@ -248,26 +247,9 @@ function FarmerPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
 
 /** 배경음 켜기 · 끄기와 다섯 칸 볼륨. */
 function SoundSettings() {
-  const { music, volume, notify } = useSound()
+  const { music, volume } = useSound()
   return (
     <View style={styles.soundBox}>
-      {Platform.OS !== 'web' && (
-        <View style={styles.soundRow}>
-          <T bold style={styles.soundLabel}>알림</T>
-          <Pressable
-            onPress={() => {
-              setSound({ notify: !notify })
-              if (!notify) askNotify()
-            }}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: notify }}
-            accessibilityLabel="휴대폰 알림"
-            style={[styles.toggle, notify && styles.toggleOn]}
-          >
-            <T bold style={{ fontSize: 13, color: notify ? '#ffffff' : '#7a6446' }}>{notify ? '켜짐' : '꺼짐'}</T>
-          </Pressable>
-        </View>
-      )}
       <View style={styles.soundRow}>
         <T bold style={styles.soundLabel}>배경음</T>
         <Pressable onPress={() => setSound({ music: !music })} accessibilityRole="switch" accessibilityState={{ checked: music }} accessibilityLabel="배경음" style={[styles.toggle, music && styles.toggleOn]}>

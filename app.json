@@ -57,14 +57,6 @@
       ],
       "expo-audio",
       "expo-asset",
-      [
-        "expo-notifications",
-        {
-          "icon": "./assets/pixel/notify_icon.png",
-          "color": "#5ab84a",
-          "defaultChannel": "farm"
-        }
-      ],
       "./plugins/withReleaseSigning"
     ],
     "experiments": {

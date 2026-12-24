@@ -46,7 +46,6 @@ import { personLine } from '../game/people'
 import { setGender } from '../game/look'
 import { StoryModal } from './Story'
 import { callOf } from '../game/shop'
-import { askNotify, cancelNotify, scheduleNotify, type Pending } from '../game/notify'
 import { RANKS, RANK_CARPET, rankOf } from '../game/castle'
 import { IslandMonster, TameModal } from './Monsters'
 import type { MonsterId } from '../game/monsters'
@@ -188,30 +187,11 @@ export default function GameScreen() {
   const marketNews = market.cash >= 1 || Boolean(market.regular)
   const millDone = Object.values(mill.slots).some((b) => b?.left === 0)
   const castleReady = castle.decrees.some((d) => d && canFulfill(g, d))
-  /** 휴대폰 알림: 닫을 때 쌓인 할 일을 예약하고, 다시 열면 지운다. 권한은 Lv.2 부터 묻는다. */
+  /** 앱으로 돌아오면 출석 날짜를 새로 본다 (자정을 넘겨 켜 둔 경우). */
   const { refreshToday } = g
-  const pending = useRef<Pending | null>(null)
   useEffect(() => {
-    pending.current = {
-      crops: g.readyCount,
-      traps: fishery.traps.filter((t) => t && isFull(t)).length,
-      machines: Object.values(mill.slots).filter((b) => b?.left === 0).length,
-      pals: (['cook', 'alchemist'] as const).filter((w) => village[w].batch?.left === 0).length,
-      letter: Boolean(castle.letter),
-    }
-  })
-  const canAsk = g.level >= 2
-  useEffect(() => {
-    if (canAsk) askNotify()
-  }, [canAsk])
-  useEffect(() => {
-    cancelNotify()
     const sub = AppState.addEventListener('change', (st) => {
-      if (st === 'active') {
-        cancelNotify()
-        refreshToday()
-      }
-      else if (st === 'background' && pending.current) scheduleNotify(pending.current)
+      if (st === 'active') refreshToday()
     })
     return () => sub.remove()
   }, [refreshToday])

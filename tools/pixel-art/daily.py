@@ -1,4 +1,4 @@
-"""출석 · 알림: 출석 달력 (16px, 8배), 안드로이드 알림 아이콘 (흰 새싹, 96px).  python daily.py <out dir>"""
+"""출석 달력 (16px, 8배).  python daily.py <out dir>"""
 import sys
 from pathlib import Path
 from PIL import Image
@@ -49,20 +49,4 @@ def calendar():
     return p.outline()
 
 
-def notify_icon():
-    """안드로이드 알림 아이콘은 흰 실루엣 + 투명. 24px 새싹을 4배 → 96px."""
-    p = Pic(24, 24)
-    W = '#ffffff'
-    p.r(11, 10, 2, 11, W)                 # 줄기
-    for i in range(6):                    # 왼쪽 잎
-        p.r(4 + i, 8 + i // 2, 7 - i, 2 if i < 5 else 1, W)
-    p.r(5, 6, 4, 2, W)
-    for i in range(6):                    # 오른쪽 잎
-        p.r(13, 5 + i, 6 - i // 2 + (1 if i < 3 else 0), 1, W)
-    p.r(14, 3, 4, 2, W)
-    p.r(6, 20, 12, 2, W)                  # 흙
-    return p
-
-
 calendar().save('icon_attend')
-notify_icon().save('notify_icon', 4)
