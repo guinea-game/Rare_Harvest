@@ -10,7 +10,7 @@ export const MONSTERS: Record<MonsterId, { name: string; island: Island; job: st
   acorn: { name: '도토리 정령', island: 'orchard', job: '밤마다 가지치기할 때가 된 나무를 전부 대신 쳐 줘요. 6그루를 칠 때마다 사과를 하나 먹어요.', food: 'apple', lines: ['나무가 쑥쑥 자라는 소리가 들려요.', '사과 한 알이면 여러 그루는 거뜬해요!', '가지치기는 제가 맡을게요.'] },
   otter: { name: '수달 도깨비', island: 'fishery', job: '누르면 물고기가 다 찬 통발을 한 번에 걷어 줘요. 6마리를 걷을 때마다 붕어를 하나 먹어요.', food: 'carp', lines: ['퐁당! 통발은 제가 걷어 올게요.', '붕어가 제일 맛있어요. 헤헤.', '물속 일은 맡겨 주세요!'] },
   golem: { name: '돌멩이 골렘', island: 'mine', job: '광석 없는 돌덩이를 아침마다 2개 치워요. 그 자리에 새 바위가 솟아요.', food: 'ore_copper', lines: ['우... 우직... 돌... 치운다.', '구리... 맛있다.', '광석... 아니면... 내가 치운다.'] },
-  fluff: { name: '구름 양', island: 'ranch', job: '배고픈 동물에게 창고의 건초를 먹여요.', food: 'wool', lines: ['폭신폭신~ 다들 배불러요?', '양털을 먹으면 더 폭신해져요.', '건초는 제가 나눠 줄게요!'] },
+  fluff: { name: '구름 양', island: 'ranch', job: '누르면 배고픈 동물 모두에게 창고의 건초를 먹여요. 6마리를 먹일 때마다 양털을 하나 먹어요.', food: 'wool', lines: ['폭신폭신~ 다들 배불러요?', '양털을 먹으면 더 폭신해져요.', '건초는 제가 나눠 줄게요!'] },
 }
 export const MONSTER_IDS = Object.keys(MONSTERS) as MonsterId[]
 export const monsterOn = (island: Island) => MONSTER_IDS.find((m) => MONSTERS[m].island === island)
@@ -24,6 +24,8 @@ export const SLIME_WATER = [6, 12, 20]
 export const GOLEM_CLEAR = [2, 4, 6]
 /** 수달 도깨비: 붕어 하나로 걷을 수 있는 물고기 수 (레벨마다). 누를 때 걷고, 걷은 만큼 먹는다. */
 export const OTTER_PER_FISH = [6, 12, 18]
+/** 구름 양: 양털 하나로 먹일 수 있는 동물 수 (레벨마다). 누를 때 먹이고, 먹인 만큼 먹는다. */
+export const FLUFF_PER_WOOL = [6, 12, 18]
 /** 도토리 정령: 밤마다 칠 수 있는 나무는 전부 치고, 사과 하나로 칠 수 있는 나무 수가 레벨마다 늘어난다. 매일 간식 대신 이걸로 먹는다. */
 export const ACORN_PER_APPLE = [6, 9, 12]
 /** 구름 양 Lv.2 부터: 건초가 떨어지면 창고의 밀(일반)로 건초를 만든다. */
@@ -39,10 +41,10 @@ export const isOn = (m: Monster) => m.on !== false
 /** 오늘 아침 간식을 먹어야 하는지: Lv.3 은 이틀에 한 번. */
 export const needsSnack = (m: Monster, day: number) => levelOf(m) < MAX_LEVEL || day - m.fed >= 2
 /** 아침마다 간식을 먹는 몬스터인지 (도토리 정령은 가지치기한 만큼 먹는다). */
-export const dailySnack = (id: MonsterId) => id !== 'acorn' && id !== 'otter'
+export const dailySnack = (id: MonsterId) => id !== 'acorn' && id !== 'otter' && id !== 'fluff'
 /** 일한 만큼 먹는 몬스터: 간식 하나로 할 수 있는 일의 양 (레벨마다). */
-export const perSnack = (id: MonsterId, m: Monster) => (id === 'acorn' ? ACORN_PER_APPLE : OTTER_PER_FISH)[levelOf(m) - 1]
-export const workDone = (id: MonsterId, m: Monster) => (id === 'acorn' ? m.pruned : m.caught) ?? 0
+export const perSnack = (id: MonsterId, m: Monster) => (id === 'acorn' ? ACORN_PER_APPLE : id === 'otter' ? OTTER_PER_FISH : FLUFF_PER_WOOL)[levelOf(m) - 1]
+export const workDone = (id: MonsterId, m: Monster) => (id === 'acorn' ? m.pruned : id === 'otter' ? m.caught : m.tended) ?? 0
 
 /** 레벨마다 하는 일 (창에 보여 줄 말). */
 export const JOBS: Record<MonsterId, string[]> = {
@@ -50,11 +52,11 @@ export const JOBS: Record<MonsterId, string[]> = {
   acorn: ['가지치기할 나무를 전부 쳐요. (6그루에 사과 하나)', '가지치기할 나무를 전부 쳐요. (9그루에 사과 하나)', '가지치기할 나무를 전부 쳐요. (12그루에 사과 하나)'],
   otter: ['누르면 다 찬 통발을 걷어요. (6마리에 붕어 하나)', '누르면 다 찬 통발을 걷어요. (12마리에 붕어 하나)', '누르면 다 찬 통발을 걷어요. (18마리에 붕어 하나)'],
   golem: ['광석 없는 돌덩이를 2개 치워요.', '돌덩이를 4개 치워요.', '돌덩이를 6개 치워요.'],
-  fluff: ['배고픈 동물에게 건초를 먹여요.', '건초를 먹이고, 떨어지면 밀로 건초를 만들어요.', '건초를 먹이고, 떨어지면 밀로 건초를 만들어요.'],
+  fluff: ['누르면 배고픈 동물 모두에게 건초를 먹여요. (6마리에 양털 하나)', '누르면 건초를 먹이고, 떨어지면 밀로 건초를 만들어요. (12마리에 양털 하나)', '누르면 건초를 먹이고, 떨어지면 밀로 건초를 만들어요. (18마리에 양털 하나)'],
 }
 
 /** wild: 오늘 섬에 나와 있다 (길들이기 전). fed: 마지막으로 간식을 먹은 날 (못 먹었으면 그날 쉰다).
  * level: 1~3 (옛 세이브엔 없다). on: 꺼 두면 일도 안 하고 간식도 안 먹는다. */
-export type Monster = { hearts: number; tamed: boolean; wild: boolean; fed: number; level?: number; on?: boolean; /** 도토리 정령: 사과를 먹은 뒤로 친 나무 수. */ pruned?: number; /** 수달 도깨비: 붕어를 먹은 뒤로 걷은 물고기 수. */ caught?: number }
+export type Monster = { hearts: number; tamed: boolean; wild: boolean; fed: number; level?: number; on?: boolean; /** 도토리 정령: 사과를 먹은 뒤로 친 나무 수. */ pruned?: number; /** 수달 도깨비: 붕어를 먹은 뒤로 걷은 물고기 수. */ caught?: number; /** 구름 양: 양털을 먹은 뒤로 먹인 동물 수. */ tended?: number }
 export const emptyMonsters = (): Record<MonsterId, Monster> =>
   Object.fromEntries(MONSTER_IDS.map((id) => [id, { hearts: 0, tamed: false, wild: false, fed: 0 }])) as Record<MonsterId, Monster>

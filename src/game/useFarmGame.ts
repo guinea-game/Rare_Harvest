@@ -96,7 +96,7 @@ import {
   type VillageState,
 } from './companions'
 import { MARKET_LEVEL, MARKET_PRICE, SHELF_MAX, payDay, sellDay, workerOf, type MarketState } from './market'
-import { ACORN_PER_APPLE, dailySnack, FLUFF_HAY_LEVEL, GOLEM_CLEAR, MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, OTTER_PER_FISH, SLIME_WATER, TAME_HEARTS, UPGRADES, isOn, levelOf, needsSnack, type MonsterId } from './monsters'
+import { ACORN_PER_APPLE, dailySnack, FLUFF_HAY_LEVEL, GOLEM_CLEAR, MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, FLUFF_PER_WOOL, OTTER_PER_FISH, SLIME_WATER, TAME_HEARTS, UPGRADES, isOn, levelOf, needsSnack, type MonsterId } from './monsters'
 import { LETTERS, RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
@@ -1018,19 +1018,6 @@ export function useFarmGame() {
     const laidGoods = pens.filter((p, i) => p?.ready && !extras.ranch.pens[i]?.ready).length
     // 구름 양: 배고픈 동물에게 창고의 건초를 먹인다.
     let hay = extras.ranch.hay
-    let wheat = 0
-    if (works.fluff) {
-      const canMake = lv('fluff') + 1 >= FLUFF_HAY_LEVEL
-      pens = pens.map((p) => {
-        if (!p || p.fed) return p
-        if (hay <= 0 && canMake && inventory.wheat[0] - wheat > 0) {
-          wheat++
-          hay += HAY_PER_WHEAT
-        }
-        return hay > 0 ? (hay--, { ...p, fed: true }) : p
-      })
-    }
-    if (wheat) setInventory((inv) => ({ ...inv, wheat: { ...inv.wheat, 0: inv.wheat[0] - wheat } }))
     if (pens.some(Boolean)) setRanch({ pens, hay })
     if (monsterSpent) setGold((g) => g - monsterSpent)
     // 꼬마와 친하면 가끔 아침에 용돈을 갖다준다.
@@ -2005,6 +1992,55 @@ export function useFarmGame() {
     return pulled
   }
 
+  /** 구름 양을 누르면: 배고픈 동물 모두에게 창고 건초를 먹인다 (기력 안 듦). Lv.2 부터는 건초가 떨어지면 밀로 만든다.
+   * 먹인 동물 수만큼 양털을 먹고, 양털이 없으면 멈춘다. 돌려주는 값: 먹인 동물 수. */
+  const fluffFeed = () => {
+    const mon = extras.monsters.fluff
+    if (!mon.tamed || !isOn(mon) || !extras.ranch.open) return 0
+    const per = FLUFF_PER_WOOL[levelOf(mon) - 1]
+    const canMake = levelOf(mon) >= FLUFF_HAY_LEVEL
+    let tended = mon.tended ?? 0
+    let wool = 0
+    let wheat = 0
+    let hay = extras.ranch.hay
+    let fed = 0
+    let hungry = false
+    let noHay = false
+    const pens = extras.ranch.pens.map((p) => {
+      if (!p || p.fed || hungry || noHay) return p
+      if (tended >= per) {
+        if (inventory.wool[0] - wool < 1) {
+          hungry = true
+          return p
+        }
+        wool++
+        tended -= per
+      }
+      if (hay <= 0 && canMake && inventory.wheat[0] - wheat > 0) {
+        wheat++
+        hay += HAY_PER_WHEAT
+      }
+      if (hay <= 0) {
+        noHay = true
+        return p
+      }
+      hay--
+      tended++
+      fed++
+      return { ...p, fed: true }
+    })
+    if (!fed) {
+      if (hungry) flash('구름 양이 배고파해요. 양털(일반)이 있어야 더 먹여요.')
+      else if (noHay) flash('창고에 건초가 없어요.')
+      return 0
+    }
+    setRanch({ pens, hay })
+    if (wool || wheat) setInventory((inv) => ({ ...inv, wool: { ...inv.wool, 0: inv.wool[0] - wool }, wheat: { ...inv.wheat, 0: inv.wheat[0] - wheat } }))
+    setExtras((x) => ({ ...x, monsters: { ...x.monsters, fluff: { ...x.monsters.fluff, tended } } }))
+    flash(`구름 양이 동물 ${fed}마리에게 건초를 먹였어요!${wool ? ` (양털 ${wool}개를 먹었어요)` : ''}${hungry ? ' 양털이 없어서 나머지는 못 먹였어요.' : noHay ? ' 건초가 모자라요.' : ''}`)
+    return fed
+  }
+
   /* ---------- 목장섬 ---------- */
 
   const openRanch = () => {
@@ -2332,6 +2368,7 @@ export function useFarmGame() {
   }
 
   return {
+    fluffFeed,
     otterCollect,
     readMail,
     takeMailGift,
