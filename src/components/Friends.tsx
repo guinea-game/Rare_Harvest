@@ -14,8 +14,6 @@ import { needName, needSprite } from './SkyIsles'
 import Sprite from './Sprite'
 import T from './T'
 
-const W = 32
-const H = 48
 
 export function FriendModal({ g, id, line, onClose }: { g: FarmGame; id: PersonId; line?: string; onClose: () => void }) {
   const f = g.extras.friends[id]
@@ -87,18 +85,19 @@ export function FriendModal({ g, id, line, onClose }: { g: FarmGame; id: PersonI
   )
 }
 
-function Portrait({ id }: { id: PersonId }) {
-  if (id === 'king' || id === 'queen' || id === 'prince') return <Sprite name={`npc_${id}`} size={72} />
+/** 사람 그림 (k: 1px 을 몇 배로, 기본 2). */
+export function Portrait({ id, k = 2 }: { id: PersonId; k?: number }) {
+  if (id === 'king' || id === 'queen' || id === 'prince') return <Sprite name={`npc_${id}`} size={36 * k} />
   if (id === 'peddler')
     return (
-      <View style={{ width: 116, height: 92, overflow: 'hidden' }}>
-        <Image source={loops.merchant.source} contentFit="fill" style={{ width: 232, height: 92 }} />
+      <View style={{ width: 58 * k, height: 46 * k, overflow: 'hidden' }}>
+        <Image source={loops.merchant.source} contentFit="fill" style={{ width: 116 * k, height: 46 * k }} />
       </View>
     )
   const sheet = isFolk(id) ? id : id === 'gate' ? 'guard' : workerOf(id).folk
   return (
-    <View style={{ width: W * 2, height: H * 2, overflow: 'hidden' }}>
-      <Image source={folk[sheet]} contentFit="fill" style={{ width: W * 12, height: H * 2, transform: [{ translateX: -8 * W }] }} />
+    <View style={{ width: 16 * k, height: 24 * k, overflow: 'hidden' }}>
+      <Image source={folk[sheet]} contentFit="fill" style={{ width: 96 * k, height: 24 * k, transform: [{ translateX: -64 * k }] }} />
     </View>
   )
 }

@@ -1,4 +1,4 @@
-"""출석 달력 (16px, 8배).  python daily.py <out dir>"""
+"""출석 달력 (16px), 편지 봉투 (16×12, 하트 도장). 8배.  python daily.py <out dir>"""
 import sys
 from pathlib import Path
 from PIL import Image
@@ -49,4 +49,19 @@ def calendar():
     return p.outline()
 
 
+def envelope():
+    """이웃이 보낸 편지: 크림색 봉투에 분홍 하트 도장."""
+    p = Pic(16, 12)
+    p.r(1, 1, 14, 10, '#fff6e0')
+    for i in range(7):                    # 덮개 접힌 선
+        p.p(1 + i, 1 + i // 1 if i < 5 else 5, '#e8d4b0'); p.p(14 - i, 1 + i // 1 if i < 5 else 5, '#e8d4b0')
+    p.r(1, 10, 14, 1, '#e8d4b0')
+    H = '#e86a8a'
+    for x, y in ((6, 5), (7, 5), (9, 5), (10, 5), (6, 6), (7, 6), (8, 6), (9, 6), (10, 6), (7, 7), (8, 7), (9, 7), (8, 8)):
+        p.p(x, y, H)
+    p.p(7, 5, '#ffb0c0')
+    return p.outline()
+
+
+envelope().save('mail_letter')
 calendar().save('icon_attend')

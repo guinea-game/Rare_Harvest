@@ -32,6 +32,7 @@ export const sprites: Record<SpriteName, number> = {
   rank_5: require('../assets/pixel/rank_5.png'),
   rank_6: require('../assets/pixel/rank_6.png'),
   rank_flag: require('../assets/pixel/rank_flag.png'),
+  mail_letter: require('../assets/pixel/mail_letter.png'),
   royal_letter: require('../assets/pixel/royal_letter.png'),
   sword: require('../assets/pixel/sword.png'),
   emblem_ring: require('../assets/pixel/emblem_ring.png'),

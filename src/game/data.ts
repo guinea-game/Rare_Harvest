@@ -1368,6 +1368,7 @@ export type SpriteName =
   | `rank_${1 | 2 | 3 | 4 | 5 | 6}`
   | 'rank_flag'
   | 'royal_letter'
+  | 'mail_letter'
   | 'sword'
   | 'emblem_ring'
   | `npc_${NpcId | 'anon'}`

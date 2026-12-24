@@ -36,7 +36,8 @@ import SlideIn from './SlideIn'
 import WorldMap from './WorldMap'
 import { FarmVisitor, IslandLife } from './Life'
 import { IslandGlow, setDusk } from './Dusk'
-import { CastleHonors, LetterModal, RankCeremony } from './Honors'
+import { CastleHonors, RankCeremony } from './Honors'
+import { MailModal } from './Mail'
 import { AttendanceModal } from './Daily'
 import { FriendModal } from './Friends'
 import type { PersonId } from '../game/friends'
@@ -441,7 +442,7 @@ export default function GameScreen() {
         ) : (
         <>
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <Farmyard rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onHouse={() => setHomeOpen(true)} onLetter={castle.letter ? () => setLetterOpen(true) : undefined} />
+          <Farmyard rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onHouse={() => setHomeOpen(true)} onLetter={castle.letter || g.extras.mail.length ? () => setLetterOpen(true) : undefined} letterRoyal={Boolean(castle.letter)} letterCount={g.extras.mail.filter((m) => !m.read).length + (castle.letter ? 1 : 0)} />
         </View>
 
         {/* 밭 */}
@@ -762,7 +763,7 @@ export default function GameScreen() {
           {friend && <FriendModal key={friend.id} g={g} id={friend.id} line={friend.line} onClose={() => setFriend(null)} />}
           {storyOpen && <StoryModal g={g} onClose={() => setStoryOpen(false)} />}
           {attendOpen && <AttendanceModal attendance={g.extras.attendance} date={g.today} onAttend={g.attend} onClose={() => setAttendOpen(false)} />}
-          {letterOpen && castle.letter && <LetterModal letter={castle.letter} onRead={g.readLetter} onClose={() => setLetterOpen(false)} />}
+          {letterOpen && <MailModal g={g} onClose={() => setLetterOpen(false)} />}
           {g.ceremony !== null && <RankCeremony rank={g.ceremony} skin={g.extras.skin} onClose={g.endCeremony} />}
           {monsterAsk && <TameModal g={g} m={monsterAsk} onClose={() => setMonsterAsk(null)} />}
           {villageOpen?.kind === 'pal' && <PalModal g={g} who={villageOpen.who} onClose={() => setVillageOpen(null)} />}

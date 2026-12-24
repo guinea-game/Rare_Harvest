@@ -250,9 +250,9 @@ const DECO_AT = [
 ]
 
 /** (cx, cy): 밭 한가운데. 배경은 여기에 맞춰 놓이고 남는 가장자리는 잘린다. */
-type Props = { rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 광장으로 가는 오른쪽 다리가 보이는지. */ plaza: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 집을 눌렀을 때 (훈장 진열장). */ onHouse?: () => void; /** 왕궁 작위 단계: 오를수록 집이 큰 집 · 저택 · 대저택으로 바뀐다 (배경 그림 자체가 바뀜). */ rank?: number; /** 집 앞에 온 왕실 편지를 눌렀을 때 (편지가 있을 때만). */ onLetter?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void }
+type Props = { /** 편지함 봉투: 왕실 편지가 있는지, 안 읽은 편지 수. */ letterRoyal?: boolean; letterCount?: number; rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 광장으로 가는 오른쪽 다리가 보이는지. */ plaza: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 집을 눌렀을 때 (훈장 진열장). */ onHouse?: () => void; /** 왕궁 작위 단계: 오를수록 집이 큰 집 · 저택 · 대저택으로 바뀐다 (배경 그림 자체가 바뀜). */ rank?: number; /** 집 앞에 온 왕실 편지를 눌렀을 때 (편지가 있을 때만). */ onLetter?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void }
 
-export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, onLetter }: Props) {
+export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, letterRoyal = true, letterCount = 0, onLetter }: Props) {
   const [boardDown, setBoardDown] = useState(false)
   const [barnDown, setBarnDown] = useState(false)
   const barn = { position: 'absolute', left: cx + BARN_X - BARN_W / 2, top: cy - BARN_UP - BARN_H, width: BARN_W, height: BARN_H } as const
@@ -295,7 +295,7 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
         accessibilityLabel={boardDot ? '소문 게시판, 새 소식' : '소문 게시판'}
         style={board}
       />
-      {onLetter && <LetterIcon x={cx + (238 - 240) * PX} y={cy + (80 - 135) * PX} onPress={onLetter} />}
+      {onLetter && <LetterIcon x={cx + (238 - 240) * PX} y={cy + (80 - 135) * PX} onPress={onLetter} royal={letterRoyal} count={letterCount} />}
       {onHouse && <Pressable onPress={onHouse} accessibilityRole="button" accessibilityLabel="우리 집 (훈장 진열장)" style={{ position: 'absolute', left: cx + HOUSE[0], top: cy + HOUSE[1], width: HOUSE[2], height: HOUSE[3] }} />}
       {onBag && (
         <Pressable

@@ -137,6 +137,7 @@ import { PLACES, REVEAL_LEVEL, isleName } from './world'
 import { CHILD_GIFT_CHANCE, giftPoints, perkOf, heartsOf, newFriend, type PersonId, type Gift } from './friends'
 import { CHAPTERS, chapterNow } from './story'
 import { personName } from './people'
+import { ASK_POINTS, HELLO_POINTS, MAIL_CHANCE, MAIL_MAX, makeMail, pickSender } from './mail'
 import { ATTEND_REWARDS, canAttend, nextAttendDay, rewardText, todayKey, type Reward } from './attendance'
 import { MULE_LOAD, dueMedals, isTribute, medalOf, tributeReward, type Load } from './medal'
 
@@ -781,6 +782,8 @@ export function useFarmGame() {
     if (w.id in FISH) return fishery.open && !FISH[w.id as keyof typeof FISH].magic
     return GOOD_IDS.includes(w.id as (typeof GOOD_IDS)[number]) && ranch.pens.some((p) => p && ANIMALS[p.animal].good === w.id)
   }
+  /** 편지 · 일지에 쓰는 물건 이름. */
+  const itemName = (x: Need) => (x.kind === 'produce' ? produceName(x.id, x.grade) : x.kind === 'ore' ? ORES[x.id].name : x.kind === 'art' ? ARTISANS[x.id].name : palRecipe(x.id).name)
   const wantPrice = (w: Want) => (w.kind === 'produce' ? sellPrice(w.id, w.grade) : w.kind === 'ore' ? ORES[w.id].price : w.kind === 'art' ? ARTISANS[w.id].price : itemPrice(w.id, 1))
   /** 광장 사람 하나가 제 성격에 맞는 부탁을 한다 (가질 수 있는 것이 없으면 다른 사람). */
   const makeErrand = (): Errand | null => {
@@ -983,6 +986,22 @@ export function useFarmGame() {
       const fresh = decrees.filter((d, i) => d && d.id !== extras.castle.decrees[i]?.id).length
       setCastle({ decrees })
       if (fresh) addLog({ day: next, who: '성섬', text: `왕실 게시판에 새 의뢰 ${fresh}장이 붙었다.`, kind: 'system' })
+    }
+    // 편지함: 부탁 편지는 하루씩 기한이 줄고, 친해진 사람이 가끔 새 편지를 보낸다.
+    {
+      const kept = extras.mail.flatMap((m) => {
+        if (m.kind !== 'ask') return [m]
+        const daysLeft = (m.daysLeft ?? 1) - 1
+        if (daysLeft <= 0) {
+          addLog({ day: next, who: personName(m.from), text: '부탁한 편지의 기한이 지났다.', kind: 'system' })
+          return []
+        }
+        return [{ ...m, daysLeft }]
+      })
+      const from = kept.length < MAIL_MAX && Math.random() < MAIL_CHANCE ? pickSender(extras.friends, Math.random) : null
+      const fresh = from ? makeMail(Math.max(0, ...kept.map((m) => m.id)) + 1, from, itemName, wantPrice, Math.random) : null
+      if (fresh) addLog({ day: next, who: '편지함', text: `${personName(fresh.from)}에게서 편지가 왔다.`, kind: 'system' })
+      setExtras((x) => ({ ...x, mail: fresh ? [...kept, fresh] : kept }))
     }
     // 자작부터: 아침마다 집 앞에 왕실 편지 (작은 선물, 가끔 다이아).
     const rankNow = rankOf(extras.castle.favor)
@@ -2204,6 +2223,53 @@ export function useFarmGame() {
     return pts
   }
   /** 친해져서 꺼낸 속 얘기 하나를 셌다 (다음엔 그다음 대사). */
+  /** 마음 점수 더하기 (♥가 오르면 일지에). */
+  const addPoints = (id: PersonId, n: number) => {
+    const f = extras.friends[id] ?? newFriend()
+    const next = { ...f, points: f.points + n }
+    setExtras((x) => ({ ...x, friends: { ...x.friends, [id]: { ...(x.friends[id] ?? newFriend()), points: (x.friends[id]?.points ?? 0) + n } } }))
+    if (heartsOf(next) > heartsOf(f)) addLog({ day, who: personName(id), text: `사이가 더 가까워졌다. (♥ ${heartsOf(next)})`, kind: 'system' })
+  }
+  /** 받은 물건을 창고에 넣는다 (작물 · 광석 · 가공품). */
+  const receive = (x: Need) => {
+    if (x.kind === 'produce') setInventory((inv) => ({ ...inv, [x.id]: { ...inv[x.id], [x.grade]: inv[x.id][x.grade] + x.n } }))
+    else if (x.kind === 'ore') setExtras((e) => ({ ...e, mine: { ...e.mine, ores: { ...e.mine.ores, [x.id]: e.mine.ores[x.id] + x.n } } }))
+    else if (x.kind === 'art') setExtras((e) => ({ ...e, mill: { ...e.mill, goods: { ...e.mill.goods, [x.id]: e.mill.goods[x.id] + x.n } } }))
+  }
+  const dropMail = (id: number) => setExtras((x) => ({ ...x, mail: x.mail.filter((m) => m.id !== id) }))
+  /** 편지를 읽었다: 안부 편지는 처음 읽을 때 마음 +1. */
+  const readMail = (id: number) => {
+    const m = extras.mail.find((x) => x.id === id)
+    if (!m || m.read) return
+    setExtras((x) => ({ ...x, mail: x.mail.map((y) => (y.id === id ? { ...y, read: true } : y)) }))
+    if (m.kind === 'hello') addPoints(m.from, HELLO_POINTS)
+  }
+  /** 선물 편지: 동봉한 것을 받는다. */
+  const takeMailGift = (id: number) => {
+    const m = extras.mail.find((x) => x.id === id)
+    if (!m?.gift) return
+    receive(m.gift)
+    dropMail(id)
+    addLog({ day, who: personName(m.from), text: `편지에 동봉한 ${itemName(m.gift)} ${m.gift.n}개를 받았다.`, kind: 'system' })
+    flash(`${itemName(m.gift)} ${m.gift.n}개를 받았어요!`)
+  }
+  /** 부탁 편지: 바라는 것을 보내고 사례를 받는다. */
+  const answerMail = (id: number) => {
+    const m = extras.mail.find((x) => x.id === id)
+    if (!m?.need) return false
+    if (needHave(m.need) < m.need.n) {
+      flash('보낼 물건이 모자라요.')
+      return false
+    }
+    give(m.need)
+    dropMail(id)
+    earn(m.gold ?? 0)
+    addPoints(m.from, ASK_POINTS)
+    addLog({ day, who: personName(m.from), text: `부탁한 ${itemName(m.need)}을(를) 보내 주었다. +${m.gold}G`, kind: 'system' })
+    flash(`${personName(m.from)}에게 보냈어요! +${m.gold}G`)
+    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+    return true
+  }
   const tellLine = (id: PersonId) => setExtras((x) => ({ ...x, friends: { ...x.friends, [id]: { ...(x.friends[id] ?? newFriend()), told: (x.friends[id]?.told ?? 0) + 1 } } }))
   const storyNow = extras.castle.open ? chapterNow(extras.story, rankOf(extras.castle.favor)) : null
   /** 왕국 이야기: 지금 장의 부탁을 바친다. */
@@ -2240,6 +2306,10 @@ export function useFarmGame() {
   }
 
   return {
+    readMail,
+    takeMailGift,
+    answerMail,
+    dropMail,
     upgradeIsleTool,
     buyFertPlus,
     isleCost: (t: IsleToolId) => tool2(t).cost,
