@@ -503,7 +503,7 @@ export default function GameScreen() {
         )}
         <View style={StyleSheet.absoluteFill} pointerEvents={menuOpen ? 'none' : 'box-none'}>
           <IslandLife island={here} season={g.season} cx={cx} cy={cy} />
-          {here === 'farm' && <FarmVisitor day={g.day} cx={cx} cy={cy} talk={{ season: g.season, rain: g.rain, weather: g.weather, rank: rank >= 1 ? RANKS[rank].title : undefined }} />}
+          {here === 'farm' && <FarmVisitor friends={g.extras.friends} day={g.day} cx={cx} cy={cy} talk={{ season: g.season, rain: g.rain, weather: g.weather, rank: rank >= 1 ? RANKS[rank].title : undefined, name: g.extras.profile?.name, call: callOf(g.extras.profile) }} />}
           <IslandMonster g={g} island={here} cx={cx} cy={cy} onOpen={setMonsterAsk} />
         </View>
         </SlideIn>

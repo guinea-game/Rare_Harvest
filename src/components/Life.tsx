@@ -1,5 +1,6 @@
 // 섬이 살아 움직이게: 물빛 반짝임 · 깃발 · 등불 · 굴뚝 연기 · 날아가는 새, 계절 축제 꾸밈, 농장에 놀러 오는 이웃, 기력이 줄면 지는 노을.
 
+import { heartsOf, type Friend } from '../game/friends'
 import { Image } from 'expo-image'
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -91,10 +92,10 @@ export function IslandLife({ island, season, cx, cy }: { island: Island; season:
   )
 }
 
-/** 농장에 놀러 온 이웃 (광장 사람 중 하루에 한 명): 오솔길을 걷다가 누르면 한마디. */
-export function FarmVisitor({ day, cx, cy, talk }: { day: number; cx: number; cy: number; talk: FolkTalk }) {
-  const ids = Object.keys(folk) as FolkId[]
-  const id = ids[(day * 5 + 3) % ids.length]
+/** 농장에 놀러 온 이웃: 마음(♥)이 하나 이상인 광장 사람 중 하루에 한 명. 오솔길을 걷다가 누르면 한마디. 친한 사람이 없으면 아무도 안 온다. */
+export function FarmVisitor({ day, cx, cy, talk, friends }: { day: number; cx: number; cy: number; talk: FolkTalk; friends: Partial<Record<FolkId, Friend>> }) {
+  const ids = (Object.keys(folk) as FolkId[]).filter((f) => heartsOf(friends[f]) >= 1)
+  const id = ids.length ? ids[(day * 5 + 3) % ids.length] : null
   const [say, setSay] = useState<{ text: string; n: number } | null>(null)
   useEffect(() => {
     if (!say) return
@@ -103,6 +104,7 @@ export function FarmVisitor({ day, cx, cy, talk }: { day: number; cx: number; cy
   }, [say])
   const route = ROUTES.farm
   const start = 4
+  if (!id) return null
   const r = startAt(route, start)
   return (
     <Walker cx={cx} cy={cy} route={r} sheet={folk[id]} tall={24} label={`놀러 온 ${FOLK_LINES[id].name}`} onPress={() => setSay((s) => ({ text: folkLine(id, talk, s?.text), n: (s?.n ?? 0) + 1 }))}>
