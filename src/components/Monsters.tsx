@@ -75,7 +75,7 @@ export function IslandMonster({ g, island, cx, cy, onOpen }: { g: FarmGame; isla
         // 수달 도깨비: 누르면 다 찬 통발을 한 번에 걷는다.
         if (m === 'otter' && !off && g.otterCollect() > 0) return setSay((s) => ({ text: '통발 걷어 왔어요! 퐁당!', n: (s?.n ?? 0) + 1 }))
         // 돌멩이 골렘: 누르면 돌덩이를 한 번에 깬다 (한 번에 구리 하나).
-        if (m === 'golem' && !off && g.golemBreak() > 0) return setSay((s) => ({ text: '우... 돌... 깼다!', n: (s?.n ?? 0) + 1 }))
+        if (m === 'golem' && !off && g.golemBreak() > 0) return setSay((s) => ({ text: '우... 바위... 깼다!', n: (s?.n ?? 0) + 1 }))
         // 구름 양: 누르면 동물들이 내놓은 산물을 한 번에 걷는다.
         if (m === 'fluff' && !off && g.fluffCollect() > 0) return setSay((s) => ({ text: '산물 다 모아 왔어요~ 폭신폭신!', n: (s?.n ?? 0) + 1 }))
         const lines = MONSTERS[m].lines
@@ -145,7 +145,7 @@ export function TameModal({ g, m, onClose }: { g: FarmGame; m: MonsterId; onClos
       )}
       {mon.tamed && !up && <T bold style={{ fontSize: 12, color: '#c8902a' }}>최고 레벨!{dailySnack(m) ? ' 간식은 이틀에 한 번만 먹어요.' : ''}</T>}
       {mon.tamed && countsWork(m) && <T style={styles.note}>다음 {ingName(info.food)}까지 {Math.max(0, perSnack(m, mon) - workDone(m, mon))}{m === 'acorn' ? '그루' : m === 'otter' ? '마리' : '개'} 남았어요.</T>}
-      {!mon.tamed && <T style={styles.note}>{dailySnack(m) ? '길들이면 아침마다 같은 먹이를 간식으로 하나 먹고 일해요. 간식이 없으면 그날은 쉬어요.' : (m === 'acorn' ? '길들이면 밤마다 가지치기를 대신 해 줘요. 6그루를 칠 때마다 사과를 하나 먹고 (레벨이 오르면 9 · 12그루), 사과가 없으면 멈춰요.' : m === 'golem' ? '길들이면 누를 때마다 광석 없는 돌덩이를 한 번에 2개 깨 줘요 (레벨이 오르면 4 · 6개). 한 번 깰 때마다 구리 광석을 하나 먹어요.' : m === 'otter' ? '길들이면 누를 때마다 다 찬 통발을 한 번에 걷어 줘요. 6마리를 걷을 때마다 붕어를 하나 먹고 (레벨이 오르면 12 · 18마리), 붕어가 없으면 멈춰요.' : '길들이면 누를 때마다 동물들이 내놓은 산물을 한 번에 걷어 줘요. 6개를 걷을 때마다 양털을 하나 먹고 (레벨이 오르면 12 · 18개), 양털이 없으면 멈춰요.')}</T>}
+      {!mon.tamed && <T style={styles.note}>{dailySnack(m) ? '길들이면 아침마다 같은 먹이를 간식으로 하나 먹고 일해요. 간식이 없으면 그날은 쉬어요.' : (m === 'acorn' ? '길들이면 밤마다 가지치기를 대신 해 줘요. 6그루를 칠 때마다 사과를 하나 먹고 (레벨이 오르면 9 · 12그루), 사과가 없으면 멈춰요.' : m === 'golem' ? '길들이면 누를 때마다 바위를 한 번에 2개 깨 줘요 (레벨이 오르면 4 · 6개). 한 번 깰 때마다 구리 광석을 하나 먹어요.' : m === 'otter' ? '길들이면 누를 때마다 다 찬 통발을 한 번에 걷어 줘요. 6마리를 걷을 때마다 붕어를 하나 먹고 (레벨이 오르면 12 · 18마리), 붕어가 없으면 멈춰요.' : '길들이면 누를 때마다 동물들이 내놓은 산물을 한 번에 걷어 줘요. 6개를 걷을 때마다 양털을 하나 먹고 (레벨이 오르면 12 · 18개), 양털이 없으면 멈춰요.')}</T>}
     </Modal>
   )
 }

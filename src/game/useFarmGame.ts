@@ -1448,34 +1448,40 @@ export function useFarmGame() {
     float(ROCK_FLOAT + slot, ore ? `+${n} ${ORES[ore].name}` : '돌덩이뿐이네', ore === 'gem' || gem ? 'gem' : 'unearth', ore === 'gem' || ore === 'gold')
     haptic(() => Haptics.impactAsync(ore === 'gem' || gem ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Medium))
   }
-  /** 돌멩이 골렘을 누르면: 광석 없는 돌덩이를 한 번에 몇 개 깬다 (Lv.1 2 · Lv.2 4 · Lv.3 6, 기력 안 듦). 한 번에 구리 광석 하나를 먹는다.
-   * 깬 돌덩이는 직접 깰 때처럼 가끔 구리 · 다이아가 나오고, 그 자리에는 다음 날 새 바위가 솟는다. 돌려주는 값: 깬 수. */
+  /** 돌멩이 골렘을 누르면: 바위(광석 바위 포함)를 한 번에 몇 개 깬다 (Lv.1 2 · Lv.2 4 · Lv.3 6, 기력 안 듦). 한 번에 구리 광석 하나를 먹는다.
+   * 깬 바위에서는 직접 깰 때처럼 광석 · 다이아가 나오고, 그 자리에는 다음 날 새 바위가 솟는다. 돌려주는 값: 깬 수. */
   const golemBreak = () => {
     const mon = extras.monsters.golem
     if (!mon.tamed || !isOn(mon) || !extras.mine.open) return 0
     const { rocks, ores } = extras.mine
-    const stones = rocks.flatMap((r, i) => (r?.kind === 'stone' ? [i] : []))
-    if (!stones.length) return 0
+    const left = rocks.flatMap((r, i) => (r ? [i] : []))
+    if (!left.length) {
+      flash('깰 바위가 없어요. 내일 아침 새 바위가 솟아요.')
+      return 0
+    }
     if (ores.copper < 1) {
       flash('돌멩이 골렘이 배고파해요. 구리 광석이 있어야 깨 줘요.')
       return 0
     }
-    const pick = stones.slice(0, GOLEM_CLEAR[levelOf(mon) - 1])
-    let copper = -1
+    const pick = left.slice(0, GOLEM_CLEAR[levelOf(mon) - 1])
+    const got = { ...ores, copper: ores.copper - 1 }
     let gems = 0
     for (const slot of pick) {
-      const got = Math.random() < STONE_COPPER ? 1 + (extra('pick') ? 1 : 0) : 0
-      copper += got
-      if (Math.random() < MINE_DIAMOND) gems++
+      const rock = rocks[slot]!
+      const ore: OreId | null = rock.kind === 'stone' ? (Math.random() < STONE_COPPER ? 'copper' : null) : rock.kind
+      const [lo, hi] = rock.kind === 'stone' ? [1, 1] : ORE_YIELD[rock.kind]
+      const n = ore ? randInt(lo, hi) + (extra('pick') ? 1 : 0) : 0
+      if (ore) got[ore] += n
+      if (Math.random() < (rock.kind === 'gem' ? GEM_DIAMOND : MINE_DIAMOND)) gems++
       gainXp(XP.harvest)
-      float(ROCK_FLOAT + slot, got ? `+${got} ${ORES.copper.name}` : '와장창!', 'unearth')
+      float(ROCK_FLOAT + slot, ore ? `+${n} ${ORES[ore].name}` : '와장창!', ore === 'gem' ? 'gem' : 'unearth', ore === 'gem' || ore === 'gold')
     }
-    setMine({ rocks: rocks.map((r, i) => (pick.includes(i) ? null : r)), ores: { ...ores, copper: ores.copper + copper } })
+    setMine({ rocks: rocks.map((r, i) => (pick.includes(i) ? null : r)), ores: got })
     if (gems) {
       setDiamonds((d) => d + gems)
       addLog({ day, who: '광산', text: `돌멩이 골렘이 깬 바위에서 다이아몬드 ${gems}개가 나왔다!`, kind: 'rare' })
     }
-    flash(`돌멩이 골렘이 돌덩이 ${pick.length}개를 깼어요! (구리 광석 1개를 먹었어요)`)
+    flash(`돌멩이 골렘이 바위 ${pick.length}개를 깼어요! (구리 광석 1개를 먹었어요)`)
     haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium))
     return pick.length
   }
