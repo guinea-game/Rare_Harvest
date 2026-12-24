@@ -26,6 +26,8 @@ export const BG_H = 270 * PX
 export const SIDE_W = 180 * PX
 /** 배경 그림보다 위로 더 그려 둔 하늘의 높이. */
 export const SKY_UP = 90 * PX
+/** 성섬 그림은 2배 성 때문에 위로 112줄 더 길다 (tools/pixel-art/castlecompose.py 의 EXT). */
+export const CASTLE_UP = 112 * PX
 export const snap = (v: number) => {
   'worklet'
   return Math.round(v / 2) * 2

@@ -169,51 +169,8 @@ const STAGES = [
     /** 담쟁이: 벽 밑동에서 위로 뻗는 덩굴. */
     const ivy = (x, y, n, seed) => { for (let j = 0; j < n; j++) { const dx = Math.round(Math.sin(j * 0.7 + seed) * 2); L.rect(x + dx, y - j, j % 3 ? 2 : 3, 1, LEAF[3 + (j % 2)]); } };
 
-    // 원경 성섬처럼: 가운데 좁고 높은 본성 탑 + 빨간 첨탑, 그 양옆 파란 지붕 탑, 아래는 낮은 성벽과 빨간 지붕 탑.
-    const NAVY = rampFrom([0x16285a, 0x2a4a94, 0x4a70c0], 4);
-    // 낮은 성벽 (총안 · 돌출부 · 버팀벽)
-    paintSurface(L, shapeRect(cx - 110, 82, 220, 26), formFlat(), { ramp: WALL, body: 4, occ: 0, pattern: patternOf('courses', { cell: 4, seed: 9 }) }, { z: 0.512 });
-    ink(0.511); machicolation(cx - 110, cx + 110, 82); crenels(cx - 110, cx + 110, 78, WALL[4]); L.rect(cx - 110, 106, 220, 2, WALL[1]);
-    for (const bx of [cx - 84, cx - 66, cx + 64, cx + 82]) L.rect(bx, 88, 2, 18, WALL[2]);
-    // 아래 양옆 빨간 지붕 탑 (방패 문장 · 담쟁이)
-    tower(cx - 104, 62, 26, 112, ROOF, 0.506, { k: 1.15, shield: true });
-    tower(cx + 104, 62, 26, 112, ROOF, 0.506, { k: 1.15, shield: true });
-    ink(0.49); ivy(cx - 115, 110, 16, 1); ivy(cx - 94, 110, 10, 2); ivy(cx + 92, 110, 12, 3); ivy(cx + 114, 110, 18, 4);
-    // 본성: 좁고 높게 (아래는 성문, 위로 창이 줄지어)
-    paintSurface(L, shapeRect(cx - 36, 40, 72, 68), formFlat(), { ramp: WALL, body: 5, occ: 0, pattern: patternOf('courses', { cell: 4, seed: 11 }) }, { z: 0.508 });
-    ink(0.507); machicolation(cx - 36, cx + 36, 40); crenels(cx - 36, cx + 36, 36, WALL[5]);
-    for (const px of [cx - 36, cx + 34]) { L.rect(px, 44, 2, 64, WALL[2]); L.rect(px, 44, 1, 64, WALL[6]); }
-    L.rect(cx - 36, 63, 72, 1, WALL[6]); L.rect(cx - 36, 64, 72, 1, WALL[1]);
-    win(cx - 32, 48, 4, 9); win(cx + 28, 48, 4, 9); win(cx - 32, 70, 4, 9); win(cx + 28, 70, 4, 9);
-    // 본성 위 가운데 높은 탑 (장미창 · 창 기둥) 과 빨간 첨탑
-    paintSurface(L, shapeRect(cx - 17, 14, 34, 26), formRound({ of: 'cylinder', box: [cx - 17, 14, 34, 26], bands: 4, light: [-1, -0.4] }), { ramp: WALL, body: 5, occ: 0, pattern: patternOf('courses', { cell: 4, seed: 15 }) }, { z: 0.506 });
-    ink(0.49); machicolation(cx - 18, cx + 18, 14); crenels(cx - 18, cx + 18, 10, WALL[5], 4);
-    paintSurface(L, shapePoly([cx - 21, 10, cx, -6, cx + 21, 10]), formRound({ of: 'cone', box: [cx - 21, -6, 42, 16], bands: 3, light: [-1, -0.4] }), { ramp: ROOF, body: 3, occ: 0, pattern: patternOf('scales', { cell: 3, seed: 21 }) }, { z: 0.504 });
-    ink(0.488); L.rect(cx - 21, 9, 42, 1, GOLD[2]);
-    L.rect(cx - 6, 18, 12, 12, GOLD[2]); L.rect(cx - 5, 19, 10, 10, GLASS[0]); L.rect(cx - 3, 20, 6, 8, GLASS[1]); L.rect(cx - 5, 23, 10, 2, GOLD[3]); L.rect(cx - 1, 19, 2, 10, GOLD[3]); L.rect(cx - 1, 23, 2, 2, RED[2]);
-    WINDOWS.push([cx - 5, 19, 10, 10]);
-    win(cx - 14, 32, 4, 6, false); win(cx + 10, 32, 4, 6, false);
-    // 본성 모서리 위 파란 지붕 탑 (원경의 파란 탑)
-    for (const sx of [-1, 1]) {
-      const x = cx + sx * 30, top = 26, w = 16, bot = 62, h = 20, z = 0.505;
-      paintSurface(L, shapeRect(x - w / 2, top, w, bot - top), formRound({ of: 'cylinder', box: [x - w / 2, top, w, bot - top], bands: 4, light: [-1, -0.4] }), { ramp: WALL, body: 4, occ: 0, pattern: patternOf('courses', { cell: 4, seed: x }) }, { z });
-      ink(0.487); machicolation(x - w / 2 - 1, x + w / 2 + 1, top); crenels(x - w / 2 - 1, x + w / 2 + 1, top - 4, WALL[4], 4);
-      paintSurface(L, shapePoly([x - w / 2 - 3, top - 4, x, top - 4 - h, x + w / 2 + 3, top - 4]), formRound({ of: 'cone', box: [x - w / 2 - 3, top - 4 - h, w + 6, h], bands: 3, light: [-1, -0.4] }), { ramp: NAVY, body: 2, occ: 0, pattern: patternOf('scales', { cell: 3, seed: x + 3 }) }, { z: z - 0.002 });
-      ink(0.486); L.rect(x - w / 2 - 3, top - 5, w + 6, 1, GOLD[2]); L.rect(x, top - 4 - h - 3, 1, 3, GOLD[3]);
-      win(x - 2, top + 8, 4, 8); win(x - 2, top + 22, 4, 8);
-    }
-    // 휘장 (본관 앞)
-    for (const bx of [cx - 26, cx + 20]) { L.rect(bx, 46, 7, 28, RED[1]); L.rect(bx, 46, 7, 1, GOLD[3]); L.rect(bx + 2, 52, 3, 5, GOLD[3]); L.rect(bx + 3, 50, 1, 9, GOLD[2]); L.rect(bx, 73, 7, 1, GOLD[2]); L.put(bx, 74, RED[1]); L.put(bx + 6, 74, RED[1]); L.rect(bx + 1, 74, 5, 1, RED[0]); }
-    // 성문 위 발코니 (금 난간)
-    L.rect(cx - 15, 58, 30, 2, WALL[6]); L.rect(cx - 15, 60, 30, 1, WALL[1]); for (let x = cx - 14; x < cx + 15; x += 3) L.rect(x, 55, 1, 3, GOLD[3]); L.rect(cx - 15, 54, 30, 1, GOLD[2]);
-    // 큰 성문
-    L.rect(cx - 14, 80, 28, 28, ROCK[1]); for (let y = 70; y < 80; y++) { const w = Math.round(14 * Math.sqrt(1 - ((80 - y) / 11) ** 2)); L.rect(cx - w, y, w * 2, 1, ROCK[1]); }
-    L.rect(cx - 11, 80, 22, 28, WOOD[2]); for (let y = 73; y < 80; y++) { const w = Math.round(11 * Math.sqrt(1 - ((80 - y) / 8) ** 2)); L.rect(cx - w, y, w * 2, 1, WOOD[2]); }
-    L.rect(cx, 73, 1, 35, WOOD[0]); for (const y of [84, 96]) L.rect(cx - 11, y, 22, 1, WOOD[1]); for (const kx of [cx - 3, cx + 2]) L.rect(kx, 90, 1, 3, GOLD[3]);
-    for (let y = 74; y < 106; y += 4) for (const sx of [cx - 9, cx + 8]) L.put(sx, y, GOLD[2]);   // 징
-    L.rect(cx - 16, 68, 32, 2, GOLD[2]); L.rect(cx - 4, 63, 8, 6, GOLD[3]); L.rect(cx - 3, 64, 6, 4, RED[2]); L.put(cx, 62, GOLD[4]);
-    // 성문 옆 횃불
-    for (const tx of [cx - 20, cx + 18]) { L.rect(tx, 86, 2, 6, WOOD[1]); L.rect(tx - 1, 83, 4, 3, PETAL[3]); L.rect(tx, 82, 2, 2, PETAL[2]); }
+    // 성 건물은 여기서 그리지 않는다: 원경 성섬의 성을 2배로 키워 디테일을 더한 그림(castlekeep.py)을
+    // castlecompose.py 가 이 장면 위(위로 늘린 하늘까지)에 붙이고, 사열하는 기사들은 그 앞에 다시 얹는다.
     globalThis.__WINDOWS = WINDOWS;
 
     // ---------- 사열하는 기사들 (융단 양옆, 안쪽을 보며 창을 세웠다) ----------
@@ -226,7 +183,8 @@ const STAGES = [
       const sx = x + (face > 0 ? -3 : 3); L.rect(sx, y - 22, 1, 22, WOOD[1]); L.rect(sx, y - 24, 1, 2, WALL[6]);   // 창
       L.rect(x + (face > 0 ? 3 : -4), y - 9, 2, 5, RED[1]);   // 방패
     };
-    for (let k = 0; k < 4; k++) { const y = 118 + k * 13; knight(cx - 20 - k, y, 1); knight(cx + 19 + k, y, -1); knight(cx - 32 - k * 2, y, 1); knight(cx + 31 + k * 2, y, -1); }
+    // NO_KNIGHTS: castlecompose.py 가 기사만 골라내려고 기사 없는 판을 한 번 더 찍는다.
+    if (!globalThis.NO_KNIGHTS) for (let k = 0; k < 4; k++) { const y = 118 + k * 13; knight(cx - 20 - k, y, 1); knight(cx + 19 + k, y, -1); knight(cx - 32 - k * 2, y, 1); knight(cx + 31 + k * 2, y, -1); }
 
     // ---------- 정원 (양옆): 산울타리 화단, 꽃, 둥근 정원수, 작은 분수 ----------
     for (const side of [-1, 1]) {
@@ -256,7 +214,7 @@ const STAGES = [
       for (let y = by - 27; y < by - 8; y += 4) L.rect(cx - 30, y, 60, 1, WOOD[2]);
       L.rect(cx - 36, by - 40, 72, 6, RED[1]); L.rect(cx - 36, by - 40, 72, 1, RED[2]); L.rect(cx - 36, by - 35, 72, 1, RED[0]); L.rect(cx - 4, by - 41, 8, 8, GOLD[3]); L.rect(cx - 3, by - 40, 6, 6, GOLD[2]); L.rect(cx - 2, by - 39, 1, 1, GOLD[4]); }
     // 등불 기둥
-    { ink(0.47); for (const [lx, ly] of [[172, 204], [306, 204], [178, 112], [300, 112]]) { shadow(L, lx + 1, ly + 1, 4, 1); L.rect(lx, ly - 16, 2, 17, ROCK[1]); L.rect(lx - 1, ly - 19, 4, 4, ROCK[0]); L.rect(lx, ly - 18, 2, 2, PETAL[2]); } }
+    { ink(0.47); for (const [lx, ly] of [[172, 204], [306, 204]]) { shadow(L, lx + 1, ly + 1, 4, 1); L.rect(lx, ly - 16, 2, 17, ROCK[1]); L.rect(lx - 1, ly - 19, 4, 4, ROCK[0]); L.rect(lx, ly - 18, 2, 2, PETAL[2]); } }
     // 열기구 선착장 (왼쪽): 나무 덱과 매어 둔 열기구
     { const dx = 60, dy = 136;
       paintSurface(L, shapeRect(dx - 40, dy - 6, 64, 12), formPlane({ origin: [dx, dy + 6], pitch: 45 }), { ramp: WOOD, body: 4, occ: 0, pattern: patternOf('boards', { along: 'v', cell: 4, seed: 2 }) }, { z: 0.536 });

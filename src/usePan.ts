@@ -19,7 +19,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
  * 섬을 한 손가락으로 끌고 두 손가락으로 확대 · 축소한다. 손을 떼도 그대로 머문다.
  * 화면 위의 점 = (cx, cy) + (x, y) + z × (섬 위의 점 - (cx, cy)).
  */
-export function usePan({ w, h, cx, cy, scale }: { w: number; h: number; cx: number; cy: number; scale: number }) {
+export function usePan({ w, h, cx, cy, scale, up = 0 }: { w: number; h: number; cx: number; cy: number; scale: number; /** 위로 더 올려다볼 수 있는 만큼 (성섬의 높은 성). */ up?: number }) {
   const x = useSharedValue(0)
   const y = useSharedValue(0)
   const z = useSharedValue(1)
@@ -37,7 +37,7 @@ export function usePan({ w, h, cx, cy, scale }: { w: number; h: number; cx: numb
   const fit = (v: View): View => {
     const side = Math.max(0, Math.min(PAN_X + Math.max(0, v.z - 1) * (w / 2), (BG_W / 2 + SIDE_W - PX) * v.z - w / 2))
     const low = Math.ceil((h - cy - (BG_H / 2) * v.z) / 2) * 2
-    const high = Math.max(low, Math.floor(((BG_H / 2 + SKY_UP * 0.7) * v.z - cy) / 2) * 2)
+    const high = Math.max(low, Math.floor(((BG_H / 2 + SKY_UP * 0.7 + up) * v.z - cy) / 2) * 2)
     return { x: clamp(v.x, -Math.floor(side / 2) * 2, Math.floor(side / 2) * 2), y: clamp(v.y, low, high), z: v.z }
   }
   const show = (v: View, ms = 0) => {
@@ -91,6 +91,8 @@ export function usePan({ w, h, cx, cy, scale }: { w: number; h: number; cx: numb
     onResponderRelease: settle,
     onResponderTerminate: settle,
   }
+  /** 위로 dy 만큼 올려다본 자리로 (성섬에 들어갈 때 성이 보이게). */
+  const lift = (dy: number, ms = 0) => show({ x: 0, y: snap(dy), z: 1 }, ms)
   /** 처음 자리와 크기로. */
   const reset = (ms = 0) => show(HOME, ms)
   /** 밭 전체가 보이게. front: 밭 앞줄의 아래 끝 (cy 에서), floor: 그 끝이 닿아도 되는 화면 높이. */
@@ -108,5 +110,5 @@ export function usePan({ w, h, cx, cy, scale }: { w: number; h: number; cx: numb
   const style = useAnimatedStyle(() => ({
     transform: [{ translateX: x.value + (1 - z.value) * (cx - w / 2) }, { translateY: y.value + (1 - z.value) * (cy - h / 2) }, { scale: z.value }],
   }))
-  return { style, handlers, locate, reset, showField }
+  return { style, handlers, locate, reset, showField, lift }
 }

@@ -27,10 +27,7 @@ const LIFE: Partial<Record<Island, { strip: keyof typeof lifeLoops | 'smoke'; x:
     { strip: 'glint', x: 186, y: 168, phase: 0.8 },
     { strip: 'glint', x: 250, y: 138, phase: 0.5 },
   ],
-  castle: [
-    { strip: 'flag', x: 125, y: 1, phase: 0 },
-    { strip: 'flag', x: 357, y: 1, phase: 0.5 },
-  ],
+  // 성섬: 새 성(원경 성 2배)은 깃발을 그림에 갖고 있어 따로 펄럭이는 깃발을 두지 않는다.
   mine: [
     { strip: 'lantern', x: 216, y: 85, phase: 0 },
     { strip: 'lantern', x: 257, y: 85, phase: 0.5 },

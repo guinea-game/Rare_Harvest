@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
+import seasons
 from seasons import Land
 
 out = Path(sys.argv[1])
@@ -33,12 +34,16 @@ SCENES = {
     'mill': (False, ((238, 75, 4, 5), (376, 102, 3, 2), (206, 184, 2, 2), (276, 184, 2, 2)), [(150, 70, 1), (396, 80, 0)]),
     'village': (False, ((222, 87, 3, 2), (256, 87, 3, 2), (222, 97, 3, 2), (256, 97, 3, 2), (133, 97, 3, 2), (161, 97, 3, 2), (315, 100, 5, 4), (344, 100, 5, 4), (101, 173, 3, 2), (121, 173, 3, 2), (357, 173, 3, 2), (377, 173, 3, 2), (196, 100, 2, 2), (284, 100, 2, 2), (176, 182, 2, 2), (304, 182, 2, 2), (239, 155, 3, 3)), [(96, 90, 1), (400, 100, 0)]),
     'market': (False, ((182, 81, 5, 4), (198, 81, 5, 4), (274, 81, 5, 4), (290, 81, 5, 4), (120, 132, 2, 2), (360, 132, 2, 2), (190, 186, 2, 2), (290, 186, 2, 2)), [(92, 90, 1), (396, 90, 0)]),
-    'castle': (False, ((208, 48, 4, 9), (268, 48, 4, 9), (208, 70, 4, 9), (268, 70, 4, 9), (235, 19, 10, 10), (226, 32, 4, 6), (250, 32, 4, 6), (208, 34, 4, 8), (268, 34, 4, 8), (134, 69, 4, 7), (342, 69, 4, 7), (219, 83, 4, 4), (257, 83, 4, 4), (171, 186, 2, 2), (305, 186, 2, 2), (177, 94, 2, 2), (299, 94, 2, 2)), [(396, 80, 0)]),
+    # 성섬은 2배 성 때문에 위로 112줄 늘린 그림 (castlecompose.py): 좌표는 늘린 그림 기준.
+    'castle': (False, ((240, 82, 2, 8), (212, 102, 2, 8), (240, 106, 2, 8), (268, 108, 2, 8), (240, 130, 2, 8), (212, 148, 2, 12), (216, 148, 2, 12), (266, 148, 2, 12), (270, 148, 2, 12), (240, 154, 2, 8), (164, 176, 2, 8), (314, 176, 2, 8), (171, 298, 2, 2), (305, 298, 2, 2)), [(396, 192, 0)]),
 }
 for name, (flip, windows, drops) in SCENES.items():
-    land = Land(np.array(Image.open(here / f'{name}-scene/{name}.png').convert('RGB')).astype(int), None, pockets=() if name in ('castle', 'village', 'market') else (BRIDGE,))
+    img = np.array(Image.open(here / f'{name}-scene/{name}.png').convert('RGB')).astype(int)
+    up = img.shape[0] - 270                      # 성섬만 위로 늘린 줄 수
+    seasons.H = img.shape[0]
+    land = Land(img, None, pockets=() if name in ('castle', 'village', 'market') else (BRIDGE,), sky_ref=name == 'castle', top=up)
     alpha = np.where(land.sky, 0, 255)
-    for season, g in (('', land.farm), ('_autumn', land.autumn([], drops, (100, 380, 96, 204))), ('_winter', land.winter())):
+    for season, g in (('', land.farm), ('_autumn', land.autumn([], drops, (100, 380, 96 + up, 204 + up))), ('_winter', land.winter())):
         save(np.dstack([g, alpha]), f'{name}_front{season}', flip)
         night = land.night(g, windows)
         save(np.dstack([night, alpha]), f'{name}_night{season}', flip)
@@ -49,6 +54,8 @@ for name, (flip, windows, drops) in SCENES.items():
                 save(band, f'bridge_in{"_winter" if season == "_winter" else ""}{dark}', webp=False)
         if work and name == 'ranch' and not season:
             Image.fromarray(g.astype(np.uint8)).save(work / f'{name}.png')
+
+seasons.H = 270
 
 # ---------- 동물 ----------
 INK = '#4a2a2c'

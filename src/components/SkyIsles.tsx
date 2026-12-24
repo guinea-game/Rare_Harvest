@@ -12,7 +12,7 @@ import { ARTISANS, MACHINES, MACHINE_IDS, MILL_BATCH, MILL_LEVEL, MILL_PRICE, RE
 import { ORES } from '../game/mine'
 import { recipeOf as palRecipe } from '../game/companions'
 import { DECREE_FLOAT, MILL_FLOAT, type FarmGame, type Float } from '../game/useFarmGame'
-import { PX, colors, snap } from '../theme'
+import { BG_H, CASTLE_UP, PX, colors, snap } from '../theme'
 import { SkyLife } from './Ambience'
 import Backdrop, { backdropFrame } from './Backdrop'
 import { Walker } from './Farmyard'
@@ -247,7 +247,8 @@ export function Castle({ g, scene, cx, cy, disabled, onDecree, onFriend }: { g: 
       <Backdrop island="castle" scene={scene} cx={cx} cy={cy} />
       <View style={frame} pointerEvents="none">
         <SkyLife rain={g.rain} />
-        <Image source={castleScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
+        {/* 성이 장면보다 높아서 그림이 위로 CASTLE_UP 만큼 더 길다. */}
+        <Image source={castleScenes[scene].front} contentFit="fill" style={{ position: 'absolute', left: 0, right: 0, top: -CASTLE_UP, height: BG_H + CASTLE_UP }} />
       </View>
       <Gate g={g} cx={cx} cy={cy} onFriend={onFriend} />
       <Walker cx={cx} cy={cy} route={ROUTES.castle} skin={g.extras.skin} />

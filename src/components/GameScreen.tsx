@@ -11,7 +11,7 @@ import { toolCost, toolSprite } from '../game/tools'
 import { useFarmGame, type Float } from '../game/useFarmGame'
 import { PLACES, seenIsles } from '../game/world'
 import { SeenIsles } from './seen'
-import { BG_H, colors, snap } from '../theme'
+import { BG_H, CASTLE_UP, colors, snap } from '../theme'
 import { usePan } from '../usePan'
 import { useStage } from '../useStage'
 import Dim from './Dim'
@@ -83,7 +83,9 @@ export default function GameScreen() {
   // 배경보다 높은 화면(태블릿)에서는 배경을 바닥에 붙이고 위는 하늘색으로 잇는다.
   const cx = snap(w / 2)
   const cy = snap(Math.min(Math.max(h * 0.5 + 24, h - BG_H / 2), h - edges.bottom - TOOLBAR_H - 4 - FIELD_UP))
-  const pan = usePan({ w, h, cx, cy, scale })
+  const [place, setPlace] = useState<Island>('farm')
+  /** 성섬에서는 높은 성을 올려다볼 수 있게 위로 더 끌 수 있다. */
+  const pan = usePan({ w, h, cx, cy, scale, up: place === 'castle' ? CASTLE_UP : 0 })
   const { cols, rows } = fieldOf(g.level)
   const fieldW = TILE_W * cols + GAP * (cols - 1)
   const fieldH = TILE_H * rows + GAP * (rows - 1)
@@ -142,7 +144,6 @@ export default function GameScreen() {
   const { orchard, fishery, ranch, mine, mill, castle, village, market } = g.extras
   /** 왕궁 작위 단계 (0 평민 ~ 6 공작): 보이는 혜택이 단계마다 열린다. */
   const rank = rankOf(castle.favor)
-  const [place, setPlace] = useState<Island>('farm')
   // 세이브를 초기화하면 다리도 사라지므로 농장으로 돌아온다.
   // 처음엔 농장섬만 보이고, 레벨이 오르면 섬마다 팻말 · 다리 · 지도가 하나씩 생긴다.
   const seen = seenIsles(g.level, { orchard: orchard.open, fishery: fishery.open, ranch: ranch.open, mine: mine.open, mill: mill.open, castle: castle.open, village: village.open, market: market.open })
@@ -216,6 +217,8 @@ export default function GameScreen() {
     setSide(PLACES.indexOf(to) > PLACES.indexOf(here) ? 1 : -1)
     if (to === 'farm') seeFarm()
     else if (to === 'orchard') pan.showField(ORCHARD_FRONT, h - edges.bottom - TOOLBAR_H - 4)
+    // 성섬은 높은 성이 보이게 조금 올려다본 자리에서 시작한다.
+    else if (to === 'castle') pan.lift(CASTLE_UP * 0.75)
     else pan.reset()
     setPlace(to)
   }

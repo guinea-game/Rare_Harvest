@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import { raysSheet, type Island, type Scene } from '../assets'
 import { CROPS, GRADES, RARES, type CropId, type Grade, type RareId, type SpriteName } from '../game/data'
-import { colors } from '../theme'
+import { BG_H, CASTLE_UP, colors } from '../theme'
 import type { usePan } from '../usePan'
 import Backdrop, { backdropFrame } from './Backdrop'
 import Dim from './Dim'
@@ -202,7 +202,7 @@ export function NightTransition({ bgActive, show, day, rain, scene, island, nigh
       {/* 낮 배경과 같은 자리에 놓아, 농장이 그대로 밤이 되는 것처럼 보인다. */}
       <Animated.View style={[StyleSheet.absoluteFill, pan]}>
         <Backdrop island={island} scene={scene} night cx={cx} cy={cy} open={open} />
-        <Image source={night} contentFit="fill" style={backdropFrame(cx, cy)} />
+        <Image source={night} contentFit="fill" style={island === 'castle' ? { ...backdropFrame(cx, cy), top: cy - BG_H / 2 - CASTLE_UP, height: BG_H + CASTLE_UP } : backdropFrame(cx, cy)} />
       </Animated.View>
       {rain && <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(14,18,48,0.35)' }]} />}
       {STARS.map((s, i) => (
