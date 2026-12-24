@@ -644,6 +644,19 @@ export const monsterWalks = {
   golem: require('../assets/pixel/mon_golem.png'),
   fluff: require('../assets/pixel/mon_fluff.png'),
 }
+/** 섬의 작은 움직임 (가로 띠): 물빛 반짝임 · 펄럭이는 깃발 · 흔들리는 등불빛. */
+export const lifeLoops = {
+  glint: { source: require('../assets/pixel/life_glint.png'), frames: 6, fps: 8, w: 7, h: 5 },
+  flag: { source: require('../assets/pixel/life_flag.png'), frames: 4, fps: 6, w: 8, h: 6 },
+  lantern: { source: require('../assets/pixel/life_lantern.png'), frames: 4, fps: 5, w: 5, h: 7 },
+}
+/** 계절 축제 꾸밈 (섬마다 놓는다). w × h 는 원본 px. */
+export const festaDecor = {
+  봄: { source: require('../assets/pixel/festa_spring.png'), w: 36, h: 40 },
+  여름: { source: require('../assets/pixel/festa_summer.png'), w: 32, h: 36 },
+  가을: { source: require('../assets/pixel/festa_autumn.png'), w: 36, h: 36 },
+  겨울: { source: require('../assets/pixel/festa_winter.png'), w: 36, h: 44 },
+}
 /** 작위의 보이는 것들: 저택 84×64, 레드카펫 48×12, 금색 차양 60×10. */
 export const honorArt = { mansion: require('../assets/pixel/mansion.png'), carpet: require('../assets/pixel/red_carpet.png'), awning: require('../assets/pixel/awning_gold.png') }
 /** 왕실 가족 걷기 16×24px, 6프레임. */

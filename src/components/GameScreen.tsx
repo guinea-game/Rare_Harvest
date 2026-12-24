@@ -6,7 +6,7 @@ import Animated from 'react-native-reanimated'
 import { type FolkId, castleScenes, estateOf, farmTiers, marketScenes, villageScenes, icons, fisheryScenes, millScenes, mineScenes, orchardScenes, plazaScenes, ranchScenes, sceneOf, type Island } from '../assets'
 import { isFull } from '../game/fishery'
 import { isRipe } from '../game/orchard'
-import { CROPS, TOOLS, fieldOf, gradeId, type CropId, type SpriteName } from '../game/data'
+import { MAX_STAMINA, CROPS, TOOLS, fieldOf, gradeId, type CropId, type SpriteName } from '../game/data'
 import { toolCost, toolSprite } from '../game/tools'
 import { useFarmGame, type Float } from '../game/useFarmGame'
 import { PLACES, seenIsles } from '../game/world'
@@ -34,6 +34,7 @@ import Signpost from './Signpost'
 import Sprite from './Sprite'
 import SlideIn from './SlideIn'
 import WorldMap from './WorldMap'
+import { Dusk, FarmVisitor, IslandLife } from './Life'
 import { CastleHonors, LetterModal, RankCeremony } from './Honors'
 import { RANKS, RANK_CARPET, rankOf } from '../game/castle'
 import { IslandMonster, TameModal } from './Monsters'
@@ -454,12 +455,15 @@ export default function GameScreen() {
         </>
         )}
         <View style={StyleSheet.absoluteFill} pointerEvents={menuOpen ? 'none' : 'box-none'}>
+          <IslandLife island={here} season={g.season} cx={cx} cy={cy} />
+          {here === 'farm' && <FarmVisitor day={g.day} cx={cx} cy={cy} talk={{ season: g.season, rain: g.rain, weather: g.weather, rank: rank >= 1 ? RANKS[rank].title : undefined }} />}
           <IslandMonster g={g} island={here} cx={cx} cy={cy} onOpen={setMonsterAsk} />
         </View>
         </SlideIn>
         </Animated.View>
 
         <Weather rain={g.rain} special={g.weather} season={g.season} w={w} h={h} cx={cx} cy={cy} />
+        <Dusk stamina={g.stamina} max={MAX_STAMINA} h={h} />
         </Animated.View>
 
         {event?.kind === 'butterfly' && !away && !nightBg && (
