@@ -124,7 +124,7 @@ export const SKINS: { id: SkinId; name: string; price: Price; rank?: string }[] 
   { id: 'royal', name: '왕실 예복', price: {}, rank: '공작' },
 ]
 /** 옷 그림: 여자 농부는 같은 옷의 여자 그림. */
-export const skinSprite = (id: SkinId, gender?: Gender | null) => (gender === 'f' ? (`skin_f_${id}` as const) : id === 'straw' ? 'farmer' : (`skin_${id}` as const))
+export const skinSprite = (id: SkinId, gender?: Gender | null) => (gender === 'f' ? (`skin_f_${id}` as const) : (`skin_${id}` as const))
 
 /* ---------- 저장 ---------- */
 

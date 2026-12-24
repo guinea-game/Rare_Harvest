@@ -65,7 +65,7 @@ export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina,
           </View>
         </Trim>
         <Medallion size={unit} style={[styles.portrait, { marginTop: -unit / 2 }]}>
-          <Sprite name={skinSprite(skin, gender)} style={{ marginTop: skin === 'straw' && gender !== 'f' ? -4 : 0 }} />
+          <Sprite name={skinSprite(skin, gender)} />
         </Medallion>
       </Pressable>
 
