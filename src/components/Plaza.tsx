@@ -66,8 +66,9 @@ function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onEr
     }
     const text = folkLine(id, talk, say?.text)
     setSay((s) => ({ text, n: (s?.n ?? 0) + 1 }))
-    onFriend(id, text)
   }
+  /** 꾹 누르면 친해지기 창 (방금 한 말 또는 새 말과 함께). */
+  const detail = () => onFriend(id, say?.text ?? folkLine(id, talk))
   const line = heard ?? say
   const walks = x1 !== undefined
   const move = useAnimatedStyle(() => {
@@ -83,7 +84,7 @@ function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onEr
   })
   return (
     <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: frame.left - FOLK_W / 2, top: frame.top + y * PX - FOLK_H, width: FOLK_W, height: FOLK_H }, (line || errand) && styles.talking, move]}>
-      <Pressable onPress={speak} hitSlop={8} accessibilityRole="button" accessibilityLabel={`${FOLK_LINES[id].name}에게 말 걸기`} style={StyleSheet.absoluteFill}>
+      <Pressable onPress={speak} onLongPress={detail} delayLongPress={400} hitSlop={8} accessibilityRole="button" accessibilityLabel={`${FOLK_LINES[id].name}에게 말 걸기`} accessibilityHint="꾹 누르면 친해지기 창" style={StyleSheet.absoluteFill}>
         <View style={styles.shadow} />
         <Animated.View style={[{ width: FOLK_W, height: FOLK_H, overflow: 'hidden' }, face]}>
           <Animated.View style={[{ width: FOLK_W * 6, height: FOLK_H }, step]}>

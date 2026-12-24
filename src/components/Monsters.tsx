@@ -74,8 +74,8 @@ export function IslandMonster({ g, island, cx, cy, onOpen }: { g: FarmGame; isla
       onPress={() => {
         const lines = MONSTERS[m].lines
         setSay((s) => ({ text: off ? '쉬는 중이에요. 쿨쿨...' : hungry ? `내일 간식(${ingName(MONSTERS[m].food)})이 없어요... 없으면 쉬어야 해요.` : lines[((s?.n ?? 0) + 1) % lines.length], n: (s?.n ?? 0) + 1 }))
-        onOpen(m)
       }}
+      onLongPress={() => onOpen(m)}
     >
       {say && (
         <View key={say.n} style={styles.say} pointerEvents="none">

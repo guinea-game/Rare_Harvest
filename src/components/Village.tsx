@@ -56,7 +56,7 @@ const BUILDINGS: { id: string; label: string; x: number; y: number; w: number; h
 ]
 
 /** 마을을 걷는 동료: 누르면 말풍선 (하루 첫 대화엔 기분이 오른다). */
-function Pal({ g, who, cx, cy, start }: { g: FarmGame; who: PalId; cx: number; cy: number; start: number }) {
+function Pal({ g, who, cx, cy, start, onOpen }: { g: FarmGame; who: PalId; cx: number; cy: number; start: number; onOpen: (o: VillageOpen) => void }) {
   const p = g.extras.village[who]
   const [say, setSay] = useState<{ text: string; n: number } | null>(null)
   useEffect(() => {
@@ -79,6 +79,7 @@ function Pal({ g, who, cx, cy, start }: { g: FarmGame; who: PalId; cx: number; c
         g.talkTo(who)
         setSay((s) => ({ text: ready ? '아침에 알려 드릴 게 있어요! 제 가게로 와 주세요.' : palLine(who, p.mood), n: (s?.n ?? 0) + 1 }))
       }}
+      onLongPress={() => onOpen({ kind: 'house', who })}
     >
       {ready && !say && (
         <View style={styles.bang} pointerEvents="none">
@@ -121,8 +122,8 @@ export function Village({ g, scene, cx, cy, disabled, onOpen }: { g: FarmGame; s
         )
       })}
       <Walker cx={cx} cy={cy} route={ROUTES.village} skin={g.extras.skin} />
-      <Pal g={g} who="cook" cx={cx} cy={cy} start={4} />
-      {v.alchemist.here && <Pal g={g} who="alchemist" cx={cx} cy={cy} start={5} />}
+      <Pal g={g} who="cook" cx={cx} cy={cy} start={4} onOpen={onOpen} />
+      {v.alchemist.here && <Pal g={g} who="alchemist" cx={cx} cy={cy} start={5} onOpen={onOpen} />}
     </View>
   )
 }

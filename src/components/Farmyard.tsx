@@ -58,7 +58,7 @@ function Heart({ pop, w }: { pop: SharedValue<number>; w: number }) {
 const WALK_SPEED = 34
 
 /** 섬 길(route)을 따라 갈림목마다 쉬며 일하다가, 이어진 길 하나를 골라 걸어가는 농부. */
-export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부', onPress, children }: {
+export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부', onPress, onLongPress, children }: {
   cx: number
   cy: number
   skin?: SkinId
@@ -69,6 +69,8 @@ export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부'
   tall?: number
   label?: string
   onPress?: () => void
+  /** 꾹 누르기 (상태창 열기 등). */
+  onLongPress?: () => void
   /** 함께 움직이는 것 (말풍선 등). */
   children?: ReactNode
 }) {
@@ -135,8 +137,11 @@ export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부'
           poke()
           onPress?.()
         }}
+        onLongPress={onLongPress}
+        delayLongPress={400}
         hitSlop={14}
         accessibilityLabel={label}
+        accessibilityHint={onLongPress ? '꾹 누르면 자세히 보기' : undefined}
         style={StyleSheet.absoluteFill}
       >
         <View style={styles.shadow} />
