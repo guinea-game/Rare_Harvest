@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { interpolate, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
 import { folk, loops, type FolkId, plazaArt, plazaFesta, plazaLife, plazaScenes, type Scene } from '../assets'
-import { skinSprite, type SkinId } from '../game/shop'
+import type { SkinId } from '../game/shop'
 import { FOLK_ERRAND, FOLK_LINES, folkLine, type Errand, type FolkTalk } from '../game/folk'
 import type { FarmGame } from '../game/useFarmGame'
 import { Modal } from './Orchard'
@@ -134,7 +134,7 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
   balloon: boolean
   /** 가장 높은 훈장 이름 (없으면 없음). */
   honor?: string
-  /** 왕궁 작위 단계와 이름: 사람들이 작위로 부르고, 백작부터 분수에 얼굴 문양이 새겨진다. */
+  /** 왕궁 작위 단계와 이름: 사람들이 작위로 부른다. */
   rank?: number
   rankTitle?: string
   onBalloon: () => void
@@ -187,12 +187,6 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
       {PEOPLE.map((p, i) => p.y < 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} />)}
       {balloon && <PlazaBalloon x={frame.left + 418 * PX} y={frame.top + 96 * PX} open={castle} onPress={onBalloon} />}
       <Image source={art.fountain} contentFit="fill" style={at(240, 186, 64, 48)} pointerEvents="none" />
-      {(rank ?? 0) >= 4 && (
-        <View style={at(240, 166, 20, 20)} pointerEvents="none">
-          <Sprite name="emblem_ring" size={20 * PX} style={StyleSheet.absoluteFill} />
-          <Sprite name={skinSprite(skin)} size={14 * PX} style={{ position: 'absolute', left: 3 * PX, top: 3 * PX }} />
-        </View>
-      )}
       <PixelStrip {...plazaLife.water} loop style={at(240, 186, 64, 48)} />
       <Image source={plazaFesta[festa]} contentFit="fill" style={at(240, 208, 56, 28)} pointerEvents="none" />
       <Pressable onPress={onWish} accessibilityRole="button" accessibilityLabel={wished ? '소원 분수, 오늘은 빌었음' : '소원 분수, 동전 던지기'} style={at(240, 184, 56, 40)}>
