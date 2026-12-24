@@ -4,6 +4,7 @@ import type { Grade, ProduceId } from './data'
 import type { ArtisanId } from './mill'
 import type { OreId } from './mine'
 import type { RecipeId } from './companions'
+import type { HybridId } from './hybrids'
 
 export const CASTLE_LEVEL = 30
 export const CASTLE_PRICE = 10000
@@ -12,7 +13,7 @@ export const DECREE_SLOTS = 3
 export const DECREE_DAYS = 7
 
 /** 왕실이 바라는 것 하나. produce 는 등급까지 맞아야 한다. */
-export type Want = { kind: 'produce'; id: ProduceId; grade: Grade } | { kind: 'ore'; id: OreId } | { kind: 'art'; id: ArtisanId } | { kind: 'dish'; id: RecipeId } | { kind: 'potion'; id: RecipeId }
+export type Want = { kind: 'produce'; id: ProduceId; grade: Grade } | { kind: 'ore'; id: OreId } | { kind: 'art'; id: ArtisanId } | { kind: 'dish'; id: RecipeId } | { kind: 'potion'; id: RecipeId } | { kind: 'hybrid'; id: HybridId }
 export type Need = Want & { n: number }
 /** from: 의뢰를 보낸 왕실 사람 (없으면 왕 — 왕실 사람이 생기기 전의 저장). */
 export type Decree = { id: number; from?: Royal; needs: Need[]; gold: number; favor: number; diamonds: number; daysLeft: number }

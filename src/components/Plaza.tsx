@@ -41,7 +41,7 @@ const SAY_MS = 3200
 /** 부탁하는 말: {thing} 을 바라는 물건으로. */
 export const errandAsk = (e: Errand) => FOLK_ERRAND[e.folk].ask.replace('{thing}', `${needName(e.need)} ${e.need.n}개`)
 
-function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onErrand }: Person & {
+function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onErrand, onFriend }: Person & {
   frame: { left: number; top: number }
   talk: FolkTalk
   /** 이 사람이 부탁할 일이 있는지 (머리 위 !). */
@@ -49,6 +49,8 @@ function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onEr
   /** 밖에서 띄우는 말 (부탁을 들어준 뒤 고맙다는 말). */
   heard?: { text: string; n: number }
   onErrand: () => void
+  /** 친해지기 창 (오늘 한 말과 함께). */
+  onFriend: (id: FolkId, line: string) => void
 }) {
   const t = useLoop(ms, !useReducedMotion())
   const [say, setSay] = useState<{ text: string; n: number } | null>(null)
@@ -62,7 +64,9 @@ function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onEr
       setSay((s) => ({ text: errandAsk(errand), n: (s?.n ?? 0) + 1 }))
       return onErrand()
     }
-    setSay((s) => ({ text: folkLine(id, talk, s?.text), n: (s?.n ?? 0) + 1 }))
+    const text = folkLine(id, talk, say?.text)
+    setSay((s) => ({ text, n: (s?.n ?? 0) + 1 }))
+    onFriend(id, text)
   }
   const line = heard ?? say
   const walks = x1 !== undefined
@@ -115,7 +119,7 @@ const BUILDINGS: { id: PlazaShop; label: string; w: number; h: number; x: number
 const FESTA = { 봄: 'spring', 여름: 'summer', 가을: 'autumn', 겨울: 'winter' } as const
 
 /** 광장섬: 건물을 누르면 가게 창이 열린다. 분수 앞 장식은 계절마다 바뀐다. */
-export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, season, wished, onWish, castle, balloon, onBalloon, honor, weather = null, errand, heard, onErrand, rank, rankTitle }: {
+export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, season, wished, onWish, castle, balloon, onBalloon, honor, weather = null, errand, heard, onErrand, onFriend, rank, rankTitle }: {
   rain: boolean
   scene: Scene
   cx: number
@@ -144,6 +148,7 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
   errand: Errand | null
   heard: { folk: FolkId; text: string; n: number } | null
   onErrand: () => void
+  onFriend: (id: FolkId, line: string) => void
 }) {
   /** 같은 차림이 둘이면 앞사람이 말한다. */
   const first = (id?: FolkId) => (id ? PEOPLE.findIndex((p) => p.id === id) : -1)
@@ -184,7 +189,7 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
         <PixelStrip {...loops.smoke} loop phase={0.45} style={{ position: 'absolute', left: 156 * PX, top: 55 * PX }} />
         {!rain && scene !== 'winter' && <Butterflies />}
       </View>
-      {PEOPLE.map((p, i) => p.y < 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} />)}
+      {PEOPLE.map((p, i) => p.y < 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} onFriend={onFriend} />)}
       {balloon && <PlazaBalloon x={frame.left + 418 * PX} y={frame.top + 96 * PX} open={castle} onPress={onBalloon} />}
       <Image source={art.fountain} contentFit="fill" style={at(240, 186, 64, 48)} pointerEvents="none" />
       <PixelStrip {...plazaLife.water} loop style={at(240, 186, 64, 48)} />
@@ -196,7 +201,7 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
           </View>
         )}
       </Pressable>
-      {PEOPLE.map((p, i) => p.y >= 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} />)}
+      {PEOPLE.map((p, i) => p.y >= 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} onFriend={onFriend} />)}
     </View>
   )
 }

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { HYBRIDS } from '../game/hybrids'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
@@ -179,8 +180,8 @@ const DECREE_AT: [number, number][] = [
 const SCROLL_W = 14 * PX
 const SCROLL_H = 18 * PX
 
-export const needName = (x: Need) => (x.kind === 'produce' ? `${PRODUCE[x.id].name}${x.grade ? ` (${GRADES[x.grade].label})` : ''}` : x.kind === 'ore' ? ORES[x.id].name : x.kind === 'art' ? ARTISANS[x.id].name : palRecipe(x.id).name)
-export const needSprite = (x: Need): SpriteName => (x.kind === 'produce' ? (x.grade ? (gradeId(x.id, x.grade) as SpriteName) : x.id) : x.kind === 'ore' ? `ore_${x.id}` : x.kind === 'art' ? `art_${x.id}` : `rc_${x.id}`)
+export const needName = (x: Need) => (x.kind === 'hybrid' ? HYBRIDS[x.id].name : x.kind === 'produce' ? `${PRODUCE[x.id].name}${x.grade ? ` (${GRADES[x.grade].label})` : ''}` : x.kind === 'ore' ? ORES[x.id].name : x.kind === 'art' ? ARTISANS[x.id].name : palRecipe(x.id).name)
+export const needSprite = (x: Need): SpriteName => (x.kind === 'hybrid' ? `hy_${x.id}` : x.kind === 'produce' ? (x.grade ? (gradeId(x.id, x.grade) as SpriteName) : x.id) : x.kind === 'ore' ? `ore_${x.id}` : x.kind === 'art' ? `art_${x.id}` : `rc_${x.id}`)
 export const canFulfill = (g: FarmGame, d: Decree) => d.needs.every((x) => g.needHave(x) >= x.n)
 
 function Scroll({ from, ready, floats, onPress, label }: { from: Royal; ready: boolean; floats: Float[]; onPress: () => void; label: string }) {
