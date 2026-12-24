@@ -1359,6 +1359,11 @@ export type SpriteName =
   | 'puppy'
   | `puppy_${Exclude<DogId, 'mutt'>}`
   | `skin_${Exclude<SkinId, 'straw'>}`
+  | `rank_${1 | 2 | 3 | 4 | 5 | 6}`
+  | 'rank_flag'
+  | 'royal_letter'
+  | 'sword'
+  | 'emblem_ring'
   | `npc_${NpcId | 'anon'}`
   | DecoId
 

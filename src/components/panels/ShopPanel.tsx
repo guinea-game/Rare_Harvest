@@ -200,6 +200,8 @@ function Skins({ g }: { g: FarmGame }) {
         <Card key={k.id} art={art(skinSprite(k.id))} name={k.name} lines={[]}>
           {skins.includes(k.id) ? (
             <OwnedButton on={skin === k.id} now="입는 중" pick="입기" label={`${k.name} 입기`} onPress={() => g.wearSkin(k.id)} />
+          ) : k.rank ? (
+            <T style={{ fontSize: 11, color: '#8a7350', textAlign: 'center' }}>{k.rank} 작위를 받으면{'\n'}왕실에서 하사</T>
           ) : (
             <BuyButton name={k.name} price={k.price} g={g} onPress={() => g.buySkin(k.id)} />
           )}

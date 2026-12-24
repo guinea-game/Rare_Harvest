@@ -67,9 +67,25 @@ export const RANKS: { favor: number; title: string; diamonds: number }[] = [
   { favor: 260, title: '후작', diamonds: 16 },
   { favor: 450, title: '공작', diamonds: 25 },
 ]
+/** 작위 단계: 0 평민 · 1 기사 · 2 남작 · 3 자작 · 4 백작 · 5 후작 · 6 공작. 보이는 혜택이 이 단계에서 열린다. */
+export const RANK_FLAG = 2
+export const RANK_LETTER = 3
+export const RANK_CAPE = 4
+export const RANK_CARPET = 5
+export const RANK_DUKE = 6
+export const LETTERS = [
+  '여왕께서 그대의 밭 이야기를 즐겨 들으신다네. 작은 정성을 보내네.',
+  '왕자님이 그대 농장에 몰래 놀러 가고 싶다고 하셨다네. 비밀이네!',
+  '이번 수확제 연회에 그대의 작물이 올랐다네. 모두가 감탄했지.',
+  '왕국 기사단이 그대의 빵 덕분에 힘이 난다는군. 고맙네.',
+  '왕궁 정원사가 그대 과수원을 본받겠다고 하더군.',
+  '왕께서 그대의 이름을 연회에서 세 번이나 부르셨다네.',
+]
 export const rankOf = (favor: number) => RANKS.reduce((i, r, k) => (favor >= r.favor ? k : i), 0)
 
-export type CastleState = { open: boolean; decrees: (Decree | null)[]; favor: number }
+/** letter: 자작부터 아침마다 오는 왕실 편지 (읽으면 선물). */
+export type Letter = { text: string; gold: number; diamonds: number }
+export type CastleState = { open: boolean; decrees: (Decree | null)[]; favor: number; letter?: Letter | null }
 export const emptyCastle = (): CastleState => ({ open: false, decrees: Array(DECREE_SLOTS).fill(null), favor: 0 })
 
 /** 의뢰 후보: 바라는 것과 그 한 개의 값. */

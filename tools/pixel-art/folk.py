@@ -259,7 +259,58 @@ def alchemist(f):
     return d.done()
 
 
-PALS = {'cook': cook, 'alchemist': alchemist}
+def royal_king(f):
+    """왕: 금관, 흰 수염, 붉은 망토."""
+    d = Doll()
+    u = -bob(f) if f < 4 else 0
+    s2 = f % 4 if f < 4 else 0
+    d.r(3, 12 + u, 10, 10 - u, '#c02838')
+    d.r(3, 12 + u, 10, 2, '#fffaf0')
+    d.px([(5, 12 + u), (9, 12 + u), (12, 12 + u)], '#2e1a22')
+    d.r(6, 14 + u, 4, 8 - u, '#ffd860')
+    d.px([(5 + (s2 == 1), 22), (6 + (s2 == 1), 22), (9 - (s2 == 3), 22), (10 - (s2 == 3), 22)], '#3c2224')
+    head(d, '#f4f0ea', 7 + u, beard='#f4f0ea')
+    d.r(5, 4 + u, 6, 3, '#ffd860')
+    d.px([(5, 3 + u), (8, 3 + u), (10, 3 + u)], '#ffd860')
+    d.px([(7, 5 + u)], '#e03c3c')
+    d.r(12, 11 + u, 2, 2, SKIN)
+    if f == 5:
+        d.r(13, 4, 1, 8, '#a8b0b8')
+    return d.done()
+
+
+def royal_queen(f):
+    """여왕: 티아라, 긴 금발, 보라 드레스."""
+    d = Doll()
+    u = -bob(f) if f < 4 else 0
+    d.r(3, 12 + u, 10, 10 - u, '#8a4ac8')
+    d.r(4, 12 + u, 2, 10 - u, '#a870e0')
+    d.r(2, 20, 12, 2, '#6a30a0')
+    head(d, '#ffd47a', 7 + u)
+    d.r(4, 8 + u, 2, 7, '#ffd47a'); d.r(10, 8 + u, 2, 7, '#e0a848')
+    d.r(6, 6 + u, 4, 1, '#ffd860'); d.px([(7, 5 + u), (8, 5 + u)], '#ffd860'); d.px([(7, 6 + u)], '#c070f0')
+    d.px([(6, 13 + u), (7, 14 + u), (8, 14 + u), (9, 13 + u)], '#ffffff')
+    d.r(12, 13 + u + (f == 5), 2, 2, SKIN)
+    return d.done()
+
+
+def royal_prince(f):
+    """왕자: 금발, 작은 금 머리띠, 파란 옷에 붉은 망토."""
+    d = Doll()
+    u = -bob(f) if f < 4 else 0
+    legs(d, f % 4 if f < 4 else 0, '#f4ecdc', '#3c2224')
+    d.r(2, 12 + u, 3, 8, '#e0443c')
+    d.r(4, 12 + u, 8, 7, '#3f7ad0')
+    d.r(4, 12 + u, 8, 1, '#ffd860')
+    d.px([(7, 14 + u), (7, 16 + u)], '#ffd860')
+    head(d, '#ffd056', 7 + u)
+    d.px([(6, 6 + u), (9, 5 + u), (11, 6 + u)], '#ffd056')
+    d.r(5, 7 + u, 6, 1, '#ffd860')
+    d.r(12, 12 + u - (f == 5) * 3, 2, 2, SKIN)
+    return d.done()
+
+
+PALS = {'cook': cook, 'alchemist': alchemist, 'king': royal_king, 'queen': royal_queen, 'prince': royal_prince}
 
 
 FOLK = {'knight': knight, 'mage': mage, 'merchant': merchant, 'lady': lady, 'child': child, 'bard': bard, 'smith': smith, 'guard': guard}

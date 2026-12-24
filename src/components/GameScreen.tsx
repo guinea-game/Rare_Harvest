@@ -34,6 +34,8 @@ import Signpost from './Signpost'
 import Sprite from './Sprite'
 import SlideIn from './SlideIn'
 import WorldMap from './WorldMap'
+import { CastleHonors, LetterModal, RankCeremony, RedCarpet } from './Honors'
+import { RANKS, RANK_CARPET, rankOf } from '../game/castle'
 import { IslandMonster, TameModal } from './Monsters'
 import type { MonsterId } from '../game/monsters'
 import { BookModal, HouseModal, PalModal, VILLAGE_BRIDGE, Village, type VillageOpen } from './Village'
@@ -120,6 +122,8 @@ export default function GameScreen() {
     if (sceneReady) SplashScreen.hideAsync().catch(() => {})
   }, [sceneReady])
   const { orchard, fishery, ranch, mine, mill, castle, village, market } = g.extras
+  /** 왕궁 작위 단계 (0 평민 ~ 6 공작): 보이는 혜택이 단계마다 열린다. */
+  const rank = rankOf(castle.favor)
   const [place, setPlace] = useState<Island>('farm')
   // 세이브를 초기화하면 다리도 사라지므로 농장으로 돌아온다.
   // 처음엔 농장섬만 보이고, 레벨이 오르면 섬마다 팻말 · 다리 · 지도가 하나씩 생긴다.
@@ -147,6 +151,7 @@ export default function GameScreen() {
   const [villageOpen, setVillageOpen] = useState<VillageOpen | null>(null)
   const [marketOpen, setMarketOpen] = useState<MarketOpen | null>(null)
   const [monsterAsk, setMonsterAsk] = useState<MonsterId | null>(null)
+  const [letterOpen, setLetterOpen] = useState(false)
   /** 광장 사람의 부탁 창, 들어준 뒤 그 사람이 하는 고맙다는 말. */
   const [errandOpen, setErrandOpen] = useState(false)
   const [heard, setHeard] = useState<{ folk: FolkId; text: string; n: number } | null>(null)
@@ -185,7 +190,7 @@ export default function GameScreen() {
   }
   /** 왼쪽 아래 '방금 거둔 것' 버튼 (어느 섬에서나). 펼친 패널에서 창고를 연다. */
   const bag = <BagDrawer g={g} onOpenBag={() => setTab('bag')} />
-  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || villageAsk || marketAsk || villageOpen !== null || marketOpen !== null || monsterAsk !== null || merchantOpen || nightBg)
+  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || villageAsk || marketAsk || villageOpen !== null || marketOpen !== null || monsterAsk !== null || letterOpen || g.ceremony !== null || merchantOpen || nightBg)
   const ex = g.expansion
   // 다음 개간 칸 표시: 레벨 부족 / 골드 부족 / 지금 가능 을 확실히 구분한다.
   const lockState: LockState | undefined = ex ? (g.level < ex.level ? 'level' : g.gold < ex.price ? 'poor' : 'ready') : undefined
@@ -215,6 +220,7 @@ export default function GameScreen() {
       setVillageOpen(null)
       setMarketOpen(null)
       setMonsterAsk(null)
+      setLetterOpen(false)
       setErrandOpen(false)
       return true
     })
@@ -319,7 +325,7 @@ export default function GameScreen() {
       <View style={styles.root}>
         <View style={{ width: w, height: h, transform: [{ scale }] }}>
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
-            <Farmyard rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} onReady={() => setSceneReady(true)} />
+            <Farmyard rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} onReady={() => setSceneReady(true)} />
             {signs}
             <Weather rain={g.rain} special={g.weather} season={g.season} w={w} h={h} cx={cx} cy={cy} />
           </View>
@@ -345,7 +351,7 @@ export default function GameScreen() {
         <SlideIn key={here} from={side * w} skip={!moved}>
         {here === 'plaza' ? (
           <>
-            <Plaza rain={g.rain} scene={scene} cx={cx} cy={cy} skin={g.extras.skin} onOpen={setTab} fishery={fishery.open} season={g.season} wished={g.wishedToday} onWish={g.wish} weather={g.weather} errand={g.extras.errand} heard={heard} onErrand={() => setErrandOpen(true)} castle={castle.open} balloon={seen.castle} honor={g.extras.medals.length ? medalOf(g.extras.medals[g.extras.medals.length - 1]).name : undefined} onBalloon={() => (castle.open ? go('castle') : setCastleAsk(true))} />
+            <Plaza rain={g.rain} scene={scene} cx={cx} cy={cy} skin={g.extras.skin} onOpen={setTab} fishery={fishery.open} season={g.season} wished={g.wishedToday} onWish={g.wish} weather={g.weather} errand={g.extras.errand} heard={heard} onErrand={() => setErrandOpen(true)} castle={castle.open} balloon={seen.castle} rank={rank} rankTitle={RANKS[rank].title} honor={g.extras.medals.length ? medalOf(g.extras.medals[g.extras.medals.length - 1]).name : undefined} onBalloon={() => (castle.open ? go('castle') : setCastleAsk(true))} />
             <Signpost label="농장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 40} onPress={() => go('farm')} />
             {/* 어장으로 가는 오른쪽 다리 앞. 다리를 놓기 전에는 낡은 팻말. */}
             {seen.fishery && <Signpost label="어장" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!fishery.open} dot={fishery.traps.some((t) => t && isFull(t))} onPress={() => (fishery.open ? go('fishery') : setFishAsk('bridge'))} />}
@@ -380,7 +386,7 @@ export default function GameScreen() {
           </>
         ) : here === 'market' ? (
           <>
-            <Market g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onOpen={setMarketOpen} />
+            <Market g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onOpen={setMarketOpen} gilded={rank >= RANK_CARPET} />
             <Signpost label="광장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 4} onPress={() => go('plaza')} />
           </>
         ) : here === 'mill' ? (
@@ -391,6 +397,7 @@ export default function GameScreen() {
         ) : here === 'castle' ? (
           <>
             <Castle g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onDecree={setDecree} />
+            <CastleHonors rank={rank} cx={cx} cy={cy} />
             {!muleRun && !audience && <MuleStall cx={cx} cy={cy} rested={g.extras.tributeDay === g.day} onPress={() => setLoadOpen(true)} />}
             {muleRun && !audience && <MuleRun cx={cx} cy={cy} onArrive={() => setAudience(muleRun)} />}
             {/* 열기구 선착장 앞: 광장으로 돌아간다. */}
@@ -404,7 +411,7 @@ export default function GameScreen() {
         ) : (
         <>
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <Farmyard rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onHouse={() => setHomeOpen(true)} />
+          <Farmyard rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onHouse={() => setHomeOpen(true)} onLetter={castle.letter ? () => setLetterOpen(true) : undefined} />
         </View>
 
         {/* 밭 */}
@@ -447,6 +454,7 @@ export default function GameScreen() {
         </>
         )}
         <View style={StyleSheet.absoluteFill} pointerEvents={menuOpen ? 'none' : 'box-none'}>
+          {rank >= RANK_CARPET && <RedCarpet island={here} cx={cx} cy={cy} />}
           <IslandMonster g={g} island={here} cx={cx} cy={cy} onOpen={setMonsterAsk} />
         </View>
         </SlideIn>
@@ -464,7 +472,7 @@ export default function GameScreen() {
         {/* HUD · 툴바 · 팝업 */}
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
           <View style={[styles.header, { top: edges.top + 5, left: edges.left, right: edges.right }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
-            <Header skin={g.extras.skin} unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} onSettings={() => setTab('settings')} goldRef={goldRef} />
+            <Header rank={rank} skin={g.extras.skin} unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} onSettings={() => setTab('settings')} goldRef={goldRef} />
           </View>
           <View style={{ position: 'absolute', top: edges.top + unit + 14, left: edges.left, flexDirection: 'row', gap: 6 }} pointerEvents="none">
             <Calendar season={g.season} dayOfSeason={g.dayOfSeason} rain={g.rain} weather={g.weather} />
@@ -703,6 +711,8 @@ export default function GameScreen() {
               }}
             />
           )}
+          {letterOpen && castle.letter && <LetterModal letter={castle.letter} onRead={g.readLetter} onClose={() => setLetterOpen(false)} />}
+          {g.ceremony !== null && <RankCeremony rank={g.ceremony} skin={g.extras.skin} onClose={g.endCeremony} />}
           {monsterAsk && <TameModal g={g} m={monsterAsk} onClose={() => setMonsterAsk(null)} />}
           {villageOpen?.kind === 'pal' && <PalModal g={g} who={villageOpen.who} onClose={() => setVillageOpen(null)} />}
           {villageOpen?.kind === 'book' && <BookModal g={g} onClose={() => setVillageOpen(null)} />}

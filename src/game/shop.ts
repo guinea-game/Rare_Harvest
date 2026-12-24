@@ -98,8 +98,9 @@ export const DOG_CHANCE = 0.03
 /* ---------- 농부 옷 ---------- */
 
 /** 겉모습만 바뀐다. 맨 앞은 처음부터 가진 옷. */
-export type SkinId = 'straw' | 'braid' | 'berry' | 'frog' | 'bee' | 'wizard' | 'santa' | 'king'
-export const SKINS: { id: SkinId; name: string; price: Price }[] = [
+export type SkinId = 'straw' | 'braid' | 'berry' | 'frog' | 'bee' | 'wizard' | 'santa' | 'king' | 'noble' | 'royal'
+/** rank: 이 작위를 받으면 왕실에서 하사하는 옷 (상점에서 살 수 없다). */
+export const SKINS: { id: SkinId; name: string; price: Price; rank?: string }[] = [
   { id: 'straw', name: '밀짚모자', price: {} },
   { id: 'braid', name: '땋은 머리', price: { gold: 200 } },
   { id: 'berry', name: '딸기 모자', price: { gold: 400 } },
@@ -108,6 +109,8 @@ export const SKINS: { id: SkinId; name: string; price: Price }[] = [
   { id: 'wizard', name: '꼬마 마법사', price: { gold: 800 } },
   { id: 'santa', name: '산타', price: { gold: 800 } },
   { id: 'king', name: '작물의 왕', price: { diamonds: 10 } },
+  { id: 'noble', name: '귀족 망토', price: {}, rank: '백작' },
+  { id: 'royal', name: '왕실 예복', price: {}, rank: '공작' },
 ]
 export const skinSprite = (id: SkinId) => (id === 'straw' ? 'farmer' : (`skin_${id}` as const))
 

@@ -3,7 +3,7 @@
 import { Image } from 'expo-image'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { folk, marketScenes, type Scene } from '../assets'
+import { folk, honorArt, marketScenes, type Scene } from '../assets'
 import { TASTE_NAME, freshLeft, recipeOf, type RecipeId } from '../game/companions'
 import { MARKET_LEVEL, MARKET_PRICE, PRICES, SHELF_MAX, SKILL_NAME, WORKERS, WORK_DAYS, cashMax, shelfPrice, workerOf } from '../game/market'
 import type { FarmGame } from '../game/useFarmGame'
@@ -35,7 +35,7 @@ function Person({ id, x, y, dim }: { id: keyof typeof folk; x: number; y: number
 
 export type MarketOpen = { kind: 'shelf'; slot: number } | { kind: 'hire' } | { kind: 'regular' }
 
-export function Market({ g, scene, cx, cy, disabled, onOpen }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; onOpen: (o: MarketOpen) => void }) {
+export function Market({ g, scene, cx, cy, disabled, onOpen, gilded }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; onOpen: (o: MarketOpen) => void; /** 후작부터 가게 차양이 금색 줄무늬로. */ gilded?: boolean }) {
   const frame = backdropFrame(cx, cy)
   const m = g.extras.market
   const cap = cashMax(m.hires)
@@ -50,6 +50,7 @@ export function Market({ g, scene, cx, cy, disabled, onOpen }: { g: FarmGame; sc
         <SkyLife rain={g.rain} />
         <Image source={marketScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
       </View>
+      {gilded && STALL_X.map((x) => <Image key={x} source={honorArt.awning} contentFit="fill" pointerEvents="none" style={{ position: 'absolute', ...at(cx, cy, x - 30, 98), width: 60 * PX, height: 10 * PX }} />)}
       <View style={[styles.center, { left: sign.left - 100, top: sign.top - 2 }]} pointerEvents="none">
         <View style={[styles.tag, { backgroundColor: '#a8303c' }]}>
           <T bold style={styles.tagText}>오늘의 유행: {TASTE_NAME[m.trend]} 맛 (2배로 팔려요)</T>

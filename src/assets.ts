@@ -12,6 +12,18 @@ export const sprites: Record<SpriteName, number> = {
   skin_wizard: require('../assets/pixel/skin_wizard.png'),
   skin_santa: require('../assets/pixel/skin_santa.png'),
   skin_king: require('../assets/pixel/skin_king.png'),
+  skin_noble: require('../assets/pixel/skin_noble.png'),
+  skin_royal: require('../assets/pixel/skin_royal.png'),
+  rank_1: require('../assets/pixel/rank_1.png'),
+  rank_2: require('../assets/pixel/rank_2.png'),
+  rank_3: require('../assets/pixel/rank_3.png'),
+  rank_4: require('../assets/pixel/rank_4.png'),
+  rank_5: require('../assets/pixel/rank_5.png'),
+  rank_6: require('../assets/pixel/rank_6.png'),
+  rank_flag: require('../assets/pixel/rank_flag.png'),
+  royal_letter: require('../assets/pixel/royal_letter.png'),
+  sword: require('../assets/pixel/sword.png'),
+  emblem_ring: require('../assets/pixel/emblem_ring.png'),
   puppy_shiba: require('../assets/pixel/puppy_shiba.png'),
   puppy_corgi: require('../assets/pixel/puppy_corgi.png'),
   puppy_dalmatian: require('../assets/pixel/puppy_dalmatian.png'),
@@ -609,6 +621,10 @@ export const monsterWalks = {
   golem: require('../assets/pixel/mon_golem.png'),
   fluff: require('../assets/pixel/mon_fluff.png'),
 }
+/** 작위의 보이는 것들: 저택 84×64, 레드카펫 48×12, 금색 차양 60×10. */
+export const honorArt = { mansion: require('../assets/pixel/mansion.png'), carpet: require('../assets/pixel/red_carpet.png'), awning: require('../assets/pixel/awning_gold.png') }
+/** 왕실 가족 걷기 16×24px, 6프레임. */
+export const royalWalks = { king: require('../assets/pixel/pal_king.png'), queen: require('../assets/pixel/pal_queen.png'), prince: require('../assets/pixel/pal_prince.png') }
 export const palWalks = { cook: require('../assets/pixel/pal_cook.png'), alchemist: require('../assets/pixel/pal_alchemist.png') }
 /** 풍차섬 기계 32×30px, 2프레임 (0 쉼 · 1 일하는 중). */
 export const machineStrips = {
@@ -721,6 +737,8 @@ export const farmerWalks: Record<SkinId, number> = {
   wizard: require('../assets/pixel/farmer_walk_wizard.png'),
   santa: require('../assets/pixel/farmer_walk_santa.png'),
   king: require('../assets/pixel/farmer_walk_king.png'),
+  noble: require('../assets/pixel/farmer_walk_noble.png'),
+  royal: require('../assets/pixel/farmer_walk_royal.png'),
 }
 /** 강아지 종류별 띠. 크기와 프레임은 loops.dog 와 같다. */
 export const dogStrips: Record<DogId, number> = {

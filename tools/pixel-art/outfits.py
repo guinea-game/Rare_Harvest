@@ -79,6 +79,14 @@ SKINS = {
         ['.......kkkk.....', '.....kkRRRRkk...', '....kRRRRRkwwk..', '...kRRRRRRkwwk..', '..kRRRRRRRRkk...', '.kwwwwwwwwwwwk..', '.kWWWWWWWWWWWk..'],
         {'R': '#e8404c', 'w': '#ffffff', 'W': '#d4e0f0', 'b': '#e8404c', 'B': '#b02c3c', 'g': '#ffd35e', 'o': '#4a3038'}, None,
     ),
+    'noble': (
+        ['.......kkk......', '.....kkwwwk.....', '....kPPPPwk.....', '...kPPPPPPPk....', '..kPPqPPPPPPk...', '.kqqqqqqqqqqqk..', '..kkkkkkkkkkk...'],
+        {'P': '#5a2a8a', 'q': '#ffd35e', 'w': '#ffffff', 'b': '#6a3a9a', 'B': '#2c2c3c', 'g': '#ffd35e', 'o': '#3a2a2a'}, None,
+    ),
+    'royal': (
+        ['..k..k..k..k....', '.kyk.kyk.kyk....', '.kyykyyykyyk....', '.kyjyyryyjyk....', '.kRRRRRRRRRk....', '.kwkwkwkwkwk....', '................'],
+        {'j': '#6ac0ff', 'R': '#c02838', 'w': '#fffaf0', 'b': '#c02838', 'B': '#fffaf0', 'g': '#ffd35e', 'o': '#ffc83a'}, None,
+    ),
     'king': (
         ['................', '...k...k...k....', '..kyk.kyk.kyk...', '..kyykyyykyyk...', '..kyjyyryyjyk...', '..kYYYYYYYYYk...', '..kcccccccccck..'],
         {'j': '#6ac0ff', 'c': '#fff4e0', 'b': '#c83848', 'B': '#f4ecdc', 'w': '#c83848', 'g': '#ffd35e', 'o': '#ffc83a'}, None,

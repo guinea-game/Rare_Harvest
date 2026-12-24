@@ -5,7 +5,7 @@ import type { Special } from './weather'
 import type { Need, Want } from './castle'
 
 /** honor: 가진 훈장 중 가장 높은 것의 이름 (없으면 없음). 훈장을 받으면 사람들이 더 정중하게 대한다. */
-export type FolkTalk = { season: string; rain: boolean; weather: Special | null; honor?: string }
+export type FolkTalk = { season: string; rain: boolean; weather: Special | null; honor?: string; /** 왕궁 작위 이름 (기사부터): 사람들이 작위로 부른다. */ rank?: string }
 
 type Lines = { name: string; any: string[]; honor?: string[]; rain?: string[]; season?: Partial<Record<string, string[]>>; weather?: Partial<Record<Special, string[]>> }
 
@@ -120,7 +120,9 @@ export const FOLK_LINES: Record<FolkId, Lines> = {
 }
 
 /** 지금 날씨 · 계절에 맞는 말 하나 (방금 한 말은 피한다). */
-export function folkLine(id: FolkId, ctx: FolkTalk, last?: string, rnd: () => number = Math.random) {
+export function folkLine(id: FolkId, ctx: FolkTalk, last?: string, rnd: () => number = Math.random): string {
+  // 작위를 받은 뒤로는 절반쯤 작위로 부르며 말을 건넨다.
+  if (ctx.rank && rnd() < 0.5) return `${ctx.rank}님! ${folkLine(id, { ...ctx, rank: undefined }, last, rnd)}`
   const l = FOLK_LINES[id]
   // 훈장을 받은 뒤로는 절반쯤 정중한 인사를 건넨다. {훈장} 은 가장 높은 훈장 이름.
   if (ctx.honor && l.honor?.length && rnd() < 0.5) {

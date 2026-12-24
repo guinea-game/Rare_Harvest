@@ -97,7 +97,7 @@ import {
 } from './companions'
 import { MARKET_LEVEL, MARKET_PRICE, SHELF_MAX, payDay, sellDay, workerOf, type MarketState } from './market'
 import { GOLEM_CLEAR, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, SLIME_WATER, TAME_HEARTS, type MonsterId } from './monsters'
-import { CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
+import { LETTERS, RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
 import { BAITS, FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, PULL_COST, TRAP_NIGHTS, catchCount, catchFish, growTrap, isFull, type BaitId, type FisheryState } from './fishery'
@@ -239,6 +239,8 @@ export function useFarmGame() {
   const uid = useRef(Math.max(10, ...(save?.log ?? []).map((e) => e.id)))
   /** 방금 거둔 것 (최신이 앞, 종류별로 묶어 RECENT_MAX 종까지). 창고 패널에 미니 아이콘으로 보인다. 저장하지 않는다. */
   const [recent, setRecent] = useState<Recent[]>([])
+  /** 작위 수여식: 방금 오른 작위 단계 (보여 준 뒤 null). */
+  const [ceremony, setCeremony] = useState<number | null>(null)
   const addRecent = (crop: ProduceId, grades: Grade[]) =>
     setRecent((r) => {
       let id = r[0]?.id ?? 0
@@ -924,6 +926,12 @@ export function useFarmGame() {
       setCastle({ decrees })
       if (fresh) addLog({ day: next, who: '성섬', text: `왕실 게시판에 새 의뢰 ${fresh}장이 붙었다.`, kind: 'system' })
     }
+    // 자작부터: 아침마다 집 앞에 왕실 편지 (작은 선물, 가끔 다이아).
+    const rankNow = rankOf(extras.castle.favor)
+    if (rankNow >= RANK_LETTER && !extras.castle.letter) {
+      const letter = { text: pick(LETTERS), gold: Math.round((20 + Math.random() * 40) * rankNow / 10) * 10, diamonds: Math.random() < 0.1 ? 1 : 0 }
+      setExtras((x) => ({ ...x, castle: { ...x.castle, letter } }))
+    }
     let traps = extras.fishery.traps.map((t) => t && growTrap(t))
     const filled = traps.filter((t, i) => t && isFull(t) && !isFull(extras.fishery.traps[i]!)).length
     // 수달 도깨비: 빈 통발에 전에 넣던 미끼를 다시 넣는다 (지렁이가 없으면 사서).
@@ -1167,7 +1175,7 @@ export function useFarmGame() {
 
   const buySkin = (id: SkinId) => {
     const skin = SKINS.find((k) => k.id === id)
-    if (!skin || extras.skins.includes(id) || !pay(skin.price)) return
+    if (!skin || skin.rank || extras.skins.includes(id) || !pay(skin.price)) return
     setExtras((x) => ({ ...x, skins: [...x.skins, id], skin: id }))
     addLog({ day, who: '상점', text: `옷을 샀다: ${skin.name}`, kind: 'system' })
     flash(`새 옷으로 갈아입었어요! (${skin.name})`, { icon: skinSprite(id), color: '#8a5ac0' })
@@ -1480,6 +1488,16 @@ export function useFarmGame() {
   }
   const palLevel = (who: PalId) => masteryLevel(extras.village[who].mastery)
 
+  /** 집 앞 왕실 편지를 읽고 선물을 받는다. */
+  const readLetter = () => {
+    const l = extras.castle.letter
+    if (!l) return
+    setExtras((x) => ({ ...x, castle: { ...x.castle, letter: null } }))
+    earn(l.gold)
+    if (l.diamonds) setDiamonds((d) => d + l.diamonds)
+    addLog({ day, who: '왕실 편지', text: `편지와 함께 ${l.gold}G${l.diamonds ? ` · 다이아 ${l.diamonds}개` : ''}를 받았다.`, kind: 'system' })
+  }
+
   /* ---------- 길들인 몬스터 ---------- */
 
   /** 나와 있는 몬스터에게 좋아하는 먹이를 준다. 세 번 받으면 길들여진다. */
@@ -1710,6 +1728,10 @@ export function useFarmGame() {
     gainFame(d.favor)
     addLog({ day, who: '성섬', text: `왕실 의뢰를 채웠다! +${d.gold}G · 신임 +${d.favor}${d.diamonds ? ` · 다이아 ${d.diamonds}개` : ''}`, kind: 'system' })
     if (after > before) {
+      // 백작에는 귀족 망토, 공작에는 왕실 예복을 하사받는다.
+      const gifts = [...(after >= RANK_CAPE && before < RANK_CAPE ? (['noble'] as const) : []), ...(after >= RANK_DUKE && before < RANK_DUKE ? (['royal'] as const) : [])]
+      if (gifts.length) setExtras((x) => ({ ...x, skins: [...x.skins, ...gifts.filter((k) => !x.skins.includes(k))] }))
+      later(() => setCeremony(after), 400)
       addLog({ day, who: '왕실', text: `「${RANKS[after].title}」 작위를 받았다! 다이아 ${RANKS[after].diamonds}개를 하사받았다.`, kind: 'rare' })
       later(() => flash(`작위 수여! 이제 「${RANKS[after].title}」이에요. (다이아 +${RANKS[after].diamonds})`, { icon: 'diamond', color: '#c89a2a' }), 700)
     }
@@ -1928,6 +1950,22 @@ export function useFarmGame() {
   }
 
   /** 개발용: 오늘 날씨를 바로 바꾼다 (폭풍 · 그냥 비는 비가 오고, 나머지는 갠다). */
+  /** 개발용: 다음 작위까지 신임을 채워 수여식을 본다. */
+  const devRankUp = () => {
+    if (!__DEV__) return
+    const r = rankOf(extras.castle.favor)
+    const nxt = RANKS[r + 1]
+    if (!nxt) return flash('이미 공작이에요.')
+    const gifts = [...(r + 1 === RANK_CAPE ? (['noble'] as const) : []), ...(r + 1 === RANK_DUKE ? (['royal'] as const) : [])]
+    setExtras((x) => ({ ...x, castle: { ...x.castle, favor: nxt.favor }, skins: [...x.skins, ...gifts.filter((k) => !x.skins.includes(k))] }))
+    setDiamonds((d) => d + nxt.diamonds)
+    setCeremony(r + 1)
+  }
+  /** 개발용: 몬스터를 지금 섬에 불러낸다 (길들이기 전인 것만). */
+  const devMonsters = () => {
+    if (!__DEV__) return
+    setExtras((x) => ({ ...x, monsters: Object.fromEntries(MONSTER_IDS.map((m) => [m, { ...x.monsters[m], wild: !x.monsters[m].tamed }])) as typeof x.monsters }))
+  }
   const setDevWeather = (k: Special | 'rain' | null) => {
     if (!__DEV__) return
     setExtras((x) => ({ ...x, weather: k === 'rain' ? null : k }))
@@ -2101,6 +2139,8 @@ export function useFarmGame() {
     wish,
     weather,
     setDevWeather,
+    devRankUp,
+    devMonsters,
     openMine,
     hitRock,
     sellOre,
@@ -2127,6 +2167,9 @@ export function useFarmGame() {
     drinkPotion,
     palLevel,
     tameMonster,
+    readLetter,
+    ceremony,
+    endCeremony: () => setCeremony(null),
     openMarket,
     stockShelf,
     setShelfPrice,
