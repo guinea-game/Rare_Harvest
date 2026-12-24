@@ -2212,6 +2212,12 @@ export function useFarmGame() {
     if (!__DEV__) return
     setExtras((x) => ({ ...x, monsters: Object.fromEntries(MONSTER_IDS.map((m) => [m, { ...x.monsters[m], wild: !x.monsters[m].tamed }])) as typeof x.monsters }))
   }
+  /** 개발자: 몬스터 하나를 바로 길들인다 (오늘부터 일한다). */
+  const devTame = (m: MonsterId) => {
+    if (!__DEV__) return
+    setExtras((x) => ({ ...x, monsters: { ...x.monsters, [m]: { ...x.monsters[m], hearts: TAME_HEARTS, tamed: true, wild: false, fed: day } } }))
+    flash(`${MONSTERS[m].name}을(를) 길들였어요.`)
+  }
   const setDevWeather = (k: Special | 'rain' | null) => {
     if (!__DEV__) return
     setExtras((x) => ({ ...x, weather: k === 'rain' ? null : k }))
@@ -2513,6 +2519,7 @@ export function useFarmGame() {
     setDevWeather,
     devRankUp,
     devMonsters,
+    devTame,
     openMine,
     hitRock,
     sellOre,

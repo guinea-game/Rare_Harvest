@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
+import { MONSTERS, MONSTER_IDS } from '../../game/monsters'
 import Constants from 'expo-constants'
 import { Pressable, ScrollView, StyleSheet, View, type HostInstance, type ScrollViewInstance } from 'react-native'
 import { ALL_GRADES, CROPS, GRADES, HIDDEN_TIERS, MANA_PRICE, PRODUCE, RARES, gradeId, produceName, sellPrice, type Grade, type ProduceId, type RareId, type SpriteName } from '../../game/data'
@@ -287,6 +288,9 @@ function SettingsPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
             <YellowButton label={g.level >= DEV_LEVEL ? `이미 Lv.${g.level}` : `레벨 ${DEV_LEVEL}로 만들기`} onPress={g.setDevLevel} />
             <YellowButton label="작위 한 단계 올리기 (수여식)" onPress={g.devRankUp} />
             <YellowButton label="몬스터 지금 불러내기" onPress={g.devMonsters} />
+            {MONSTER_IDS.map((m) => (
+              <YellowButton key={m} label={g.extras.monsters[m].tamed ? `${MONSTERS[m].name} (길들임)` : `${MONSTERS[m].name} 길들이기`} onPress={() => g.devTame(m)} />
+            ))}
             <T style={{ fontSize: 11, color: '#5a4a8a' }}>오늘 날씨 바꾸기</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {([null, 'rain', ...SPECIALS] as const).map((k) => (
