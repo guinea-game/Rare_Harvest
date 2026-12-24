@@ -25,8 +25,11 @@ WINDOWS = {
 }
 TREES = {1: [(146, 55, 0), (106, 62, 1), (78, 85, 2), (412, 88, 0)], 2: [(106, 62, 1), (78, 85, 2), (412, 88, 0)], 3: [(106, 62, 1), (78, 85, 2), (412, 88, 0)]}
 
+# 나무 · 난간 사이에 갇힌 하늘. 큰 집(2 · 3)은 그 자리에 창문이 있어 하나만 남긴다.
+POCKETS = {1: ((129, 63, 142, 72), (149, 61, 166, 70), (276, 57, 290, 67)), 2: ((129, 63, 142, 72),), 3: ((129, 63, 142, 72),)}
+
 for t in (1, 2, 3):
-    land = Land(np.array(Image.open(here / f'farm-scene/farm_t{t}.png').convert('RGB')).astype(int), water=(71, 93), pockets=((129, 63, 142, 72), (149, 61, 166, 70), (276, 57, 290, 67)))
+    land = Land(np.array(Image.open(here / f'farm-scene/farm_t{t}.png').convert('RGB')).astype(int), water=(71, 93), pockets=POCKETS[t], sky_ref=True)
     solid = np.where(land.sky, 0, 255)
     autumn = land.autumn(TREES[t], TREES[t] + [(60, 150, 0), (420, 165, 1), (130, 196, 2), (350, 196, 0)], (120, 360, 100, 180))
     for name, scene in (('', land.farm), ('_autumn', autumn), ('_winter', land.winter())):

@@ -18,11 +18,16 @@ KIND = {
 
 
 class Land:
-    def __init__(self, farm, water, pockets=()):
-        """water: 폭포가 있는 x 범위 (없으면 None). 하늘색이지만 하늘이 아니다. pockets: 나무나 난간 사이에 갇힌 하늘 (x0, y0, x1, y1)."""
+    def __init__(self, farm, water, pockets=(), sky_ref=False):
+        """water: 폭포가 있는 x 범위 (없으면 None). 하늘색이지만 하늘이 아니다. pockets: 나무나 난간 사이에 갇힌 하늘 (x0, y0, x1, y1).
+        sky_ref: 섬 양옆 하늘에 실제로 쓰인 색만 하늘로 본다 (파란 지붕 · 유리처럼 하늘색에 가까운 것이 하늘과 붙어 있을 때)."""
         self.farm, self.water = farm, water
         r, g_, b = farm[..., 0], farm[..., 1], farm[..., 2]
         skyish = (b >= 205) & (b >= g_ - 2) & (g_ >= r - 2)
+        if sky_ref:
+            code0 = r << 16 | g_ << 8 | b
+            ref = np.unique(np.concatenate([code0[:180, :40].ravel(), code0[:180, -40:].ravel(), code0[:8].ravel()]))
+            skyish &= np.isin(code0, ref)
         if water:
             skyish[178:252, water[0]:water[1]] = False
         sky = np.zeros((H, W), bool)
