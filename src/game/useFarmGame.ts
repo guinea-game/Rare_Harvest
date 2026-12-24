@@ -320,6 +320,9 @@ export function useFarmGame() {
   const treePrice = Math.round(TREE_PRICE * (1 - 0.3 * perk('lady')))
   /** 섬 도구: 지금 단계의 기력 · 덤 확률. */
   const tool2 = (t: IsleToolId) => isleTool(extras.isleTools, t)
+  /** 묘목 심기 · 미끼 넣기 기력 (바구니 · 뜰채를 강화하면 준다). */
+  const plantCost = tool2('basket').sub ?? 2
+  const baitCost = tool2('net').sub ?? 1
   const extra = (t: IsleToolId) => Math.random() < (tool2(t).bonus ?? 0)
   const levelXp = xp - xpForLevel(level)
   const levelXpNeed = xpForLevel(level + 1) - xpForLevel(level)
@@ -1342,7 +1345,13 @@ export function useFarmGame() {
 
   /** 빈자리나 밑동에 묘목을 심는다. */
   const plantTree = (slot: number, fruit: FruitId) => {
-    if ((extras.orchard.trees[slot] && !extras.orchard.trees[slot]!.stump) || !pay({ gold: treePrice })) return false
+    if (extras.orchard.trees[slot] && !extras.orchard.trees[slot]!.stump) return false
+    if (stamina < plantCost) {
+      flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
+      return false
+    }
+    if (!pay({ gold: treePrice })) return false
+    setStamina((v) => v - plantCost)
     setOrchard({ trees: extras.orchard.trees.map((t, i) => (i === slot ? { fruit, age: 0, rest: 0 } : t)) })
     addLog({ day, who: '과수원', text: `${FRUITS[fruit].tree}를 심었다. (-${treePrice}G)`, kind: 'system' })
     return true
@@ -1948,7 +1957,12 @@ export function useFarmGame() {
       flash(`${BAITS[bait].name}가 없어요. 광장 상점에서 살 수 있어요.`)
       return false
     }
+    if (stamina < baitCost) {
+      flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
+      return false
+    }
     if (!have && !pay(BAITS[bait].price)) return false
+    setStamina((v) => v - baitCost)
     const lastBait = [...(f.lastBait ?? Array(f.traps.length).fill(null))]
     lastBait[slot] = bait
     setFishery({ traps: f.traps.map((t, i) => (i === slot ? { bait, nights: 0 } : t)), bait: { ...f.bait, [bait]: have ? f.bait[bait] - 1 : 0 }, lastBait })
@@ -2271,6 +2285,8 @@ export function useFarmGame() {
     upgradeIsleTool,
     buyFertPlus,
     isleCost: (t: IsleToolId) => tool2(t).cost,
+    plantCost,
+    baitCost,
     setProfile,
     toolPrice,
     treePrice,

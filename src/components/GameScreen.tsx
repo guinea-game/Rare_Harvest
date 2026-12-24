@@ -578,9 +578,9 @@ export default function GameScreen() {
 
           <View style={[styles.toolbar, { left: edges.left, right: edges.right, bottom: edges.bottom }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
             {here === 'orchard' ? (
-              <OrchardToolbar treePrice={g.treePrice} pruneCost={g.isleCost('basket')} tool={orchardTool} setTool={setOrchardTool} season={g.season} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
+              <OrchardToolbar treePrice={g.treePrice} pruneCost={g.isleCost('basket')} plantCost={g.plantCost} tool={orchardTool} setTool={setOrchardTool} season={g.season} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
             ) : here === 'fishery' ? (
-              <FisheryToolbar pullCost={g.isleCost('net')} tool={fisheryTool} setTool={setFisheryTool} bait={fishery.bait} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
+              <FisheryToolbar pullCost={g.isleCost('net')} baitCost={g.baitCost} tool={fisheryTool} setTool={setFisheryTool} bait={fishery.bait} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
             ) : away ? (
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingBottom: 1 }} pointerEvents="box-none">
                 {bag}

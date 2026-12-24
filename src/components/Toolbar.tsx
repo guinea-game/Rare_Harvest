@@ -111,7 +111,7 @@ const GAP = 3
 
 /** sprite: 강화한 도구 그림. */
 export type ToolDef = (typeof TOOLS)[number] & { sprite?: SpriteName }
-/** 도구 칸 하나. price: 기력 대신 골드가 드는 칸 (묘목). */
+/** 도구 칸 하나. price: 골드도 드는 칸 (묘목 · 미끼). */
 type Slot = { id: string; label: string; cost: number; sprite?: SpriteName; price?: number }
 
 /** ripe: 지금이 제철인 작물. */
@@ -121,7 +121,7 @@ function ToolButton({ t, on, onPress, width, ripe }: { t: Slot; on: boolean; onP
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
-      accessibilityLabel={`${t.label}, ${t.price ? `${t.price}G` : `기력 ${t.cost}`}${ripe ? ', 제철' : ''}`}
+      accessibilityLabel={`${t.label}, ${[t.price ? `${t.price}G` : '', t.cost ? `기력 ${t.cost}` : ''].filter(Boolean).join(' · ')}${ripe ? ', 제철' : ''}`}
       style={[styles.toolOuter, width ? { width, flexGrow: 0, flexShrink: 0, flexBasis: width } : null, on && styles.toolOuterOn]}
     >
       <Trim trim={on ? 2 : 0} trimColor="#fff6ad" lip={on ? 2 : 0} ink={on ? '#7b3a1d' : '#a8703c'} style={[styles.tool, on ? styles.toolOn : styles.toolOff]}>
@@ -270,7 +270,7 @@ const orchardTools = (pruneCost: number): Slot[] => [
 ]
 
 /** 과수원 도구바: 키우는 순서대로 묘목 (3칸, 빈자리나 밑동을 누르면 바로 심는다) | 가지치기 · 과일 따기. */
-export function OrchardToolbar({ tool, setTool, season, onSleep, unit, width, bag, treePrice = TREE_PRICE, pruneCost = PRUNE_COST }: { treePrice?: number; pruneCost?: number; tool: OrchardTool; setTool: (t: OrchardTool) => void; season: string; onSleep: () => void; unit: number; width: number; bag?: ReactNode }) {
+export function OrchardToolbar({ tool, setTool, season, onSleep, unit, width, bag, treePrice = TREE_PRICE, pruneCost = PRUNE_COST, plantCost = 2 }: { treePrice?: number; pruneCost?: number; plantCost?: number; tool: OrchardTool; setTool: (t: OrchardTool) => void; season: string; onSleep: () => void; unit: number; width: number; bag?: ReactNode }) {
   const gridWidth = Math.min(width * 0.7, width - 168, 445)
   return (
     <View style={styles.bar} pointerEvents="box-none">
@@ -278,7 +278,7 @@ export function OrchardToolbar({ tool, setTool, season, onSleep, unit, width, ba
         {bag}
       </View>
       <Trim corner={2} lip={4} style={[styles.grid, { width: gridWidth }]}>
-        <SeedStrip seeds={FRUIT_IDS.map((id) => ({ id, label: FRUITS[id].tree, cost: 0, price: treePrice }))} what="묘목" tool={tool} setTool={(id) => setTool(id as OrchardTool)} ripe={(id) => FRUITS[id as FruitId].season === season} />
+        <SeedStrip seeds={FRUIT_IDS.map((id) => ({ id, label: FRUITS[id].tree, cost: plantCost, price: treePrice }))} what="묘목" tool={tool} setTool={(id) => setTool(id as OrchardTool)} ripe={(id) => FRUITS[id as FruitId].season === season} />
         <Divider />
         <View style={{ flex: 2, flexDirection: 'row', gap: GAP }}>
           {orchardTools(pruneCost).map((t) => (
@@ -298,11 +298,11 @@ export type FisheryTool = BaitId | 'net'
 const fisheryTools = (pullCost: number): Slot[] => [{ id: 'net', label: '통발 걷기', cost: pullCost }]
 
 /** 어장 도구바: 미끼 셋 (가진 수, 없으면 값) | 통발 걷기. */
-export function FisheryToolbar({ tool, setTool, bait, onSleep, unit, width, bag, pullCost = PULL_COST }: { pullCost?: number; tool: FisheryTool; setTool: (t: FisheryTool) => void; bait: Record<BaitId, number>; onSleep: () => void; unit: number; width: number; bag?: ReactNode }) {
+export function FisheryToolbar({ tool, setTool, bait, onSleep, unit, width, bag, pullCost = PULL_COST, baitCost = 1 }: { pullCost?: number; baitCost?: number; tool: FisheryTool; setTool: (t: FisheryTool) => void; bait: Record<BaitId, number>; onSleep: () => void; unit: number; width: number; bag?: ReactNode }) {
   const gridWidth = Math.min(width * 0.7, width - 168, 445)
   const baits: Slot[] = BAIT_IDS.map((id) => {
     const p = BAITS[id].price
-    return { id, label: `${BAITS[id].name} ${bait[id]}`, cost: 0, sprite: `bait_${id}` as SpriteName, price: bait[id] ? undefined : (p.gold ?? 0) || undefined }
+    return { id, label: `${BAITS[id].name} ${bait[id]}`, cost: baitCost, sprite: `bait_${id}` as SpriteName, price: bait[id] ? undefined : (p.gold ?? 0) || undefined }
   })
   return (
     <View style={styles.bar} pointerEvents="box-none">
