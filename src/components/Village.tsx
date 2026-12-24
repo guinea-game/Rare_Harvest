@@ -34,7 +34,7 @@ import Backdrop, { backdropFrame } from './Backdrop'
 import { Walker } from './Farmyard'
 import { Modal, type Bridge } from './Orchard'
 import { PanelTabs, YellowButton } from './panels/Panels'
-import { ROUTES } from './routes'
+import { ROUTES, startAt } from './routes'
 import Sprite from './Sprite'
 import T from './T'
 
@@ -65,7 +65,7 @@ function Pal({ g, who, cx, cy, start, onOpen }: { g: FarmGame; who: PalId; cx: n
     return () => clearTimeout(t)
   }, [say])
   const route = ROUTES.village
-  const r = { ...route, nodes: [...route.nodes.slice(start), ...route.nodes.slice(0, start)], edges: route.edges.map(([a, b]) => [(a - start + route.nodes.length) % route.nodes.length, (b - start + route.nodes.length) % route.nodes.length] as const) }
+  const r = startAt(route, start)
   const ready = Boolean(p.finding || p.batch?.left === 0)
   return (
     <Walker

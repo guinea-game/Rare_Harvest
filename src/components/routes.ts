@@ -80,3 +80,17 @@ export const ROUTES: Record<Island, Route> = {
     ],
   },
 }
+
+/** 같은 길을 다른 칸에서 출발하게 돌린 것. 같은 길 · 같은 출발이면 늘 같은 객체를 돌려준다
+ * (Walker 는 길이 바뀌면 처음 자리로 돌아가 다시 걷기 때문에, 매번 새로 만들면 누를 때마다 순간이동한다). */
+const turned = new Map<Route, Map<number, Route>>()
+export function startAt(route: Route, start: number): Route {
+  const byStart = turned.get(route) ?? new Map<number, Route>()
+  turned.set(route, byStart)
+  const hit = byStart.get(start)
+  if (hit) return hit
+  const n = route.nodes.length
+  const r = { ...route, nodes: [...route.nodes.slice(start), ...route.nodes.slice(0, start)], edges: route.edges.map(([a, b]) => [(a - start + n) % n, (b - start + n) % n] as const) }
+  byStart.set(start, r)
+  return r
+}

@@ -9,7 +9,7 @@ import { FOLK_LINES, folkLine, type FolkTalk } from '../game/folk'
 import { PX, snap } from '../theme'
 import { Walker } from './Farmyard'
 import { PixelStrip } from './PixelStrip'
-import { ROUTES } from './routes'
+import { ROUTES, startAt } from './routes'
 import T from './T'
 import { useLoop } from './useLoop'
 
@@ -103,7 +103,7 @@ export function FarmVisitor({ day, cx, cy, talk }: { day: number; cx: number; cy
   }, [say])
   const route = ROUTES.farm
   const start = 4
-  const r = { nodes: [...route.nodes.slice(start), ...route.nodes.slice(0, start)], edges: route.edges.map(([a, b]) => [(a - start + route.nodes.length) % route.nodes.length, (b - start + route.nodes.length) % route.nodes.length] as const) }
+  const r = startAt(route, start)
   return (
     <Walker cx={cx} cy={cy} route={r} sheet={folk[id]} tall={24} label={`놀러 온 ${FOLK_LINES[id].name}`} onPress={() => setSay((s) => ({ text: folkLine(id, talk, s?.text), n: (s?.n ?? 0) + 1 }))}>
       {say && (

@@ -13,7 +13,7 @@ import { PX, colors, snap } from '../theme'
 import { Walker } from './Farmyard'
 import { Modal } from './Orchard'
 import { YellowButton } from './panels/Panels'
-import { ROUTES } from './routes'
+import { ROUTES, startAt } from './routes'
 import Sprite from './Sprite'
 import T from './T'
 import { useLoop } from './useLoop'
@@ -60,7 +60,7 @@ export function IslandMonster({ g, island, cx, cy, onOpen }: { g: FarmGame; isla
   if (!mon.tamed) return mon.wild ? <Wild m={m} cx={cx} cy={cy} onPress={() => onOpen(m)} /> : null
   const route = ROUTES[island]
   const start = Math.min(2, route.nodes.length - 1)
-  const r = { nodes: [...route.nodes.slice(start), ...route.nodes.slice(0, start)], edges: route.edges.map(([a, b]) => [(a - start + route.nodes.length) % route.nodes.length, (b - start + route.nodes.length) % route.nodes.length] as const) }
+  const r = startAt(route, start)
   const off = !isOn(mon)
   const hungry = needsSnack(mon, g.day + 1) && foodHave(g, m) < 1
   return (
