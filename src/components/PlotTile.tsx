@@ -179,6 +179,7 @@ function OpenPlot({ plot: p, scene, index: i, floats, onPress, crow }: Props) {
         </View>
       )}
       {p.hybrid && <Sprite name="hybrid_mark" size={14} style={styles.mark} />}
+      {p.rich && <Sprite name="fert_plus" size={14} style={styles.rich} />}
       {crow && <PixelStrip {...loops.crow} loop phase={(i * 0.29) % 1} style={styles.crow} />}
       {floats.map((f) => f.fx && <Effect key={`fx${f.id}`} name={f.fx} x={TILE_W / 2} y={SOIL_Y} />)}
       {floats.map((f) => f.text !== '' && <FloatText key={f.id} f={f} />)}
@@ -194,6 +195,7 @@ const styles = StyleSheet.create({
   bent: { transformOrigin: 'bottom', transform: [{ rotate: '24deg' }] },
   cropBox: { position: 'absolute', left: (TILE_W - CROP) / 2, top: SOIL_Y - CROP + 2, width: CROP, height: CROP },
   mark: { position: 'absolute', left: 2, top: 2 },
+  rich: { position: 'absolute', left: 2, bottom: 8 },
   crow: { position: 'absolute', left: TILE_W / 2 - 2, top: -14 },
   growthRow: { position: 'absolute', bottom: 4, left: 10, right: 10, flexDirection: 'row', gap: 2 },
   growthPip: { flex: 1, height: 4 },

@@ -245,7 +245,7 @@ export default function GameScreen() {
   const lockTag = !ex ? undefined : lockState === 'level' ? `Lv.${ex.level} 필요` : lockState === 'poor' ? `${ex.price}G 부족` : `${ex.price}G 개간`
   const tools = TOOLS.filter((t) =>
     t.id in CROPS ? g.unlocked.includes(t.id as CropId) : t.id !== 'fertilizer' || g.fertilizerUnlocked,
-  ).map((t) => (t.id === 'hoe' || t.id === 'water' || t.id === 'sickle' ? { ...t, cost: toolCost(t.id, g.extras.tools), sprite: toolSprite(t.id, g.extras.tools[t.id]) } : t))
+  ).map((t) => (t.id === 'hoe' || t.id === 'water' || t.id === 'sickle' ? { ...t, cost: toolCost(t.id, g.extras.tools), sprite: toolSprite(t.id, g.extras.tools[t.id]) } : t.id === 'fertilizer' && g.extras.fertPlus > 0 ? { ...t, label: `${t.label} (고급 ${g.extras.fertPlus})` } : t))
   const { setDiscovery, setExpandAsk } = g
 
   // Android back = the web build's Escape key.
@@ -578,9 +578,9 @@ export default function GameScreen() {
 
           <View style={[styles.toolbar, { left: edges.left, right: edges.right, bottom: edges.bottom }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
             {here === 'orchard' ? (
-              <OrchardToolbar treePrice={g.treePrice} tool={orchardTool} setTool={setOrchardTool} season={g.season} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
+              <OrchardToolbar treePrice={g.treePrice} pruneCost={g.isleCost('basket')} tool={orchardTool} setTool={setOrchardTool} season={g.season} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
             ) : here === 'fishery' ? (
-              <FisheryToolbar tool={fisheryTool} setTool={setFisheryTool} bait={fishery.bait} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
+              <FisheryToolbar pullCost={g.isleCost('net')} tool={fisheryTool} setTool={setFisheryTool} bait={fishery.bait} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
             ) : away ? (
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingBottom: 1 }} pointerEvents="box-none">
                 {bag}

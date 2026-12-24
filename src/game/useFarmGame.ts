@@ -66,9 +66,9 @@ import {
 } from './npcs'
 import { makeToasts, type Toast } from './toasts'
 import { AUCTION_NIGHTS, AUCTION_SLOTS, nightBid, startBid } from './auction'
-import { TOOL_TIERS, toolCost, toolName, toolSprite, type ToolId } from './tools'
+import { FERT_PLUS_BOOST, FERT_PLUS_PRICE, ISLE_TOOLS, TOOL_TIERS, isleTool, isleToolName, isleToolSprite, toolCost, toolName, toolSprite, type IsleToolId, type ToolId } from './tools'
 import { WISH_COST, rollWish } from './plaza'
-import { GEM_DIAMOND, HIT_COST, MINE_DIAMOND, MINE_LEVEL, MINE_PRICE, ORES, ORE_YIELD, ROCK_HP, STONE_COPPER, refillRocks, type MineState, type OreId } from './mine'
+import { GEM_DIAMOND, MINE_DIAMOND, MINE_LEVEL, MINE_PRICE, ORES, ORE_YIELD, ROCK_HP, STONE_COPPER, refillRocks, type MineState, type OreId } from './mine'
 import { ARTISANS, FRUIT_ORDER, MACHINES, MACHINE_IDS, MILL_BATCH, MILL_LEVEL, MILL_PRICE, RECIPES, nightMill, recipeOf, type ArtisanId, type MachineId, type MillState, type Stuff } from './mill'
 import { ERRAND_CHANCE, ERRAND_DAYS, ERRAND_FAME, FOLK_ERRAND, FOLK_LINES, FOLK_WANTS, type Errand } from './folk'
 import {
@@ -101,9 +101,9 @@ import { FLUFF_HAY_LEVEL, GOLEM_CLEAR, MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_
 import { LETTERS, RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
-import { BAITS, FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, PULL_COST, TRAP_NIGHTS, catchCount, catchFish, growTrap, isFull, type BaitId, type FisheryState } from './fishery'
-import { ANIMALS, COLLECT_COST, GOODS, GOOD_IDS, HAY_PER_WHEAT, HAY_PRICE, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, loveBoost, newPen, nightPen, type AnimalId, type RanchState } from './ranch'
-import { FRUITS, ORCHARD_LEVEL, ORCHARD_PRICE, PICK_COST, PRUNE_AGE, PRUNE_COST, TREE_DAYS, TREE_PRICE, FRUIT_IDS, bearing, canPrune, fruitLeft, fruitOrderDays, growTree, isRipe, ripen, type FruitId, type OrchardState, type Tree } from './orchard'
+import { BAITS, FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, TRAP_NIGHTS, catchCount, catchFish, growTrap, isFull, type BaitId, type FisheryState } from './fishery'
+import { ANIMALS, GOODS, GOOD_IDS, HAY_PER_WHEAT, HAY_PRICE, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, loveBoost, newPen, nightPen, type AnimalId, type RanchState } from './ranch'
+import { FRUITS, ORCHARD_LEVEL, ORCHARD_PRICE, PICK_COST, PRUNE_AGE, TREE_DAYS, TREE_PRICE, FRUIT_IDS, bearing, canPrune, fruitLeft, fruitOrderDays, growTree, isRipe, ripen, type FruitId, type OrchardState, type Tree } from './orchard'
 import {
   CHICKEN,
   CHICKEN_MAX,
@@ -318,6 +318,9 @@ export function useFarmGame() {
   const merch = (n: number) => Math.round(n * (1 + 0.1 * perk('merchant')))
   const toolPrice = (n: number) => Math.round(n * (1 - 0.2 * perk('smith')))
   const treePrice = Math.round(TREE_PRICE * (1 - 0.3 * perk('lady')))
+  /** 섬 도구: 지금 단계의 기력 · 덤 확률. */
+  const tool2 = (t: IsleToolId) => isleTool(extras.isleTools, t)
+  const extra = (t: IsleToolId) => Math.random() < (tool2(t).bonus ?? 0)
   const levelXp = xp - xpForLevel(level)
   const levelXpNeed = xpForLevel(level + 1) - xpForLevel(level)
   /** 레벨이 닿았는데 아직 고르지 않은 해금 단계 (발견 창이 먼저). */
@@ -646,7 +649,16 @@ export function useFarmGame() {
       return
     }
     if (tool === 'fertilizer') {
-      if (!plot.depleted) return skip('비료가 필요 없는 땅입니다.')
+      // 고급 비료: 자라는 작물에 뿌린다.
+      if (!plot.depleted && plot.crop && !plot.rich && plot.growth < CROPS[plot.crop].days) {
+        if (extras.fertPlus < 1) return skip('고급 비료가 없어요. 도구상점에서 살 수 있어요.')
+        if (!spend()) return
+        setExtras((x) => ({ ...x, fertPlus: x.fertPlus - 1 }))
+        update({ rich: true })
+        gainXp(XP.fertilizer)
+        return float(idx, '고급 비료!', 'sow')
+      }
+      if (!plot.depleted) return skip(plot.rich ? '벌써 고급 비료를 뿌렸어요.' : '비료가 필요 없는 땅입니다. (고급 비료는 자라는 작물에)')
       if (gold < FERTILIZER_PRICE) return flash(`비료 값이 부족합니다. (${FERTILIZER_PRICE}G 필요)`)
       if (!spend()) return
       setGold((g) => g - FERTILIZER_PRICE)
@@ -685,13 +697,14 @@ export function useFarmGame() {
           later(() => flash(`새 교배종 「${HYBRIDS[h].name}」! 교배 도감에 실렸어요.`, { icon: `hy_${h}`, color: HYBRIDS[h].color }), 500)
         }
         haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
-        update({ crop: null, growth: 0, watered: false, harvested: true, star: undefined, bent: undefined, sip: undefined, hybrid: undefined, crossed: undefined, cycles: (plot.cycles ?? 0) + 1 })
+        update({ crop: null, growth: 0, watered: false, harvested: true, star: undefined, bent: undefined, sip: undefined, hybrid: undefined, crossed: undefined, rich: undefined, cycles: (plot.cycles ?? 0) + 1 })
         return
       }
       const crop = plot.crop
       const boost = (inSeason(crop, season) ? SEASON_BOOST : 1) * (weather === 'rainbow' ? RAINBOW_BOOST : 1)
       // 폭풍에 쓰러진 작물은 일반 등급만 (별똥별이 떨어진 칸은 고급).
-      const grade = (plot.bent ? (plot.star ? 1 : 0) : Math.max(plot.star ? 1 : 0, rollGrade(crop, harvests, extras.grown[crop] ?? 0, undefined, boost, level))) as Grade
+      const floor = plot.star || plot.rich ? 1 : 0
+      const grade = (plot.bent ? floor : Math.max(floor, rollGrade(crop, harvests, extras.grown[crop] ?? 0, undefined, boost * (plot.rich ? FERT_PLUS_BOOST : 1), level))) as Grade
       countGrown(crop, 1, idx)
       // 일반 · 고급 · 최상급은 창고로 (장터에서 판매)
       // 모든 등급이 창고로 간다 (고급 이상은 도감에도 기록).
@@ -715,7 +728,7 @@ export function useFarmGame() {
       const cycles = (plot.cycles ?? 0) + 1
       const debris = cycles % DEBRIS_EVERY === 0 ? (Math.random() < 0.5 ? 'stone' : 'root') : undefined
       const depleted = cycles % DEPLETE_EVERY === 0 && Math.random() < DEPLETE_CHANCE
-      update({ crop: null, growth: 0, watered: false, harvested: true, star: undefined, bent: undefined, sip: undefined, hybrid: undefined, crossed: undefined, cycles, ...(debris && { debris }), ...(depleted && { depleted }) })
+      update({ crop: null, growth: 0, watered: false, harvested: true, star: undefined, bent: undefined, sip: undefined, hybrid: undefined, crossed: undefined, rich: undefined, cycles, ...(debris && { debris }), ...(depleted && { depleted }) })
       // 돌 · 뿌리 · 황폐화는 처음 한 번만 알린다. 그 뒤로는 밭 칸 그림과 눌렀을 때 안내로 충분하다.
       const firstDebris = debris && !extras.seen.includes(debris)
       if (firstDebris) {
@@ -736,7 +749,7 @@ export function useFarmGame() {
     if (plot.depleted) return skip('땅이 황폐해요. 비료를 먼저 뿌려 주세요.')
     if (!unlocked.includes(tool)) return skip('아직 심을 수 없는 작물입니다.')
     if (!spend()) return
-    update({ crop: tool, growth: 0, watered: rain, harvested: false, hybrid: undefined, crossed: undefined })
+    update({ crop: tool, growth: 0, watered: rain, harvested: false, hybrid: undefined, crossed: undefined, rich: undefined })
     gainXp(XP.plant)
     float(idx, `${CROPS[tool].name} 파종`, 'sow')
   }
@@ -842,7 +855,7 @@ export function useFarmGame() {
     // 경비병과 친하면 까마귀를 쫓아 준다.
     const stolen = prey.length && Math.random() >= perk('guard') ? pick(prey) : null
     const stolenCrop = stolen === null ? null : field[stolen].crop
-    if (stolen !== null) field[stolen] = { ...field[stolen], crop: null, growth: 0, watered: false, harvested: true, hybrid: undefined, crossed: undefined }
+    if (stolen !== null) field[stolen] = { ...field[stolen], crop: null, growth: 0, watered: false, harvested: true, hybrid: undefined, crossed: undefined, rich: undefined }
     // 폭풍: 다 자란 작물 몇 개가 쓰러진다. 울타리 장식이 있으면 하나만.
     let bentN = 0
     if (sky.special === 'storm') {
@@ -1282,6 +1295,23 @@ export function useFarmGame() {
     flash(`${toolName(t, lv)} 완성!`, { icon: toolSprite(t, lv), color: '#5a86c8' })
   }
 
+  /** 섬 도구 강화 (그 섬을 연 뒤에). */
+  const upgradeIsleTool = (t: IsleToolId) => {
+    const lv = (extras.isleTools?.[t] ?? 0) + 1
+    const tier = ISLE_TOOLS[t].tiers[lv]
+    if (!tier || !extras[ISLE_TOOLS[t].isle].open || !pay({ gold: toolPrice(tier.price) })) return
+    setExtras((x) => ({ ...x, isleTools: { ...x.isleTools, [t]: lv } }))
+    addLog({ day, who: '도구상점', text: `${isleToolName(t, lv)}(으)로 강화했다. (-${toolPrice(tier.price)}G)`, kind: 'system' })
+    flash(`${isleToolName(t, lv)} 완성!`, { icon: isleToolSprite(t, lv), color: '#5a86c8' })
+  }
+  /** 고급 비료 사기. 처음 사면 밭 도구바에 비료가 생긴다. */
+  const buyFertPlus = (n: number) => {
+    if (!pay({ gold: FERT_PLUS_PRICE * n })) return
+    setExtras((x) => ({ ...x, fertPlus: x.fertPlus + n }))
+    if (!fertilizerUnlocked) setFertilizerUnlocked(true)
+    flash(`고급 비료 ${n}개! 비료를 들고 자라는 작물을 누르세요.`, { icon: 'fert_plus', color: '#8a62c0' })
+  }
+
   /** 창고의 고급 이상 작물 하나를 경매에 맡긴다. */
   const listLot = (crop: ProduceId, grade: Exclude<Grade, 0>) => {
     if (extras.auction.length >= AUCTION_SLOTS) return flash(`한 번에 ${AUCTION_SLOTS}개까지 맡길 수 있어요.`)
@@ -1336,16 +1366,19 @@ export function useFarmGame() {
     setHarvests((h) => h + 1)
     gainXp(XP.harvest)
     countGrown(t.fruit, 1, TREE_FLOAT + slot)
+    // 좋은 바구니는 가끔 일반 열매 하나를 더 담는다.
+    const more = extra('basket') ? 1 : 0
     setInventory((inv) => {
       const row = { ...inv[t.fruit] }
       row[grade]++
+      row[0] += more
       return { ...inv, [t.fruit]: row }
     })
-    addRecent(t.fruit, [grade])
+    addRecent(t.fruit, more ? [grade, 0] : [grade])
     if (last) addLog({ day, who: '과수원', text: `${f.tree}의 열매를 다 땄다. 밑동에 새 묘목을 심을 수 있다.`, kind: 'system' })
     if (grade === 0) {
       gainFame(1)
-      float(TREE_FLOAT + slot, `+1 ${f.name}`, 'harvest')
+      float(TREE_FLOAT + slot, `+${1 + more} ${f.name}`, 'harvest')
       return haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
     }
     discover(gradeId(t.fruit, grade), TREE_FLOAT + slot)
@@ -1358,8 +1391,9 @@ export function useFarmGame() {
     if (isRipe(t)) return flash('열매가 열린 나무는 가지치기를 할 수 없어요.')
     if (t.pruned) return flash('이미 가지치기를 했어요.')
     if (!canPrune(t)) return flash(`가지치기는 심고 ${PRUNE_AGE}일이 지나야 할 수 있어요.`)
-    if (stamina < PRUNE_COST) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
-    setStamina((v) => v - PRUNE_COST)
+    const pruneCost = tool2('basket').cost
+    if (stamina < pruneCost) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
+    setStamina((v) => v - pruneCost)
     setOrchard({ trees: extras.orchard.trees.map((x, i) => (i === slot ? { ...t, pruned: true } : x)) })
     gainXp(XP.harvest)
     float(TREE_FLOAT + slot, '가지치기!')
@@ -1410,8 +1444,9 @@ export function useFarmGame() {
     const { rocks, ores } = extras.mine
     const rock = rocks[slot]
     if (!rock) return
-    if (stamina < HIT_COST) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
-    setStamina((v) => v - HIT_COST)
+    const hitCost = tool2('pick').cost
+    if (stamina < hitCost) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
+    setStamina((v) => v - hitCost)
     const hit = rock.hit + 1
     if (hit < ROCK_HP[rock.kind]) {
       setMine({ rocks: rocks.map((r, i) => (i === slot ? { ...rock, hit } : r)) })
@@ -1420,7 +1455,7 @@ export function useFarmGame() {
     }
     const ore: OreId | null = rock.kind === 'stone' ? (Math.random() < STONE_COPPER ? 'copper' : null) : rock.kind
     const [lo, hi] = rock.kind === 'stone' ? [1, 1] : ORE_YIELD[rock.kind]
-    const n = ore ? randInt(lo, hi) : 0
+    const n = ore ? randInt(lo, hi) + (extra('pick') ? 1 : 0) : 0
     const gem = Math.random() < (rock.kind === 'gem' ? GEM_DIAMOND : MINE_DIAMOND)
     setMine({ rocks: rocks.map((r, i) => (i === slot ? null : r)), ores: ore ? { ...ores, [ore]: ores[ore] + n } : ores })
     gainXp(XP.harvest)
@@ -1926,11 +1961,12 @@ export function useFarmGame() {
     const t = traps[slot]
     if (!t) return
     if (!isFull(t)) return flash(`물고기가 들려면 ${TRAP_NIGHTS - t.nights}일 남았어요.`)
-    if (stamina < PULL_COST) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
-    setStamina((v) => v - PULL_COST)
+    const pullCost = tool2('net').cost
+    if (stamina < pullCost) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
+    setStamina((v) => v - pullCost)
     setFishery({ traps: traps.map((x, i) => (i === slot ? null : x)) })
     const fish = catchFish(t.bait, season, Math.random, weather === 'fog' ? FOG_MAGIC : 0)
-    const grades = Array.from({ length: catchCount(fish, season) }, () => rollGrade(fish, harvests, extras.grown[fish] ?? 0, undefined, BAITS[t.bait].boost, level))
+    const grades = Array.from({ length: catchCount(fish, season) + (extra('net') ? 1 : 0) }, () => rollGrade(fish, harvests, extras.grown[fish] ?? 0, undefined, BAITS[t.bait].boost, level))
     gather(fish, grades, TRAP_FLOAT + slot, FISH[fish].name)
   }
 
@@ -1984,11 +2020,13 @@ export function useFarmGame() {
     if (!p) return
     const a = ANIMALS[p.animal]
     if (p.ready) {
-      if (stamina < COLLECT_COST) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
-      setStamina((v) => v - COLLECT_COST)
+      const collectCost = tool2('pail').cost
+      if (stamina < collectCost) return flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
+      setStamina((v) => v - collectCost)
       setRanch({ pens: pens.map((x, i) => (i === slot ? { ...p, ready: false } : x)) })
       const good = a.good
-      gather(good, [rollGrade(good, harvests, extras.grown[good] ?? 0, undefined, loveBoost(p) * (weather === 'rainbow' ? RAINBOW_BOOST : 1), level)], PEN_FLOAT + slot, GOODS[good].name)
+      const roll = () => rollGrade(good, harvests, extras.grown[good] ?? 0, undefined, loveBoost(p) * (weather === 'rainbow' ? RAINBOW_BOOST : 1), level)
+      gather(good, extra('pail') ? [roll(), 0] : [roll()], PEN_FLOAT + slot, GOODS[good].name)
       return
     }
     if (!p.petted) {
@@ -2230,6 +2268,9 @@ export function useFarmGame() {
   }
 
   return {
+    upgradeIsleTool,
+    buyFertPlus,
+    isleCost: (t: IsleToolId) => tool2(t).cost,
     setProfile,
     toolPrice,
     treePrice,

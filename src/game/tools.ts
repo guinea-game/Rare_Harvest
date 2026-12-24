@@ -39,3 +39,44 @@ export function tierLines(t: ToolId, level: number) {
   const { cost, keep, bonus } = TOOL_TIERS[t][level]
   return [`기력 ${cost}`, ...(keep ? [`다음 날도 촉촉 ${keep * 100}%`] : []), ...(bonus ? [`하나 더 수확 ${bonus * 100}%`] : [])]
 }
+
+/* ---------- 섬 도구 ---------- */
+
+/** 광산 곡괭이 · 어장 뜰채 · 과수원 바구니 · 목장 우유 통. 밭 도구처럼 구리 → 은 → 금. 그 섬을 연 뒤에 살 수 있다. */
+export type IsleToolId = 'pick' | 'net' | 'basket' | 'pail'
+export type IsleTools = Record<IsleToolId, number>
+export const ISLE_TOOL_IDS: IsleToolId[] = ['pick', 'net', 'basket', 'pail']
+export const startIsleTools = (): IsleTools => ({ pick: 0, net: 0, basket: 0, pail: 0 })
+/** cost: 그 일에 드는 기력. bonus: 하나 더 얻을 확률. */
+type IsleTier = { cost: number; price: number; bonus?: number }
+export const ISLE_TOOLS: Record<IsleToolId, { label: string; isle: 'mine' | 'fishery' | 'orchard' | 'ranch'; sprite: 'pick' | 'net_tool' | 'basket' | 'pail'; work: string; more: string; tiers: IsleTier[] }> = {
+  pick: {
+    label: '곡괭이', isle: 'mine', sprite: 'pick', work: '바위 깨기', more: '광석 하나 더',
+    tiers: [{ cost: 3, price: 0 }, { cost: 2, price: 600 }, { cost: 2, price: 1800, bonus: 0.15 }, { cost: 1, price: 4000, bonus: 0.3 }],
+  },
+  net: {
+    label: '뜰채', isle: 'fishery', sprite: 'net_tool', work: '통발 걷기', more: '물고기 하나 더',
+    tiers: [{ cost: 2, price: 0 }, { cost: 1, price: 500 }, { cost: 1, price: 1500, bonus: 0.15 }, { cost: 1, price: 3500, bonus: 0.3 }],
+  },
+  basket: {
+    label: '과일 바구니', isle: 'orchard', sprite: 'basket', work: '가지치기', more: '열매 하나 더',
+    tiers: [{ cost: 2, price: 0 }, { cost: 1, price: 500 }, { cost: 1, price: 1500, bonus: 0.15 }, { cost: 1, price: 3500, bonus: 0.3 }],
+  },
+  pail: {
+    label: '우유 통', isle: 'ranch', sprite: 'pail', work: '산물 걷기', more: '산물 하나 더',
+    tiers: [{ cost: 2, price: 0 }, { cost: 1, price: 600 }, { cost: 1, price: 1800, bonus: 0.15 }, { cost: 1, price: 4000, bonus: 0.3 }],
+  },
+}
+export const isleTool = (levels: IsleTools | undefined, t: IsleToolId) => ISLE_TOOLS[t].tiers[levels?.[t] ?? 0]
+export const isleToolName = (t: IsleToolId, level: number) => `${METALS[level]}${ISLE_TOOLS[t].label}`
+export const isleToolSprite = (t: IsleToolId, level: number): SpriteName => (level > 0 ? (`${ISLE_TOOLS[t].sprite}_${level as 1 | 2 | 3}` as const) : ISLE_TOOLS[t].sprite)
+export function isleTierLines(t: IsleToolId, level: number) {
+  const { cost, bonus } = ISLE_TOOLS[t].tiers[level]
+  return [`${ISLE_TOOLS[t].work} 기력 ${cost}`, ...(bonus ? [`${ISLE_TOOLS[t].more} ${bonus * 100}%`] : [])]
+}
+
+/* ---------- 고급 비료 ---------- */
+
+/** 자라는 작물에 뿌리면 그 작물은 고급 이상으로 거두고, 더 좋은 등급이 나올 확률도 오른다. 하나 값. */
+export const FERT_PLUS_PRICE = 80
+export const FERT_PLUS_BOOST = 2

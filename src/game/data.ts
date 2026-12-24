@@ -237,6 +237,8 @@ export type Plot = {
   /** 교배 싹: 거두면 이 교배종이 나온다. crossed: 교배를 한 번 따져 본 씨앗 (다시 굴리지 않는다). */
   hybrid?: HybridId
   crossed?: boolean
+  /** 고급 비료를 뿌린 작물: 고급 이상으로 거둔다. */
+  rich?: boolean
 }
 
 export type LogEntry = {
@@ -1355,6 +1357,9 @@ export type SpriteName =
   | `rc_${RecipeId}`
   | `hy_${HybridId}`
   | 'hybrid_mark'
+  | `${'pick' | 'net_tool' | 'basket' | 'pail'}`
+  | `${'pick' | 'net_tool' | 'basket' | 'pail'}_${1 | 2 | 3}`
+  | 'fert_plus'
   | 'hybrid_book'
   | `art_${'flour' | 'butter' | 'cheese' | 'bread' | 'pie' | 'jam' | 'yarn'}`
   | `ore_${'copper' | 'iron' | 'gold' | 'gem'}`
