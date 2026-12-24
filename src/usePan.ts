@@ -100,6 +100,21 @@ export function usePan({ w, h, cx, cy, scale, up = 0 }: { w: number; h: number; 
     const nz = clamp(Math.round(FARM_ZOOM * step) / step, zoom.min, 1)
     show(fit({ x: 0, y: snap(Math.min(0, floor - cy - front * nz)), z: nz }), ms)
   }
+  /**
+   * 잠깐 크게 들여다보기: 섬 위의 점 (dx, dy: cx, cy 에서 설계 단위) 을 화면 가운데로 끌어와 zoomTo 배로 확대했다가,
+   * hold ms 뒤에 원래 보던 자리로 돌아온다. 그 사이 손가락으로 끌면 돌아오지 않고 그 자리에 둔다.
+   */
+  const peekTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const peek = (dx: number, dy: number, zoomTo: number, hold: number) => {
+    clearTimeout(peekTimer.current)
+    const back = view.current
+    const nz = Math.round(zoomTo * step) / step
+    const v = fit({ x: snap(-dx * nz), y: snap(-dy * nz), z: nz })
+    show(v, 650)
+    peekTimer.current = setTimeout(() => {
+      if (view.current === v) show(back, 800)
+    }, hold)
+  }
   /** 창 좌표가 가리키는 섬 위의 점 (설계 단위). */
   const locate = (pageX: number, pageY: number) => {
     const v = view.current
@@ -110,5 +125,5 @@ export function usePan({ w, h, cx, cy, scale, up = 0 }: { w: number; h: number; 
   const style = useAnimatedStyle(() => ({
     transform: [{ translateX: x.value + (1 - z.value) * (cx - w / 2) }, { translateY: y.value + (1 - z.value) * (cy - h / 2) }, { scale: z.value }],
   }))
-  return { style, handlers, locate, reset, showField, lift }
+  return { style, handlers, locate, reset, showField, lift, peek }
 }

@@ -183,6 +183,15 @@ export type Extras = {
   seen: string[]
   /** 소원 분수에 마지막으로 동전을 던진 날. */
   wishDay: number
+  /** 지금까지 소원 분수에 던진 동전 수 (모두 합친 기록). 옛 세이브엔 없어 0. */
+  wishCount: number
+  /** wishDay 그날 던진 동전 수: 분수 바닥에 쌓이는 동전 단계와 소원 값. 날이 바뀌면 0 부터 다시. */
+  wishToday: number
+  /** 소원 '고급 작물 한 번 더': 그날(wishRareDay) 심는 칸에 하나씩 붙일 수 있는 남은 횟수. */
+  wishRareDay: number
+  wishRareLeft: number
+  /** 소원 '내일 심는 작물은 희귀 · 전설 · 신화 중 하나': 이 날 심은 작물에 축복이 붙는다. */
+  wishBlessDay: number
   /** 오늘의 특별한 날씨 (없으면 맑음이나 그냥 비). */
   weather: Special | null
   /** 화면 고정: 켜면 섬을 끌거나 확대 · 축소하지 않는다. */
@@ -194,7 +203,7 @@ export type Extras = {
   /** 마지막으로 경매에 참여한 날 (하루 한 번). 옛 세이브엔 없다. */
   auctionDay?: number
 }
-export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), mine: emptyMine(), mill: emptyMill(), castle: emptyCastle(), village: emptyVillage(), market: emptyMarket(), monsters: emptyMonsters(), attendance: emptyAttendance(), mail: [], isleTools: startIsleTools(), fertPlus: 0, profile: null, friends: {}, story: 0, errand: null, ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0, weather: null, viewLock: false, medals: [], tributeDay: 0 })
+export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), mine: emptyMine(), mill: emptyMill(), castle: emptyCastle(), village: emptyVillage(), market: emptyMarket(), monsters: emptyMonsters(), attendance: emptyAttendance(), mail: [], isleTools: startIsleTools(), fertPlus: 0, profile: null, friends: {}, story: 0, errand: null, ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0, wishCount: 0, wishToday: 0, wishRareDay: 0, wishRareLeft: 0, wishBlessDay: 0, weather: null, viewLock: false, medals: [], tributeDay: 0 })
 
 /**
  * 저장된 값에 빠진 항목을 채운다. 종류가 생기기 전에 데려온 강아지는 누렁이다.

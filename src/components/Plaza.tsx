@@ -5,7 +5,7 @@ import type { Friend, PersonId } from '../game/friends'
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { interpolate, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
-import { folk, loops, type FolkId, plazaArt, plazaFesta, plazaLife, plazaScenes, type Scene } from '../assets'
+import { folk, loops, type FolkId, plazaArt, plazaCoins, plazaFesta, plazaLife, plazaScenes, type Scene } from '../assets'
 import type { SkinId } from '../game/shop'
 import { FOLK_ERRAND, FOLK_LINES, folkLine, type Errand, type FolkTalk } from '../game/folk'
 import type { FarmGame } from '../game/useFarmGame'
@@ -20,6 +20,7 @@ import { Walker } from './Farmyard'
 import { ROUTES } from './routes'
 import { PixelStrip } from './PixelStrip'
 import T from './T'
+import WishBurst, { WishAura, type Aura, type Burst } from './WishBurst'
 import { useLoop } from './useLoop'
 
 const FOLK_W = 16 * PX
@@ -129,7 +130,7 @@ const BUILDINGS: { id: PlazaShop; label: string; w: number; h: number; x: number
 const FESTA = { 봄: 'spring', 여름: 'summer', 가을: 'autumn', 겨울: 'winter' } as const
 
 /** 광장섬: 건물을 누르면 가게 창이 열린다. 분수 앞 장식은 계절마다 바뀐다. */
-export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, season, wished, onWish, castle, balloon, onBalloon, honor, weather = null, errand, heard, onErrand, onFriend, friends, onTell, rank, rankTitle, farmerName, call, level, onLocked }: {
+export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, season, coins, burst, aura, wishPrice, onWish, castle, balloon, onBalloon, honor, weather = null, errand, heard, onErrand, onFriend, friends, onTell, rank, rankTitle, farmerName, call, level, onLocked }: {
   rain: boolean
   scene: Scene
   cx: number
@@ -144,7 +145,14 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
   fishery: boolean
   season: string
   /** 오늘 소원 분수에 동전을 던졌는지. */
-  wished: boolean
+  /** 분수 바닥에 쌓인 동전 단계 (0~3). */
+  coins: number
+  /** 대박 때 분수에서 샘솟는 금화 · 보석. */
+  burst: Burst | null
+  /** 고급 작물 · 기력 · 내일 희귀 등급 소원 때 분수를 감싸는 빛. */
+  aura: Aura | null
+  /** 지금 소원 값 (G). */
+  wishPrice: number
   onWish: () => void
   /** 성섬행 열기구 표를 샀는지. */
   castle: boolean
@@ -214,15 +222,17 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
       </View>
       {PEOPLE.map((p, i) => p.y < 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} onFriend={onFriend} friend={friends[p.id]} onTell={onTell} mute={mute} />)}
       {balloon && <PlazaBalloon x={frame.left + 418 * PX} y={frame.top + 96 * PX} open={castle} onPress={onBalloon} />}
+      {/* 소원 빛 무리는 분수 뒤에서 퍼진다. */}
+      <WishAura aura={aura} cx={frame.left + 240 * PX} cy={frame.top + 168 * PX} w={96 * PX} h={56 * PX} />
       <Image source={art.fountain} contentFit="fill" style={at(240, 186, 64, 48)} pointerEvents="none" />
+      {coins > 0 && <Image source={plazaCoins[Math.min(3, coins) - 1]} contentFit="fill" style={at(240, 186, 64, 48)} pointerEvents="none" />}
       <PixelStrip {...plazaLife.water} loop style={at(240, 186, 64, 48)} />
       <Image source={plazaFesta[festa]} contentFit="fill" style={at(240, 208, 56, 28)} pointerEvents="none" />
-      <Pressable onPress={onWish} accessibilityRole="button" accessibilityLabel={wished ? '소원 분수, 오늘은 빌었음' : '소원 분수, 동전 던지기'} style={at(240, 184, 56, 40)}>
-        {!wished && (
-          <View style={[styles.tag, { backgroundColor: '#2c6a94' }]} pointerEvents="none">
-            <T bold numberOfLines={1} style={styles.tagText}>소원 10G</T>
-          </View>
-        )}
+      <WishBurst burst={burst} x0={frame.left + 240 * PX} y0={frame.top + 141 * PX} />
+      <Pressable onPress={onWish} accessibilityRole="button" accessibilityLabel={`소원 분수, 동전 던지기 ${wishPrice}G`} style={at(240, 184, 56, 40)}>
+        <View style={[styles.tag, { backgroundColor: '#2c6a94' }]} pointerEvents="none">
+          <T bold numberOfLines={1} style={styles.tagText}>소원 {wishPrice}G</T>
+        </View>
       </Pressable>
       {PEOPLE.map((p, i) => p.y >= 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} onFriend={onFriend} friend={friends[p.id]} onTell={onTell} mute={mute} />)}
     </View>

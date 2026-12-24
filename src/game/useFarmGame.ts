@@ -65,7 +65,7 @@ import {
 } from './npcs'
 import { makeToasts, type Toast } from './toasts'
 import { FERT_PLUS_BOOST, FERT_PLUS_PRICE, ISLE_TOOLS, TOOL_TIERS, isleTool, isleToolName, isleToolSprite, toolCost, toolName, toolSprite, type IsleToolId, type ToolId } from './tools'
-import { WISH_COST, rollWish } from './plaza'
+import { coinStage, rollWish, wishCost } from './plaza'
 import { GEM_DIAMOND, MINE_DIAMOND, MINE_LEVEL, MINE_PRICE, ORES, ORE_YIELD, ROCK_HP, STONE_COPPER, refillRocks, type MineState, type OreId } from './mine'
 import { ARTISANS, FRUIT_ORDER, MACHINES, MACHINE_IDS, MILL_BATCH, MILL_LEVEL, MILL_PRICE, RECIPES, nightMill, recipeOf, type ArtisanId, type MachineId, type MillState, type Stuff } from './mill'
 import { ERRAND_CHANCE, ERRAND_DAYS, ERRAND_FAME, FOLK_ERRAND, FOLK_LINES, FOLK_WANTS, type Errand } from './folk'
@@ -721,19 +721,27 @@ export function useFarmGame() {
       const boost = (inSeason(crop, season) ? SEASON_BOOST : 1) * (weather === 'rainbow' ? RAINBOW_BOOST : 1)
       // 폭풍에 쓰러진 작물은 일반 등급만 (별똥별이 떨어진 칸은 고급).
       const floor = plot.star || plot.rich ? 1 : 0
-      const grade = (plot.bent ? floor : Math.max(floor, rollGrade(crop, harvests, extras.grown[crop] ?? 0, undefined, boost * (plot.rich ? FERT_PLUS_BOOST : 1), level))) as Grade
+      // 소원 분수 축복을 받고 심은 작물은 희귀 · 전설 · 신화 중 하나 (셋 중 하나 같은 확률).
+      const grade = (plot.blessed ? ([3, 4, 5] as const)[Math.floor(Math.random() * 3)] : plot.bent ? floor : Math.max(floor, rollGrade(crop, harvests, extras.grown[crop] ?? 0, undefined, boost * (plot.rich ? FERT_PLUS_BOOST : 1), level))) as Grade
       countGrown(crop, 1, idx)
       // 일반 · 고급 · 최상급은 창고로 (장터에서 판매)
       // 모든 등급이 창고로 간다 (고급 이상은 도감에도 기록).
       // 금 낫은 가끔 일반 작물을 하나 더 거둔다.
       const bonus = Math.random() < (TOOL_TIERS.sickle[extras.tools.sickle].bonus ?? 0) ? 1 : 0
+      // 소원 분수 덤: '고급 작물 한 번 더' 를 받고 심은 칸은 고급을 하나 더 거둔다.
+      const wishRare = plot.wishRare ? 1 : 0
       setInventory((inv) => {
         const row = { ...inv[crop] }
         row[grade]++
         row[0] += bonus
+        row[1] += wishRare
         return { ...inv, [crop]: row }
       })
-      addRecent(crop, bonus ? [grade, 0] : [grade])
+      addRecent(crop, [grade, ...(bonus ? [0 as Grade] : []), ...(wishRare ? [1 as Grade] : [])])
+      if (wishRare) {
+        setFound((f) => ({ ...f, [gradeId(crop, 1)]: f[gradeId(crop, 1)] + 1 }))
+        later(() => flash(`소원 덤! 고급 ${c.name}을(를) 하나 더 거뒀어요.`, { icon: gradeId(crop, 1), color: '#3f9a5a', key: 'wish:rare-got', merge: (n) => `소원 덤! 고급 작물을 ${n}개 더 거뒀어요.` }), 600)
+      }
       if (grade === 0) {
         gainFame(1)
         float(idx, `+${1 + bonus} ${c.name}`, 'harvest')
@@ -745,7 +753,7 @@ export function useFarmGame() {
       const cycles = (plot.cycles ?? 0) + 1
       const debris = cycles % DEBRIS_EVERY === 0 ? (Math.random() < 0.5 ? 'stone' : 'root') : undefined
       const depleted = cycles % DEPLETE_EVERY === 0 && Math.random() < DEPLETE_CHANCE
-      update({ crop: null, growth: 0, watered: false, harvested: true, star: undefined, bent: undefined, sip: undefined, rich: undefined, cycles, ...(debris && { debris }), ...(depleted && { depleted }) })
+      update({ crop: null, growth: 0, watered: false, harvested: true, star: undefined, bent: undefined, sip: undefined, rich: undefined, blessed: undefined, wishRare: undefined, cycles, ...(debris && { debris }), ...(depleted && { depleted }) })
       // 돌 · 뿌리 · 황폐화는 처음 한 번만 알린다. 그 뒤로는 밭 칸 그림과 눌렀을 때 안내로 충분하다.
       const firstDebris = debris && !extras.seen.includes(debris)
       if (firstDebris) {
@@ -766,7 +774,10 @@ export function useFarmGame() {
     if (plot.depleted) return skip('땅이 황폐해요. 비료를 먼저 뿌려 주세요.')
     if (!unlocked.includes(tool)) return skip('아직 심을 수 없는 작물입니다.')
     if (!spend()) return
-    update({ crop: tool, growth: 0, watered: rain, harvested: false, rich: undefined })
+    // 소원 '고급 작물 한 번 더' 가 오늘 남아 있으면 이 칸에 붙인다 (남은 횟수 하나를 쓴다).
+    const wishRare = extras.wishRareDay === day && extras.wishRareLeft > 0
+    if (wishRare) setExtras((x) => ({ ...x, wishRareLeft: Math.max(0, x.wishRareLeft - 1) }))
+    update({ crop: tool, growth: 0, watered: rain, harvested: false, rich: undefined, blessed: extras.wishBlessDay === day || undefined, wishRare: wishRare || undefined })
     gainXp(XP.plant)
     float(idx, `${CROPS[tool].name} 파종`, 'sow')
   }
@@ -887,6 +898,7 @@ export function useFarmGame() {
       if (x.crop && x.watered && x.growth < CROPS[x.crop].days) later(() => float(i, '', 'grow'), GROW_DELAY + i * 50)
     })
     setDay(next)
+    // 밤새 기력은 가득 차고, 소원으로 넘치게 쌓인 기력은 사라진다.
     setStamina(MAX_STAMINA)
     setRain(tomorrowRain)
     haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
@@ -2165,24 +2177,69 @@ export function useFarmGame() {
 
   /* ---------- 광장: 소원 분수 ---------- */
 
-  const wishedToday = extras.wishDay === day
+  /** 대박 · 초대박 때 분수에서 금화 · 보석이 샘솟는 연출 (id 가 바뀔 때마다 한 번). */
+  const [wishBurst, setWishBurst] = useState<{ kind: 'gold' | 'diamond'; n: number; id: number } | null>(null)
+  /** 고급 작물 · 기력 · 내일 희귀 등급이 나왔을 때 분수를 감싸는 빛 무리 (결과마다 다른 색). */
+  const [wishAura, setWishAura] = useState<{ kind: 'rare' | 'stamina' | 'bless'; id: number } | null>(null)
+  const glow = (kind: 'rare' | 'stamina' | 'bless') => setWishAura((a) => ({ kind, id: (a?.id ?? 0) + 1 }))
+  // 소원은 하루 몇 번이든 빌 수 있다. 던진 동전은 분수 바닥에 쌓여 횟수마다 단계가 오른다.
+  /** 오늘 던진 동전 수. 쌓인 동전과 소원 값은 하루가 지나면 처음부터. */
+  const wishToday = extras.wishDay === day ? extras.wishToday : 0
+  const coins = coinStage(wishToday)
   const wish = () => {
-    if (wishedToday) return flash('오늘은 이미 소원을 빌었어요. 내일 다시 던져 보세요.')
-    if (!pay({ gold: WISH_COST })) return
-    setExtras((x) => ({ ...x, wishDay: day }))
+    const cost = wishCost(wishToday)
+    if (!pay({ gold: cost })) return
+    const count = wishToday + 1
+    setExtras((x) => ({ ...x, wishDay: day, wishToday: (x.wishDay === day ? x.wishToday : 0) + 1, wishCount: x.wishCount + 1 }))
+    if (coinStage(count) > coinStage(count - 1)) {
+      const stage = coinStage(count)
+      addLog({ day, who: '소원 분수', text: `오늘 동전 ${count}개째. 분수 바닥에 동전이 ${stage === 3 ? '수북이 쌓였다' : stage === 2 ? '더미를 이뤘다' : '반짝이기 시작했다'}.`, kind: 'system' })
+      setTimeout(() => flash(stage === 3 ? `분수 바닥이 동전으로 수북해요! (오늘 ${count}번째 소원)` : stage === 2 ? `분수 바닥에 동전 더미가 생겼어요! (오늘 ${count}번째 소원)` : `분수 바닥에 동전이 반짝여요! (오늘 ${count}번째 소원)`, { color: '#c98a1e' }), 1400)
+    }
     const w = rollWish()
-    if (w.kind === 'none') return flash(`퐁당! 소원이 이루어지길… (-${WISH_COST}G)`, { color: '#3a8ac8' })
+    // 연달아 빌어 같은 결과가 나오면 작물 알림처럼 하나로 모아 보여 준다 (×횟수, 합계).
+    if (w.kind === 'none') return flash(`퐁당! 소원이 이루어지길… (-${cost}G)`, { color: '#3a8ac8', key: 'wish:none', add: cost, merge: (n, sum) => `퐁당! 퐁당! ×${n} 소원이 이루어지길… (-${sum}G)` })
     if (w.kind === 'gold') {
       earn(w.n)
-      flash(`분수가 반짝! 동전이 되돌아왔어요. +${w.n}G`, { color: '#c98a1e' })
+      flash(w.jackpot ? `대박! 분수에서 금화가 쏟아져요! +${w.n}G` : `분수가 반짝! 동전이 되돌아왔어요. +${w.n}G`, {
+        color: '#c98a1e',
+        key: `wish:gold${w.n}`,
+        add: w.n,
+        merge: (n, sum) => (w.jackpot ? `대박! 금화가 쏟아져요! ×${n} +${sum}G` : `분수가 반짝! 동전이 되돌아왔어요 ×${n}. +${sum}G`),
+      })
+      if (w.jackpot) {
+        haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+        setWishBurst((b) => ({ kind: 'gold', n: w.n, id: (b?.id ?? 0) + 1 }))
+      }
+    } else if (w.kind === 'bless') {
+      setExtras((x) => ({ ...x, wishBlessDay: day + 1 }))
+      glow('bless')
+      haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+      flash('분수에 무지갯빛이 어려요! 내일 심는 작물은 희귀 · 전설 · 신화 중 하나로 자라요.', { color: '#7a4fd8', key: 'wish:bless' })
+    } else if (w.kind === 'rare') {
+      glow('rare')
+      setExtras((x) => ({ ...x, wishRareDay: day, wishRareLeft: (x.wishRareDay === day ? x.wishRareLeft : 0) + 1 }))
+      flash('분수가 은은하게 빛나요! 오늘 심는 작물 하나는 고급이 한 번 더 나와요.', { color: '#3f9a5a', key: 'wish:rare', merge: (n) => `분수가 은은하게 빛나요! ×${n} 오늘 심는 작물 ${n}칸은 고급이 한 번 더 나와요.` })
     } else if (w.kind === 'stamina') {
-      setStamina((v) => Math.min(MAX_STAMINA, v + w.n))
-      flash(`물보라에 기운이 나요! 기력 +${w.n}`, { color: '#5d9a3a' })
+      // 소원 기력만은 최대치(100)를 넘어 쌓인다 (하루가 지나면 넘친 만큼은 사라진다).
+      setStamina((v) => v + w.n)
+      glow('stamina')
+      flash(`물보라에 기운이 나요! 기력 +${w.n}`, { color: '#5d9a3a', key: 'wish:stamina', add: w.n, merge: (n, sum) => `물보라에 기운이 나요! ×${n} 기력 +${sum}` })
     } else {
-      setDiamonds((d) => d + 1)
-      flash('분수 바닥에서 다이아를 찾았어요! +1', { icon: 'diamond', color: '#4aa8e0' })
+      setDiamonds((d) => d + w.n)
+      flash(w.jackpot ? `초대박! 분수 바닥이 다이아로 가득해요! +${w.n}` : `분수 바닥에서 다이아를 찾았어요! +${w.n}`, {
+        icon: 'diamond',
+        color: '#4aa8e0',
+        key: `wish:dia${w.n}`,
+        add: w.n,
+        merge: (n, sum) => (w.jackpot ? `초대박! 다이아가 가득해요! ×${n} +${sum}` : `분수 바닥에서 다이아를 찾았어요 ×${n}. +${sum}`),
+      })
+      if (w.jackpot) {
+        haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+        setWishBurst((b) => ({ kind: 'diamond', n: w.n, id: (b?.id ?? 0) + 1 }))
+      }
     }
-    addLog({ day, who: '소원 분수', text: w.kind === 'gold' ? `동전이 되돌아왔다. +${w.n}G` : w.kind === 'stamina' ? `기력이 ${w.n} 올랐다.` : '다이아몬드를 찾았다!', kind: w.kind === 'diamond' ? 'rare' : 'system' })
+    addLog({ day, who: '소원 분수', text: w.kind === 'gold' ? (w.jackpot ? `금화가 쏟아졌다! +${w.n}G` : `동전이 되돌아왔다. +${w.n}G`) : w.kind === 'stamina' ? `기력이 ${w.n} 올랐다.` : w.kind === 'rare' ? '오늘 심는 작물 하나는 고급이 한 번 더 나온다.' : w.kind === 'bless' ? '내일 심는 작물은 희귀 · 전설 · 신화 중 하나로 자란다.' : `다이아몬드를 ${w.n}개 찾았다!`, kind: w.kind === 'diamond' || w.kind === 'bless' || (w.kind === 'gold' && w.jackpot) ? 'rare' : 'system' })
   }
 
   const claimBook = (crop: ProduceId) => {
@@ -2552,7 +2609,10 @@ export function useFarmGame() {
     missButterfly,
     greetSnowman,
     sellToMerchant,
-    wishedToday,
+    coins,
+    wishBurst,
+    wishAura,
+    wishPrice: wishCost(wishToday),
     wish,
     weather,
     setDevWeather,

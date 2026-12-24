@@ -12,7 +12,7 @@ import { useFarmGame, type Float } from '../game/useFarmGame'
 import { PLACES, seenIsles } from '../game/world'
 import { loadLastPlace, saveLastPlace } from '../game/lastPlace'
 import { SeenIsles } from './seen'
-import { BG_H, CASTLE_UP, colors, snap } from '../theme'
+import { BG_H, CASTLE_UP, PX, colors, snap } from '../theme'
 import { usePan } from '../usePan'
 import { useStage } from '../useStage'
 import Dim from './Dim'
@@ -224,6 +224,12 @@ export default function GameScreen() {
     else pan.reset()
     setPlace(to)
   }
+  // 소원 분수 대박 · 초대박: 금화 · 보석이 샘솟는 동안 분수를 크게 들여다봤다가 돌아온다.
+  const burstId = g.wishBurst?.id
+  useEffect(() => {
+    if (burstId && place === 'plaza') pan.peek(0, (150 - 135) * PX, 1.8, 3600)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 대박이 새로 터질 때만
+  }, [burstId])
   // 껐다 켜도 마지막 섬에서 다시 시작하도록 기억해 둔다 (시작 화면을 지난 뒤부터).
   useEffect(() => {
     if (started) saveLastPlace(here)
@@ -397,7 +403,7 @@ export default function GameScreen() {
         <SlideIn key={here} from={side * w} skip={!moved}>
         {here === 'plaza' ? (
           <>
-            <Plaza rain={g.rain} scene={scene} cx={cx} cy={cy} skin={g.extras.skin} onOpen={setTab} level={g.level} onLocked={g.flash} fishery={fishery.open} season={g.season} wished={g.wishedToday} onWish={g.wish} weather={g.weather} errand={g.extras.errand} heard={heard} onErrand={() => setErrandOpen(true)} onFriend={(id, line) => setFriend({ id, line })} friends={g.extras.friends} onTell={g.tellLine} castle={castle.open} balloon={seen.castle} rank={rank} rankTitle={RANKS[rank].title} farmerName={g.extras.profile?.name} call={callOf(g.extras.profile)} honor={g.extras.medals.length ? medalOf(g.extras.medals[g.extras.medals.length - 1]).name : undefined} onBalloon={() => (castle.open ? go('castle') : setCastleAsk(true))} />
+            <Plaza rain={g.rain} scene={scene} cx={cx} cy={cy} skin={g.extras.skin} onOpen={setTab} level={g.level} onLocked={g.flash} fishery={fishery.open} season={g.season} coins={g.coins} burst={g.wishBurst} aura={g.wishAura} wishPrice={g.wishPrice} onWish={g.wish} weather={g.weather} errand={g.extras.errand} heard={heard} onErrand={() => setErrandOpen(true)} onFriend={(id, line) => setFriend({ id, line })} friends={g.extras.friends} onTell={g.tellLine} castle={castle.open} balloon={seen.castle} rank={rank} rankTitle={RANKS[rank].title} farmerName={g.extras.profile?.name} call={callOf(g.extras.profile)} honor={g.extras.medals.length ? medalOf(g.extras.medals[g.extras.medals.length - 1]).name : undefined} onBalloon={() => (castle.open ? go('castle') : setCastleAsk(true))} />
             <Signpost label="농장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 40} onPress={() => go('farm')} />
             {/* 어장으로 가는 오른쪽 다리 앞. 다리를 놓기 전에는 낡은 팻말. */}
             {seen.fishery && <Signpost label="어장" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!fishery.open} dot={fishery.traps.some((t) => t && isFull(t))} onPress={() => (fishery.open ? go('fishery') : setFishAsk('bridge'))} />}

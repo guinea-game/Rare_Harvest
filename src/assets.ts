@@ -813,6 +813,8 @@ export const plazaLife = {
   fire: { source: require('../assets/pixel/plaza_fire.png'), frames: 6, fps: 9, w: 18, h: 16 },
   water: { source: require('../assets/pixel/plaza_water.png'), frames: 8, fps: 10, w: 64, h: 48 },
 }
+/** 소원 분수 바닥에 쌓인 동전 64×48 (분수 그림 위): 소원을 빌수록 1~3단계. */
+export const plazaCoins = [require('../assets/pixel/plaza_coins_1.png'), require('../assets/pixel/plaza_coins_2.png'), require('../assets/pixel/plaza_coins_3.png')]
 /** 분수 앞 계절 장식 56×28. */
 export const plazaFesta = {
   spring: require('../assets/pixel/plaza_festa_spring.png'),
@@ -871,6 +873,9 @@ export const loops = {
   crow: { source: require('../assets/pixel/crow.png'), frames: 4, fps: 4, w: 16, h: 14 },
   goldButterfly: { source: require('../assets/pixel/gold_butterfly.png'), frames: 4, fps: 10, w: 25, h: 21 },
   starTile: { source: require('../assets/pixel/star_tile.png'), frames: 4, fps: 5, w: 36, h: 22 },
+  /** 소원 분수 칸: 별 칸과 같은 모양에 색만 다르다 (고급 한 번 더 · 축복 희귀~신화). */
+  wishTileRare: { source: require('../assets/pixel/wish_tile_rare.png'), frames: 4, fps: 5, w: 36, h: 22 },
+  wishTileBless: { source: require('../assets/pixel/wish_tile_bless.png'), frames: 4, fps: 5, w: 36, h: 22 },
   merchant: { source: require('../assets/pixel/merchant.png'), frames: 2, fps: 2, w: 58, h: 46 },
   coin: { source: require('../assets/pixel/coin_spin.png'), frames: 4, fps: 12, w: 13, h: 13 },
   aura: { source: require('../assets/pixel/aura.png'), frames: 6, fps: 6, w: 32, h: 32 },

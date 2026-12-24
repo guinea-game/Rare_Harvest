@@ -105,6 +105,16 @@ for f in range(4):
                 g[y + dy, x + dx] = hexc('#ffffff' if j == 0 else '#ffe36e')
     frames.append(g)
 save(np.hstack(frames), 'star_tile')
+# 소원 분수 칸: 별 칸과 모양은 같고 색만 다르다 (고급 한 번 더: 초록, 축복 희귀~신화: 보라 · 분홍).
+WISH_TILES = {
+    'wish_tile_rare': {'#fff6b0': '#d8ffb8', '#ffcb3a': '#4fb860', '#ffe36e': '#94e07a'},
+    'wish_tile_bless': {'#fff6b0': '#ffd0ec', '#ffcb3a': '#9a6cf0', '#ffe36e': '#e08ae8'},
+}
+for name, swap in WISH_TILES.items():
+    w = np.hstack(frames).copy()
+    for old, new in swap.items():
+        w[np.all(w == hexc(old), axis=-1)] = hexc(new)
+    save(w, name)
 
 # ---------- 떠돌이 상인 (58x46, 밑동이 (29, 44)) ----------
 K = {'k': '#4a2a2c', 'p': '#7a4ab8', 'P': '#5a3490', 'l': '#a878e0', 's': '#f2bd94', 'S': '#d8946c', 'e': '#3a1e26', 'm': '#6a4030', 'c': '#3f9a8a', 'C': '#2c7468', 'y': '#ffd35e', 'b': '#6a4030'}

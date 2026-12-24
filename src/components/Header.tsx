@@ -56,9 +56,15 @@ export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina,
             <T bold style={[chipText, styles.title]} numberOfLines={1}>{name || '희귀작물 키우기'}</T>
           </View>
           <View style={styles.energy} accessibilityLabel={`기력 ${stamina} / ${MAX_STAMINA}`}>
-            <View style={[styles.energyFill, { width: `${(stamina / MAX_STAMINA) * 100}%` }]}>
+            <View style={[styles.energyFill, { width: `${Math.min(1, stamina / MAX_STAMINA) * 100}%` }]}>
               <View style={styles.energyShine} />
             </View>
+            {/* 소원으로 최대치를 넘긴 기력: 금빛 띠가 그 위에 덧쌓인다. */}
+            {stamina > MAX_STAMINA && (
+              <View style={[styles.energyFill, styles.energyOver, { width: `${Math.min(1, (stamina - MAX_STAMINA) / MAX_STAMINA) * 100}%` }]}>
+                <View style={[styles.energyShine, styles.energyOverShine]} />
+              </View>
+            )}
             <T bold style={styles.energyText}>
               기력 {stamina} / {MAX_STAMINA}
             </T>
@@ -173,6 +179,8 @@ const styles = StyleSheet.create({
   },
   energyFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: '#76b83e' },
   energyShine: { height: 2, backgroundColor: '#b1dc61' },
+  energyOver: { backgroundColor: '#e8a820' },
+  energyOverShine: { backgroundColor: '#ffd84a' },
   energyText: {
     fontSize: 9,
     color: '#fff',

@@ -255,6 +255,10 @@ export type Plot = {
   sip?: boolean
   /** 고급 비료를 뿌린 작물: 고급 이상으로 거둔다. */
   rich?: boolean
+  /** 소원 분수 축복을 받은 날 심은 작물: 희귀 · 전설 · 신화 중 하나로 거둔다. */
+  blessed?: boolean
+  /** 소원 '고급 작물 한 번 더' 를 받고 심은 칸: 거둘 때 고급을 하나 더 얹는다. */
+  wishRare?: boolean
 }
 
 export type LogEntry = {

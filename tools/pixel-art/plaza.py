@@ -77,6 +77,60 @@ SIGNS = ((40, 75, 40), (150, 76, 40), (276, 68, 48))
 FIRE = (145, 111, 18, 16)  # 화덕 불
 here = Path(__file__).parent
 shops = np.array(Image.open(here / 'shops-scene/shops.png').convert('RGB')).astype(int)
+
+
+def shade_fountain(g):
+    """분수 가운데 기둥 · 윗그릇 · 받침에 입체 음영 (빛은 왼쪽 위). 둥근 기둥은 왼쪽이 밝고 오른쪽으로 갈수록 어둡게,
+    윗그릇 윗면은 밝게, 그릇 밑과 그 아래 받침 목은 그늘로. 원본 그림은 거의 한 색이라 구조가 안 읽혔다."""
+    X, Y = 388, 86  # 분수 그림의 왼쪽 위
+    TONE = ('#fffaee', '#ece0cc', '#d4c2a8', '#b49e84', '#8c7868')  # 밝은 면 → 그늘 → 테두리
+    WATER_C = {(0x70, 0xbc, 0xf3), (0x68, 0xb4, 0xef), (0x95, 0xd2, 0xf7)}
+    RIM = {(0xf9, 0xf0, 0xde), (0xe1, 0xdf, 0xdd), (0xb3, 0xa8, 0xa8)}  # 아래 큰 수반 테두리
+    def stone(x, y):
+        c = tuple(g[Y + y, X + x])
+        return c not in WATER_C and c != (0x70, 0xbc, 0xf3) and (y < 20 or c not in RIM)
+    def run(y, lo, hi):  # y 줄에서 가운데(x=33)를 품은 돌 구간
+        if not stone(33, y):
+            return None
+        a = b = 33
+        while a - 1 >= lo and stone(a - 1, y):
+            a -= 1
+        while b + 1 <= hi and stone(b + 1, y):
+            b += 1
+        return a, b
+    def paint(y, xs, a, b, dark):
+        for x in xs:
+            u = (x - a) / max(1, b - a) + dark * 0.25
+            k = 0 if u < 0.2 else 1 if u < 0.55 else 2 if u < 0.82 else 3
+            g[Y + y, X + x] = rgb(TONE[min(4, max(0, k))])
+        if b - a >= 3:  # 오른쪽 끝은 같은 색 계열의 진한 테두리
+            g[Y + y, X + b] = rgb(TONE[4])
+    # 물 나오는 꼭지: 윗면 밝게, 아랫면 그늘
+    paint(3, range(29, 37), 29, 36, -1)
+    paint(4, range(29, 37), 29, 36, 1)
+    # 기둥 (윗그릇 안까지)
+    for y in range(5, 14):
+        paint(y, range(31, 35), 31, 34, 0)
+    # 윗그릇 윗면 (테두리): 왼쪽 위가 밝은 납작한 고리
+    for y in range(10, 15):
+        xs = [x for x in range(19, 48) if not 31 <= x <= 34 and stone(x, y)]
+        for x in xs:
+            u = (x - 19) / 28 - 0.25 + (y - 10) * 0.06
+            k = 0 if u < 0.25 else 1 if u < 0.6 else 2
+            g[Y + y, X + x] = rgb(TONE[k])
+    # 윗그릇 몸통: 둥근 대접. 아래로 갈수록 그늘
+    for y, dark in ((15, -0.5), (16, 0), (17, 0.6), (18, 1.2)):
+        r = run(y, 18, 48)
+        if r:
+            paint(y, range(r[0], r[1] + 1), *r, dark)
+    # 받침 목과 기둥: 그릇 바로 밑은 그늘, 물에 닿는 밑동은 조금 더 어둡게
+    for y in range(19, 32):
+        r = run(y, 24, 42)
+        if r:
+            paint(y, range(r[0], r[1] + 1), *r, 1.2 if y < 21 else 0.6 if y > 28 else 0)
+
+
+shade_fountain(shops)
 # 남색 · 보라 지붕에도 눈이 쌓이게, 지붕 자리의 그 색들을 지붕으로 친다.
 for x0, x1, y0, y1 in ((132, 208, 66, 96), (246, 354, 43, 84)):
     part = shops[y0:y1, x0:x1].reshape(-1, 3)
@@ -88,10 +142,60 @@ made.sky[((xx - 420) / 30) ** 2 + ((yy - 115) / 9.5) ** 2 < 1] = False  # 분수
 for x, y, w in SIGNS:  # 간판 아래로는 눈이 흘러내리지 않는다
     made.ROOF[y:, x - 2:x + w + 2] = False
 ART = {'': shops, '_winter': made.winter()}
+# 분수 물: 어장 연못보다 쨍하고 화사한 옥빛 하늘색 (하늘과 같은 색이라 하늘이 아닌 곳만 바꾼다).
+FOUNTAIN_WATER = {'#68b4ef': '#1eb0f0', '#70bcf3': '#3cd0f6', '#95d2f7': '#a2f2ff'}
+(fx0, fy0, fx1, fy1), _ = AT['fountain']
+for g in ART.values():
+    for old, new in FOUNTAIN_WATER.items():
+        hit = np.all(g == rgb(old), axis=-1) & ~made.sky
+        hit[:fy0], hit[fy1:], hit[:, :fx0], hit[:, fx1:] = False, False, False, False
+        g[hit] = rgb(new)
 for season, g in ART.items():
     g = np.dstack([g, np.where(made.sky, 0, 255)]).astype(np.uint8)
     for name, ((x0, y0, x1, y1), _) in AT.items():
         save(Image.fromarray(g[y0:y1, x0:x1]), f'plaza_{name}{season}', 4)
+
+# ---------- 소원 분수에 쌓이는 동전 (64×48, 분수 그림 위에 얹는다): 소원을 빌수록 세 단계로 늘어난다 ----------
+COIN = ('#fff4b0', '#ffd23c', '#e8a020', '#9a6414')  # 반짝 · 앞면 · 그늘 · 바닥 테두리
+(fx0, fy0, fx1, fy1), _ = AT['fountain']
+pool = np.isin(shops[fy0:fy1, fx0:fx1] @ np.array([1 << 16, 1 << 8, 1]), [int(c[1:], 16) for c in FOUNTAIN_WATER.values()])
+pool[:21] = False  # 윗그릇 물은 빼고 아래 큰 수반만
+coins = np.zeros((48, 64, 4), np.uint8)
+
+
+def coin(x, y):
+    """3×2 동전 하나: 윗줄은 왼쪽이 반짝, 아랫줄은 진한 바닥."""
+    for dx, dy, c in ((0, 0, COIN[1]), (1, 0, COIN[0]), (2, 0, COIN[1]), (0, 1, COIN[3]), (1, 1, COIN[2]), (2, 1, COIN[3])):
+        coins[y + dy, x + dx] = (*rgb(c), 255)
+
+
+def fits(x, y):
+    return all(pool[y + dy, x + dx] for dx in range(3) for dy in range(2))
+
+
+def mound(x, y, rows):
+    """동전 더미: 아랫줄부터 위로 갈수록 좁게 (rows = 줄마다 동전 수)."""
+    for k, n in enumerate(rows):
+        for i in range(n):
+            cx = x + i * 3 - n * 3 // 2 + (k % 2)
+            if fits(cx, y - k) or k:
+                coin(cx, y - k)
+
+
+rng = random.Random(7)
+spots = [(x, y) for y in range(21, 46) for x in range(1, 61) if fits(x, y)]
+STAGES = (
+    (12, ()),                                                   # 1단계: 바닥에 몇 개 흩어짐
+    (22, ((14, 30, (3, 2)), (48, 30, (3, 2)))),                 # 2단계: 작은 더미 둘
+    (30, ((10, 31, (5, 4, 3, 1)), (52, 31, (5, 4, 2, 1)), (24, 32, (4, 3, 2)), (42, 32, (4, 3, 1)))),  # 3단계: 수북이
+)
+for stage, (loose, piles) in enumerate(STAGES, 1):
+    for _ in range(loose):
+        x, y = rng.choice(spots)
+        coin(x, y)
+    for x, y, rows in piles:
+        mound(x, y, rows)
+    save(Image.fromarray(coins.copy()), f'plaza_coins_{stage}', 4)
 
 # ---------- 움직이는 것: 화덕 불 (18×16, 여섯 장), 분수 물 (64×48, 여덟 장) ----------
 fire = np.zeros((16, 18 * 6, 4), np.uint8)
@@ -118,14 +222,14 @@ for f in range(8):
     for k in range(5):  # 꼭대기에서 솟아 윗그릇으로 떨어지는 물
         t = (k + p) / 5
         for s in (-1, 1):
-            drop(f, 31.5 + s * (1 + 8 * t), 3 - 16 * t * (0.55 - t) * 1.6 + 4 * t, '#ffffff' if k % 2 else '#c4ecff', 2)
+            drop(f, 31.5 + s * (1 + 8 * t), 3 - 16 * t * (0.55 - t) * 1.6 + 4 * t, '#ffffff' if k % 2 else '#b4f6ff', 2)
     drop(f, 31, 1 + f // 2 % 2, '#ffffff', 5, 2)
     for side, x0 in ((-1, 18), (1, 45)):  # 윗그릇 가장자리에서 떨어지는 물줄기
         for n, dx in enumerate((0, 2, 5)):
             for y in range(15 + n, 30 + n * 2):
                 wet = (y * 2 - f * 2 + n * 5) % 16
                 if wet < 12:
-                    drop(f, x0 - side * dx, y, '#ffffff' if wet < 3 else '#a4dcfa' if wet < 8 else '#c4ecff')
+                    drop(f, x0 - side * dx, y, '#ffffff' if wet < 3 else '#5ee0fa' if wet < 8 else '#b4f6ff')
             for s in (-1, 1):  # 튀는 물
                 drop(f, x0 - side * dx + s * (1 + f % 4), 30 + n * 2 - (f % 4) % 3, '#ffffff')
     for n, (cx, cy) in enumerate(((19, 31), (45, 31), (32, 34))):  # 번지는 물결
@@ -133,7 +237,7 @@ for f in range(8):
         for a in range(0, 360, 14):
             x, y = cx + r * math.cos(math.radians(a)), cy + r * 0.28 * math.sin(math.radians(a))
             if r < 8.5 and ((x - 32) / 24) ** 2 + ((y - 31.5) / 5) ** 2 < 1:
-                drop(f, x, y, '#a4dcfa')
+                drop(f, x, y, '#a2f2ff')
 save(Image.fromarray(water), 'plaza_water', 4)
 
 # ---------- 배경 (원본은 plaza-scene/plaza.png) ----------

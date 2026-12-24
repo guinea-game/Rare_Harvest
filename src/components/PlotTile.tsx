@@ -159,6 +159,8 @@ function OpenPlot({ plot: p, scene, index: i, floats, onPress, crow }: Props) {
     <Pressable onPress={() => onPress(i)} accessibilityRole="button" accessibilityLabel={`밭 ${i + 1}`} accessibilityHint={crow ? '까마귀 쫓기' : undefined} style={({ pressed }) => [styles.plot, pressed && styles.pressed]}>
       <Tile kind={kind} index={i} scene={scene} />
       {p.star && <PixelStrip {...loops.starTile} loop style={StyleSheet.absoluteFill} />}
+      {/* 소원 분수 칸: 별 칸과 같은 모양에 색만 (축복은 보라 · 분홍, 고급 한 번 더는 초록). */}
+      {p.blessed ? <PixelStrip {...loops.wishTileBless} loop style={StyleSheet.absoluteFill} /> : p.wishRare && <PixelStrip {...loops.wishTileRare} loop style={StyleSheet.absoluteFill} />}
       <View style={[styles.cropBox, p.bent && styles.bent]} pointerEvents="none" accessibilityLabel={p.bent ? '폭풍에 쓰러짐' : undefined}>
         {p.crop ? (
           <Hop active={floats.some((f) => f.fx === 'grow')}>
