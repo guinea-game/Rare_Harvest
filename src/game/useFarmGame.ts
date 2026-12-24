@@ -136,8 +136,9 @@ import type { EffectName, FolkId } from '../assets'
 import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './storage'
 import { PLACES, REVEAL_LEVEL, isleName } from './world'
 import { HYBRIDS, HYBRID_CHANCE, HYBRID_LEVEL, hybridOf, neighbors, type HybridId } from './hybrids'
-import { CHILD_GIFT_CHANCE, STORY_REWARD, giftPoints, perkOf, heartsOf, newFriend, storiesOpen, type Gift } from './friends'
+import { CHILD_GIFT_CHANCE, giftPoints, perkOf, heartsOf, newFriend, type PersonId, type Gift } from './friends'
 import { CHAPTERS, chapterNow } from './story'
+import { personName } from './people'
 import { ATTEND_REWARDS, canAttend, nextAttendDay, rewardText, todayKey, type Reward } from './attendance'
 import { MULE_LOAD, dueMedals, isTribute, medalOf, tributeReward, type Load } from './medal'
 
@@ -2237,7 +2238,7 @@ export function useFarmGame() {
     flash(`+${total}G`)
   }
   /** 광장 사람에게 하루 한 번 선물. 돌려주는 값: 얻은 마음 점수 (못 주면 0). */
-  const giveGift = (folk: FolkId, gift: Gift) => {
+  const giveGift = (folk: PersonId, gift: Gift) => {
     const f = extras.friends[folk] ?? newFriend()
     if (f.giftDay === day) {
       flash('오늘은 벌써 선물했어요. 내일 또 와요!')
@@ -2249,20 +2250,12 @@ export function useFarmGame() {
     const before = heartsOf(f)
     const next = { ...f, points: f.points + pts, giftDay: day }
     setExtras((x) => ({ ...x, friends: { ...x.friends, [folk]: next } }))
-    if (heartsOf(next) > before) addLog({ day, who: FOLK_LINES[folk].name, text: `사이가 더 가까워졌다. (♥ ${heartsOf(next)})`, kind: 'system' })
+    if (heartsOf(next) > before) addLog({ day, who: personName(folk), text: `사이가 더 가까워졌다. (♥ ${heartsOf(next)})`, kind: 'system' })
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
     return pts
   }
-  /** 열린 이야기 하나를 읽고 선물을 받는다. 돌려주는 값: 읽은 이야기 번호 (없으면 -1). */
-  const readFriendStory = (folk: FolkId) => {
-    const f = extras.friends[folk] ?? newFriend()
-    if (f.read >= storiesOpen(f)) return -1
-    const n = f.read
-    grant(STORY_REWARD[n])
-    setExtras((x) => ({ ...x, friends: { ...x.friends, [folk]: { ...f, read: n + 1 } } }))
-    addLog({ day, who: FOLK_LINES[folk].name, text: `이야기를 들려주고 선물을 건넸다. (${rewardText(STORY_REWARD[n])})`, kind: 'rare' })
-    return n
-  }
+  /** 친해져서 꺼낸 속 얘기 하나를 셌다 (다음엔 그다음 대사). */
+  const tellLine = (id: PersonId) => setExtras((x) => ({ ...x, friends: { ...x.friends, [id]: { ...(x.friends[id] ?? newFriend()), told: (x.friends[id]?.told ?? 0) + 1 } } }))
   const storyNow = extras.castle.open ? chapterNow(extras.story, rankOf(extras.castle.favor)) : null
   /** 왕국 이야기: 지금 장의 부탁을 바친다. */
   const finishChapter = () => {
@@ -2308,7 +2301,7 @@ export function useFarmGame() {
     treePrice,
     sellHybrid,
     giveGift,
-    readFriendStory,
+    tellLine,
     storyNow,
     finishChapter,
     today,

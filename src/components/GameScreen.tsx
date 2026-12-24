@@ -39,7 +39,10 @@ import { IslandGlow, setDusk } from './Dusk'
 import { CastleHonors, LetterModal, RankCeremony } from './Honors'
 import { AttendanceModal } from './Daily'
 import { FriendModal } from './Friends'
+import type { PersonId } from '../game/friends'
 import { ProfileSetup } from './Profile'
+import { talkOf } from './Talk'
+import { personLine } from '../game/people'
 import { setGender } from '../game/look'
 import { HybridBook } from './Hybrids'
 import { StoryModal } from './Story'
@@ -169,7 +172,7 @@ export default function GameScreen() {
   const [letterOpen, setLetterOpen] = useState(false)
   /** 교배 도감 · 광장 친구 · 왕국 이야기 창. */
   const [hybridOpen, setHybridOpen] = useState(false)
-  const [friend, setFriend] = useState<{ id: FolkId; line: string } | null>(null)
+  const [friend, setFriend] = useState<{ id: PersonId; line: string } | null>(null)
   const [storyOpen, setStoryOpen] = useState(false)
   /** 출석 창. 출석은 받을 게 있으면 켜자마자 연다 (처음 며칠은 빼고). */
   const [attendOpen, setAttendOpen] = useState(() => g.attendable && g.level >= 3 && g.extras.profile !== null)
@@ -399,7 +402,7 @@ export default function GameScreen() {
         <SlideIn key={here} from={side * w} skip={!moved}>
         {here === 'plaza' ? (
           <>
-            <Plaza rain={g.rain} scene={scene} cx={cx} cy={cy} skin={g.extras.skin} onOpen={setTab} fishery={fishery.open} season={g.season} wished={g.wishedToday} onWish={g.wish} weather={g.weather} errand={g.extras.errand} heard={heard} onErrand={() => setErrandOpen(true)} onFriend={(id, line) => setFriend({ id, line })} castle={castle.open} balloon={seen.castle} rank={rank} rankTitle={RANKS[rank].title} farmerName={g.extras.profile?.name} call={callOf(g.extras.profile)} honor={g.extras.medals.length ? medalOf(g.extras.medals[g.extras.medals.length - 1]).name : undefined} onBalloon={() => (castle.open ? go('castle') : setCastleAsk(true))} />
+            <Plaza rain={g.rain} scene={scene} cx={cx} cy={cy} skin={g.extras.skin} onOpen={setTab} fishery={fishery.open} season={g.season} wished={g.wishedToday} onWish={g.wish} weather={g.weather} errand={g.extras.errand} heard={heard} onErrand={() => setErrandOpen(true)} onFriend={(id, line) => setFriend({ id, line })} friends={g.extras.friends} onTell={g.tellLine} castle={castle.open} balloon={seen.castle} rank={rank} rankTitle={RANKS[rank].title} farmerName={g.extras.profile?.name} call={callOf(g.extras.profile)} honor={g.extras.medals.length ? medalOf(g.extras.medals[g.extras.medals.length - 1]).name : undefined} onBalloon={() => (castle.open ? go('castle') : setCastleAsk(true))} />
             <Signpost label="농장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 40} onPress={() => go('farm')} />
             {/* 어장으로 가는 오른쪽 다리 앞. 다리를 놓기 전에는 낡은 팻말. */}
             {seen.fishery && <Signpost label="어장" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!fishery.open} dot={fishery.traps.some((t) => t && isFull(t))} onPress={() => (fishery.open ? go('fishery') : setFishAsk('bridge'))} />}
@@ -434,7 +437,7 @@ export default function GameScreen() {
           </>
         ) : here === 'market' ? (
           <>
-            <Market g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onOpen={setMarketOpen} gilded={rank >= RANK_CARPET} />
+            <Market g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onOpen={setMarketOpen} onFriend={(id, line) => setFriend({ id, line })} gilded={rank >= RANK_CARPET} />
             <Signpost label="광장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 4} onPress={() => go('plaza')} />
           </>
         ) : here === 'mill' ? (
@@ -444,7 +447,7 @@ export default function GameScreen() {
           </>
         ) : here === 'castle' ? (
           <>
-            <Castle g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onDecree={setDecree} />
+            <Castle g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onDecree={setDecree} onFriend={(id, line) => setFriend({ id, line })} />
             <CastleHonors rank={rank} cx={cx} cy={cy} />
             {!muleRun && !audience && <MuleStall cx={cx} cy={cy} rested={g.extras.tributeDay === g.day} onPress={() => setLoadOpen(true)} />}
             {muleRun && !audience && <MuleRun cx={cx} cy={cy} onArrive={() => setAudience(muleRun)} />}
@@ -496,14 +499,14 @@ export default function GameScreen() {
         {/* 팻말과 손님은 드래그 층보다 위에 있어야 눌린다. */}
         <View style={StyleSheet.absoluteFill} pointerEvents={menuOpen ? 'none' : 'box-none'}>
           {signs}
-          <EventGuest event={event} cx={cx} cy={cy} onPress={() => (event?.kind === 'merchant' ? setMerchantOpen(true) : g.greetSnowman())} />
+          <EventGuest event={event} cx={cx} cy={cy} onPress={() => (event?.kind === 'merchant' ? setMerchantOpen(true) : g.greetSnowman())} onLongPress={event?.kind === 'merchant' ? () => setFriend({ id: 'peddler', line: personLine('peddler', g.extras.friends.peddler, talkOf(g)).text }) : undefined} />
           {event?.kind === 'lostSheep' && <LostSheep cx={cx} cy={cy} onPress={g.returnSheep} />}
         </View>
         </>
         )}
         <View style={StyleSheet.absoluteFill} pointerEvents={menuOpen ? 'none' : 'box-none'}>
           <IslandLife island={here} season={g.season} cx={cx} cy={cy} />
-          {here === 'farm' && <FarmVisitor friends={g.extras.friends} day={g.day} cx={cx} cy={cy} talk={{ season: g.season, rain: g.rain, weather: g.weather, rank: rank >= 1 ? RANKS[rank].title : undefined, name: g.extras.profile?.name, call: callOf(g.extras.profile) }} />}
+          {here === 'farm' && <FarmVisitor friends={g.extras.friends} onTell={g.tellLine} onFriend={(id, line) => setFriend({ id, line })} day={g.day} cx={cx} cy={cy} talk={{ season: g.season, rain: g.rain, weather: g.weather, rank: rank >= 1 ? RANKS[rank].title : undefined, name: g.extras.profile?.name, call: callOf(g.extras.profile) }} />}
           <IslandMonster g={g} island={here} cx={cx} cy={cy} onOpen={setMonsterAsk} />
         </View>
         </SlideIn>

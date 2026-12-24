@@ -1,9 +1,12 @@
 import { useEffect } from 'react'
+import { Bubble, useTalk } from './Talk'
+import { personName } from '../game/people'
+import type { PersonId } from '../game/friends'
 import { HYBRIDS } from '../game/hybrids'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
-import { balloonArt, castleScenes, machineStrips, millScenes, sails, type Scene } from '../assets'
+import { balloonArt, castleScenes, machineStrips, millScenes, royalWalks, sails, type Scene } from '../assets'
 import { CASTLE_LEVEL, CASTLE_PRICE, DECREE_DAYS, RANKS, ROYALS, rankOf, royalAsk, type Decree, type Need, type Royal } from '../game/castle'
 import { GRADES, PRODUCE, gradeId, type SpriteName } from '../game/data'
 import { ARTISANS, MACHINES, MACHINE_IDS, MILL_BATCH, MILL_LEVEL, MILL_PRICE, RECIPES, type MachineId, type Stuff } from '../game/mill'
@@ -14,7 +17,7 @@ import { PX, colors, snap } from '../theme'
 import { SkyLife } from './Ambience'
 import Backdrop, { backdropFrame } from './Backdrop'
 import { Walker } from './Farmyard'
-import { ROUTES } from './routes'
+import { ROUTES, startAt } from './routes'
 import { Modal, type Bridge } from './Orchard'
 import { YellowButton } from './panels/Panels'
 import { Effect, PixelStrip } from './PixelStrip'
@@ -207,7 +210,34 @@ function Scroll({ from, ready, floats, onPress, label }: { from: Royal; ready: b
   )
 }
 
-export function Castle({ g, scene, cx, cy, disabled, onDecree }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; onDecree: (slot: number) => void }) {
+/** 성섬 왕실 사람: 길을 걷다가 누르면 한마디, 꾹 누르면 친해지기 창. */
+function RoyalWalker({ g, who, cx, cy, start, onFriend }: { g: FarmGame; who: 'king' | 'queen' | 'prince'; cx: number; cy: number; start: number; onFriend: (id: PersonId, line: string) => void }) {
+  const { say, speak } = useTalk(g, who)
+  return (
+    <Walker cx={cx} cy={cy} route={startAt(ROUTES.castle, start)} sheet={royalWalks[who]} tall={24} label={personName(who)} onPress={speak} onLongPress={() => onFriend(who, say?.text ?? speak())}>
+      {say && <Bubble id={who} text={say.text} n={say.n} />}
+    </Walker>
+  )
+}
+
+/** 성문 근위병 (성 그림 속 두 줄): 누르면 한마디, 꾹 누르면 친해지기 창. */
+function Gate({ g, cx, cy, onFriend }: { g: FarmGame; cx: number; cy: number; onFriend: (id: PersonId, line: string) => void }) {
+  const { say, speak } = useTalk(g, 'gate')
+  return (
+    <>
+      {[203, 254].map((x) => {
+        const p = at(cx, cy, x, 98)
+        return (
+          <Pressable key={x} onPress={speak} onLongPress={() => onFriend('gate', say?.text ?? speak())} delayLongPress={400} accessibilityRole="button" accessibilityLabel={`${personName('gate')}에게 말 걸기`} style={{ position: 'absolute', left: p.left, top: p.top, width: 23 * PX, height: 37 * PX }}>
+            {say && x === 203 && <Bubble id="gate" text={say.text} n={say.n} width={170} />}
+          </Pressable>
+        )
+      })}
+    </>
+  )
+}
+
+export function Castle({ g, scene, cx, cy, disabled, onDecree, onFriend }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; onDecree: (slot: number) => void; onFriend: (id: PersonId, line: string) => void }) {
   const frame = backdropFrame(cx, cy)
   const { decrees, favor } = g.extras.castle
   const rank = rankOf(favor)
@@ -220,7 +250,11 @@ export function Castle({ g, scene, cx, cy, disabled, onDecree }: { g: FarmGame; 
         <SkyLife rain={g.rain} />
         <Image source={castleScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
       </View>
+      <Gate g={g} cx={cx} cy={cy} onFriend={onFriend} />
       <Walker cx={cx} cy={cy} route={ROUTES.castle} skin={g.extras.skin} />
+      {(['king', 'queen', 'prince'] as const).map((who, k) => (
+        <RoyalWalker key={who} g={g} who={who} cx={cx} cy={cy} start={k + 1} onFriend={onFriend} />
+      ))}
       {decrees.map((d, i) => {
         const p = at(cx, cy, ...DECREE_AT[i])
         if (!d) return null

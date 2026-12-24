@@ -202,15 +202,6 @@ export function CastleHonors({ rank, cx, cy }: { rank: number; cx: number; cy: n
           </View>
         </>
       )}
-      {rank >= RANK_DUKE &&
-        (['king', 'queen', 'prince'] as const).map((who, i) => {
-          const p = at(cx, cy, 228 + i * 12, 108)
-          return (
-            <View key={who} style={{ position: 'absolute', left: p.left - 8 * PX, top: p.top - 24 * PX, width: 16 * PX, height: 24 * PX, overflow: 'hidden' }}>
-              <Image source={royalWalks[who]} contentFit="fill" style={{ width: 16 * PX * 6, height: 24 * PX, transform: [{ translateX: -4 * 16 * PX }] }} />
-            </View>
-          )
-        })}
       {rank >= RANK_DUKE && (
         <View style={[styles.bubble, { left: at(cx, cy, 240, 70).left - 60, top: at(cx, cy, 240, 70).top, width: 120 }]}>
           <T bold style={styles.bubbleText}>어서 오게, 공작!</T>

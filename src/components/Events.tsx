@@ -52,10 +52,10 @@ export function GoldenButterfly({ w, cy, onCatch, onGone }: { w: number; cy: num
 }
 
 /** 앞마당에 하루 머무는 손님: 상인 수레, 눈사람. (cx, cy) 는 밭 한가운데. */
-export function EventGuest({ event, cx, cy, onPress }: { event: GameEvent | null; cx: number; cy: number; onPress: () => void }) {
+export function EventGuest({ event, cx, cy, onPress, onLongPress }: { event: GameEvent | null; cx: number; cy: number; onPress: () => void; /** 떠돌이 상인: 꾹 누르면 친해지기 창. */ onLongPress?: () => void }) {
   if (event?.kind === 'merchant')
     return (
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="떠돌이 상인" style={({ pressed }) => [{ position: 'absolute', left: cx - 180, top: cy - 84 - 46 * PX }, pressed && styles.pressed]}>
+      <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={400} accessibilityRole="button" accessibilityLabel="떠돌이 상인" accessibilityHint="꾹 누르면 친해지기 창" style={({ pressed }) => [{ position: 'absolute', left: cx - 180, top: cy - 84 - 46 * PX }, pressed && styles.pressed]}>
         <PixelStrip {...loops.merchant} loop />
       </Pressable>
     )

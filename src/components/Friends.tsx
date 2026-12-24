@@ -1,19 +1,17 @@
-// 광장 사람과 친해지기 창: 마음(♥), 하루 한 번 선물, 열린 이야기 읽기.
+// 사람(NPC)과 친해지기 창: 마음(♥), 하루 한 번 선물, 친해지면 도와주는 것 (광장 사람만).
 
 import { Image } from 'expo-image'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { folk, type FolkId } from '../assets'
+import { folk, loops } from '../assets'
 import type { Want } from '../game/castle'
-import { FOLK_LINES } from '../game/folk'
-import { FRIENDS, MAX_HEARTS, PERKS, PERK_HEARTS, STORY_HEARTS, STORY_REWARD, giftPoints, heartsOf, storiesOpen, type Gift } from '../game/friends'
+import { FRIENDS, MAX_HEARTS, PERKS, PERK_HEARTS, giftPoints, heartsOf, type Gift, type PersonId } from '../game/friends'
 import { HYBRID_IDS } from '../game/hybrids'
-import { rewardText } from '../game/attendance'
+import { workerOf } from '../game/market'
+import { isFolk, personName } from '../game/people'
 import type { FarmGame } from '../game/useFarmGame'
-import { callOf } from '../game/shop'
 import { colors } from '../theme'
 import { Modal } from './Orchard'
-import { YellowButton } from './panels/Panels'
 import { needName, needSprite } from './SkyIsles'
 import Sprite from './Sprite'
 import T from './T'
@@ -21,35 +19,16 @@ import T from './T'
 const W = 32
 const H = 48
 
-export function FriendModal({ g, id, line, onClose }: { g: FarmGame; id: FolkId; line?: string; onClose: () => void }) {
+export function FriendModal({ g, id, line, onClose }: { g: FarmGame; id: PersonId; line?: string; onClose: () => void }) {
   const f = g.extras.friends[id]
   const info = FRIENDS[id]
-  const name = FOLK_LINES[id].name
+  const name = personName(id)
   const hearts = heartsOf(f)
   const gifted = f?.giftDay === g.day
-  const open = storiesOpen(f)
-  const read = f?.read ?? 0
-  const [story, setStory] = useState<number | null>(null)
+  const perks = PERKS[id]
   const [thanks, setThanks] = useState<string | null>(null)
 
   const gifts: Gift[] = [...info.loves, ...info.likes, ...HYBRID_IDS.filter((h) => (g.extras.hybrids[h] ?? 0) > 0).map((h): Want => ({ kind: 'hybrid', id: h }))]
-
-  if (story !== null) {
-    return (
-      <Modal maxWidth={380} onClose={() => setStory(null)}>
-        <Portrait id={id} />
-        <T bold style={{ fontSize: 16, color: '#5a4024' }}>{name}의 이야기 {story + 1}</T>
-        <View style={{ alignSelf: 'stretch', gap: 6 }}>
-          {info.stories[story].map((line, i) => (
-            <T key={i} style={styles.line}>“{line.replace('{호칭}', callOf(g.extras.profile))}”</T>
-          ))}
-        </View>
-        <View style={{ alignSelf: 'stretch' }}>
-          <YellowButton label="돌아가기" onPress={() => setStory(null)} />
-        </View>
-      </Modal>
-    )
-  }
 
   return (
     <Modal maxWidth={400} onClose={onClose}>
@@ -62,16 +41,18 @@ export function FriendModal({ g, id, line, onClose }: { g: FarmGame; id: FolkId;
       {line && !thanks && <T style={styles.line}>“{line}”</T>}
       {thanks && <T bold style={{ fontSize: 13, color: '#4f8a2a' }}>{thanks}</T>}
 
-      <View style={styles.box}>
-        <T bold style={styles.head}>친해지면 도와줘요</T>
-        {PERK_HEARTS.map((h, k) => (
-          <View key={h} style={styles.row}>
-            <T bold style={{ width: 34, fontSize: 12, color: hearts >= h ? '#d04870' : '#c8b8a0' }}>♥{h}</T>
-            <T style={{ flex: 1, fontSize: 12, color: hearts >= h ? colors.text : '#b0a080' }}>{PERKS[id][k]}</T>
-            {hearts >= h && <T bold style={{ fontSize: 11, color: '#4f8a2a' }}>받는 중</T>}
-          </View>
-        ))}
-      </View>
+      {perks && (
+        <View style={styles.box}>
+          <T bold style={styles.head}>친해지면 도와줘요</T>
+          {PERK_HEARTS.map((h, k) => (
+            <View key={h} style={styles.row}>
+              <T bold style={{ width: 34, fontSize: 12, color: hearts >= h ? '#d04870' : '#c8b8a0' }}>♥{h}</T>
+              <T style={{ flex: 1, fontSize: 12, color: hearts >= h ? colors.text : '#b0a080' }}>{perks[k]}</T>
+              {hearts >= h && <T bold style={{ fontSize: 11, color: '#4f8a2a' }}>받는 중</T>}
+            </View>
+          ))}
+        </View>
+      )}
 
       <View style={styles.box}>
         <T bold style={styles.head}>선물하기 {gifted ? '· 오늘은 이미 선물했어요' : '· 하루 한 번'}</T>
@@ -104,43 +85,22 @@ export function FriendModal({ g, id, line, onClose }: { g: FarmGame; id: FolkId;
           )
         })}
       </View>
-
-      <View style={styles.box}>
-        <T bold style={styles.head}>이야기</T>
-        {STORY_HEARTS.map((h, n) => {
-          const unlocked = n < open
-          const fresh = unlocked && n >= read
-          return (
-            <View key={h} style={styles.row}>
-              <T bold style={{ flex: 1, fontSize: 12, color: unlocked ? colors.text : '#b0a080' }}>
-                이야기 {n + 1} {unlocked ? '' : `· ♥ ${h} 에 열려요`}
-              </T>
-              {fresh && <T style={{ fontSize: 10, color: '#c8902a' }}>선물 {rewardText(STORY_REWARD[n])}</T>}
-              {unlocked && (
-                <Pressable
-                  onPress={() => {
-                    if (fresh) g.readFriendStory(id)
-                    setStory(n)
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={`이야기 ${n + 1} 듣기`}
-                  style={({ pressed }) => [styles.give, fresh && { backgroundColor: '#ff9a7a', borderBottomColor: '#c8603a' }, pressed && { transform: [{ translateY: 2 }] }]}
-                >
-                  <T bold style={{ fontSize: 12, color: '#2c1d0e' }}>{fresh ? '새 이야기' : '다시 듣기'}</T>
-                </Pressable>
-              )}
-            </View>
-          )
-        })}
-      </View>
     </Modal>
   )
 }
 
-function Portrait({ id }: { id: FolkId }) {
+function Portrait({ id }: { id: PersonId }) {
+  if (id === 'king' || id === 'queen' || id === 'prince') return <Sprite name={`npc_${id}`} size={72} />
+  if (id === 'peddler')
+    return (
+      <View style={{ width: 116, height: 92, overflow: 'hidden' }}>
+        <Image source={loops.merchant.source} contentFit="fill" style={{ width: 232, height: 92 }} />
+      </View>
+    )
+  const sheet = isFolk(id) ? id : id === 'gate' ? 'guard' : workerOf(id).folk
   return (
     <View style={{ width: W * 2, height: H * 2, overflow: 'hidden' }}>
-      <Image source={folk[id]} contentFit="fill" style={{ width: W * 12, height: H * 2, transform: [{ translateX: -8 * W }] }} />
+      <Image source={folk[sheet]} contentFit="fill" style={{ width: W * 12, height: H * 2, transform: [{ translateX: -8 * W }] }} />
     </View>
   )
 }

@@ -12,8 +12,7 @@ import { emptyMarket, type MarketState } from './market'
 import { emptyMonsters, type Monster, type MonsterId } from './monsters'
 import { emptyAttendance, type Attendance } from './attendance'
 import type { HybridId } from './hybrids'
-import type { Friend } from './friends'
-import type { FolkId } from '../assets'
+import type { Friend, PersonId } from './friends'
 import type { Errand } from './folk'
 import { FRUITS, TREE_SLOTS, emptyOrchard, type OrchardState } from './orchard'
 import { emptyRanch, type RanchState } from './ranch'
@@ -168,7 +167,7 @@ export type Extras = {
   hybrids: Partial<Record<HybridId, number>>
   hybridFound: HybridId[]
   /** 광장 사람들과의 사이. */
-  friends: Partial<Record<FolkId, Friend>>
+  friends: Partial<Record<PersonId, Friend>>
   /** 왕국 이야기: 마친 장 수. */
   story: number
   /** 광장 사람 하나의 부탁 (없으면 null). */

@@ -1,4 +1,6 @@
 import { Image } from 'expo-image'
+import { personLine } from '../game/people'
+import type { Friend, PersonId } from '../game/friends'
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { interpolate, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
@@ -41,7 +43,7 @@ const SAY_MS = 3200
 /** 부탁하는 말: {thing} 을 바라는 물건으로. */
 export const errandAsk = (e: Errand) => FOLK_ERRAND[e.folk].ask.replace('{thing}', `${needName(e.need)} ${e.need.n}개`)
 
-function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onErrand, onFriend }: Person & {
+function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onErrand, onFriend, friend, onTell }: Person & {
   frame: { left: number; top: number }
   talk: FolkTalk
   /** 이 사람이 부탁할 일이 있는지 (머리 위 !). */
@@ -51,6 +53,8 @@ function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onEr
   onErrand: () => void
   /** 친해지기 창 (오늘 한 말과 함께). */
   onFriend: (id: FolkId, line: string) => void
+  friend?: Friend
+  onTell: (id: FolkId) => void
 }) {
   const t = useLoop(ms, !useReducedMotion())
   const [say, setSay] = useState<{ text: string; n: number } | null>(null)
@@ -64,7 +68,8 @@ function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onEr
       setSay((s) => ({ text: errandAsk(errand), n: (s?.n ?? 0) + 1 }))
       return onErrand()
     }
-    const text = folkLine(id, talk, say?.text)
+    const { text, tell } = personLine(id, friend, talk, say?.text)
+    if (tell) onTell(id)
     setSay((s) => ({ text, n: (s?.n ?? 0) + 1 }))
   }
   /** 꾹 누르면 친해지기 창 (방금 한 말 또는 새 말과 함께). */
@@ -120,7 +125,7 @@ const BUILDINGS: { id: PlazaShop; label: string; w: number; h: number; x: number
 const FESTA = { 봄: 'spring', 여름: 'summer', 가을: 'autumn', 겨울: 'winter' } as const
 
 /** 광장섬: 건물을 누르면 가게 창이 열린다. 분수 앞 장식은 계절마다 바뀐다. */
-export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, season, wished, onWish, castle, balloon, onBalloon, honor, weather = null, errand, heard, onErrand, onFriend, rank, rankTitle, farmerName, call }: {
+export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, season, wished, onWish, castle, balloon, onBalloon, honor, weather = null, errand, heard, onErrand, onFriend, friends, onTell, rank, rankTitle, farmerName, call }: {
   rain: boolean
   scene: Scene
   cx: number
@@ -152,6 +157,8 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
   heard: { folk: FolkId; text: string; n: number } | null
   onErrand: () => void
   onFriend: (id: FolkId, line: string) => void
+  friends: Partial<Record<PersonId, Friend>>
+  onTell: (id: FolkId) => void
 }) {
   /** 같은 차림이 둘이면 앞사람이 말한다. */
   const first = (id?: FolkId) => (id ? PEOPLE.findIndex((p) => p.id === id) : -1)
@@ -192,7 +199,7 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
         <PixelStrip {...loops.smoke} loop phase={0.45} style={{ position: 'absolute', left: 156 * PX, top: 55 * PX }} />
         {!rain && scene !== 'winter' && <Butterflies />}
       </View>
-      {PEOPLE.map((p, i) => p.y < 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} onFriend={onFriend} />)}
+      {PEOPLE.map((p, i) => p.y < 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} onFriend={onFriend} friend={friends[p.id]} onTell={onTell} />)}
       {balloon && <PlazaBalloon x={frame.left + 418 * PX} y={frame.top + 96 * PX} open={castle} onPress={onBalloon} />}
       <Image source={art.fountain} contentFit="fill" style={at(240, 186, 64, 48)} pointerEvents="none" />
       <PixelStrip {...plazaLife.water} loop style={at(240, 186, 64, 48)} />
@@ -204,7 +211,7 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
           </View>
         )}
       </Pressable>
-      {PEOPLE.map((p, i) => p.y >= 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} onFriend={onFriend} />)}
+      {PEOPLE.map((p, i) => p.y >= 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} onFriend={onFriend} friend={friends[p.id]} onTell={onTell} />)}
     </View>
   )
 }

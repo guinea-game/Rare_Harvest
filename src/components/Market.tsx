@@ -1,5 +1,8 @@
 // 시장섬: 가게 세 칸 (진열대 · 값 · 일꾼), 금고, 오늘의 유행, 단골 손님, 일꾼 게시판.
 
+import { Bubble, useTalk } from './Talk'
+import { personName } from '../game/people'
+import type { PersonId } from '../game/friends'
 import { Image } from 'expo-image'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
@@ -33,9 +36,20 @@ function Person({ id, x, y, dim }: { id: keyof typeof folk; x: number; y: number
   )
 }
 
+/** 가게 일꾼: 누르면 한마디, 꾹 누르면 친해지기 창. */
+function Worker({ g, id, x, y, dim, onFriend }: { g: FarmGame; id: PersonId; x: number; y: number; dim?: boolean; onFriend: (id: PersonId, line: string) => void }) {
+  const { say, speak } = useTalk(g, id)
+  return (
+    <Pressable onPress={speak} onLongPress={() => onFriend(id, say?.text ?? speak())} delayLongPress={400} hitSlop={8} accessibilityRole="button" accessibilityLabel={`${personName(id)}에게 말 걸기`} style={{ position: 'absolute', left: x - FOLK_W / 2, top: y - FOLK_H, width: FOLK_W, height: FOLK_H }}>
+      <Person id={workerOf(id).folk} x={FOLK_W / 2} y={FOLK_H} dim={dim} />
+      {say && <Bubble id={id} text={say.text} n={say.n} />}
+    </Pressable>
+  )
+}
+
 export type MarketOpen = { kind: 'shelf'; slot: number } | { kind: 'hire' } | { kind: 'regular' }
 
-export function Market({ g, scene, cx, cy, disabled, onOpen, gilded }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; onOpen: (o: MarketOpen) => void; /** 후작부터 가게 차양이 금색 줄무늬로. */ gilded?: boolean }) {
+export function Market({ g, scene, cx, cy, disabled, onOpen, gilded, onFriend }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; onOpen: (o: MarketOpen) => void; onFriend: (id: PersonId, line: string) => void; /** 후작부터 가게 차양이 금색 줄무늬로. */ gilded?: boolean }) {
   const frame = backdropFrame(cx, cy)
   const m = g.extras.market
   const cap = cashMax(m.hires)
@@ -67,7 +81,7 @@ export function Market({ g, scene, cx, cy, disabled, onOpen, gilded }: { g: Farm
         const p = at(cx, cy, x, 150)
         return (
           <View key={slot} style={StyleSheet.absoluteFill} pointerEvents="box-none">
-            {h && <Person id={workerOf(h.id).folk} x={at(cx, cy, x - 36, 152).left} y={at(cx, cy, x - 36, 152).top} dim={h.resting} />}
+            {h && <Worker g={g} id={h.id as PersonId} x={at(cx, cy, x - 36, 152).left} y={at(cx, cy, x - 36, 152).top} dim={h.resting} onFriend={onFriend} />}
             <Pressable onPress={() => onOpen({ kind: 'shelf', slot })} accessibilityRole="button" accessibilityLabel={`가게 ${slot + 1}`} style={({ pressed }) => [{ position: 'absolute', left: p.left - 30 * PX, top: p.top - 54 * PX, width: 60 * PX, height: 56 * PX }, pressed && { transform: [{ translateY: 2 }] }]}>
               {s && s.n > 0 && (
                 <View style={{ position: 'absolute', left: 30 * PX - 14, top: 34 * PX }} pointerEvents="none">

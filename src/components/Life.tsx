@@ -1,6 +1,7 @@
 // 섬이 살아 움직이게: 물빛 반짝임 · 깃발 · 등불 · 굴뚝 연기 · 날아가는 새, 계절 축제 꾸밈, 농장에 놀러 오는 이웃, 기력이 줄면 지는 노을.
 
-import { heartsOf, type Friend } from '../game/friends'
+import { heartsOf, type Friend, type PersonId } from '../game/friends'
+import { personLine } from '../game/people'
 import { Image } from 'expo-image'
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -93,7 +94,7 @@ export function IslandLife({ island, season, cx, cy }: { island: Island; season:
 }
 
 /** 농장에 놀러 온 이웃: 마음(♥)이 하나 이상인 광장 사람 중 하루에 한 명. 오솔길을 걷다가 누르면 한마디. 친한 사람이 없으면 아무도 안 온다. */
-export function FarmVisitor({ day, cx, cy, talk, friends }: { day: number; cx: number; cy: number; talk: FolkTalk; friends: Partial<Record<FolkId, Friend>> }) {
+export function FarmVisitor({ day, cx, cy, talk, friends, onTell, onFriend }: { day: number; cx: number; cy: number; talk: FolkTalk; friends: Partial<Record<PersonId, Friend>>; onTell: (id: PersonId) => void; onFriend: (id: PersonId, line: string) => void }) {
   const ids = (Object.keys(folk) as FolkId[]).filter((f) => heartsOf(friends[f]) >= 1)
   const id = ids.length ? ids[(day * 5 + 3) % ids.length] : null
   const [say, setSay] = useState<{ text: string; n: number } | null>(null)
@@ -107,7 +108,11 @@ export function FarmVisitor({ day, cx, cy, talk, friends }: { day: number; cx: n
   if (!id) return null
   const r = startAt(route, start)
   return (
-    <Walker cx={cx} cy={cy} route={r} sheet={folk[id]} tall={24} label={`놀러 온 ${FOLK_LINES[id].name}`} onPress={() => setSay((s) => ({ text: folkLine(id, talk, s?.text), n: (s?.n ?? 0) + 1 }))}>
+    <Walker cx={cx} cy={cy} route={r} sheet={folk[id]} tall={24} label={`놀러 온 ${FOLK_LINES[id].name}`} onPress={() => {
+        const { text, tell } = personLine(id, friends[id], talk, say?.text)
+        if (tell) onTell(id)
+        setSay((s) => ({ text, n: (s?.n ?? 0) + 1 }))
+      }} onLongPress={() => onFriend(id, say?.text ?? folkLine(id, talk))}>
       {say && (
         <View key={say.n} style={styles.say} pointerEvents="none">
           <T bold style={styles.sayName}>{FOLK_LINES[id].name} (놀러 옴)</T>
