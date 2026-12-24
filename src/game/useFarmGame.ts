@@ -97,7 +97,7 @@ import {
   type VillageState,
 } from './companions'
 import { MARKET_LEVEL, MARKET_PRICE, SHELF_MAX, payDay, sellDay, workerOf, type MarketState } from './market'
-import { ACORN_PER_APPLE, ACORN_PRUNE, dailySnack, FLUFF_HAY_LEVEL, GOLEM_CLEAR, MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, PAY_RATE, SLIME_WATER, TAME_HEARTS, UPGRADES, isOn, levelOf, needsSnack, type MonsterId } from './monsters'
+import { ACORN_PER_APPLE, dailySnack, FLUFF_HAY_LEVEL, GOLEM_CLEAR, MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, PAY_RATE, SLIME_WATER, TAME_HEARTS, UPGRADES, isOn, levelOf, needsSnack, type MonsterId } from './monsters'
 import { LETTERS, RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
@@ -920,17 +920,16 @@ export function useFarmGame() {
     // 과수원: 하루 자란다. 열매가 열리면 열매마다 등급을 정해 둔다 (새 날의 계절로).
     const daySeason = SEASONS[Math.floor(day / 28) % 4]
     let trees = extras.orchard.trees.map((t) => t && ripen(growTree(t), daySeason, (boost) => seasonFruitGrade(rollGrade(t.fruit, harvests, extras.grown[t.fruit] ?? 0, Math.random(), boost, level), FRUITS[t.fruit].season === daySeason, daySeason, boost, Math.random(), level)))
-    // 도토리 정령: 가지치기할 때가 된 나무를 대신 친다. 정해진 그루를 칠 때마다 사과(일반)를 하나 먹고, 사과가 없으면 멈춘다.
+    // 도토리 정령: 가지치기할 때가 된 나무를 전부 대신 친다. 정해진 그루(레벨마다 6 · 9 · 12)를 칠 때마다 사과(일반)를 하나 먹고, 사과가 없으면 멈춘다.
     let monsterSpent = 0
     let acornCount = mons.acorn.pruned ?? 0
     let apples = 0
     let prunedNow = 0
     let acornHungry = false
     if (works.acorn) {
-      const cap = ACORN_PRUNE[lv('acorn')]
       const per = ACORN_PER_APPLE[lv('acorn')]
       trees = trees.map((t) => {
-        if (!t || !canPrune(t) || prunedNow >= cap || acornHungry) return t
+        if (!t || !canPrune(t) || acornHungry) return t
         if (acornCount >= per) {
           if (inventory.apple[0] - apples < 1) {
             acornHungry = true

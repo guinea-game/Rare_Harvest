@@ -7,7 +7,7 @@ import type { Ingredient } from './companions'
 export type MonsterId = 'slime' | 'acorn' | 'otter' | 'golem' | 'fluff'
 export const MONSTERS: Record<MonsterId, { name: string; island: Island; job: string; food: Ingredient; lines: string[] }> = {
   slime: { name: '꼬마 슬라임', island: 'farm', job: '아침마다 마른 밭 6칸에 물을 줘요.', food: 'turnip', lines: ['말랑말랑~ 물 뿌리는 거 좋아!', '순무 냄새가 나... 꿀꺽.', '오늘도 밭이 촉촉해!'] },
-  acorn: { name: '도토리 정령', island: 'orchard', job: '밤마다 가지치기할 때가 된 나무를 대신 쳐 줘요. 12그루를 칠 때마다 사과를 하나 먹어요.', food: 'apple', lines: ['나무가 쑥쑥 자라는 소리가 들려요.', '사과 한 알이면 열두 그루는 거뜬해요!', '가지치기는 제가 맡을게요.'] },
+  acorn: { name: '도토리 정령', island: 'orchard', job: '밤마다 가지치기할 때가 된 나무를 전부 대신 쳐 줘요. 6그루를 칠 때마다 사과를 하나 먹어요.', food: 'apple', lines: ['나무가 쑥쑥 자라는 소리가 들려요.', '사과 한 알이면 여러 그루는 거뜬해요!', '가지치기는 제가 맡을게요.'] },
   otter: { name: '수달 도깨비', island: 'fishery', job: '비어 있는 통발에 전에 넣던 미끼를 다시 넣어요. 지렁이가 떨어지면 사서 넣어요.', food: 'carp', lines: ['퐁당! 미끼는 제가 넣어 둘게요.', '붕어가 제일 맛있어요. 헤헤.', '물속 일은 맡겨 주세요!'] },
   golem: { name: '돌멩이 골렘', island: 'mine', job: '광석 없는 돌덩이를 아침마다 2개 치워요. 그 자리에 새 바위가 솟아요.', food: 'ore_copper', lines: ['우... 우직... 돌... 치운다.', '구리... 맛있다.', '광석... 아니면... 내가 치운다.'] },
   fluff: { name: '구름 양', island: 'ranch', job: '배고픈 동물에게 창고의 건초를 먹여요.', food: 'wool', lines: ['폭신폭신~ 다들 배불러요?', '양털을 먹으면 더 폭신해져요.', '건초는 제가 나눠 줄게요!'] },
@@ -23,9 +23,8 @@ export const APPEAR_CHANCE = 0.3
 export const SLIME_WATER = [6, 12, 20]
 export const GOLEM_CLEAR = [2, 4, 6]
 export const PAY_RATE = [1, 0.5, 0]
-/** 도토리 정령: 하룻밤에 칠 수 있는 나무 수, 사과 하나로 칠 수 있는 나무 수 (레벨마다). 매일 간식 대신 이걸로 먹는다. */
-export const ACORN_PRUNE = [2, 4, 99]
-export const ACORN_PER_APPLE = [12, 12, 24]
+/** 도토리 정령: 밤마다 칠 수 있는 나무는 전부 치고, 사과 하나로 칠 수 있는 나무 수가 레벨마다 늘어난다. 매일 간식 대신 이걸로 먹는다. */
+export const ACORN_PER_APPLE = [6, 9, 12]
 /** 구름 양 Lv.2 부터: 건초가 떨어지면 창고의 밀(일반)로 건초를 만든다. */
 export const FLUFF_HAY_LEVEL = 2
 export const MAX_LEVEL = 3
@@ -44,7 +43,7 @@ export const dailySnack = (id: MonsterId) => id !== 'acorn'
 /** 레벨마다 하는 일 (창에 보여 줄 말). */
 export const JOBS: Record<MonsterId, string[]> = {
   slime: ['마른 밭 6칸에 물을 줘요.', '마른 밭 12칸에 물을 줘요.', '마른 밭 20칸에 물을 줘요.'],
-  acorn: ['하룻밤에 2그루까지 가지치기해요. (12그루에 사과 하나)', '하룻밤에 4그루까지 가지치기해요. (12그루에 사과 하나)', '가지치기할 나무를 전부 쳐요. (24그루에 사과 하나)'],
+  acorn: ['가지치기할 나무를 전부 쳐요. (6그루에 사과 하나)', '가지치기할 나무를 전부 쳐요. (9그루에 사과 하나)', '가지치기할 나무를 전부 쳐요. (12그루에 사과 하나)'],
   otter: ['빈 통발에 미끼를 다시 넣어요. (지렁이는 사서)', '미끼를 다시 넣어요. 지렁이값 절반만 들어요.', '미끼를 다시 넣어요. 지렁이값이 안 들어요.'],
   golem: ['광석 없는 돌덩이를 2개 치워요.', '돌덩이를 4개 치워요.', '돌덩이를 6개 치워요.'],
   fluff: ['배고픈 동물에게 건초를 먹여요.', '건초를 먹이고, 떨어지면 밀로 건초를 만들어요.', '건초를 먹이고, 떨어지면 밀로 건초를 만들어요.'],

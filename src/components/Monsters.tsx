@@ -139,7 +139,7 @@ export function TameModal({ g, m, onClose }: { g: FarmGame; m: MonsterId; onClos
       )}
       {mon.tamed && !up && <T bold style={{ fontSize: 12, color: '#c8902a' }}>최고 레벨!{dailySnack(m) ? ' 간식은 이틀에 한 번만 먹어요.' : ''}</T>}
       {mon.tamed && !dailySnack(m) && <T style={styles.note}>다음 사과까지 {Math.max(0, ACORN_PER_APPLE[lv - 1] - (mon.pruned ?? 0))}그루 남았어요.</T>}
-      {!mon.tamed && <T style={styles.note}>{dailySnack(m) ? '길들이면 아침마다 같은 먹이를 간식으로 하나 먹고 일해요. 간식이 없으면 그날은 쉬어요.' : '길들이면 밤마다 가지치기를 대신 해 줘요. 12그루를 칠 때마다 사과를 하나 먹고, 사과가 없으면 멈춰요.'}</T>}
+      {!mon.tamed && <T style={styles.note}>{dailySnack(m) ? '길들이면 아침마다 같은 먹이를 간식으로 하나 먹고 일해요. 간식이 없으면 그날은 쉬어요.' : '길들이면 밤마다 가지치기를 대신 해 줘요. 6그루를 칠 때마다 사과를 하나 먹고 (레벨이 오르면 9 · 12그루), 사과가 없으면 멈춰요.'}</T>}
     </Modal>
   )
 }
