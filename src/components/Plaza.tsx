@@ -1,3 +1,4 @@
+import { FOLK_LEVEL, PLAZA_SHOP_LEVEL } from '../game/world'
 import { Image } from 'expo-image'
 import { personLine } from '../game/people'
 import type { Friend, PersonId } from '../game/friends'
@@ -43,7 +44,7 @@ const SAY_MS = 3200
 /** 부탁하는 말: {thing} 을 바라는 물건으로. */
 export const errandAsk = (e: Errand) => FOLK_ERRAND[e.folk].ask.replace('{thing}', `${needName(e.need)} ${e.need.n}개`)
 
-function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onErrand, onFriend, friend, onTell }: Person & {
+function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onErrand, onFriend, friend, onTell, mute }: Person & {
   frame: { left: number; top: number }
   talk: FolkTalk
   /** 이 사람이 부탁할 일이 있는지 (머리 위 !). */
@@ -55,6 +56,8 @@ function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onEr
   onFriend: (id: FolkId, line: string) => void
   friend?: Friend
   onTell: (id: FolkId) => void
+  /** 아직 이야기할 수 없는 레벨이면: 누르면 이걸 부르고 말하지 않는다. */
+  mute?: () => void
 }) {
   const t = useLoop(ms, !useReducedMotion())
   const [say, setSay] = useState<{ text: string; n: number } | null>(null)
@@ -64,6 +67,7 @@ function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onEr
     return () => clearTimeout(timer)
   }, [say])
   const speak = () => {
+    if (mute) return mute()
     if (errand) {
       setSay((s) => ({ text: errandAsk(errand), n: (s?.n ?? 0) + 1 }))
       return onErrand()
@@ -73,7 +77,7 @@ function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onEr
     setSay((s) => ({ text, n: (s?.n ?? 0) + 1 }))
   }
   /** 꾹 누르면 친해지기 창 (방금 한 말 또는 새 말과 함께). */
-  const detail = () => onFriend(id, say?.text ?? folkLine(id, talk))
+  const detail = () => (mute ? mute() : onFriend(id, say?.text ?? folkLine(id, talk)))
   const line = heard ?? say
   const walks = x1 !== undefined
   const move = useAnimatedStyle(() => {
@@ -125,13 +129,17 @@ const BUILDINGS: { id: PlazaShop; label: string; w: number; h: number; x: number
 const FESTA = { 봄: 'spring', 여름: 'summer', 가을: 'autumn', 겨울: 'winter' } as const
 
 /** 광장섬: 건물을 누르면 가게 창이 열린다. 분수 앞 장식은 계절마다 바뀐다. */
-export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, season, wished, onWish, castle, balloon, onBalloon, honor, weather = null, errand, heard, onErrand, onFriend, friends, onTell, rank, rankTitle, farmerName, call }: {
+export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, season, wished, onWish, castle, balloon, onBalloon, honor, weather = null, errand, heard, onErrand, onFriend, friends, onTell, rank, rankTitle, farmerName, call, level, onLocked }: {
   rain: boolean
   scene: Scene
   cx: number
   cy: number
   skin: SkinId
   onOpen: (id: PlazaShop) => void
+  /** 농부 레벨: 건물 · 사람들이 레벨마다 하나씩 열린다. */
+  level: number
+  /** 아직 안 열린 걸 눌렀을 때 (알림 문구). */
+  onLocked: (text: string) => void
   /** 어장섬으로 다리를 놓았는지. */
   fishery: boolean
   season: string
@@ -165,6 +173,7 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
   const asker = first(errand?.folk)
   const thanker = first(heard?.folk)
   const talk: FolkTalk = { season, rain, weather, honor, rank: rank && rank >= 1 ? rankTitle : undefined, name: farmerName, call }
+  const mute = level < FOLK_LEVEL ? () => onLocked(`광장 사람들과는 Lv.${FOLK_LEVEL}부터 이야기할 수 있어요.`) : undefined
   const festa = FESTA[season as keyof typeof FESTA] ?? 'spring'
   const frame = backdropFrame(cx, cy)
   const art = plazaArt[scene === 'winter' ? 'winter' : 'plain']
@@ -178,28 +187,32 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
         <Image source={plazaScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
       </View>
       <Walker cx={cx} cy={cy} route={ROUTES.plaza} skin={skin} />
-      {BUILDINGS.map((b) => (
+      {BUILDINGS.map((b) => {
+        const need = PLAZA_SHOP_LEVEL[b.id]
+        const shut = level < need
+        return (
         <Pressable
           key={b.id}
-          onPress={() => onOpen(b.id)}
+          onPress={() => (shut ? onLocked(`${b.label}은 Lv.${need}에 문을 열어요.`) : onOpen(b.id))}
           accessibilityRole="button"
-          accessibilityLabel={b.label}
+          accessibilityLabel={shut ? `${b.label}, Lv.${need}에 열림` : b.label}
           style={({ pressed }) => [at(b.x, b.y, b.w, b.h), pressed && { transform: [{ translateY: 2 }] }]}
         >
           <Image source={art[b.id]} contentFit="fill" style={StyleSheet.absoluteFill} pointerEvents="none" />
           {b.id === 'tools' && <PixelStrip {...plazaLife.fire} loop style={{ position: 'absolute', left: 17 * PX, top: 61 * PX }} />}
           <View style={[styles.sign, { left: b.sign[0] * PX, top: b.sign[1] * PX, width: b.sign[2] * PX, height: b.sign[3] * PX }]}>
-            <T bold numberOfLines={1} style={styles.signText}>{b.label}</T>
+            <T bold numberOfLines={1} style={styles.signText}>{shut ? `Lv.${need}` : b.label}</T>
           </View>
         </Pressable>
-      ))}
+        )
+      })}
       <View style={frame} pointerEvents="none">
         {/* 도구상점과 상점 굴뚝. */}
         <PixelStrip {...loops.smoke} loop style={{ position: 'absolute', left: 351 * PX, top: 51 * PX }} />
         <PixelStrip {...loops.smoke} loop phase={0.45} style={{ position: 'absolute', left: 156 * PX, top: 55 * PX }} />
         {!rain && scene !== 'winter' && <Butterflies />}
       </View>
-      {PEOPLE.map((p, i) => p.y < 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} onFriend={onFriend} friend={friends[p.id]} onTell={onTell} />)}
+      {PEOPLE.map((p, i) => p.y < 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} onFriend={onFriend} friend={friends[p.id]} onTell={onTell} mute={mute} />)}
       {balloon && <PlazaBalloon x={frame.left + 418 * PX} y={frame.top + 96 * PX} open={castle} onPress={onBalloon} />}
       <Image source={art.fountain} contentFit="fill" style={at(240, 186, 64, 48)} pointerEvents="none" />
       <PixelStrip {...plazaLife.water} loop style={at(240, 186, 64, 48)} />
@@ -211,7 +224,7 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
           </View>
         )}
       </Pressable>
-      {PEOPLE.map((p, i) => p.y >= 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} onFriend={onFriend} friend={friends[p.id]} onTell={onTell} />)}
+      {PEOPLE.map((p, i) => p.y >= 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} onFriend={onFriend} friend={friends[p.id]} onTell={onTell} mute={mute} />)}
     </View>
   )
 }

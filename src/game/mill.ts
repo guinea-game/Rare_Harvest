@@ -40,11 +40,11 @@ export const RECIPES: Recipe[] = [
 ]
 export const recipeOf = (out: ArtisanId) => RECIPES.find((r) => r.out === out)!
 
-export const MILL_LEVEL = 25
+export const MILL_LEVEL = 33
 export const MILL_PRICE = 6000
 /** 한 번에 넣을 수 있는 묶음 수. */
 export const MILL_BATCH = 5
-export const FRUIT_ORDER: FruitId[] = ['cherry', 'apple', 'mandarin', 'peach']
+export const FRUIT_ORDER: FruitId[] = ['cherry', 'apple', 'mandarin', 'peach', 'apricot', 'plum', 'pear', 'persimmon', 'lemon']
 
 /** n: 몇 묶음, left: 남은 밤 (0 이면 다 됐다). */
 export type Batch = { out: ArtisanId; n: number; left: number }

@@ -25,10 +25,11 @@ import Weather from './Weather'
 import { Calendar, Header } from './Header'
 import { DiscoveryModal, ExpandModal, NIGHT_HOLD_MS, NightTransition, Toast, UnlockModal } from './Overlays'
 import { TABS, TabPanel, type Tab } from './panels/Panels'
-import { AuctionPanel, ToolShopPanel } from './panels/PlazaPanels'
+import { ToolShopPanel } from './panels/PlazaPanels'
+import AuctionRoom from './Auction'
 import ShopPanel from './panels/ShopPanel'
 import Plaza, { ErrandModal } from './Plaza'
-import PlotTile, { TILE_H, TILE_W, type LockState } from './PlotTile'
+import PlotTile, { PlotFloats, TILE_H, TILE_W, type LockState } from './PlotTile'
 import PopIn from './PopIn'
 import Signpost from './Signpost'
 import Sprite from './Sprite'
@@ -60,7 +61,7 @@ import { setBgmWinter } from './Bgm'
 import { CASTLE_BRIDGE, Castle, DecreeModal, MILL_BRIDGE, MachineModal, Mill, canFulfill } from './SkyIsles'
 import type { MachineId } from '../game/mill'
 import BagDrawer from './BagDrawer'
-import Toolbar, { BadgeButton, OrchardToolbar, SleepButton, FisheryToolbar, type FisheryTool } from './Toolbar'
+import Toolbar, { BadgeButton, OrchardToolbar, SleepButton, SleepHint, FisheryToolbar, type FisheryTool } from './Toolbar'
 
 const NO_FLOATS: Float[] = []
 
@@ -205,7 +206,7 @@ export default function GameScreen() {
   const goldRef = useRef<HostInstance>(null)
   const panelGoldRef = useRef<HostInstance>(null)
   /** 상단바의 재산 칸을 가리는 넓은 창. 제목줄에 재산 칸이 따로 있다. */
-  const wide = tab === 'bag' || tab === 'shop' || tab === 'tools' || tab === 'auction' || (tab === 'book' && g.bookUnlocked)
+  const wide = tab === 'bag' || tab === 'shop' || tab === 'tools' || (tab === 'book' && g.bookUnlocked)
   const shake = useShake(g.shows.some((s) => s.kind === 'shake'))
   /** 섬을 한 번이라도 옮겼는지. 처음 켤 때는 미끄러져 들어오지 않는다. */
   const [moved, setMoved] = useState(false)
@@ -358,7 +359,7 @@ export default function GameScreen() {
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
             <Farmyard rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} onReady={() => setSceneReady(true)} />
             {signs}
-            <Weather rain={g.rain} special={g.weather} season={g.season} w={w} h={h} cx={cx} cy={cy} />
+            <Weather rain={g.rain} special={g.weather} season={g.season} w={w} h={h} cx={cx} cy={cy} island="farm" />
           </View>
           {!sceneReady ? (
             <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.sky }]} />
@@ -382,7 +383,7 @@ export default function GameScreen() {
         <SlideIn key={here} from={side * w} skip={!moved}>
         {here === 'plaza' ? (
           <>
-            <Plaza rain={g.rain} scene={scene} cx={cx} cy={cy} skin={g.extras.skin} onOpen={setTab} fishery={fishery.open} season={g.season} wished={g.wishedToday} onWish={g.wish} weather={g.weather} errand={g.extras.errand} heard={heard} onErrand={() => setErrandOpen(true)} onFriend={(id, line) => setFriend({ id, line })} friends={g.extras.friends} onTell={g.tellLine} castle={castle.open} balloon={seen.castle} rank={rank} rankTitle={RANKS[rank].title} farmerName={g.extras.profile?.name} call={callOf(g.extras.profile)} honor={g.extras.medals.length ? medalOf(g.extras.medals[g.extras.medals.length - 1]).name : undefined} onBalloon={() => (castle.open ? go('castle') : setCastleAsk(true))} />
+            <Plaza rain={g.rain} scene={scene} cx={cx} cy={cy} skin={g.extras.skin} onOpen={setTab} level={g.level} onLocked={g.flash} fishery={fishery.open} season={g.season} wished={g.wishedToday} onWish={g.wish} weather={g.weather} errand={g.extras.errand} heard={heard} onErrand={() => setErrandOpen(true)} onFriend={(id, line) => setFriend({ id, line })} friends={g.extras.friends} onTell={g.tellLine} castle={castle.open} balloon={seen.castle} rank={rank} rankTitle={RANKS[rank].title} farmerName={g.extras.profile?.name} call={callOf(g.extras.profile)} honor={g.extras.medals.length ? medalOf(g.extras.medals[g.extras.medals.length - 1]).name : undefined} onBalloon={() => (castle.open ? go('castle') : setCastleAsk(true))} />
             <Signpost label="농장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 40} onPress={() => go('farm')} />
             {/* 어장으로 가는 오른쪽 다리 앞. 다리를 놓기 전에는 낡은 팻말. */}
             {seen.fishery && <Signpost label="어장" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!fishery.open} dot={fishery.traps.some((t) => t && isFull(t))} onPress={() => (fishery.open ? go('fishery') : setFishAsk('bridge'))} />}
@@ -391,21 +392,21 @@ export default function GameScreen() {
           </>
         ) : here === 'orchard' ? (
           <>
-            <Orchard g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} tool={orchardTool} onPlant={setOrchardAsk} />
+            <Orchard g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} tool={orchardTool} onPlant={setOrchardAsk} onBag={() => setTab('bag')} />
             {/* 농장으로 건너가는 줄다리 앞. */}
             <Signpost label="농장" x={Math.min(cx + 290, w - edges.right - unit - 36)} y={cy + 32} onPress={() => go('farm')} />
             {seen.ranch && <Signpost label="목장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 4} old={!ranch.open} dot={ranch.pens.some((p) => p?.ready)} onPress={() => (ranch.open ? go('ranch') : setRanchAsk('bridge'))} />}
           </>
         ) : here === 'fishery' ? (
           <>
-            <Fishery g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onBait={setFishAsk} tool={fisheryTool} />
+            <Fishery g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onBait={setFishAsk} tool={fisheryTool} onBag={() => setTab('bag')} />
             <Signpost label="광장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 4} onPress={() => go('plaza')} />
             {/* 광산으로 가는 오른쪽 다리 앞. 다리를 놓기 전에는 낡은 팻말. */}
             {seen.mine && <Signpost label="광산" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!mine.open} onPress={() => (mine.open ? go('mine') : setMineAsk(true))} />}
           </>
         ) : here === 'mine' ? (
           <>
-            <Mine g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} />
+            <Mine g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onBag={() => setTab('bag')} />
             <Signpost label="어장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 4} onPress={() => go('fishery')} />
             {/* 풍차섬으로 가는 오른쪽 다리 앞. */}
             {seen.mill && <Signpost label="풍차섬" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!mill.open} dot={millDone} onPress={() => (mill.open ? go('mill') : setMillAsk(true))} />}
@@ -436,7 +437,7 @@ export default function GameScreen() {
           </>
         ) : here === 'ranch' ? (
           <>
-            <Ranch g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onBuy={setRanchAsk} />
+            <Ranch g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onBuy={setRanchAsk} onBag={() => setTab('bag')} />
             <Signpost label="과수원" x={Math.min(cx + 290, w - edges.right - unit - 36)} y={cy + 32} onPress={() => go('orchard')} />
           </>
         ) : (
@@ -453,8 +454,17 @@ export default function GameScreen() {
               const locked = !g.opened.includes(i)
               const tag = locked && ex?.plots.includes(i) ? lockTag : undefined
               return (
-                <View key={i} style={[{ position: 'absolute', left: (i % cols) * (TILE_W + GAP), top: Math.floor(i / cols) * (TILE_H + GAP) }, fl.length > 0 && styles.raised]}>
+                <View key={i} style={{ position: 'absolute', left: (i % cols) * (TILE_W + GAP), top: Math.floor(i / cols) * (TILE_H + GAP) }}>
                   <PlotTile crow={event?.kind === 'crow' && event.plots.includes(i)} scene={scene} index={i} plot={p} floats={fl} onPress={onPlot} locked={locked} lockTag={tag} lockState={tag ? lockState : undefined} />
+                </View>
+              )
+            })}
+            {/* 떠오르는 글자 · 효과는 모든 칸 위에 따로 그린다 (칸을 올리면 아랫줄 작물 머리를 가린다). */}
+            {g.plots.slice(0, cols * rows).map((_, i) => {
+              const fl = g.floats.filter((f) => f.idx === i)
+              return fl.length > 0 && (
+                <View key={`f${i}`} pointerEvents="none" style={{ position: 'absolute', left: (i % cols) * (TILE_W + GAP), top: Math.floor(i / cols) * (TILE_H + GAP) }}>
+                  <PlotFloats floats={fl} />
                 </View>
               )
             })}
@@ -499,7 +509,7 @@ export default function GameScreen() {
         </SlideIn>
         </Animated.View>
 
-        <Weather rain={g.rain} special={g.weather} season={g.season} w={w} h={h} cx={cx} cy={cy} />
+        <Weather rain={g.rain} special={g.weather} season={g.season} w={w} h={h} cx={cx} cy={cy} island={here} />
         <IslandGlow />
         </Animated.View>
 
@@ -512,7 +522,7 @@ export default function GameScreen() {
         {/* HUD · 툴바 · 팝업 */}
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
           <View style={[styles.header, { top: edges.top + 5, left: edges.left, right: edges.right }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
-            <Header name={g.extras.profile?.name} rank={rank} skin={g.extras.skin} unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} onSettings={() => setTab('settings')} goldRef={goldRef} />
+            <Header name={g.extras.profile?.name} rank={rank} skin={g.extras.skin} unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} onSettings={() => setTab('settings')} goldRef={goldRef} onAttend={() => setAttendOpen(true)} attendable={g.attendable} />
           </View>
           <View style={{ position: 'absolute', top: edges.top + unit + 14, left: edges.left, flexDirection: 'row', gap: 6 }} pointerEvents="none">
             <Calendar season={g.season} dayOfSeason={g.dayOfSeason} rain={g.rain} weather={g.weather} />
@@ -556,11 +566,9 @@ export default function GameScreen() {
                 <Sprite name="decree_king" size={unit * 0.6} />
               </BadgeButton>
             )}
-            <BadgeButton label="출석" onPress={() => setAttendOpen(true)} unit={unit} bg="#fde4d8" dot={g.attendable}>
-              <Image source={icons.attend} contentFit="fill" style={{ width: unit * 0.6, height: unit * 0.6 }} />
-            </BadgeButton>
           </View>
 
+          <SleepHint.Provider value={g.sleepHint}>
           <View style={[styles.toolbar, { left: edges.left, right: edges.right, bottom: edges.bottom }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
             {here === 'orchard' ? (
               <OrchardToolbar treePrice={g.treePrice} pruneCost={g.isleCost('basket')} plantCost={g.plantCost} tool={orchardTool} setTool={setOrchardTool} season={g.season} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
@@ -591,9 +599,16 @@ export default function GameScreen() {
             />
             )}
           </View>
+          </SleepHint.Provider>
 
           {/* 메뉴 패널 */}
-          {tab && (
+          {/* 경매장은 창이 아니라 경매장 안으로 들어간다. */}
+          {tab === 'auction' && (
+            <View style={[StyleSheet.absoluteFill, { paddingTop: edges.top, paddingBottom: edges.bottom, paddingLeft: edges.left, paddingRight: edges.right }]}>
+              <AuctionRoom g={g} onClose={() => setTab(null)} />
+            </View>
+          )}
+          {tab && tab !== 'auction' && (
             <Dim style={[styles.menuBg, { paddingTop: edges.top, paddingBottom: edges.bottom, paddingLeft: edges.left, paddingRight: edges.right }]} onClose={() => setTab(null)}>
               <PopIn style={[styles.menuCard, wide && styles.menuCardWide]}>
                 <View accessibilityViewIsModal style={{ maxHeight: '100%' }}>
@@ -601,8 +616,6 @@ export default function GameScreen() {
                     <ShopPanel g={g} onClose={() => setTab(null)} goldRef={panelGoldRef} />
                   ) : tab === 'tools' ? (
                     <ToolShopPanel g={g} onClose={() => setTab(null)} goldRef={panelGoldRef} />
-                  ) : tab === 'auction' ? (
-                    <AuctionPanel g={g} onClose={() => setTab(null)} goldRef={panelGoldRef} />
                   ) : (
                     <TabPanel tab={tab} g={g} place={here} onClose={() => setTab(null)} panelGoldRef={panelGoldRef} />
                   )}
@@ -818,10 +831,8 @@ export default function GameScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.sky, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  // zIndex 0: 앞으로 올린 줄(raised)이 이 안에서만 겹치게 가둔다. 없으면 글자가 떠 있는 동안 드래그 층 위로 올라와 터치를 가로챈다.
+  // zIndex 0: 밭 안의 층(떠오르는 글자 등)이 이 안에서만 겹치게 가둔다. 드래그 층 위로 올라와 터치를 가로채지 않게.
   meadow: { position: 'absolute', zIndex: 0 },
-  // 효과와 글자가 옆 칸에 가리지 않게.
-  raised: { zIndex: 5 },
   header: { position: 'absolute' },
   journal: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   toolbar: { position: 'absolute' },

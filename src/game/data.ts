@@ -95,6 +95,26 @@ export type RareId =
   | 'mandarin_top'
   | 'snow_mandarin'
   | 'sun_mandarin'
+  | 'apricot_ripe'
+  | 'apricot_top'
+  | 'honey_apricot'
+  | 'moon_apricot'
+  | 'plum_ripe'
+  | 'plum_top'
+  | 'dew_plum'
+  | 'starnight_plum'
+  | 'pear_ripe'
+  | 'pear_top'
+  | 'fullmoon_pear'
+  | 'golden_pear'
+  | 'persimmon_ripe'
+  | 'persimmon_top'
+  | 'hongsi_persimmon'
+  | 'thousand_persimmon'
+  | 'lemon_ripe'
+  | 'lemon_top'
+  | 'sugar_lemon'
+  | 'thunder_lemon'
 
 /**
  * 희귀도. 수확할 때마다 한 단계가 정해진다 (rollGrade).
@@ -719,6 +739,166 @@ const BASE_RARES: Record<Exclude<RareId, HighRareId | SeasonFruitId>, RareInfo> 
     desc: '스스로 빛을 낸다. 한겨울에도 이 귤이 열린 나무 밑은 눈이 쌓이지 않는다.',
     from: '귤 수확 (전설)',
   },
+  apricot_ripe: {
+    name: '잘익은 살구',
+    grade: 1,
+    fame: 2,
+    color: '#f07a1c',
+    desc: '볼이 발그레하게 익었다. 한 입 베면 새콤한 단물이 턱까지 흐른다.',
+    from: '살구 수확 (고급)',
+  },
+  apricot_top: {
+    name: '노을 살구',
+    grade: 2,
+    fame: 5,
+    color: '#ffc040',
+    desc: '해 질 녘 하늘 빛을 그대로 담았다. 장터에서 노을 한 조각이라고 불린다.',
+    from: '살구 수확 (최상급)',
+  },
+  honey_apricot: {
+    name: '꿀 살구',
+    grade: 3,
+    fame: 25,
+    color: '#e8a010',
+    desc: '꿀벌들이 나무를 떠나지 않는다. 껍질에 꿀방울이 맺혀 있다.',
+    from: '살구 수확',
+  },
+  moon_apricot: {
+    name: '달빛 살구',
+    grade: 4,
+    fame: 60,
+    color: '#fff0b0',
+    desc: '보름밤에만 익는다. 어두운 곳에 두면 은은하게 빛난다.',
+    from: '살구 수확 (전설)',
+  },
+  plum_ripe: {
+    name: '잘익은 자두',
+    grade: 1,
+    fame: 2,
+    color: '#8a2a6a',
+    desc: '껍질에 하얀 분이 곱게 앉았다. 손으로 닦으면 보랏빛이 반짝인다.',
+    from: '자두 수확 (고급)',
+  },
+  plum_top: {
+    name: '장밋빛 자두',
+    grade: 2,
+    fame: 5,
+    color: '#ff5a7a',
+    desc: '장미처럼 붉게 물들었다. 향을 맡으면 꽃밭에 선 것 같다.',
+    from: '자두 수확 (최상급)',
+  },
+  dew_plum: {
+    name: '이슬 자두',
+    grade: 3,
+    fame: 25,
+    color: '#9a7ae0',
+    desc: '새벽 이슬이 굴러 내리지 않고 그대로 맺혀 있다. 아침마다 맛이 새로 차오른다.',
+    from: '자두 수확',
+  },
+  starnight_plum: {
+    name: '별밤 자두',
+    grade: 4,
+    fame: 60,
+    color: '#3a3a8a',
+    desc: '속을 갈라 보면 작은 별이 박혀 있다. 한여름 밤하늘을 닮았다.',
+    from: '자두 수확 (전설)',
+  },
+  pear_ripe: {
+    name: '잘익은 배',
+    grade: 1,
+    fame: 2,
+    color: '#c8a030',
+    desc: '껍질의 점이 고르게 퍼졌다. 사각 베어 물면 시원한 물이 쏟아진다.',
+    from: '배 수확 (고급)',
+  },
+  pear_top: {
+    name: '꿀배',
+    grade: 2,
+    fame: 5,
+    color: '#ffe060',
+    desc: '속살이 꿀처럼 투명하다. 감기 걸린 아이에게 달여 주면 금세 낫는다고 한다.',
+    from: '배 수확 (최상급)',
+  },
+  fullmoon_pear: {
+    name: '보름달 배',
+    grade: 3,
+    fame: 25,
+    color: '#f4f0dc',
+    desc: '동그랗고 하얗게 빛난다. 추석 밤 상에 오르면 달이 하나 더 뜬 것 같다.',
+    from: '배 수확',
+  },
+  golden_pear: {
+    name: '황금 배',
+    grade: 4,
+    fame: 60,
+    color: '#ffcf3a',
+    desc: '껍질이 금빛으로 반짝인다. 왕실 잔치에서만 깎아 낸다는 귀한 배.',
+    from: '배 수확 (전설)',
+  },
+  persimmon_ripe: {
+    name: '잘익은 감',
+    grade: 1,
+    fame: 2,
+    color: '#f0601a',
+    desc: '주홍빛이 꽉 찼다. 떫은맛이 빠지고 단맛만 남았다.',
+    from: '감 수확 (고급)',
+  },
+  persimmon_top: {
+    name: '단감',
+    grade: 2,
+    fame: 5,
+    color: '#ffb030',
+    desc: '아삭하고 달다. 껍질째 먹어도 떫지 않은 귀한 단감.',
+    from: '감 수확 (최상급)',
+  },
+  hongsi_persimmon: {
+    name: '홍시',
+    grade: 3,
+    fame: 25,
+    color: '#ff4a2a',
+    desc: '말랑하게 익어 숟가락으로 떠먹는다. 서리 내린 아침에 가장 달다.',
+    from: '감 수확',
+  },
+  thousand_persimmon: {
+    name: '천년 감',
+    grade: 4,
+    fame: 60,
+    color: '#ffa020',
+    desc: '천 년 묵은 감나무에서 딱 하나 열렸다. 까치도 이것만은 남겨 둔다.',
+    from: '감 수확 (전설)',
+  },
+  lemon_ripe: {
+    name: '잘익은 레몬',
+    grade: 1,
+    fame: 2,
+    color: '#ffd010',
+    desc: '향이 진하다. 손에 쥐기만 해도 졸음이 달아난다.',
+    from: '레몬 수확 (고급)',
+  },
+  lemon_top: {
+    name: '라임 레몬',
+    grade: 2,
+    fame: 5,
+    color: '#a8d830',
+    desc: '초록빛이 도는 상큼한 레몬. 한 방울이면 요리 맛이 확 산다.',
+    from: '레몬 수확 (최상급)',
+  },
+  sugar_lemon: {
+    name: '설탕 레몬',
+    grade: 3,
+    fame: 25,
+    color: '#fff4a0',
+    desc: '껍질에 설탕 결정이 맺혀 있다. 시지 않고 사탕처럼 달다.',
+    from: '레몬 수확',
+  },
+  thunder_lemon: {
+    name: '번개 레몬',
+    grade: 4,
+    fame: 60,
+    color: '#ffe84a',
+    desc: '한 입 깨물면 찌릿하고 번개가 친다. 잠이 확 깬다.',
+    from: '레몬 수확 (전설)',
+  },
   potato_ripe: {
     name: '잘익은 감자',
     grade: 1,
@@ -1226,6 +1406,26 @@ const SEASON_FRUITS: Record<SeasonFruitId, RareInfo> = {
   mandarin_summer: { name: '소다 귤', grade: 14, fame: 6, color: GRADES[14].color, desc: '알맹이마다 탄산이 들어 있다. 한 알 까서 물에 넣으면 귤 소다가 된다.', from: '여름에 귤 수확 (계절)' },
   mandarin_autumn: { name: '단풍 귤', grade: 15, fame: 6, color: GRADES[15].color, desc: '단풍처럼 붉게 익었다. 아직 겨울이 오지 않았는데도 단맛이 꽉 찼다.', from: '가을에 귤 수확 (계절)' },
   mandarin_winter: { name: '꽁꽁 언 귤', grade: 16, fame: 6, color: GRADES[16].color, desc: '눈밭에 두면 돌처럼 단단해진다. 살짝 녹여 먹는 맛에 겨울을 기다린다.', from: '겨울에 귤 수확 (계절)' },
+  apricot_spring: { name: '꽃잎 살구', grade: 13, fame: 6, color: GRADES[13].color, desc: '살구꽃 잎을 머리에 얹고 익었다. 봄비가 오면 꽃잎이 더 붉어진다.', from: '봄에 살구 수확 (계절)' },
+  apricot_summer: { name: '소다 살구', grade: 14, fame: 6, color: GRADES[14].color, desc: '쪼개면 탄산이 치익 하고 올라온다. 얼음물에 띄우면 살구 에이드.', from: '여름에 살구 수확 (계절)' },
+  apricot_autumn: { name: '단풍 살구', grade: 15, fame: 6, color: GRADES[15].color, desc: '붉은 단풍잎을 꼭 끌어안고 있다. 가을볕에 말리면 더 달다.', from: '가을에 살구 수확 (계절)' },
+  apricot_winter: { name: '셔벗 살구', grade: 16, fame: 6, color: GRADES[16].color, desc: '사각사각 얼어 숟가락으로 떠먹는다. 혀끝이 새콤하게 시리다.', from: '겨울에 살구 수확 (계절)' },
+  plum_spring: { name: '꽃잎 자두', grade: 13, fame: 6, color: GRADES[13].color, desc: '하얀 자두꽃이 꼭지에 남아 있다. 봄 향기와 새콤함이 같이 난다.', from: '봄에 자두 수확 (계절)' },
+  plum_summer: { name: '소다 자두', grade: 14, fame: 6, color: GRADES[14].color, desc: '깨물면 보랏빛 거품이 톡톡 튄다. 여름 개울가의 단골 간식.', from: '여름에 자두 수확 (계절)' },
+  plum_autumn: { name: '단풍 자두', grade: 15, fame: 6, color: GRADES[15].color, desc: '단풍잎이 이불처럼 덮였다. 서늘한 바람에 단맛이 깊어졌다.', from: '가을에 자두 수확 (계절)' },
+  plum_winter: { name: '셔벗 자두', grade: 16, fame: 6, color: GRADES[16].color, desc: '얼어서 분이 서리처럼 하얗다. 입 안에서 천천히 녹는다.', from: '겨울에 자두 수확 (계절)' },
+  pear_spring: { name: '꽃잎 배', grade: 13, fame: 6, color: GRADES[13].color, desc: '배꽃 한 송이가 그대로 붙어 있다. 하얀 꽃처럼 속살도 희다.', from: '봄에 배 수확 (계절)' },
+  pear_summer: { name: '소다 배', grade: 14, fame: 6, color: GRADES[14].color, desc: '물기가 많아 탄산처럼 톡 쏜다. 갈증이 한 번에 가신다.', from: '여름에 배 수확 (계절)' },
+  pear_autumn: { name: '단풍 배', grade: 15, fame: 6, color: GRADES[15].color, desc: '단풍잎을 모자처럼 썼다. 추석 무렵 가장 맛있는 배.', from: '가을에 배 수확 (계절)' },
+  pear_winter: { name: '꽁꽁 언 배', grade: 16, fame: 6, color: GRADES[16].color, desc: '얼음 속에 갇힌 배. 녹이면 더 달고 시원하다.', from: '겨울에 배 수확 (계절)' },
+  persimmon_spring: { name: '꽃잎 감', grade: 13, fame: 6, color: GRADES[13].color, desc: '작은 감꽃 목걸이를 걸고 열렸다. 아이들이 감꽃을 주워 엮는다.', from: '봄에 감 수확 (계절)' },
+  persimmon_summer: { name: '소다 감', grade: 14, fame: 6, color: GRADES[14].color, desc: '말랑한 속에서 탄산이 보글보글 오른다. 여름에 열린 별난 감.', from: '여름에 감 수확 (계절)' },
+  persimmon_autumn: { name: '단풍 감', grade: 15, fame: 6, color: GRADES[15].color, desc: '감잎 단풍이 곱게 물들었다. 가을 하늘 아래 주홍빛이 더 진하다.', from: '가을에 감 수확 (계절)' },
+  persimmon_winter: { name: '꽁꽁 언 감', grade: 16, fame: 6, color: GRADES[16].color, desc: '홍시가 그대로 얼었다. 아이스 홍시라고 부르며 겨울에 꺼내 먹는다.', from: '겨울에 감 수확 (계절)' },
+  lemon_spring: { name: '꽃잎 레몬', grade: 13, fame: 6, color: GRADES[13].color, desc: '레몬꽃 향이 껍질에 배었다. 집 안에 두면 봄 냄새가 난다.', from: '봄에 레몬 수확 (계절)' },
+  lemon_summer: { name: '소다 레몬', grade: 14, fame: 6, color: GRADES[14].color, desc: '저절로 레모네이드가 된다. 한 조각만 넣어도 물이 톡 쏜다.', from: '여름에 레몬 수확 (계절)' },
+  lemon_autumn: { name: '단풍 레몬', grade: 15, fame: 6, color: GRADES[15].color, desc: '노란 껍질에 붉은 단풍잎이 붙었다. 가을에도 상큼하다.', from: '가을에 레몬 수확 (계절)' },
+  lemon_winter: { name: '꽁꽁 언 레몬', grade: 16, fame: 6, color: GRADES[16].color, desc: '얼음 속에서 더 노랗게 빛난다. 갈아서 셔벗을 만든다.', from: '겨울에 레몬 수확 (계절)' },
 }
 
 export const RARES = {

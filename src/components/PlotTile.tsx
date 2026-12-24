@@ -180,9 +180,17 @@ function OpenPlot({ plot: p, scene, index: i, floats, onPress, crow }: Props) {
       )}
       {p.rich && <Sprite name="fert_plus" size={14} style={styles.rich} />}
       {crow && <PixelStrip {...loops.crow} loop phase={(i * 0.29) % 1} style={styles.crow} />}
+    </Pressable>
+  )
+}
+
+/** 칸 위로 떠오르는 효과 · 글자. 밭 전체 위의 따로 된 층에 그려서, 칸을 올리지 않아도 이웃 칸에 가리지 않는다. */
+export function PlotFloats({ floats }: { floats: Float[] }) {
+  return (
+    <View pointerEvents="none" style={styles.plot}>
       {floats.map((f) => f.fx && <Effect key={`fx${f.id}`} name={f.fx} x={TILE_W / 2} y={SOIL_Y} />)}
       {floats.map((f) => f.text !== '' && <FloatText key={f.id} f={f} />)}
-    </Pressable>
+    </View>
   )
 }
 

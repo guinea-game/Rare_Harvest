@@ -53,7 +53,14 @@ LOOK = {
     'peach': (ROSE, GREEN, GOLD, SNOW),
     'apple': (WHITE, GREEN, FLAME, SNOW),
     'mandarin': (DEEP, DEEP, DEEP, DEEP),
+    'apricot': (PINK, GREEN, GOLD, SNOW),
+    'plum': (WHITE, GREEN, RED, SNOW),
+    'pear': (WHITE, GREEN, GOLD, SNOW),
+    'persimmon': (GREEN, GREEN, FLAME, SNOW),
+    'lemon': (DEEP, DEEP, DEEP, DEEP),
 }
+# 늘푸른나무: 가을에도 초록이고 겨울엔 눈만 얹힌다.
+EVERGREEN = ('mandarin', 'lemon')
 SCENES = ('spring', 'summer', 'autumn', 'winter')
 # 수관을 이루는 잎 덩어리 (x, y, 반지름): 나무마다 모양이 다르다.
 CROWN = {
@@ -61,6 +68,11 @@ CROWN = {
     'peach': [(30, 17, 12), (19, 24, 12), (41, 23, 12), (13, 33, 8), (47, 33, 8), (30, 32, 13)],
     'apple': [(24, 14, 12), (38, 15, 12), (15, 25, 12), (45, 26, 11), (30, 28, 14), (21, 35, 9), (40, 36, 9)],
     'mandarin': [(30, 16, 13), (20, 24, 12), (40, 24, 12), (30, 31, 14), (17, 33, 8), (43, 33, 8)],
+    'apricot': [(30, 15, 12), (19, 22, 11), (41, 22, 11), (14, 32, 8), (46, 32, 8), (30, 31, 13)],
+    'plum': [(26, 14, 11), (37, 16, 11), (16, 25, 11), (44, 26, 10), (30, 28, 13), (22, 35, 9), (39, 35, 9)],
+    'pear': [(30, 11, 10), (22, 20, 11), (38, 20, 11), (30, 27, 13), (16, 31, 8), (44, 31, 8), (30, 36, 9)],
+    'persimmon': [(24, 16, 12), (38, 16, 12), (14, 27, 10), (46, 27, 10), (30, 29, 14), (20, 36, 8), (40, 36, 8)],
+    'lemon': [(30, 15, 12), (19, 23, 12), (41, 23, 12), (30, 31, 13), (15, 33, 8), (45, 33, 8)],
 }
 YOUNG = [(30, 34, 8), (23, 40, 7), (37, 40, 7), (30, 43, 8)]
 # 자라는 단계 (trunk 위 끝, 아래 굵기, 위 굵기, 곁가지, 잎 덩어리)
@@ -136,12 +148,19 @@ def petals(g, solid, colors, n, seed):
                 g[y + dy, x + dx] = hexc(colors[0] if not (dx or dy) else colors[1])
 
 
-DOTS = {'cherry': ('#8a1830', '#e03050', '#ff8c9c'), 'peach': ('#b04a48', '#ff9a7a', '#ffd8b8'), 'apple': ('#8c1c24', '#e83c38', '#ff9c84'), 'mandarin': ('#b04a10', '#ff9a24', '#ffd070')}
+DOTS = {'cherry': ('#8a1830', '#e03050', '#ff8c9c'), 'peach': ('#b04a48', '#ff9a7a', '#ffd8b8'), 'apple': ('#8c1c24', '#e83c38', '#ff9c84'), 'mandarin': ('#b04a10', '#ff9a24', '#ffd070'),
+        'apricot': ('#b8601c', '#ffaa3a', '#ffe0a0'), 'plum': ('#4a1a40', '#a03a80', '#e090c8'), 'pear': ('#8a7020', '#e0c858', '#fff4b0'),
+        'persimmon': ('#a83c10', '#ff7a1c', '#ffc070'), 'lemon': ('#a88a10', '#ffe030', '#fff8a8')}
 FRUIT_AT = {  # 도안 좌표. 열매 i 는 i 번째 자리에 달린다. 앞의 넷은 수관에 고루 퍼져 있다.
     'cherry': [(16, 23), (41, 21), (22, 33), (47, 33), (28, 17), (10, 33), (35, 30), (29, 41)],
     'peach': [(19, 22), (44, 27), (13, 34), (40, 37), (34, 18), (27, 31), (23, 40), (7, 25)],
     'apple': [(17, 20), (44, 24), (12, 30), (38, 34), (31, 16), (26, 30), (22, 40), (46, 35)],
     'mandarin': [(21, 19), (43, 26), (17, 31), (39, 37), (35, 16), (29, 28), (25, 40), (46, 33)],
+    'apricot': [(18, 21), (43, 24), (13, 33), (41, 35), (32, 15), (27, 30), (23, 39), (8, 28)],
+    'plum': [(15, 21), (42, 22), (11, 31), (39, 34), (29, 14), (25, 29), (21, 39), (46, 32)],
+    'pear': [(20, 17), (40, 19), (15, 30), (40, 33), (30, 9), (27, 26), (24, 37), (45, 28)],
+    'persimmon': [(16, 20), (42, 20), (10, 30), (42, 32), (30, 14), (26, 28), (21, 38), (47, 28)],
+    'lemon': [(20, 18), (42, 24), (16, 30), (38, 36), (34, 14), (28, 27), (24, 39), (46, 32)],
 }
 
 
@@ -156,14 +175,23 @@ def fruit(g, kind, x, y):
         for dx, dy in ((0, 0), (0, 1), (-1, 2), (1, 2), (2, 3)):
             g[y + dy, x + dx] = hexc('#3c6a2c')
         return
-    n = 7 if kind == 'peach' else 6
+    n = 7 if kind in ('peach', 'apricot', 'persimmon') else 6
     for j in range(n):
         for i in range(n):
             if (i in (0, n - 1)) and (j in (0, n - 1)):
                 continue
+            if kind == 'pear' and j < 2 and i in (0, n - 1):  # 배: 위가 좁다
+                continue
+            if kind == 'lemon' and j in (0, n - 1) and i in (1, n - 2):  # 레몬: 양끝이 뾰족한 타원
+                continue
             g[y + j, x + i] = dark if j == n - 1 or (i == n - 1 and j > 1) else lit if i <= 2 and j <= 2 and i + j <= 3 and i + j > 0 else body
-    if kind == 'peach':
+    if kind in ('peach', 'apricot'):
         g[y + 2:y + 6, x + 3] = dark
+    if kind == 'persimmon':  # 감꼭지: 짙은 초록 네 잎
+        g[y, x + 1:x + 6] = hexc('#3c6a2c')
+        g[y + 1, x + 3] = hexc('#3c6a2c')
+        g[y - 1, x + 3] = hexc('#6a4a2c')
+        return
     g[y - 1, x + n // 2] = hexc('#3c6a2c')
     g[y - 1, x + n // 2 + 1] = hexc('#8cd05c')
 
@@ -172,9 +200,11 @@ for s, scene in enumerate(SCENES):
     for k, (kind, look) in enumerate(LOOK.items()):
         g = blank()
         trunk(g, 34, 5.2, 2.6, (-1, 1))
-        solid = crown(g, CROWN[kind], look[s], 10 + k, snow=kind == 'mandarin' and scene == 'winter')
+        solid = crown(g, CROWN[kind], look[s], 10 + k, snow=kind in EVERGREEN and scene == 'winter')
         if scene == 'spring':
-            petals(g, solid, {'cherry': ('#ffffff', '#ffe4ee'), 'peach': ('#ffffff', '#ffd4e0'), 'apple': ('#ffb8cc', '#ffd8e2'), 'mandarin': ('#ffffff', '#fff0c0')}[kind], 26 if kind == 'mandarin' else 18, 40 + k)
+            petals(g, solid, {'cherry': ('#ffffff', '#ffe4ee'), 'peach': ('#ffffff', '#ffd4e0'), 'apple': ('#ffb8cc', '#ffd8e2'), 'mandarin': ('#ffffff', '#fff0c0'),
+                              'apricot': ('#ffffff', '#ffd8e4'), 'plum': ('#ffe4f0', '#ffffff'), 'pear': ('#fff8e8', '#ffffff'), 'persimmon': ('#fff4c0', '#ffe890'), 'lemon': ('#ffffff', '#fff8d0')}[kind],
+                   26 if kind in EVERGREEN else 18, 40 + k)
         save(g, f'tree_{kind}_{scene}')
     # 묘목이 하루에 한 단계씩 자란다: 새싹 → 묘목 → 작은 나무 → 어린 나무 → 큰 어린 나무 → (다 자란 나무).
     leaf = (GREEN, GREEN, GOLD, SNOW)[s]
@@ -196,7 +226,7 @@ for s, scene in enumerate(SCENES):
                     g[y, x] = hexc(BARK[0] if d > 0.82 else top[2] if 0.45 < d < 0.62 else top[0] if d < 0.3 else top[1])
         save(g, 'tree_stump' + ('_winter' if scene == 'winter' else ''))
 # 열매 한 알 그림은 10x10, 그 안에서 열매를 그리기 시작하는 점.
-DROP_AT = {'cherry': (4, 0), 'peach': (1, 1), 'apple': (1, 1), 'mandarin': (1, 1)}
+DROP_AT = {'cherry': (4, 0), 'peach': (1, 1), 'apple': (1, 1), 'mandarin': (1, 1), 'apricot': (1, 1), 'plum': (2, 2), 'pear': (2, 2), 'persimmon': (1, 2), 'lemon': (2, 2)}
 spots_ts = {}
 for kind, spots in FRUIT_AT.items():
     g = blank()
@@ -277,11 +307,11 @@ for name, (edge, body, hi, lo) in {'': ('#6a4a30', '#b87c4c', '#dca068', '#935c3
     save(g, f'tree_spot{name}')
 
 # ---------- 미리보기 ----------
-sheet = Image.new('RGBA', (TW * 3 * 7 + 20, TH * 3 * 4), hexc('#ade766'))
+sheet = Image.new('RGBA', (TW * 3 * 12 + 20, TH * 3 * 4), hexc('#ade766'))
 for j, scene in enumerate(SCENES):
     if scene in ('autumn', 'winter'):
         sheet.paste(hexc('#dfc25a' if scene == 'autumn' else '#e9f3fc'), (0, j * TH * 3, sheet.width, (j + 1) * TH * 3))
-    for i, n in enumerate(('grow0', 'grow2', 'grow4', 'cherry', 'peach', 'apple', 'mandarin')):
+    for i, n in enumerate(('grow0', 'grow2', 'grow4', 'cherry', 'peach', 'apple', 'mandarin', 'apricot', 'plum', 'pear', 'persimmon', 'lemon')):
         im = Image.open(out / f'tree_{n}_{scene}.png').convert('RGBA').resize((TW * 3, TH * 3), Image.NEAREST)
         if i > 2 and j % 2:
             im.alpha_composite(Image.open(out / f'fruits_{n}.png').convert('RGBA').resize((TW * 3, TH * 3), Image.NEAREST))

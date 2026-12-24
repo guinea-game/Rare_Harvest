@@ -165,6 +165,8 @@ export type Extras = {
   fertPlus: number
   /** 처음 켤 때 정한 농부 이름과 성별 (옛 세이브엔 없다: 다음에 켤 때 묻는다). */
   profile: Profile | null
+  /** 처음 심은 작물에 물을 다 줘서 '하루 마치기' 안내를 이미 띄웠는지 (옛 세이브엔 없다). */
+  waterHint?: boolean
   /** 광장 사람들과의 사이. */
   friends: Partial<Record<PersonId, Friend>>
   /** 왕국 이야기: 마친 장 수. */
@@ -189,6 +191,8 @@ export type Extras = {
   medals: MedalId[]
   /** 노새가 마지막으로 왕궁에 다녀온 날. */
   tributeDay: number
+  /** 마지막으로 경매에 참여한 날 (하루 한 번). 옛 세이브엔 없다. */
+  auctionDay?: number
 }
 export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), mine: emptyMine(), mill: emptyMill(), castle: emptyCastle(), village: emptyVillage(), market: emptyMarket(), monsters: emptyMonsters(), attendance: emptyAttendance(), mail: [], isleTools: startIsleTools(), fertPlus: 0, profile: null, friends: {}, story: 0, errand: null, ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0, weather: null, viewLock: false, medals: [], tributeDay: 0 })
 

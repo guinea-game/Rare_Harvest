@@ -38,7 +38,7 @@ import { ROUTES, startAt } from './routes'
 import Sprite from './Sprite'
 import T from './T'
 
-export const VILLAGE_BRIDGE: Bridge = { sprite: 'npc_cook', name: '동료 마을섬', note: '요리사가 기다리는 마을이에요. 재료를 건네면 밤새 연구해서 요리 레시피를 알아내요. Lv.14 엔 포션 연구가도 이사 와요.', need: VILLAGE_LEVEL, price: VILLAGE_PRICE }
+export const VILLAGE_BRIDGE: Bridge = { sprite: 'npc_cook', name: '동료 마을섬', note: `요리사가 기다리는 마을이에요. 재료를 건네면 밤새 연구해서 요리 레시피를 알아내요. Lv.${ALCHEMIST_LEVEL} 엔 포션 연구가도 이사 와요.`, need: VILLAGE_LEVEL, price: VILLAGE_PRICE }
 
 const at = (cx: number, cy: number, x: number, y: number) => ({ left: cx + (x - 240) * PX, top: cy + (y - 135) * PX })
 export const ingSprite = (id: Ingredient, grade: Grade = 0): SpriteName => (isOre(id) ? id : grade ? (gradeId(id, grade) as SpriteName) : id)

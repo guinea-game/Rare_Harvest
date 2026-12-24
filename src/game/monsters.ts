@@ -13,6 +13,8 @@ export const MONSTERS: Record<MonsterId, { name: string; island: Island; job: st
   fluff: { name: '구름 양', island: 'ranch', job: '누르면 동물들이 내놓은 산물을 한 번에 걷어 줘요. 6개를 걷을 때마다 양털을 하나 먹어요.', food: 'wool', lines: ['폭신폭신~ 다들 배불러요?', '양털을 먹으면 더 폭신해져요.', '건초는 제가 나눠 줄게요!'] },
 }
 export const MONSTER_IDS = Object.keys(MONSTERS) as MonsterId[]
+/** 이 레벨부터 그 섬에 나타나기 시작한다 (섬도 열려 있어야 한다). 이미 길들인 몬스터는 그대로 일한다. */
+export const MONSTER_LEVEL: Record<MonsterId, number> = { slime: 11, acorn: 17, otter: 21, fluff: 25, golem: 28 }
 export const monsterOn = (island: Island) => MONSTER_IDS.find((m) => MONSTERS[m].island === island)
 
 /** 길들이는 데 필요한 먹이 횟수. */

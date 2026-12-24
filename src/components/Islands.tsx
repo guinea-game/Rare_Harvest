@@ -10,7 +10,7 @@ import { PEN_FLOAT, ROCK_FLOAT, TRAP_FLOAT, type FarmGame, type Float } from '..
 import { PX, colors, snap } from '../theme'
 import { SkyLife } from './Ambience'
 import Backdrop, { backdropFrame } from './Backdrop'
-import { Walker } from './Farmyard'
+import { IsleBarn, Walker } from './Farmyard'
 import { ROUTES } from './routes'
 import { Modal, type Bridge } from './Orchard'
 import { YellowButton } from './panels/Panels'
@@ -19,6 +19,7 @@ import { FloatText } from './PlotTile'
 import Sprite from './Sprite'
 import T from './T'
 import { useLoop } from './useLoop'
+import { PondLight } from './Pond'
 
 export const FISHERY_BRIDGE: Bridge = { sprite: 'fishery', name: '어장섬', note: '통발에 미끼를 넣어 두면 이틀 뒤 물고기가 들어요. 마법 미끼에는 판타지 물고기가 들기도 해요.', need: FISHERY_LEVEL, price: FISHERY_PRICE }
 export const MINE_BRIDGE: Bridge = { sprite: 'mine', name: '광산섬', note: '바위를 두드려 깨면 광석이 나와요. 깨진 자리엔 아침마다 새 바위가 솟아요. 광석은 창고에서 팔 수 있어요.', need: MINE_LEVEL, price: MINE_PRICE }
@@ -95,7 +96,7 @@ function Goldfish({ cx, cy, onPress }: { cx: number; cy: number; onPress: () => 
   )
 }
 
-export function Fishery({ g, scene, cx, cy, disabled, onBait, tool = 'net' }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; onBait: (slot: number) => void; /** 도구바에서 고른 미끼: 빈 통발을 누르면 바로 넣는다. 'net' 이면 미끼 고르기 창. */ tool?: BaitId | 'net' }) {
+export function Fishery({ g, scene, cx, cy, disabled, onBag, onBait, tool = 'net' }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; /** 창고 건물을 눌렀을 때. */ onBag: () => void; onBait: (slot: number) => void; /** 도구바에서 고른 미끼: 빈 통발을 누르면 바로 넣는다. 'net' 이면 미끼 고르기 창. */ tool?: BaitId | 'net' }) {
   const frame = backdropFrame(cx, cy)
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents={disabled ? 'none' : 'box-none'}>
@@ -104,6 +105,8 @@ export function Fishery({ g, scene, cx, cy, disabled, onBait, tool = 'net' }: { 
         <SkyLife rain={g.rain} />
         <Image source={fisheryScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
       </View>
+      <PondLight cx={cx} cy={cy} />
+      <IsleBarn cx={cx} cy={cy} x={225} bottom={88} scene={scene} onPress={onBag} />
       <Walker cx={cx} cy={cy} route={ROUTES.fishery} skin={g.extras.skin} />
       {g.extras.fishery.traps.map((trap, i) => {
         const p = at(cx, cy, ...TRAP_AT[i])
@@ -187,7 +190,7 @@ function RockSlot({ rock, index, floats, onPress }: { rock: Rock | null; index: 
   )
 }
 
-export function Mine({ g, scene, cx, cy, disabled }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean }) {
+export function Mine({ g, scene, cx, cy, disabled, onBag }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; /** 창고 건물을 눌렀을 때. */ onBag: () => void }) {
   const frame = backdropFrame(cx, cy)
   const { rocks, ores } = g.extras.mine
   const tally = at(cx, cy, 240, 214)
@@ -198,6 +201,7 @@ export function Mine({ g, scene, cx, cy, disabled }: { g: FarmGame; scene: Scene
         <SkyLife rain={g.rain} />
         <Image source={mineScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
       </View>
+      <IsleBarn cx={cx} cy={cy} x={158} bottom={94} scene={scene} onPress={onBag} />
       <Walker cx={cx} cy={cy} route={ROUTES.mine} skin={g.extras.skin} />
       {rocks.map((rock, i) => {
         const p = at(cx, cy, ...ROCK_AT[i])
@@ -295,7 +299,7 @@ function Wolf({ cx, cy, onPress }: { cx: number; cy: number; onPress: () => void
   )
 }
 
-export function Ranch({ g, scene, cx, cy, disabled, onBuy }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; onBuy: (slot: number) => void }) {
+export function Ranch({ g, scene, cx, cy, disabled, onBag, onBuy }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; /** 창고 건물을 눌렀을 때. */ onBag: () => void; onBuy: (slot: number) => void }) {
   const frame = backdropFrame(cx, cy)
   const { pens, hay } = g.extras.ranch
   const hungry = pens.filter((p) => p && !p.fed).length
@@ -307,6 +311,7 @@ export function Ranch({ g, scene, cx, cy, disabled, onBuy }: { g: FarmGame; scen
         <SkyLife rain={g.rain} />
         <Image source={ranchScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
       </View>
+      <IsleBarn cx={cx} cy={cy} x={285} bottom={88} scene={scene} onPress={onBag} />
       <Pressable onPress={g.feed} hitSlop={8} accessibilityRole="button" accessibilityLabel={`여물통, 건초 ${hay}개`} style={[styles.trough, { left: trough.left - 70, top: trough.top - 26 }]}>
         <View style={[styles.tag, { backgroundColor: hungry ? '#b8902a' : 'rgba(58,32,34,0.85)' }]}>
           <Sprite name="hay" size={16} />

@@ -10,7 +10,7 @@ import { PX, colors, snap } from '../theme'
 import { Butterflies, SkyLife } from './Ambience'
 import Backdrop, { backdropFrame } from './Backdrop'
 import Dim from './Dim'
-import { Walker } from './Farmyard'
+import { IsleBarn, Walker } from './Farmyard'
 import { ROUTES } from './routes'
 import { YellowButton } from './panels/Panels'
 import { Effect } from './PixelStrip'
@@ -199,7 +199,7 @@ function TreeSlot({ tree, index, season, floats, onPress }: { tree: Tree | null;
  * 과일 따기 장대로 누르면 한 알 딴다. 가위로 누르면 가지치기.
  * 빈자리와 밑동은 묘목 도구면 바로 심고, 아니면 고르는 창을 연다.
  */
-export function Orchard({ g, scene, cx, cy, disabled, tool, onPlant }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; tool: OrchardTool; onPlant: (slot: number) => void }) {
+export function Orchard({ g, scene, cx, cy, disabled, tool, onPlant, onBag }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; /** 창고 건물을 눌렀을 때. */ onBag: () => void; tool: OrchardTool; onPlant: (slot: number) => void }) {
   const press = (i: number) => {
     const tree = g.extras.orchard.trees[i]
     if (!tree || tree.stump) return tool === 'picker' || tool === 'shears' ? onPlant(i) : g.plantTree(i, tool)
@@ -216,6 +216,7 @@ export function Orchard({ g, scene, cx, cy, disabled, tool, onPlant }: { g: Farm
         <Image source={orchardScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
         {!g.rain && scene !== 'winter' && <Butterflies />}
       </View>
+      <IsleBarn cx={cx} cy={cy} x={202} bottom={80} scene={scene} onPress={onBag} />
       <Walker cx={cx} cy={cy} route={ROUTES.orchard} skin={g.extras.skin} />
       {g.extras.orchard.trees.map((tree, i) => (
         <View key={i} style={{ position: 'absolute', left: cx + TREE_AT[i][0] - TREE_W / 2, top: cy + TREE_AT[i][1] - FOOT }} pointerEvents="box-none">

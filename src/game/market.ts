@@ -4,7 +4,7 @@
 import type { FolkId } from '../assets'
 import { itemPrice, type RecipeId, type Taste } from './companions'
 
-export const MARKET_LEVEL = 22
+export const MARKET_LEVEL = 30
 export const MARKET_PRICE = 2500
 export const SHOP_SLOTS = 3
 export const SHELF_MAX = 8

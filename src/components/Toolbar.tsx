@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native'
 import { CROPS, DRAG_UNLOCK_LEVEL, dragSlotCost, type TOOLS, type CropId, type SpriteName, type Tool } from '../game/data'
 import { FRUITS, FRUIT_IDS, PICK_COST, PRUNE_COST, TREE_PRICE, type FruitId } from '../game/orchard'
 import { inSeason } from '../game/shop'
 import { BAITS, BAIT_IDS, PULL_COST, type BaitId } from '../game/fishery'
 import type { OrchardTool } from './Orchard'
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated'
 import Medallion from './Medallion'
 import Sprite, { Icon } from './Sprite'
 import T from './T'
@@ -29,6 +30,7 @@ export function BadgeButton({
   ribbonBg,
   children,
   dot,
+  ring,
 }: {
   label: string
   onPress: () => void
@@ -38,6 +40,8 @@ export function BadgeButton({
   children: ReactNode
   /** 새 소식 점 (파스텔 주황, 오른쪽 위). */
   dot?: boolean
+  /** 눈에 띄는 노란 테두리 (눌러 보라는 안내). 깜빡인다. */
+  ring?: boolean
 }) {
   return (
     <Pressable
@@ -49,6 +53,7 @@ export function BadgeButton({
       <Medallion size={unit} bg={bg}>
         {children}
       </Medallion>
+      {ring && <HintRing size={unit} />}
       {dot && <View style={styles.dot} pointerEvents="none" accessibilityLabel="새 소식" />}
       <Ribbon label={label} bg={ribbonBg} />
     </Pressable>
@@ -208,11 +213,59 @@ function SeedStrip({ seeds, tool, setTool, ripe, what = '씨앗' }: { seeds: Slo
   )
 }
 
-export function SleepButton({ unit, onPress }: { unit: number; onPress: () => void }) {
+/** 처음 기력이 바닥났을 때 '하루 마치기'를 가리키라는 신호. 게임 화면이 내려준다. */
+export const SleepHint = createContext(false)
+
+/** 버튼을 두르는 노란 테두리: 진한 갈색 바깥선에 노랑 ↔ 흰색으로 깜빡인다. */
+function HintRing({ size }: { size: number }) {
+  const v = useSharedValue(0)
+  const still = useReducedMotion()
+  useEffect(() => {
+    if (still) return
+    v.value = withRepeat(withTiming(1, { duration: 700 }), -1, true)
+  }, [v, still])
+  const blink = useAnimatedStyle(() => ({ borderColor: v.value < 0.5 ? '#ffe03a' : '#fffbe0' }))
   return (
-    <BadgeButton label="하루 마치기" onPress={onPress} unit={unit} bg="#4f5487" ribbonBg="#545586">
-      <Icon name="moon" size={48} />
-    </BadgeButton>
+    <View pointerEvents="none" style={[styles.ringOut, { width: size + 14, height: size + 14 }]}>
+      <Animated.View style={[styles.ring, blink]} />
+    </View>
+  )
+}
+
+/** 버튼 위에서 아래를 가리키며 띠용띠용 튀는 노란 화살표. */
+function HintArrow() {
+  const y = useSharedValue(0)
+  const still = useReducedMotion()
+  useEffect(() => {
+    if (still) return
+    y.value = withRepeat(withSequence(withTiming(-10, { duration: 260 }), withSpring(0, { damping: 4, stiffness: 320 })), -1)
+  }, [y, still])
+  const bounce = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }))
+  return (
+    <Animated.View pointerEvents="none" style={[styles.arrow, bounce]}>
+      <View style={[styles.arrowPart, { width: 14, height: 12, borderTopWidth: 3 }]}>
+        <View style={[styles.arrowLit, { width: 2 }]} />
+        <View style={[styles.arrowShade, { width: 3 }]} />
+      </View>
+      {[30, 24, 18, 12, 6].map((w) => (
+        <View key={w} style={[styles.arrowPart, { width: w, height: 4 }]}>
+          {w > 6 && <View style={[styles.arrowLit, { width: w > 12 ? 3 : 2 }]} />}
+          {w > 6 && <View style={[styles.arrowShade, { width: w > 12 ? 4 : 2 }]} />}
+        </View>
+      ))}
+    </Animated.View>
+  )
+}
+
+export function SleepButton({ unit, onPress }: { unit: number; onPress: () => void }) {
+  const hint = useContext(SleepHint)
+  return (
+    <View>
+      <BadgeButton label="하루 마치기" onPress={onPress} unit={unit} bg="#4f5487" ribbonBg="#545586" ring={hint}>
+        <Icon name="moon" size={48} />
+      </BadgeButton>
+      {hint && <HintArrow />}
+    </View>
   )
 }
 
@@ -328,6 +381,13 @@ export function FisheryToolbar({ tool, setTool, bait, onSleep, unit, width, bag,
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end' },
   badge: { alignItems: 'center' },
+  ringOut: { position: 'absolute', top: -7, borderWidth: 2, borderColor: '#4a2a10' },
+  ring: { flex: 1, borderWidth: 4, borderColor: '#ffe03a' },
+  arrow: { position: 'absolute', bottom: '100%', left: 0, right: 0, alignItems: 'center', marginBottom: 8 },
+  arrowPart: { backgroundColor: '#ffe03a', borderLeftWidth: 3, borderRightWidth: 3, borderColor: '#4a2a10' },
+  // 화살표 왼쪽은 빛을 받아 밝고 (하이라이트), 오른쪽은 그늘이 진다 (음영).
+  arrowLit: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: '#fff7b8' },
+  arrowShade: { position: 'absolute', right: 0, top: 0, bottom: 0, backgroundColor: '#e0a21a' },
   dot: {
     position: 'absolute',
     top: 0,

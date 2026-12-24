@@ -36,12 +36,13 @@ const potatoRipe = svg(`
 
 const potatoTop = svg(`
   ${aura('#fff1b0')}
-  ${potatoBody('#ffcf3f', '#e0a020', '#fff6c4')}
-  <path d="M35 29 L39 12 L45 22 L50 7 L55 22 L61 12 L65 29 Z" fill="#ffe36e" stroke="${INK}" stroke-width="3"/>
-  <circle cx="50" cy="21" r="2.8" fill="#ff7a9a" stroke="${INK}" stroke-width="1.4"/>
-  ${face(50, 62)}
-  ${sparkle(15, 34, 6.5, '#fff8c8')}
-  ${sparkle(87, 48, 5, '#fff8c8')}
+  <g transform="translate(50 95) scale(0.9) translate(-50 -95)">
+    ${potatoBody('#ffcf3f', '#e0a020', '#fff6c4')}
+    ${face(50, 62)}
+  </g>
+  <path d="M32 34 L30 16 L41 25 L50 13 L59 25 L70 16 L68 34Z" fill="#ffc21a" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+  ${sparkle(15, 40, 6.5, '#fff8c8')}
+  ${sparkle(87, 50, 5, '#fff8c8')}
   ${sparkle(84, 86, 4, '#fff8c8')}`)
 
 const worldPotato = svg(`
@@ -1086,6 +1087,135 @@ const mandarinTop = mandarinArt('#ff6a5a', '#d04040', {
 })
 const mandarinSnow = mandarinArt('#cfeaf6', '#8cc4dc', { on: snowflake(24, 48, 6) + snowflake(78, 78, 5), front: sparkle(92, 24, 5.5, '#ffffff') + sparkle(6, 30, 4.5, '#ffffff') })
 const mandarinSun = mandarinArt('#ffcf3a', '#f09a1c', { back: aura('#fff0c8', 47, 58) + `<path d="${sunRays}" fill="none" stroke="#ff9a2a" stroke-width="6"/>`, front: sparkle(92, 18, 6, '#fff8c8') })
+/* ---------- 과수원 새 과일: 살구 · 자두 · 배 · 감 · 레몬 ---------- */
+type FruitOpts = { back?: string; on?: string; front?: string }
+const APRICOT = 'M50 26 C72 22 90 40 90 62 C90 84 70 94 50 94 C30 94 10 84 10 62 C10 40 28 22 50 26Z'
+const apricotArt = (fill: string, blush: string, o: FruitOpts = {}) => svg(`
+  ${o.back ?? ''}
+  <path d="M50 28 C54 14 68 8 80 12 C78 24 64 32 50 28Z" fill="#8cc95e" stroke="${INK}" stroke-width="4"/>
+  ${vein('M54 26 C62 20 70 16 77 14')}
+  <path d="${APRICOT}" fill="${fill}" stroke="${INK}" stroke-width="4"/>
+  <ellipse cx="30" cy="66" rx="14" ry="12" fill="${blush}" opacity="0.4"/>
+  ${shade('M88 62 C88 82 70 92 52 92 C70 86 84 76 86 56Z', 0.18)}
+  ${gloss(30, 42, 7, 4, 0.6)}
+  ${o.on ?? ''}
+  <path d="M50 30 C58 40 58 52 54 60" fill="none" stroke="${blush}" stroke-width="4.5"/>
+  ${face(50, 66)}
+  ${o.front ?? ''}`)
+const apricot = apricotArt('#ffb84a', '#f07a3a')
+const apricotRipe = apricotArt('#ff9a2a', '#e0561c', { front: sparkle(90, 24, 5.5, '#ffe7b0') })
+const apricotTop = apricotArt('#ffd860', '#ff9a4a', { back: aura('#fff1b0'), front: sparkle(90, 24, 6, '#fff8c8') + sparkle(8, 34, 5, '#fff8c8') })
+const apricotHoney = apricotArt('#ffc23a', '#e08a10', {
+  on: '<path d="M22 84 C22 92 30 92 30 84 C30 80 26 76 26 76 C26 76 22 80 22 84Z M70 88 C70 94 76 94 76 88 C76 85 73 82 73 82 C73 82 70 85 70 88Z" fill="#ffe36e" stroke="#c07a10" stroke-width="2"/>',
+  front: sparkle(90, 22, 6, '#fff0a0') + sparkle(8, 40, 5, '#fff0a0'),
+})
+const apricotMoon = apricotArt('#fff4c8', '#ffd07a', {
+  back: aura('#e8ecff'),
+  front: `<path d="M86 10 C76 12 72 24 78 32 C70 30 66 20 72 12 C76 8 82 8 86 10Z" fill="#ffe36e" stroke="${INK}" stroke-width="3"/>` + sparkle(10, 30, 6, '#ffffff') + sparkle(90, 90, 4.5, '#fff8c8'),
+})
+
+const PLUM = 'M50 22 C74 20 90 40 88 62 C86 84 68 94 50 94 C32 94 14 84 12 62 C10 40 26 20 50 22Z'
+const plumArt = (fill: string, bloom: string, o: FruitOpts = {}) => svg(`
+  ${o.back ?? ''}
+  <path d="M50 24 C50 14 52 8 56 4" fill="none" stroke="${INK}" stroke-width="9"/><path d="M50 24 C50 14 52 8 56 4" fill="none" stroke="#9a6a43" stroke-width="3.5"/>
+  <path d="M52 14 C40 2 24 6 20 14 C30 24 44 24 52 14Z" fill="#8cc95e" stroke="${INK}" stroke-width="4"/>
+  ${vein('M48 14 C38 12 30 12 24 14')}
+  <path d="${PLUM}" fill="${fill}" stroke="${INK}" stroke-width="4"/>
+  ${shade('M86 62 C86 82 68 92 52 92 C70 86 82 76 84 56Z', 0.22)}
+  <path d="M52 26 C44 42 44 70 52 90" fill="none" stroke="${bloom}" stroke-width="3.5" opacity="0.7"/>
+  ${gloss(28, 42, 7, 4, 0.5)}
+  ${dots([[70, 44], [76, 66], [30, 76]], bloom, 2.2, 0.7)}
+  ${o.on ?? ''}
+  ${face(50, 64)}
+  ${o.front ?? ''}`)
+const plum = plumArt('#b04a8a', '#e0a0d0')
+const plumRipe = plumArt('#8a2a6a', '#c878b0', { front: sparkle(90, 26, 5.5, '#ffd8f0') })
+const plumTop = plumArt('#ff5a7a', '#ffc0d0', { back: aura('#ffe0ea'), front: sparkle(90, 26, 6, '#ffffff') + sparkle(8, 36, 5, '#ffffff') })
+const plumDew = plumArt('#9a7ae0', '#d8c8ff', {
+  on: '<path d="M30 52 C30 58 36 58 36 52 C36 48 33 44 33 44 C33 44 30 48 30 52Z M66 74 C66 80 72 80 72 74 C72 70 69 66 69 66 C69 66 66 70 66 74Z" fill="#e4f6ff" stroke="#7aa8d8" stroke-width="2"/>',
+  front: sparkle(90, 26, 5.5, '#e4f6ff') + sparkle(10, 34, 4.5, '#ffffff'),
+})
+const plumStarnight = plumArt('#3a3a8a', '#8a8ae0', {
+  back: aura('#dcdcff'),
+  on: `<path d="M${starPath(66, 70, 9)}Z" fill="#ffe36e"/>` + dots([[30, 56], [40, 80], [72, 46]], '#ffffff', 2, 0.9),
+  front: sparkle(90, 24, 6, '#ffe36e') + sparkle(8, 34, 5, '#c8c8ff'),
+})
+
+const PEAR = 'M50 18 C62 18 66 32 66 42 C80 50 90 64 88 76 C86 90 70 96 50 96 C30 96 14 90 12 76 C10 64 20 50 34 42 C34 32 38 18 50 18Z'
+const pearArt = (fill: string, speck: string, o: FruitOpts = {}) => svg(`
+  ${o.back ?? ''}
+  <path d="M50 20 C50 12 54 6 58 2" fill="none" stroke="${INK}" stroke-width="9"/><path d="M50 20 C50 12 54 6 58 2" fill="none" stroke="#9a6a43" stroke-width="3.5"/>
+  <path d="M54 12 C64 0 80 2 84 8 C78 18 64 20 54 12Z" fill="#8cc95e" stroke="${INK}" stroke-width="4"/>
+  ${vein('M58 11 C66 8 74 7 80 8')}
+  <path d="${PEAR}" fill="${fill}" stroke="${INK}" stroke-width="4"/>
+  ${shade('M86 76 C86 90 70 94 52 94 C70 88 82 82 84 68Z', 0.2)}
+  ${gloss(30, 60, 7, 4, 0.55)}
+  ${dots([[40, 34], [58, 40], [24, 70], [74, 66], [62, 86], [36, 88], [80, 80]], speck, 2.1, 0.8)}
+  ${o.on ?? ''}
+  ${face(50, 72)}
+  ${o.front ?? ''}`)
+const pear = pearArt('#e8d06a', '#b89a3a')
+const pearRipe = pearArt('#d8b040', '#a07a20', { front: sparkle(90, 32, 5.5, '#fff0b0') })
+const pearTop = pearArt('#ffe880', '#e0b840', { back: aura('#fff6c0'), front: sparkle(90, 32, 6, '#fff8c8') + sparkle(10, 40, 5, '#fff8c8') })
+const pearFullmoon = pearArt('#f4f0dc', '#c8c0a0', {
+  back: aura('#e8ecff') + '<circle cx="50" cy="56" r="44" fill="none" stroke="#fff6c0" stroke-width="5"/>',
+  front: sparkle(10, 30, 6, '#ffffff') + sparkle(90, 34, 5, '#fff8c8'),
+})
+const pearGolden = pearArt('#ffcf3a', '#e8961e', {
+  back: aura('#fff0b0', 47, 58) + `<path d="${sunRays}" fill="none" stroke="#ffb63a" stroke-width="5"/>`,
+  on: '<path d="M36 46 L64 46" fill="none" stroke="#fff6c0" stroke-width="3"/>',
+  front: sparkle(90, 28, 6, '#fff8c8') + sparkle(8, 40, 5, '#ffffff'),
+})
+
+const PERSIMMON = 'M50 32 C76 30 94 44 94 64 C94 86 74 94 50 94 C26 94 6 86 6 64 C6 44 24 30 50 32Z'
+const persimmonArt = (fill: string, rib: string, o: FruitOpts = {}) => svg(`
+  ${o.back ?? ''}
+  <path d="${PERSIMMON}" fill="${fill}" stroke="${INK}" stroke-width="4"/>
+  <path d="M30 40 C26 60 28 80 34 92 M70 40 C74 60 72 80 66 92" fill="none" stroke="${rib}" stroke-width="3" opacity="0.6"/>
+  ${shade('M92 64 C92 84 72 92 52 92 C72 86 88 78 90 58Z', 0.18)}
+  ${gloss(24, 48, 7, 4, 0.6)}
+  ${o.on ?? ''}
+  <path d="M50 34 L30 22 L40 36 L22 40 L50 38 L78 40 L60 36 L70 22Z" fill="#5a9a3a" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M50 36 L50 22" fill="none" stroke="${INK}" stroke-width="7"/><path d="M50 36 L50 22" fill="none" stroke="#7a5030" stroke-width="3"/>
+  ${face(50, 66)}
+  ${o.front ?? ''}`)
+const persimmon = persimmonArt('#ff8a2a', '#d0581a')
+const persimmonRipe = persimmonArt('#f0601a', '#b83c10', { front: sparkle(90, 30, 5.5, '#ffe0b0') })
+const persimmonTop = persimmonArt('#ffb030', '#e07a1a', { back: aura('#fff0b8'), front: sparkle(90, 30, 6, '#fff8c8') + sparkle(8, 40, 5, '#fff8c8') })
+const persimmonHongsi = persimmonArt('#ff4a2a', '#c02a1a', {
+  on: '<ellipse cx="62" cy="76" rx="12" ry="9" fill="#ff8a6a" opacity="0.7"/>',
+  front: sparkle(90, 28, 6, '#ffd0c0') + sparkle(8, 40, 5, '#ffffff'),
+})
+const persimmonThousand = persimmonArt('#ffa020', '#d06a10', {
+  back: aura('#ffe8c0', 47, 60),
+  on: '<path d="M16 80 C34 90 66 90 84 80" fill="none" stroke="#ffe36e" stroke-width="4"/>',
+  front: '<path d="M80 12 L88 4 M86 14 L96 10 M78 6 L80 0" stroke="#ffe36e" stroke-width="3"/>' + sparkle(10, 30, 6, '#ffe36e') + sparkle(92, 88, 4.5, '#ffffff'),
+})
+
+const LEMON = 'M8 60 C10 50 16 44 22 40 C36 28 64 28 78 40 C84 44 90 50 92 60 C90 70 84 76 78 80 C64 92 36 92 22 80 C16 76 10 70 8 60Z'
+const lemonArt = (fill: string, pore: string, o: FruitOpts = {}) => svg(`
+  ${o.back ?? ''}
+  <path d="M54 34 C58 18 72 12 84 16 C80 28 68 36 54 34Z" fill="#6cb84a" stroke="${INK}" stroke-width="4"/>
+  ${vein('M58 32 C66 26 74 20 80 18')}
+  <path d="${LEMON}" fill="${fill}" stroke="${INK}" stroke-width="4"/>
+  ${shade('M90 60 C88 72 76 86 54 88 C72 82 84 72 88 56Z', 0.18)}
+  ${dots([[26, 56], [70, 50], [64, 76], [36, 76], [50, 44], [80, 64]], pore, 2.1)}
+  ${gloss(30, 48, 8, 4, 0.6)}
+  ${o.on ?? ''}
+  ${face(50, 62)}
+  ${o.front ?? ''}`)
+const lemon = lemonArt('#ffe23a', '#d8b41c')
+const lemonRipe = lemonArt('#ffd010', '#c09a0c', { front: sparkle(90, 30, 5.5, '#fff8c0') })
+const lemonTop = lemonArt('#c8f04a', '#90c020', { back: aura('#f0ffc0'), front: sparkle(90, 30, 6, '#ffffff') + sparkle(8, 38, 5, '#ffffff') })
+const lemonSugar = lemonArt('#fff4a0', '#e0d070', {
+  on: dots([[30, 46], [44, 38], [62, 40], [74, 50], [40, 84], [60, 84]], '#ffffff', 2.6, 1),
+  front: sparkle(90, 30, 5.5, '#ffffff') + sparkle(8, 38, 4.5, '#ffffff'),
+})
+const lemonThunder = lemonArt('#ffe84a', '#e0b010', {
+  back: aura('#fff6b0'),
+  on: '<path d="M54 40 L40 62 L52 62 L44 84 L64 56 L52 56 L60 40Z" fill="#ffffff" stroke="#e0a010" stroke-width="2.5"/>',
+  front: '<path d="M12 22 L20 34 L14 34 L22 48" fill="none" stroke="#7fa8e0" stroke-width="3"/><path d="M88 22 L80 34 L86 34 L78 48" fill="none" stroke="#7fa8e0" stroke-width="3"/>',
+})
 /** 과수원 버튼: 사과가 달린 나무. */
 const orchardTree = svg(`
   <path d="M42 60 L58 60 L60 94 L40 94Z" fill="#b4744e" stroke="${INK}" stroke-width="4"/>
@@ -1129,18 +1259,90 @@ const fountain = svg(`
 
 /* ---------- 어장 물고기 ---------- */
 
-type Deco = { back?: string; on?: string; front?: string }
-/** 왼쪽을 보는 통통한 물고기. 꼬리는 오른쪽. */
-const fishArt = (body: string, belly: string, fin: string, o: Deco = {}) => svg(`
+type Deco = { back?: string; on?: string; front?: string; kind?: FishKind; spot?: string }
+type FishKind = 'carp' | 'trout' | 'salmon' | 'smelt' | 'napoleon'
+const fishDots = (pts: [number, number, number][], c: string) => pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join('')
+/** 옆모습 물고기 (왼쪽을 본다): 뾰족한 주둥이 · 점 눈 · 흰 배 · 등지느러미 · 갈라진 꼬리 · 무늬. 종마다 몸매가 다르다. */
+const FISH_SHAPE: Record<FishKind, { k: number; body: string; belly: string; fins: string; tail: string; extra: (fin: string, belly: string) => string; spots: [number, number, number][]; eye: [number, number]; mouth: string }> = {
+  // 붕어: 등이 높고 통통, 가시 돋은 등지느러미, 점박이.
+  carp: {
+    k: 1.1,
+    tail: 'M74 48 C84 40 92 32 99 27 C98 40 96 48 95 54 C96 60 98 68 99 81 C92 76 84 68 74 60Z',
+    fins: 'M28 34 C30 16 50 12 64 32Z M40 74 C44 85 52 87 56 76Z',
+    body: 'M5 56 C7 40 25 30 48 30 C68 30 80 42 84 54 C80 66 68 77 48 77 C26 77 7 71 5 56Z',
+    belly: 'M9 62 C22 75 46 78 66 71 C74 68 80 63 82 58 C70 67 38 71 9 62Z',
+    extra: (fin) => `<path d="M29 40 C25 48 25 60 29 68" fill="none" stroke="${fin}" stroke-width="3.5"/>`,
+    spots: [[43, 42, 3.6], [54, 39, 3.6], [64, 46, 3.6], [50, 52, 3.6], [38, 55, 3.4], [61, 57, 3.6], [72, 54, 3.2]],
+    eye: [17, 49],
+    mouth: 'M5 58 L13 59',
+  },
+  // 송어: 길쭉, 둥근 등지느러미와 작은 기름지느러미, 잔점.
+  trout: {
+    k: 1.25,
+    tail: 'M76 48 C86 41 92 36 99 32 C98 43 96 49 95 53 C96 57 98 63 99 74 C92 69 86 65 76 58Z',
+    fins: 'M38 38 C40 22 56 21 62 38Z M70 41 C72 33 79 34 79 43Z M46 66 C50 77 58 77 60 66Z',
+    body: 'M3 54 C7 42 27 36 50 36 C68 36 80 44 86 52 C80 61 68 69 48 69 C27 69 7 65 3 54Z',
+    belly: 'M7 60 C22 69 50 71 72 65 C78 63 82 59 84 56 C70 63 40 65 7 60Z',
+    extra: () => '',
+    spots: [[34, 44, 2.8], [44, 42, 2.8], [54, 44, 2.8], [64, 44, 2.8], [72, 48, 2.6], [40, 52, 2.8], [50, 51, 2.8], [60, 52, 2.8], [30, 53, 2.6]],
+    eye: [15, 49],
+    mouth: 'M3 56 L11 57',
+  },
+  // 연어: 송어보다 몸이 깊고, 등 쪽에만 검은 잔점.
+  salmon: {
+    k: 1.15,
+    tail: 'M76 48 C86 40 92 34 99 30 C98 42 96 49 95 53 C96 57 98 64 99 76 C92 71 86 66 76 58Z',
+    fins: 'M36 34 C38 18 56 17 62 34Z M70 39 C72 31 79 32 79 41Z M46 69 C50 80 58 80 60 69Z',
+    body: 'M3 53 C7 39 27 32 50 32 C70 32 82 42 86 52 C82 63 70 72 48 72 C27 72 6 67 3 53Z',
+    belly: 'M7 60 C22 72 50 74 72 67 C78 65 82 60 84 56 C70 65 40 68 7 60Z',
+    extra: (fin) => `<path d="M26 39 C22 47 22 59 26 66" fill="none" stroke="${fin}" stroke-width="3.5"/>`,
+    spots: [[38, 40, 2.8], [48, 38, 2.8], [58, 40, 2.8], [68, 43, 2.8], [44, 46, 2.6], [62, 48, 2.6]],
+    eye: [15, 47],
+    mouth: 'M3 55 L12 56',
+  },
+  // 빙어: 가늘고 길다, 은빛 옆줄.
+  smelt: {
+    k: 1.45,
+    tail: 'M76 50 C86 43 92 40 99 37 C98 46 96 51 95 54 C96 57 97 62 99 71 C92 68 86 64 76 58Z',
+    fins: 'M42 44 C44 33 56 32 58 44Z M48 62 C51 71 57 71 59 62Z',
+    body: 'M3 54 C11 45 30 41 50 41 C68 41 80 47 86 53 C80 59 68 65 48 65 C30 65 11 63 3 54Z',
+    belly: 'M7 58 C22 64 50 66 72 61 C78 60 82 57 84 55 C70 60 40 62 7 58Z',
+    extra: (_fin, belly) => `<path d="M16 53 C36 51 60 51 80 53" fill="none" stroke="${belly}" stroke-width="3.5"/>`,
+    spots: [],
+    eye: [14, 51],
+    mouth: 'M3 55 L10 56',
+  },
+  // 비늘 물고기: 나폴레옹피시처럼 이마가 불룩, 두툼한 입술, 둥근 꼬리, 알록달록 점.
+  napoleon: {
+    k: 1,
+    tail: 'M78 54 C88 34 99 38 99 56 C99 74 88 78 78 62Z',
+    fins: 'M42 25 C58 16 76 26 82 42 L70 34Z M44 77 L50 88 L58 78Z',
+    body: 'M7 60 C5 44 13 29 30 24 C42 20 54 22 64 28 C76 36 84 48 84 58 C84 71 70 81 48 81 C26 81 9 74 7 60Z',
+    belly: 'M11 67 C24 79 50 82 70 74 C76 71 80 67 82 63 C70 72 40 76 11 67Z',
+    extra: (fin) => `<ellipse cx="9" cy="62" rx="5" ry="4.5" fill="${fin}"/><ellipse cx="44" cy="60" rx="8" ry="5.5" fill="${fin}"/>`,
+    spots: [[30, 34, 3.8], [42, 32, 3.8], [54, 34, 3.8], [36, 44, 3.6], [48, 44, 3.6], [62, 42, 3.6], [70, 52, 3.4], [58, 54, 3.4]],
+    eye: [22, 48],
+    mouth: 'M7 64 L13 64',
+  },
+}
+const fishArt = (body: string, belly: string, fin: string, o: Deco = {}) => {
+  const f = FISH_SHAPE[o.kind ?? 'carp']
+  return svg(`
   ${o.back ?? ''}
-  <path d="M74 52 L96 30 L92 54 L96 80 Z" fill="${fin}" stroke="${INK}" stroke-width="4"/>
-  <path d="M34 32 C40 18 58 18 64 30Z" fill="${fin}" stroke="${INK}" stroke-width="4"/>
-  <path d="M6 56 C6 34 30 26 50 26 C70 26 82 42 82 56 C82 72 68 86 46 86 C24 86 6 76 6 56Z" fill="${body}" stroke="${INK}" stroke-width="4"/>
-  <path d="M14 66 C24 80 56 82 72 68 C62 78 30 82 14 66Z" fill="${belly}"/>
-  <path d="M58 40 C64 48 64 62 58 72" fill="none" stroke="${fin}" stroke-width="4"/>
+  <style>.fish *{vector-effect:non-scaling-stroke}</style>
+  <g class="fish" transform="translate(0 54) scale(1 ${f.k}) translate(0 -54)">
+  <path d="${f.tail}" fill="${fin}" stroke="${INK}" stroke-width="3.5"/>
+  <path d="${f.fins}" fill="${fin}" stroke="${INK}" stroke-width="3.5"/>
+  <path d="${f.body}" fill="${body}" stroke="${INK}" stroke-width="4"/>
+  <path d="${f.belly}" fill="${belly}"/>
+  ${fishDots(f.spots, o.spot ?? fin)}
+  ${f.extra(fin, belly)}
   ${o.on ?? ''}
-  ${faceS(32, 56, 0.85)}
+  <path d="${f.mouth}" fill="none" stroke="${INK}" stroke-width="3"/>
+  </g>
+  <!--eye ${f.eye[0]} ${Math.round(54 + (f.eye[1] - 54) * f.k)}-->
   ${o.front ?? ''}`)
+}
 /** 몸을 S 자로 꼰 바다뱀. */
 const drakeArt = (body: string, belly: string, fin: string, o: Deco = {}) => svg(`
   ${o.back ?? ''}
@@ -1164,32 +1366,32 @@ const note = (x: number, y: number, c: string) => `<path d="M${x} ${y} L${x} ${y
 const drops = (c: string) => `<circle cx="12" cy="20" r="5" fill="${c}" stroke="${INK}" stroke-width="2.5"/><circle cx="88" cy="14" r="4" fill="${c}" stroke="${INK}" stroke-width="2.5"/><circle cx="22" cy="92" r="4" fill="${c}" stroke="${INK}" stroke-width="2.5"/>`
 const rainbow = `<path d="M14 54 C30 46 60 46 80 54" fill="none" stroke="#ff7f7f" stroke-width="4"/><path d="M14 60 C30 52 60 52 80 60" fill="none" stroke="#ffe36e" stroke-width="4"/><path d="M16 66 C30 58 60 58 78 66" fill="none" stroke="#7cc0ff" stroke-width="4"/>`
 
-const carp = fishArt('#d8a050', '#f4d890', '#b07830')
-const carpRipe = fishArt('#c88838', '#f0c878', '#a06828', { front: sparkle(88, 14, 5.5, '#ffe7a0') })
+const carp = fishArt('#c2bc72', '#f6f2dc', '#8e8a48')
+const carpRipe = fishArt('#b4a85a', '#f4ecd0', '#857a3a', { front: sparkle(88, 14, 5.5, '#ffe7a0') })
 const carpTop = fishArt('#ffc83a', '#fff0a0', '#e09a20', { back: aura('#fff1b0'), on: scales('#ffe890'), front: sparkle(10, 22, 6, '#fff8c8') + sparkle(90, 90, 5, '#fff8c8') })
 const carpSakura = fishArt('#ffb0c8', '#ffe0ea', '#f080a8', { front: petal5(14, 18) + petal5(84, 90) + sparkle(90, 14, 5, '#fff0f6') })
 const carpDragon = fishArt('#5ad0d8', '#c8f4f0', '#2a98b0', { back: aura('#d8f8f4'), on: '<path d="M16 64 C4 74 4 88 14 94 M22 66 C16 80 22 92 30 94" fill="none" stroke="#ffd84a" stroke-width="3"/>', front: sparkle(88, 14, 6, '#ffffff') + sparkle(10, 20, 5, '#c8f4ff') })
-const trout = fishArt('#a8b48a', '#e8ecd0', '#7a8a60', { on: stripe('#f0a0a8') })
-const troutRipe = fishArt('#98a878', '#e0e8c0', '#6a7a50', { on: stripe('#e87a8a'), front: sparkle(88, 14, 5.5, '#ffe0e8') })
-const troutTop = fishArt('#c8d0b8', '#f4f4ec', '#8a9a70', { back: aura('#ffe8f4'), on: rainbow, front: sparkle(10, 22, 6, '#ffffff') + sparkle(90, 88, 5, '#ffffff') })
-const troutFalls = fishArt('#7cc8f8', '#dcf4ff', '#4a98d8', { on: stripe('#ffffff'), front: drops('#a4dcfa') })
-const troutMoon = fishArt('#c8d8ff', '#f4f8ff', '#8aa0e0', { back: aura('#e8eeff'), on: stripe('#ffffff'), front: crescent(88, 16, '#fff4b0') + sparkle(10, 20, 5, '#ffffff') })
-const salmon = fishArt('#f08a5a', '#ffd0b0', '#c86040')
-const salmonRipe = fishArt('#e8703c', '#ffc098', '#b04c30', { on: '<path d="M30 44 L40 70 M44 42 L54 72 M58 44 L66 68" fill="none" stroke="#ffd8c0" stroke-width="3"/>', front: sparkle(88, 14, 5.5, '#ffe0d0') })
-const salmonTop = fishArt('#d8e4f0', '#ffffff', '#98aac0', { back: aura('#eef4fa'), on: scales('#ffffff'), front: sparkle(10, 22, 6, '#ffffff') + sparkle(90, 88, 5, '#ffffff') })
-const salmonMaple = fishArt('#e8603c', '#ffb890', '#b03c28', { front: leaf(14, 20, '#ff9a2a') + leaf(86, 90, '#e8402c') })
-const salmonGold = fishArt('#ffd23a', '#fff4b0', '#e8961e', { back: aura('#fff1b0') + `<path d="${sunRays}" fill="none" stroke="#ffb63a" stroke-width="5"/>`, on: scales('#fff0a0'), front: sparkle(90, 12, 6, '#fff8c8') })
-const smeltArt = (body: string, belly: string, fin: string, o: Deco = {}) => fishArt(body, belly, fin, { ...o, on: `<path d="M20 56 L76 56" stroke="${fin}" stroke-width="3"/>${o.on ?? ''}` })
+const trout = fishArt('#a8c890', '#f4f6e8', '#7a9a62', { on: stripe('#f0a0a8'), kind: 'trout' })
+const troutRipe = fishArt('#98bc80', '#eef2e0', '#6a8a52', { on: stripe('#e87a8a'), front: sparkle(88, 14, 5.5, '#ffe0e8'), kind: 'trout' })
+const troutTop = fishArt('#c8d0b8', '#f4f4ec', '#8a9a70', { back: aura('#ffe8f4'), on: rainbow, front: sparkle(10, 22, 6, '#ffffff') + sparkle(90, 88, 5, '#ffffff'), kind: 'trout' })
+const troutFalls = fishArt('#7cc8f8', '#dcf4ff', '#4a98d8', { on: stripe('#ffffff'), front: drops('#a4dcfa'), kind: 'trout' })
+const troutMoon = fishArt('#c8d8ff', '#f4f8ff', '#8aa0e0', { back: aura('#e8eeff'), on: stripe('#ffffff'), front: crescent(88, 16, '#fff4b0') + sparkle(10, 20, 5, '#ffffff'), kind: 'trout' })
+const salmon = fishArt('#f09a72', '#fff2e8', '#b8684a', { kind: 'salmon', spot: '#a85a40' })
+const salmonRipe = fishArt('#e8703c', '#ffc098', '#b04c30', { on: '<path d="M30 44 L40 70 M44 42 L54 72 M58 44 L66 68" fill="none" stroke="#ffd8c0" stroke-width="3"/>', front: sparkle(88, 14, 5.5, '#ffe0d0'), kind: 'salmon' })
+const salmonTop = fishArt('#d8e4f0', '#ffffff', '#98aac0', { back: aura('#eef4fa'), on: scales('#ffffff'), front: sparkle(10, 22, 6, '#ffffff') + sparkle(90, 88, 5, '#ffffff'), kind: 'salmon' })
+const salmonMaple = fishArt('#e8603c', '#ffb890', '#b03c28', { front: leaf(14, 20, '#ff9a2a') + leaf(86, 90, '#e8402c'), kind: 'salmon' })
+const salmonGold = fishArt('#ffd23a', '#fff4b0', '#e8961e', { back: aura('#fff1b0') + `<path d="${sunRays}" fill="none" stroke="#ffb63a" stroke-width="5"/>`, on: scales('#fff0a0'), front: sparkle(90, 12, 6, '#fff8c8'), kind: 'salmon' })
+const smeltArt = (body: string, belly: string, fin: string, o: Deco = {}) => fishArt(body, belly, fin, { ...o, kind: 'smelt' })
 const smelt = smeltArt('#d8ecf8', '#ffffff', '#9cc4dc')
 const smeltRipe = smeltArt('#c4e4f8', '#ffffff', '#88b4d4', { front: sparkle(88, 14, 5.5, '#ffffff') })
 const smeltTop = smeltArt('#9ce0ff', '#e8faff', '#5ab4e0', { back: aura('#e4f8ff'), on: snowflake(56, 44, 6), front: sparkle(10, 22, 6, '#ffffff') + sparkle(90, 88, 5, '#ffffff') })
 const smeltAurora = smeltArt('#8af0c8', '#e0fff4', '#5ab8c8', { on: '<path d="M16 48 C30 40 60 40 78 48" fill="none" stroke="#c8a0ff" stroke-width="5"/>', front: sparkle(88, 14, 5, '#e0fff4') + sparkle(12, 90, 5, '#c8a0ff') })
 const smeltStar = smeltArt('#fff0a0', '#fffbe0', '#e8c048', { back: aura('#fff8d0'), front: starOf(88, 18, 11, '#ffe36e') + sparkle(10, 22, 5, '#ffffff') })
-const merfish = fishArt('#8ad8e8', '#e0f8ff', '#4aa8c8', { on: scales('#d0f4ff') })
-const merfishRipe = fishArt('#6ac8e0', '#d8f4ff', '#3a98b8', { on: scales('#c0f0ff'), front: sparkle(88, 14, 5.5, '#ffffff') })
-const merfishTop = fishArt('#f4ecff', '#ffffff', '#c8b0e8', { back: aura('#f8f0ff'), on: '<circle cx="36" cy="44" r="3.5" fill="#ffffff" stroke="#c8b0e8" stroke-width="1.5"/><circle cx="50" cy="40" r="3.5" fill="#ffffff" stroke="#c8b0e8" stroke-width="1.5"/><circle cx="62" cy="46" r="3.5" fill="#ffffff" stroke="#c8b0e8" stroke-width="1.5"/>', front: sparkle(90, 88, 5, '#ffffff') + sparkle(10, 20, 6, '#ffffff') })
-const merfishSiren = fishArt('#b48aff', '#ecdcff', '#7a52d0', { on: scales('#e0ccff'), front: note(86, 24, '#ffe0f4') + sparkle(10, 20, 5, '#e8d8ff') })
-const merfishMermaid = fishArt('#ff9ad0', '#ffe4f2', '#e060a8', { back: aura('#ffe8f4'), on: scales('#ffd0e8'), front: crown3(48, 16) + sparkle(90, 88, 5.5, '#ffffff') })
+const merfish = fishArt('#9ad4f0', '#e8f8ff', '#5aa0d0', { kind: 'napoleon', spot: '#b8a8f4' })
+const merfishRipe = fishArt('#7cc4ec', '#e0f4ff', '#4a90c8', { spot: '#a8e8d0', front: sparkle(88, 14, 5.5, '#ffffff'), kind: 'napoleon' })
+const merfishTop = fishArt('#f4ecff', '#ffffff', '#c8b0e8', { back: aura('#f8f0ff'), on: '<circle cx="36" cy="44" r="3.5" fill="#ffffff" stroke="#c8b0e8" stroke-width="1.5"/><circle cx="50" cy="40" r="3.5" fill="#ffffff" stroke="#c8b0e8" stroke-width="1.5"/><circle cx="62" cy="46" r="3.5" fill="#ffffff" stroke="#c8b0e8" stroke-width="1.5"/>', front: sparkle(90, 88, 5, '#ffffff') + sparkle(10, 20, 6, '#ffffff'), kind: 'napoleon' })
+const merfishSiren = fishArt('#b48aff', '#ecdcff', '#7a52d0', { on: scales('#e0ccff'), front: note(86, 24, '#ffe0f4') + sparkle(10, 20, 5, '#e8d8ff'), kind: 'napoleon' })
+const merfishMermaid = fishArt('#ff9ad0', '#ffe4f2', '#e060a8', { back: aura('#ffe8f4'), on: scales('#ffd0e8'), front: crown3(48, 16) + sparkle(90, 88, 5.5, '#ffffff'), kind: 'napoleon' })
 const seadrake = drakeArt('#5ab890', '#c8f0d8', '#2a8868')
 const seadrakeRipe = drakeArt('#48a880', '#b8e8c8', '#207858', { front: sparkle(88, 18, 5.5, '#e0ffe8') })
 const seadrakeTop = drakeArt('#3a8ce8', '#b8dcff', '#2a5ab8', { back: aura('#dcecff'), front: sparkle(88, 18, 6, '#ffffff') + sparkle(10, 86, 5, '#ffffff') })
@@ -1361,6 +1563,12 @@ export const SPRITES = {
   mandarin_top: mandarinTop,
   snow_mandarin: mandarinSnow,
   sun_mandarin: mandarinSun,
+  apricot, plum, pear, persimmon, lemon,
+  apricot_ripe: apricotRipe, apricot_top: apricotTop, honey_apricot: apricotHoney, moon_apricot: apricotMoon,
+  plum_ripe: plumRipe, plum_top: plumTop, dew_plum: plumDew, starnight_plum: plumStarnight,
+  pear_ripe: pearRipe, pear_top: pearTop, fullmoon_pear: pearFullmoon, golden_pear: pearGolden,
+  persimmon_ripe: persimmonRipe, persimmon_top: persimmonTop, hongsi_persimmon: persimmonHongsi, thousand_persimmon: persimmonThousand,
+  lemon_ripe: lemonRipe, lemon_top: lemonTop, sugar_lemon: lemonSugar, thunder_lemon: lemonThunder,
   shop: shop,
   egg: egg,
   npc_anon: anon,

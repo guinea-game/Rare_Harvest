@@ -5,10 +5,10 @@
 import { GRADES, PRODUCE, gradeRank, type Grade, type ProduceId } from './data'
 import { ORES, type OreId } from './mine'
 
-export const VILLAGE_LEVEL = 8
+export const VILLAGE_LEVEL = 13
 export const VILLAGE_PRICE = 1500
 /** 포션 연구가가 마을로 이사 오는 레벨. */
-export const ALCHEMIST_LEVEL = 14
+export const ALCHEMIST_LEVEL = 15
 /** 한 번에 만드는 묶음 수. */
 export const BATCH_MAX = 5
 /** 요리가 상하기까지의 날. */
@@ -50,6 +50,7 @@ const T: Partial<Record<Ingredient, Tag[]>> = {
   tomato: ['veg'], eggplant: ['veg'], pumpkin: ['veg', 'sweet'],
   strawberry: ['sweet'], watermelon: ['sweet'], grape: ['sweet'],
   cherry: ['sweet'], peach: ['sweet'], apple: ['sweet'], mandarin: ['sweet'],
+  apricot: ['sweet'], plum: ['sweet'], pear: ['sweet'], persimmon: ['sweet'], lemon: ['sweet'],
   carp: ['sea'], trout: ['sea'], salmon: ['sea'], smelt: ['sea'], merfish: ['sea', 'mystic'], seadrake: ['sea', 'mystic'],
   milk: ['dairy'], goatmilk: ['dairy'], wool: ['fiber'], mane: ['fiber', 'mystic'], feather: ['fiber', 'mystic'],
   ore_copper: ['mineral'], ore_iron: ['mineral'], ore_gold: ['mineral'], ore_gem: ['mineral', 'mystic'],

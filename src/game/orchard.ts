@@ -2,7 +2,7 @@
 
 import type { Grade, RareId } from './data'
 
-export type FruitId = 'cherry' | 'peach' | 'apple' | 'mandarin'
+export type FruitId = 'cherry' | 'peach' | 'apple' | 'mandarin' | 'apricot' | 'plum' | 'pear' | 'persimmon' | 'lemon'
 
 /** price: 열매 한 묶음 값. season: 제철 (한 번에 두 묶음이 열린다). */
 export const FRUITS: Record<FruitId, { name: string; tree: string; price: number; season: string; ripe: RareId; top: RareId; rare: RareId; legend: RareId }> = {
@@ -10,11 +10,16 @@ export const FRUITS: Record<FruitId, { name: string; tree: string; price: number
   peach: { name: '복숭아', tree: '복숭아나무', price: 16, season: '여름', ripe: 'peach_ripe', top: 'peach_top', rare: 'cloud_peach', legend: 'fairy_peach' },
   apple: { name: '사과', tree: '사과나무', price: 15, season: '가을', ripe: 'apple_ripe', top: 'apple_top', rare: 'rainbow_apple', legend: 'eternal_apple' },
   mandarin: { name: '귤', tree: '귤나무', price: 15, season: '겨울', ripe: 'mandarin_ripe', top: 'mandarin_top', rare: 'snow_mandarin', legend: 'sun_mandarin' },
+  apricot: { name: '살구', tree: '살구나무', price: 14, season: '봄', ripe: 'apricot_ripe', top: 'apricot_top', rare: 'honey_apricot', legend: 'moon_apricot' },
+  plum: { name: '자두', tree: '자두나무', price: 15, season: '여름', ripe: 'plum_ripe', top: 'plum_top', rare: 'dew_plum', legend: 'starnight_plum' },
+  pear: { name: '배', tree: '배나무', price: 17, season: '가을', ripe: 'pear_ripe', top: 'pear_top', rare: 'fullmoon_pear', legend: 'golden_pear' },
+  persimmon: { name: '감', tree: '감나무', price: 16, season: '가을', ripe: 'persimmon_ripe', top: 'persimmon_top', rare: 'hongsi_persimmon', legend: 'thousand_persimmon' },
+  lemon: { name: '레몬', tree: '레몬나무', price: 16, season: '겨울', ripe: 'lemon_ripe', top: 'lemon_top', rare: 'sugar_lemon', legend: 'thunder_lemon' },
 }
 export const FRUIT_IDS = Object.keys(FRUITS) as FruitId[]
 
 /** 다리를 놓는 데 필요한 레벨과 값. */
-export const ORCHARD_LEVEL = 12
+export const ORCHARD_LEVEL = 16
 export const ORCHARD_PRICE = 1500
 /** 묘목 값. 열매를 다 따면 밑동만 남아서 다시 심어야 한다. */
 export const TREE_PRICE = 60
@@ -55,6 +60,11 @@ export const FRUIT_AT: Record<FruitId, [number, number][]> = {
   peach: [[12, 15], [30, 18], [7, 24], [27, 26], [23, 12], [18, 21], [15, 28], [3, 17]],
   apple: [[10, 13], [30, 16], [6, 21], [26, 24], [21, 10], [17, 21], [14, 28], [32, 24]],
   mandarin: [[13, 12], [30, 18], [10, 21], [27, 26], [24, 10], [19, 19], [16, 28], [32, 23]],
+  apricot: [[11, 14], [30, 16], [7, 23], [28, 24], [21, 9], [18, 21], [15, 27], [3, 19]],
+  plum: [[9, 14], [29, 15], [6, 21], [27, 24], [19, 9], [16, 20], [13, 27], [32, 22]],
+  pear: [[12, 11], [27, 12], [9, 21], [27, 23], [20, 5], [18, 18], [15, 26], [31, 19]],
+  persimmon: [[9, 13], [29, 13], [5, 21], [29, 22], [20, 9], [17, 19], [13, 27], [33, 19]],
+  lemon: [[12, 12], [29, 16], [9, 21], [26, 25], [23, 9], [18, 18], [15, 27], [32, 22]],
 }
 
 /** 지금 심겨 있는(밑동이 아닌) 그 과일 나무 수. */

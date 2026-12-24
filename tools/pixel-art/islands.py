@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from seasons import Land
+from fishery_pond import FOAM, WATER, pond
 
 out = Path(sys.argv[1])
 work = Path(sys.argv[2]) if len(sys.argv) > 2 else None
@@ -36,7 +37,13 @@ SCENES = {
     'castle': (False, ((190, 52, 4, 8), (204, 52, 4, 8), (272, 52, 4, 8), (286, 52, 4, 8), (190, 70, 4, 8), (286, 70, 4, 8), (234, 34, 8, 7), (124, 64, 3, 5), (356, 64, 3, 5), (219, 83, 4, 4), (257, 83, 4, 4), (171, 186, 2, 2), (305, 186, 2, 2), (177, 94, 2, 2), (299, 94, 2, 2)), [(396, 80, 0)]),
 }
 for name, (flip, windows, drops) in SCENES.items():
-    land = Land(np.array(Image.open(here / f'{name}-scene/{name}.png').convert('RGB')).astype(int), None, pockets=() if name in ('castle', 'village', 'market') else (BRIDGE,))
+    src = np.array(Image.open(here / f'{name}-scene/{name}.png').convert('RGB')).astype(int)
+    if name == 'fishery':
+        src = pond(src)  # 에메랄드 물빛 · 물가의 돌 · 풀 · 부들
+        # 물만 하얗게 칠한 가림판: 노을이 들면 앱이 이걸 물들여 물빛을 바꾼다 (Pond.tsx).
+        wet = np.isin(src[..., 0] << 16 | src[..., 1] << 8 | src[..., 2], [int(c[1:], 16) for c in (*WATER.values(), FOAM)])
+        save(np.dstack([np.full(src.shape, 255), np.where(wet, 255, 0)]), 'pond_water')
+    land = Land(src, None, pockets=() if name in ('castle', 'village', 'market') else (BRIDGE,))
     alpha = np.where(land.sky, 0, 255)
     for season, g in (('', land.farm), ('_autumn', land.autumn([], drops, (100, 380, 96, 204))), ('_winter', land.winter())):
         save(np.dstack([g, alpha]), f'{name}_front{season}', flip)
@@ -145,7 +152,7 @@ for f in range(6):
     d = Doll(20, 16)
     if f == 0:  # 빈 자리: 말뚝과 고리만
         d.r(9, 7, 2, 7, '#8a6040')
-        d.r(7, 13, 6, 1, '#a4dcfa')
+        d.r(7, 13, 6, 1, '#b8f4e8')
         frames.append(d.g.copy())
         continue
     full = f >= 3
@@ -158,7 +165,7 @@ for f in range(6):
     g = d.done()
     for x in range(3, 17):  # 물결
         if (x + f) % 3:
-            g[13, x] = hexc('#ffffff' if full else '#a4dcfa')
+            g[13, x] = hexc('#ffffff' if full else '#b8f4e8')
     if full:
         for x, y in ((2 + f % 2, 9), (17 - f % 2, 8), (4, 5 - f % 2), (15, 4 + f % 2)):
             g[y, x] = hexc('#ffffff')

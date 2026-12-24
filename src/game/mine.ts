@@ -24,7 +24,7 @@ const WEIGHTS: [RockKind, number][] = [
   ['gem', 6],
 ]
 
-export const MINE_LEVEL = 20
+export const MINE_LEVEL = 27
 export const MINE_PRICE = 4000
 export const ROCK_SLOTS = 8
 /** 한 번 두드리는 데 드는 기력. */

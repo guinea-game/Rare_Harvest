@@ -5,7 +5,7 @@ import type { ArtisanId } from './mill'
 import type { OreId } from './mine'
 import type { RecipeId } from './companions'
 
-export const CASTLE_LEVEL = 30
+export const CASTLE_LEVEL = 40
 export const CASTLE_PRICE = 10000
 export const DECREE_SLOTS = 3
 /** 의뢰가 게시판에 붙어 있는 날. 지나면 다음 날 아침 새 의뢰로 바뀐다. */
