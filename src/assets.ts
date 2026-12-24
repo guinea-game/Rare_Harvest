@@ -505,6 +505,29 @@ export const scenes = {
   autumn: { front: require('../assets/pixel/farm_front_autumn.webp'), night: require('../assets/pixel/farm_night_autumn.webp') },
   winter: { front: require('../assets/pixel/farm_front_winter.webp'), night: require('../assets/pixel/farm_night_winter.webp') },
 }
+/** 작위가 오르면 바뀌는 농장 집: 0 오두막 · 1 2층 큰 집 (남작 · 자작) · 2 정원 딸린 저택 (백작 · 후작) · 3 대저택 (공작). */
+export const farmTiers = [
+  scenes,
+  {
+    green: { front: require('../assets/pixel/farm_front_t1.webp'), night: require('../assets/pixel/farm_night_t1.webp') },
+    autumn: { front: require('../assets/pixel/farm_front_t1_autumn.webp'), night: require('../assets/pixel/farm_night_t1_autumn.webp') },
+    winter: { front: require('../assets/pixel/farm_front_t1_winter.webp'), night: require('../assets/pixel/farm_night_t1_winter.webp') },
+  },
+  {
+    green: { front: require('../assets/pixel/farm_front_t2.webp'), night: require('../assets/pixel/farm_night_t2.webp') },
+    autumn: { front: require('../assets/pixel/farm_front_t2_autumn.webp'), night: require('../assets/pixel/farm_night_t2_autumn.webp') },
+    winter: { front: require('../assets/pixel/farm_front_t2_winter.webp'), night: require('../assets/pixel/farm_night_t2_winter.webp') },
+  },
+  {
+    green: { front: require('../assets/pixel/farm_front_t3.webp'), night: require('../assets/pixel/farm_night_t3.webp') },
+    autumn: { front: require('../assets/pixel/farm_front_t3_autumn.webp'), night: require('../assets/pixel/farm_night_t3_autumn.webp') },
+    winter: { front: require('../assets/pixel/farm_front_t3_winter.webp'), night: require('../assets/pixel/farm_night_t3_winter.webp') },
+  },
+] as const
+/** 작위 단계 → 농장 집 단계. */
+export const estateOf = (rank: number) => (rank >= 6 ? 3 : rank >= 4 ? 2 : rank >= 2 ? 1 : 0)
+/** 작위 수여식 무대: 왕좌의 방 320×180px. */
+export const throneHall = require('../assets/pixel/throne_hall.png')
 export type Scene = keyof typeof scenes
 export const sceneOf = (season: string): Scene => (season === '가을' ? 'autumn' : season === '겨울' ? 'winter' : 'green')
 export const orchardScenes = {

@@ -19,6 +19,7 @@ python honors.py ../../assets/pixel
 python quirks.py ../../assets/pixel "$work"
 python tiles.py ../../assets/pixel "$work"
 python ambient.py ../../assets/pixel "$work"
+python farmtiers.py ../../assets/pixel
 python board.py ../../assets/pixel "$work"
 python outfits.py ../../assets/pixel "$work"
 python folk.py ../../assets/pixel "$work"
