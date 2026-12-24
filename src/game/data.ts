@@ -6,7 +6,6 @@ import { FRUITS, FRUIT_IDS, type FruitId } from './orchard'
 import { GOODS, GOOD_IDS, GOOD_RARES, type GoodId, type GoodRareId } from './ranch'
 import type { DecoId, DogId, SkinId } from './shop'
 import type { RecipeId } from './companions'
-import type { HybridId } from './hybrids'
 
 export type CropId =
   | 'potato'
@@ -234,9 +233,6 @@ export type Plot = {
   bent?: boolean
   /** 폭염 날 물을 한 번만 준 칸 — 한 번 더 줘야 촉촉해진다. */
   sip?: boolean
-  /** 교배 싹: 거두면 이 교배종이 나온다. crossed: 교배를 한 번 따져 본 씨앗 (다시 굴리지 않는다). */
-  hybrid?: HybridId
-  crossed?: boolean
 }
 
 export type LogEntry = {
@@ -1353,9 +1349,6 @@ export type SpriteName =
   | `decree_${'king' | 'queen' | 'prince'}`
   | `npc_${'king' | 'queen' | 'prince' | 'cook' | 'alchemist'}`
   | `rc_${RecipeId}`
-  | `hy_${HybridId}`
-  | 'hybrid_mark'
-  | 'hybrid_book'
   | `art_${'flour' | 'butter' | 'cheese' | 'bread' | 'pie' | 'jam' | 'yarn'}`
   | `ore_${'copper' | 'iron' | 'gold' | 'gem'}`
   | 'ranch'

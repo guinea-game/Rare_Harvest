@@ -1,6 +1,6 @@
 // 왕국 이야기: 성섬을 열면 1장이 시작되고, 작위가 오를 때마다 다음 장이 열린다.
 // 장마다 왕실 사람들의 이야기를 읽고, 부탁받은 물건을 바치면 상을 받고 다음 장으로 넘어간다.
-// 줄거리: 성 안뜰 왕실 정원이 해마다 시들어 간다. 농부가 교배종과 요리 · 물약으로 정원을 되살린다.
+// 줄거리: 성 안뜰 왕실 정원이 해마다 시들어 간다. 농부가 귀한 작물과 요리 · 물약으로 정원을 되살린다.
 
 import type { Need } from './castle'
 
@@ -28,13 +28,13 @@ export const CHAPTERS: Chapter[] = [
     title: '2장 · 왕자의 호기심',
     lines: [
       { who: 'prince', text: '당신이 그 농부군요! 저, 부탁이 있어요. 아버지한텐 비밀이에요.' },
-      { who: 'prince', text: '책에서 봤는데, 두 작물을 나란히 심으면 새로운 작물이 생긴대요. 정말이에요?' },
-      { who: 'prince', text: '진짜라면 하나만 보여 주세요! 당근감자가 제일 궁금해요. 감자 옆에 당근을 심으면 된대요.' },
+      { who: 'prince', text: '책에서 봤는데, 솜씨 좋은 농부가 키운 작물은 보통 것과 빛깔부터 다르대요. 정말이에요?' },
+      { who: 'prince', text: '진짜라면 보여 주세요! 최상급 감자랑 당근이 제일 궁금해요.' },
     ],
-    needs: [{ kind: 'hybrid', id: 'carrot_potato', n: 1 }, { kind: 'art', id: 'bread', n: 3 }],
+    needs: [{ kind: 'produce', id: 'potato', grade: 2, n: 2 }, { kind: 'produce', id: 'carrot', grade: 1, n: 2 }, { kind: 'art', id: 'bread', n: 3 }],
     gold: 800,
     diamonds: 3,
-    after: '왕자는 당근감자를 들고 성 안을 뛰어다녔다. "봐요! 진짜예요! 정원에도 이런 걸 심으면 돼요!"',
+    after: '왕자는 반짝이는 감자를 들고 성 안을 뛰어다녔다. "봐요! 진짜예요! 정원에도 이런 걸 심으면 돼요!"',
   },
   {
     title: '3장 · 왕비의 씨앗 주머니',
@@ -54,9 +54,9 @@ export const CHAPTERS: Chapter[] = [
     lines: [
       { who: 'king', text: '왕비의 씨앗을 심었는데 싹이 트지 않네. 궁정 마법사 말로는 흙에 마력이 다 말라 버렸다는군.' },
       { who: 'king', text: '성장 물약과 원석으로 흙을 되살릴 수 있다고 하네.' },
-      { who: 'prince', text: '그리고 무지개무! 마법사님이 무지개무를 흙에 묻으면 마력이 돈대요!' },
+      { who: 'prince', text: '그리고 희귀 순무! 마법사님이 희귀한 순무를 흙에 묻으면 마력이 돈대요!' },
     ],
-    needs: [{ kind: 'potion', id: 'growth_potion', n: 2 }, { kind: 'ore', id: 'gem', n: 1 }, { kind: 'hybrid', id: 'rainbow_radish', n: 1 }],
+    needs: [{ kind: 'potion', id: 'growth_potion', n: 2 }, { kind: 'ore', id: 'gem', n: 1 }, { kind: 'produce', id: 'turnip', grade: 3, n: 1 }],
     gold: 2000,
     diamonds: 5,
     after: '흙에서 희미한 빛이 났다. 다음 날 아침, 씨앗 하나에서 작은 싹이 올라왔다.',
@@ -65,10 +65,10 @@ export const CHAPTERS: Chapter[] = [
     title: '5장 · 정원 축제 준비',
     lines: [
       { who: 'queen', text: '싹이 텄어요! 어머니 시절처럼, 정원에서 작은 축제를 열고 싶어요.' },
-      { who: 'queen', text: '손님들께 낼 음식이 필요해요. 커다란 수박호박과 연어 스테이크, 그리고 치즈를요.' },
+      { who: 'queen', text: '손님들께 낼 음식이 필요해요. 최상급 수박과 호박, 연어 스테이크, 그리고 치즈를요.' },
       { who: 'king', text: '왕실 요리사들은 그대 재료가 아니면 안 된다고 버티더군. 허허.' },
     ],
-    needs: [{ kind: 'hybrid', id: 'melon_pumpkin', n: 2 }, { kind: 'dish', id: 'salmon_steak', n: 2 }, { kind: 'art', id: 'cheese', n: 3 }],
+    needs: [{ kind: 'produce', id: 'watermelon', grade: 2, n: 2 }, { kind: 'produce', id: 'pumpkin', grade: 2, n: 2 }, { kind: 'dish', id: 'salmon_steak', n: 2 }, { kind: 'art', id: 'cheese', n: 3 }],
     gold: 3000,
     diamonds: 5,
     after: '정원에 등불이 걸리고 음악이 흘렀다. 광장 사람들도 초대되어, 음유시인이 밤새 노래했다.',
@@ -78,9 +78,9 @@ export const CHAPTERS: Chapter[] = [
     lines: [
       { who: 'prince', text: '축제 날 밤에 봤어요. 왕비님 씨앗 중 마지막 하나가 별처럼 빛나는 걸!' },
       { who: 'queen', text: '어머니 일기에 적혀 있었어요. "별의 씨앗은 밤하늘을 닮은 열매를 곁에 두어야 깨어난다."' },
-      { who: 'king', text: '밤하늘가지와 구슬수박, 그리고 꿈의 물약이라… 그대만이 구할 수 있을 걸세.' },
+      { who: 'king', text: '희귀한 가지와 포도, 그리고 꿈의 물약이라… 그대만이 구할 수 있을 걸세.' },
     ],
-    needs: [{ kind: 'hybrid', id: 'night_eggplant', n: 1 }, { kind: 'hybrid', id: 'marble_melon', n: 1 }, { kind: 'potion', id: 'dream_potion', n: 1 }],
+    needs: [{ kind: 'produce', id: 'eggplant', grade: 3, n: 1 }, { kind: 'produce', id: 'grape', grade: 3, n: 1 }, { kind: 'potion', id: 'dream_potion', n: 1 }],
     gold: 5000,
     diamonds: 8,
     after: '별의 씨앗이 깨어나, 하룻밤 사이에 은빛 나무로 자랐다. 왕국 사람들이 모두 정원으로 몰려왔다.',
@@ -90,9 +90,9 @@ export const CHAPTERS: Chapter[] = [
     lines: [
       { who: 'king', text: '그대가 처음 열기구에서 내리던 날이 생각나는군. 그때 정원엔 꽃 한 송이 없었지.' },
       { who: 'queen', text: '이제 정원은 어머니 시절보다 더 아름다워요. 마지막으로, 정원 한가운데 둘 수확물을 부탁해도 될까요?' },
-      { who: 'prince', text: '해님호박이요! 그리고 무지개 과일 타르트! 금으로 만든 이름표도 달아요!' },
+      { who: 'prince', text: '희귀 호박이요! 그리고 무지개 과일 타르트! 금으로 만든 이름표도 달아요!' },
     ],
-    needs: [{ kind: 'hybrid', id: 'sun_pumpkin', n: 3 }, { kind: 'dish', id: 'rainbow_tart', n: 1 }, { kind: 'ore', id: 'gold', n: 5 }],
+    needs: [{ kind: 'produce', id: 'pumpkin', grade: 3, n: 3 }, { kind: 'dish', id: 'rainbow_tart', n: 1 }, { kind: 'ore', id: 'gold', n: 5 }],
     gold: 10000,
     diamonds: 20,
     after: '정원 한가운데 금빛 이름표가 걸렸다. "하늘섬 농부의 정원". 왕국 이야기는 여기서 끝나지만, 농부의 하루는 내일도 이어진다.',
