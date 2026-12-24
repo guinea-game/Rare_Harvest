@@ -19,10 +19,34 @@ export const monsterOn = (island: Island) => MONSTER_IDS.find((m) => MONSTERS[m]
 export const TAME_HEARTS = 3
 /** 길들이기 전, 그 섬에 아침마다 나타날 확률. */
 export const APPEAR_CHANCE = 0.3
-export const SLIME_WATER = 6
-export const GOLEM_CLEAR = 2
+/** 레벨(1~3)마다: 슬라임이 물 주는 칸, 골렘이 치우는 돌, 정령 묘목값 · 수달 지렁이값 비율. */
+export const SLIME_WATER = [6, 12, 20]
+export const GOLEM_CLEAR = [2, 4, 6]
+export const PAY_RATE = [1, 0.5, 0]
+/** 구름 양 Lv.2 부터: 건초가 떨어지면 창고의 밀(일반)로 건초를 만든다. */
+export const FLUFF_HAY_LEVEL = 2
+export const MAX_LEVEL = 3
+/** 다음 레벨로 올리는 값: [Lv.2, Lv.3]. 골드 + 좋아하는 먹이(일반). Lv.3 은 간식을 이틀에 한 번만 먹는다. */
+export const UPGRADES = [
+  { gold: 600, food: 5 },
+  { gold: 2000, food: 12 },
+]
+export const levelOf = (m: Monster) => m.level ?? 1
+export const isOn = (m: Monster) => m.on !== false
+/** 오늘 아침 간식을 먹어야 하는지: Lv.3 은 이틀에 한 번. */
+export const needsSnack = (m: Monster, day: number) => levelOf(m) < MAX_LEVEL || day - m.fed >= 2
 
-/** wild: 오늘 섬에 나와 있다 (길들이기 전). fed: 마지막으로 간식을 먹은 날 (못 먹었으면 그날 쉰다). */
-export type Monster = { hearts: number; tamed: boolean; wild: boolean; fed: number }
+/** 레벨마다 하는 일 (창에 보여 줄 말). */
+export const JOBS: Record<MonsterId, string[]> = {
+  slime: ['마른 밭 6칸에 물을 줘요.', '마른 밭 12칸에 물을 줘요.', '마른 밭 20칸에 물을 줘요.'],
+  acorn: ['밑동 자리에 묘목을 다시 심어요. (묘목값 그대로)', '묘목을 다시 심어요. 묘목값 절반만 들어요.', '묘목을 다시 심어요. 묘목값이 안 들어요.'],
+  otter: ['빈 통발에 미끼를 다시 넣어요. (지렁이는 사서)', '미끼를 다시 넣어요. 지렁이값 절반만 들어요.', '미끼를 다시 넣어요. 지렁이값이 안 들어요.'],
+  golem: ['광석 없는 돌덩이를 2개 치워요.', '돌덩이를 4개 치워요.', '돌덩이를 6개 치워요.'],
+  fluff: ['배고픈 동물에게 건초를 먹여요.', '건초를 먹이고, 떨어지면 밀로 건초를 만들어요.', '건초를 먹이고, 떨어지면 밀로 건초를 만들어요.'],
+}
+
+/** wild: 오늘 섬에 나와 있다 (길들이기 전). fed: 마지막으로 간식을 먹은 날 (못 먹었으면 그날 쉰다).
+ * level: 1~3 (옛 세이브엔 없다). on: 꺼 두면 일도 안 하고 간식도 안 먹는다. */
+export type Monster = { hearts: number; tamed: boolean; wild: boolean; fed: number; level?: number; on?: boolean }
 export const emptyMonsters = (): Record<MonsterId, Monster> =>
   Object.fromEntries(MONSTER_IDS.map((id) => [id, { hearts: 0, tamed: false, wild: false, fed: 0 }])) as Record<MonsterId, Monster>

@@ -96,7 +96,7 @@ import {
   type VillageState,
 } from './companions'
 import { MARKET_LEVEL, MARKET_PRICE, SHELF_MAX, payDay, sellDay, workerOf, type MarketState } from './market'
-import { GOLEM_CLEAR, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, SLIME_WATER, TAME_HEARTS, type MonsterId } from './monsters'
+import { FLUFF_HAY_LEVEL, GOLEM_CLEAR, MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, PAY_RATE, SLIME_WATER, TAME_HEARTS, UPGRADES, isOn, levelOf, needsSnack, type MonsterId } from './monsters'
 import { LETTERS, RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
@@ -771,11 +771,14 @@ export function useFarmGame() {
     const sky = rollWeather(SEASONS[Math.floor(day / 28) % 4], rain)
     const tomorrowRain = sky.rain
     const next = day + 1
-    // 길들인 몬스터: 아침 간식을 먹을 수 있으면 오늘 일한다 (먹이는 일반 등급 하나, 골렘은 구리 광석).
+    // 길들인 몬스터: 켜 둔 몬스터가 아침 간식을 먹을 수 있으면 오늘 일한다 (먹이는 일반 등급 하나, 골렘은 구리 광석).
+    // Lv.3 은 간식을 이틀에 한 번만 먹는다. 꺼 두면 일도 안 하고 간식도 안 먹는다.
     const mons = extras.monsters
+    const lv = (m: MonsterId) => levelOf(mons[m]) - 1
     const islandOpen: Record<MonsterId, boolean> = { slime: true, acorn: extras.orchard.open, otter: extras.fishery.open, golem: extras.mine.open, fluff: extras.ranch.open }
     const foodLeft = (f: Ingredient) => (isOre(f) ? extras.mine.ores[f.slice(4) as OreId] : inventory[f][0])
-    const works = Object.fromEntries(MONSTER_IDS.map((m) => [m, mons[m].tamed && islandOpen[m] && foodLeft(MONSTERS[m].food) > 0])) as Record<MonsterId, boolean>
+    const eats = Object.fromEntries(MONSTER_IDS.map((m) => [m, needsSnack(mons[m], next)])) as Record<MonsterId, boolean>
+    const works = Object.fromEntries(MONSTER_IDS.map((m) => [m, mons[m].tamed && isOn(mons[m]) && islandOpen[m] && (!eats[m] || foodLeft(MONSTERS[m].food) > 0)])) as Record<MonsterId, boolean>
     const keep = TOOL_TIERS.water[extras.tools.water].keep ?? 0
     // 폭염 날 물을 두 번 준 작물은 밤새 두 단계 자란다.
     const step = extras.weather === 'heat' ? 2 : 1
@@ -805,7 +808,7 @@ export function useFarmGame() {
     }
     // 꼬마 슬라임: 마른 밭에 물을 준다.
     if (works.slime) {
-      let n = SLIME_WATER
+      let n = SLIME_WATER[lv('slime')]
       for (let i = 0; i < field.length && n > 0; i++) {
         const x = field[i]
         if (x.crop && !x.watered && x.growth < CROPS[x.crop].days) {
@@ -857,8 +860,9 @@ export function useFarmGame() {
     let monsterSpent = 0
     if (works.acorn) {
       trees = trees.map((t) => {
-        if (!t?.stump || gold - monsterSpent < TREE_PRICE) return t
-        monsterSpent += TREE_PRICE
+        const price = TREE_PRICE * PAY_RATE[lv('acorn')]
+        if (!t?.stump || gold - monsterSpent < price) return t
+        monsterSpent += price
         return { fruit: t.fruit, age: 0 }
       })
     }
@@ -867,7 +871,7 @@ export function useFarmGame() {
     // 광산: 깨진 자리에 새 바위가 솟는다.
     if (extras.mine.open) {
       // 돌멩이 골렘: 광석 없는 돌덩이를 치워, 그 자리에 새 바위가 솟게 한다.
-      let n = works.golem ? GOLEM_CLEAR : 0
+      let n = works.golem ? GOLEM_CLEAR[lv('golem')] : 0
       const cleared = extras.mine.rocks.map((r) => (r?.kind === 'stone' && n-- > 0 ? null : r))
       setMine({ rocks: refillRocks(cleared) })
     }
@@ -951,7 +955,7 @@ export function useFarmGame() {
         const b = last[i]
         if (t || !b) return t
         if (bait[b] > 0) bait[b]--
-        else if (b === 'worm' && gold - monsterSpent >= (BAITS.worm.price.gold ?? 0)) monsterSpent += BAITS.worm.price.gold ?? 0
+        else if (b === 'worm' && gold - monsterSpent >= (BAITS.worm.price.gold ?? 0) * PAY_RATE[lv('otter')]) monsterSpent += (BAITS.worm.price.gold ?? 0) * PAY_RATE[lv('otter')]
         else return t
         return { bait: b, nights: 0 }
       })
@@ -962,18 +966,30 @@ export function useFarmGame() {
     const laidGoods = pens.filter((p, i) => p?.ready && !extras.ranch.pens[i]?.ready).length
     // 구름 양: 배고픈 동물에게 창고의 건초를 먹인다.
     let hay = extras.ranch.hay
-    if (works.fluff) pens = pens.map((p) => (p && !p.fed && hay > 0 ? (hay--, { ...p, fed: true }) : p))
+    let wheat = 0
+    if (works.fluff) {
+      const canMake = lv('fluff') + 1 >= FLUFF_HAY_LEVEL
+      pens = pens.map((p) => {
+        if (!p || p.fed) return p
+        if (hay <= 0 && canMake && inventory.wheat[0] - wheat > 0) {
+          wheat++
+          hay += HAY_PER_WHEAT
+        }
+        return hay > 0 ? (hay--, { ...p, fed: true }) : p
+      })
+    }
+    if (wheat) setInventory((inv) => ({ ...inv, wheat: { ...inv.wheat, 0: inv.wheat[0] - wheat } }))
     if (pens.some(Boolean)) setRanch({ pens, hay })
     if (monsterSpent) setGold((g) => g - monsterSpent)
     // 몬스터 간식을 먹이고, 길들이기 전인 몬스터는 가끔 섬에 나타난다.
     for (const m of MONSTER_IDS) {
       const f = MONSTERS[m].food
-      if (works[m]) {
+      if (works[m] && eats[m]) {
         if (isOre(f)) setExtras((x) => ({ ...x, mine: { ...x.mine, ores: { ...x.mine.ores, [f.slice(4)]: x.mine.ores[f.slice(4) as OreId] - 1 } } }))
         else setInventory((inv) => ({ ...inv, [f]: { ...inv[f], 0: inv[f][0] - 1 } }))
-      } else if (mons[m].tamed && islandOpen[m]) addLog({ day: next, who: MONSTERS[m].name, text: `간식(${ingName(f)})이 없어서 오늘은 쉬었다.`, kind: 'system' })
+      } else if (!works[m] && mons[m].tamed && isOn(mons[m]) && islandOpen[m]) addLog({ day: next, who: MONSTERS[m].name, text: `간식(${ingName(f)})이 없어서 오늘은 쉬었다.`, kind: 'system' })
     }
-    setExtras((x) => ({ ...x, monsters: Object.fromEntries(MONSTER_IDS.map((m) => [m, { ...x.monsters[m], fed: works[m] ? next : x.monsters[m].fed, wild: !x.monsters[m].tamed && islandOpen[m] && Math.random() < APPEAR_CHANCE }])) as typeof x.monsters }))
+    setExtras((x) => ({ ...x, monsters: Object.fromEntries(MONSTER_IDS.map((m) => [m, { ...x.monsters[m], fed: works[m] && eats[m] ? next : x.monsters[m].fed, wild: !x.monsters[m].tamed && islandOpen[m] && Math.random() < APPEAR_CHANCE }])) as typeof x.monsters }))
     if (robbed >= 0) addLog({ day: next, who: '목장', text: `늑대가 ${ANIMALS[pens[robbed]!.animal].name}의 먹이를 훔쳐 먹었다.`, kind: 'system' })
     if (filled) addLog({ day: next, who: '어장', text: `통발 ${filled}개에 물고기가 들었다.`, kind: 'system' })
     if (laidGoods) addLog({ day: next, who: '목장', text: `동물 ${laidGoods}마리가 산물을 내놓았다.`, kind: 'system' })
@@ -1510,6 +1526,31 @@ export function useFarmGame() {
   /* ---------- 길들인 몬스터 ---------- */
 
   /** 나와 있는 몬스터에게 좋아하는 먹이를 준다. 세 번 받으면 길들여진다. */
+  /** 몬스터 레벨 올리기: 골드 + 좋아하는 먹이(일반). */
+  const upgradeMonster = (m: MonsterId) => {
+    const mon = extras.monsters[m]
+    const lvNow = levelOf(mon)
+    if (!mon.tamed || lvNow >= MAX_LEVEL) return false
+    const cost = UPGRADES[lvNow - 1]
+    const f = MONSTERS[m].food
+    if ((isOre(f) ? extras.mine.ores[f.slice(4) as OreId] : inventory[f][0]) < cost.food) {
+      flash(`${ingName(f)}(일반)이 ${cost.food}개 있어야 해요.`)
+      return false
+    }
+    if (!pay({ gold: cost.gold })) return false
+    spendItems([{ id: f, grade: 0 }], cost.food)
+    setExtras((x) => ({ ...x, monsters: { ...x.monsters, [m]: { ...x.monsters[m], level: lvNow + 1 } } }))
+    addLog({ day, who: MONSTERS[m].name, text: `Lv.${lvNow + 1}이 되었다!`, kind: 'rare' })
+    flash(`${MONSTERS[m].name} Lv.${lvNow + 1}! 더 많이 도와줘요.`)
+    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+    return true
+  }
+  /** 몬스터 일 켜기 · 끄기 (끄면 간식도 안 먹는다). */
+  const toggleMonster = (m: MonsterId) => {
+    const on = !isOn(extras.monsters[m])
+    setExtras((x) => ({ ...x, monsters: { ...x.monsters, [m]: { ...x.monsters[m], on } } }))
+    flash(on ? `${MONSTERS[m].name}이(가) 내일 아침부터 다시 일해요.` : `${MONSTERS[m].name}은(는) 쉬어요. 간식도 먹지 않아요.`)
+  }
   const tameMonster = (m: MonsterId) => {
     const mon = extras.monsters[m]
     const f = MONSTERS[m].food
@@ -2196,6 +2237,8 @@ export function useFarmGame() {
     drinkPotion,
     palLevel,
     tameMonster,
+    upgradeMonster,
+    toggleMonster,
     readLetter,
     ceremony,
     endCeremony: () => setCeremony(null),

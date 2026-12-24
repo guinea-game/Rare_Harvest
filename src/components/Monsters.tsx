@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
 import { monsterWalks, type Island } from '../assets'
 import { ingName, isOre } from '../game/companions'
-import { MONSTERS, TAME_HEARTS, monsterOn, type MonsterId } from '../game/monsters'
+import { JOBS, MAX_LEVEL, MONSTERS, TAME_HEARTS, UPGRADES, isOn, levelOf, monsterOn, needsSnack, type MonsterId } from '../game/monsters'
 import type { OreId } from '../game/mine'
 import type { FarmGame } from '../game/useFarmGame'
 import { PX, colors, snap } from '../theme'
@@ -61,7 +61,8 @@ export function IslandMonster({ g, island, cx, cy, onOpen }: { g: FarmGame; isla
   const route = ROUTES[island]
   const start = Math.min(2, route.nodes.length - 1)
   const r = { nodes: [...route.nodes.slice(start), ...route.nodes.slice(0, start)], edges: route.edges.map(([a, b]) => [(a - start + route.nodes.length) % route.nodes.length, (b - start + route.nodes.length) % route.nodes.length] as const) }
-  const hungry = foodHave(g, m) < 1
+  const off = !isOn(mon)
+  const hungry = needsSnack(mon, g.day + 1) && foodHave(g, m) < 1
   return (
     <Walker
       cx={cx}
@@ -72,7 +73,8 @@ export function IslandMonster({ g, island, cx, cy, onOpen }: { g: FarmGame; isla
       label={MONSTERS[m].name}
       onPress={() => {
         const lines = MONSTERS[m].lines
-        setSay((s) => ({ text: hungry ? `내일 간식(${ingName(MONSTERS[m].food)})이 없어요... 없으면 쉬어야 해요.` : lines[((s?.n ?? 0) + 1) % lines.length], n: (s?.n ?? 0) + 1 }))
+        setSay((s) => ({ text: off ? '쉬는 중이에요. 쿨쿨...' : hungry ? `내일 간식(${ingName(MONSTERS[m].food)})이 없어요... 없으면 쉬어야 해요.` : lines[((s?.n ?? 0) + 1) % lines.length], n: (s?.n ?? 0) + 1 }))
+        onOpen(m)
       }}
     >
       {say && (
@@ -90,17 +92,31 @@ export function TameModal({ g, m, onClose }: { g: FarmGame; m: MonsterId; onClos
   const info = MONSTERS[m]
   const mon = g.extras.monsters[m]
   const have = foodHave(g, m)
+  const lv = levelOf(mon)
+  const on = isOn(mon)
+  const up = lv < MAX_LEVEL ? UPGRADES[lv - 1] : null
   return (
     <Modal maxWidth={380} onClose={onClose}>
       <View style={{ width: W * 2, height: H * 2, overflow: 'hidden' }}>
         <Image source={monsterWalks[m]} contentFit="fill" style={{ width: W * 12, height: H * 2, transform: [{ translateX: -8 * W }] }} />
       </View>
-      <T bold style={{ fontSize: 17, color: '#5a4024' }}>{info.name}</T>
-      <T style={styles.note}>{mon.tamed ? `친구가 됐어요. ${info.job}` : `${ingName(info.food)}을(를) 좋아하는 것 같아요. ${TAME_HEARTS}번 주면 친구가 되어 ${info.job}`}</T>
-      <T style={{ fontSize: 14, color: '#d04870' }}>
-        {'♥'.repeat(mon.hearts)}
-        <T style={{ color: '#d8c4b0' }}>{'♥'.repeat(Math.max(0, TAME_HEARTS - mon.hearts))}</T>
-      </T>
+      <T bold style={{ fontSize: 17, color: '#5a4024' }}>{info.name}{mon.tamed ? ` Lv.${lv}` : ''}</T>
+      <T style={styles.note}>{mon.tamed ? `아침마다 ${JOBS[m][lv - 1]}` : `${ingName(info.food)}을(를) 좋아하는 것 같아요. ${TAME_HEARTS}번 주면 친구가 되어 ${info.job}`}</T>
+      {!mon.tamed && (
+        <T style={{ fontSize: 14, color: '#d04870' }}>
+          {'♥'.repeat(mon.hearts)}
+          <T style={{ color: '#d8c4b0' }}>{'♥'.repeat(Math.max(0, TAME_HEARTS - mon.hearts))}</T>
+        </T>
+      )}
+      {mon.tamed && (
+        <View style={styles.row}>
+          <T bold style={{ flex: 1, fontSize: 13, color: colors.text }}>일하기</T>
+          <T style={{ fontSize: 11, color: colors.muted }}>{on ? '아침마다 일하고 간식을 먹어요' : '쉬는 중 · 간식 안 먹어요'}</T>
+          <Pressable onPress={() => g.toggleMonster(m)} accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={`${info.name} 일하기`} style={[styles.toggle, on && styles.toggleOn]}>
+            <T bold style={{ fontSize: 13, color: on ? '#ffffff' : '#7a6446' }}>{on ? '켜짐' : '꺼짐'}</T>
+          </Pressable>
+        </View>
+      )}
       <View style={styles.row}>
         <Sprite name={ingSprite(info.food)} size={24} />
         <T bold style={{ flex: 1, fontSize: 13, color: colors.text }}>{ingName(info.food)} (일반)</T>
@@ -111,7 +127,18 @@ export function TameModal({ g, m, onClose }: { g: FarmGame; m: MonsterId; onClos
           <YellowButton label={have ? `${ingName(info.food)} 1개 주기` : '먹이가 없어요'} onPress={() => (have ? g.tameMonster(m) && onClose() : onClose())} />
         </View>
       )}
-      <T style={styles.note}>길들이면 아침마다 같은 먹이를 간식으로 하나 먹고 일해요. 간식이 없으면 그날은 쉬어요.</T>
+      {mon.tamed && up && (
+        <View style={[styles.up, { alignSelf: 'stretch' }]}>
+          <T bold style={{ fontSize: 13, color: '#5a4024' }}>Lv.{lv + 1}로 올리기</T>
+          <T style={styles.note}>{JOBS[m][lv]}{lv + 1 === MAX_LEVEL ? ' 간식은 이틀에 한 번만 먹어요.' : ''}</T>
+          <T bold style={{ fontSize: 12, color: g.gold >= up.gold && have >= up.food ? '#4f8a2a' : '#b0452f' }}>
+            {up.gold}G (보유 {g.gold}G) · {ingName(info.food)} {up.food}개 (가진 것 {have})
+          </T>
+          <YellowButton label="레벨 올리기" onPress={() => g.upgradeMonster(m)} />
+        </View>
+      )}
+      {mon.tamed && !up && <T bold style={{ fontSize: 12, color: '#c8902a' }}>최고 레벨! 간식은 이틀에 한 번만 먹어요.</T>}
+      {!mon.tamed && <T style={styles.note}>길들이면 아침마다 같은 먹이를 간식으로 하나 먹고 일해요. 간식이 없으면 그날은 쉬어요.</T>}
     </Modal>
   )
 }
@@ -123,5 +150,8 @@ const styles = StyleSheet.create({
   sayName: { fontSize: 9, lineHeight: 12, color: '#a0603a' },
   sayText: { fontSize: 11, lineHeight: 15, color: '#4a2a2c' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, borderWidth: 2, borderColor: '#d6c39a', backgroundColor: '#fff3d6', alignSelf: 'stretch' },
+  toggle: { minWidth: 56, paddingHorizontal: 10, paddingVertical: 5, alignItems: 'center', borderWidth: 2, borderColor: '#b89a6a', backgroundColor: '#efe2c4' },
+  toggleOn: { backgroundColor: '#5ab84a', borderColor: '#3c8a30' },
+  up: { gap: 4, padding: 8, borderWidth: 2, borderColor: '#e0c070', backgroundColor: '#fff6d8', alignItems: 'center' },
   note: { fontSize: 12, lineHeight: 18, color: '#6b5a3e', textAlign: 'center' },
 })
