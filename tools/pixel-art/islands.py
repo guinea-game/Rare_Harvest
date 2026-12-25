@@ -141,12 +141,49 @@ def unicorn(f):
 
 
 def griffin(f):
-    def wings(d, hy, graze):
-        up = f in (0, 2)
-        d.r(7, 2 if up else 6, 7, 4, '#e8962a')
-        d.r(8, 1 if up else 9, 5, 2, '#ffcc4a')
-        d.r(21, hy + 2, 3, 2, '#ffb63a')
-    return beast(f, '#c89040', '#e8b870', '#ffcc4a', '#8a6030', wings)
+    """독수리 머리 · 사자 몸 · 접은 날개. 앞발은 노란 발톱, 뒷발은 사자 다리, 꼬리 끝에 술. f 0~1 걷기, 2~3 고개 숙여 쪼기."""
+    d = Doll(24, 20)
+    graze = f >= 2
+    step = f % 2 if not graze else 0
+    LION, LION2, BELLY = '#dcae64', '#b88440', '#f0d49a'
+    # 다리: 뒤 둘은 사자, 앞 둘은 독수리 (노란 비늘 다리 + 짙은 발톱)
+    for i, x in enumerate((5, 8, 12, 15)):
+        dy = (1 if (i + step) % 2 else 0) if not graze else 0
+        if i < 2:
+            d.r(x, 14, 2, 5 - dy, LION2)
+        else:
+            d.r(x, 14, 2, 4 - dy, '#f2b63c')
+            d.r(x - 1 if i == 2 else x, 18 - dy, 3, 1, '#7a4a24')
+    # 꼬리: 위로 휜 줄 + 끝 술
+    d.r(3, 10, 1, 3, LION2)
+    d.r(2, 8, 1, 3, LION2)
+    d.r(0, 6, 3, 3, '#8a5428')
+    # 사자 몸통
+    d.r(4, 9, 13, 6, LION)
+    d.r(5, 13, 11, 2, BELLY)
+    d.r(4, 9, 13, 1, '#ecc27a')
+    # 접은 날개: 어깨에서 등 위로 비스듬히 치켜든 깃 (짙은 갈색 + 밝은 깃 줄), 걸을 때 살짝 들썩
+    w = -1 if f in (0, 2) else 0
+    rows = ((3, 6, 2), (4, 6, 4), (5, 7, 5), (6, 8, 6), (7, 9, 7), (8, 10, 6), (9, 11, 5))
+    for y, x, n in rows:
+        d.r(x, y + w, n, 1, '#8a5a3a')
+    for y, x, n in rows[1:]:
+        d.r(x, y + w, 1, 1, '#5e3a22')       # 날개 뒷선
+    for y, x in ((5, 9), (6, 11), (7, 13), (8, 14)):
+        d.r(x, y + w, 2, 1, '#c89060')       # 깃 결
+    d.r(6, 3 + w, 1, 1, '#e8c890')           # 날개 끝
+    # 목 (흰 깃) + 독수리 머리 + 볏 깃
+    hy = 9 if graze else 2
+    hy += 1 if graze and f == 3 else 0
+    d.r(16, hy + 3, 3, (9 - hy) if not graze else 3, '#fff6ea')
+    d.r(16, hy, 6, 4, '#fff6ea')
+    d.r(15, hy - 1 if not graze else hy, 2, 2, '#fff6ea')      # 뒤통수 볏
+    d.r(15, hy + 4, 2, 2, '#e8dcc8')
+    d.r(19, hy + 1, 1, 1, INK)              # 눈
+    d.r(18, hy, 3, 1, '#d8c8b0')            # 눈썹 깃
+    d.r(22, hy + 1, 2, 2, '#f2b63c')        # 갈고리 부리
+    d.r(23, hy + 3, 1, 1, '#c8862a')
+    return d.done()
 
 
 for name, draw in (('cow', cow), ('sheep', sheep), ('goat', goat), ('unicorn', unicorn), ('griffin', griffin)):
