@@ -307,8 +307,9 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
         accessibilityLabel={boardDot ? '소문 게시판, 새 소식' : '소문 게시판'}
         style={board}
       />
-      {onLetter && <LetterIcon x={cx + (238 - 240) * PX} y={cy + (80 - 135) * PX} onPress={onLetter} royal={letterRoyal} count={letterCount} />}
       {onHouse && <Pressable onPress={onHouse} accessibilityRole="button" accessibilityLabel="우리 집 (훈장 진열장)" style={{ position: 'absolute', left: cx + HOUSE[0], top: cy + HOUSE[1], width: HOUSE[2], height: HOUSE[3] }} />}
+      {/* 편지함 봉투는 집 위에 떠 있어서, 집(훈장 진열장) 누르는 자리보다 나중에 그려야 눌린다. */}
+      {onLetter && <LetterIcon x={cx + (238 - 240) * PX} y={cy + (80 - 135) * PX} onPress={onLetter} royal={letterRoyal} count={letterCount} />}
       {onBag && (
         <Pressable
           onPress={onBag}
