@@ -28,8 +28,44 @@ TREES = {1: [(146, 55, 0), (106, 62, 1), (78, 85, 2), (412, 88, 0)], 2: [(106, 6
 # 나무 · 난간 사이에 갇힌 하늘. 큰 집(2 · 3)은 그 자리에 창문이 있어 하나만 남긴다.
 POCKETS = {1: ((129, 63, 142, 72), (149, 61, 166, 70), (276, 57, 290, 67)), 2: ((129, 63, 142, 72),), 3: ((129, 63, 142, 72),)}
 
+# 2 단계 저택 지붕의 밝은 기와는 하늘과 같은 색이라, 가장자리 기와가 하늘로 지워져 구멍이 난다.
+# 지붕 조각마다 진한 기와(하늘에 없는 색)의 볼록 껍질 안은 하늘이 아니라고 본다. (x0, y0, x1, y1)
+ROOFS = {2: ((184, 17, 263, 45), (150, 38, 197, 59), (253, 38, 296, 59))}
+
+
+def hull(pts):
+    pts = sorted(set(pts))
+    if len(pts) < 3:
+        return pts
+    cross = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, hi = [], []
+    for p in pts:
+        while len(lo) >= 2 and cross(lo[-2], lo[-1], p) <= 0: lo.pop()
+        lo.append(p)
+    for p in reversed(pts):
+        while len(hi) >= 2 and cross(hi[-2], hi[-1], p) <= 0: hi.pop()
+        hi.append(p)
+    return lo[:-1] + hi[:-1]
+
+
+def mend_roofs(land, farm, boxes):
+    from PIL import ImageDraw
+    r, g_, b = farm[..., 0], farm[..., 1], farm[..., 2]
+    roofish = (b > r + 40) & (b > g_) & ~land.sky        # 하늘로 안 잡힌 파란 기와
+    keep = Image.new('1', (farm.shape[1], farm.shape[0]), 0)
+    d = ImageDraw.Draw(keep)
+    for x0, y0, x1, y1 in boxes:
+        ys, xs = np.where(roofish[y0:y1 + 1, x0:x1 + 1])
+        h = hull([(x + x0, y + y0) for x, y in zip(xs, ys)])
+        if len(h) >= 3: d.polygon(h, fill=1, outline=1)
+    # 지붕 뒤로 지나가던 흰 구름 조각은 그대로 하늘.
+    cloud = r > 180
+    land.sky &= ~(np.array(keep, bool) & ~cloud)
+
+
 for t in (1, 2, 3):
     land = Land(np.array(Image.open(here / f'farm-scene/farm_t{t}.png').convert('RGB')).astype(int), water=(71, 93), pockets=POCKETS[t], sky_ref=True)
+    if t in ROOFS: mend_roofs(land, np.array(Image.open(here / f'farm-scene/farm_t{t}.png').convert('RGB')).astype(int), ROOFS[t])
     solid = np.where(land.sky, 0, 255)
     autumn = land.autumn(TREES[t], TREES[t] + [(60, 150, 0), (420, 165, 1), (130, 196, 2), (350, 196, 0)], (120, 360, 100, 180))
     for name, scene in (('', land.farm), ('_autumn', autumn), ('_winter', land.winter())):

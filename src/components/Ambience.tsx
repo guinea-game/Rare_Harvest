@@ -80,11 +80,16 @@ export function Butterflies() {
   return useReducedMotion() ? null : BUTTERFLIES.map((b) => <Butterfly key={b.x} {...b} />)
 }
 
-/** 섬 위: 굴뚝 연기, 폭포. 나비는 밭보다 위에 따로 그린다 (GameScreen). */
-export function GroundLife() {
+/** 집 단계마다 굴뚝 꼭대기 (섬 그림 기준 가운데 x, 꼭대기 y). 대저택(3)은 굴뚝이 없다. */
+const CHIMNEYS: [number, number][][] = [[[242, 27]], [[241, 14]], [[203, 10], [245, 10]], []]
+
+/** 섬 위: 굴뚝 연기, 폭포. 나비는 밭보다 위에 따로 그린다 (GameScreen). tier: 집 단계 (estateOf). */
+export function GroundLife({ tier = 0 }: { tier?: number }) {
   return (
     <View style={{ position: 'absolute' }}>
-      <PixelStrip {...loops.smoke} loop style={{ position: 'absolute', left: (242 - 8) * PX, top: (27 - 38) * PX }} />
+      {CHIMNEYS[tier].map(([x, y], i) => (
+        <PixelStrip key={i} {...loops.smoke} loop phase={i * 0.4} style={{ position: 'absolute', left: (x - 8) * PX, top: (y - 38) * PX }} />
+      ))}
       <PixelStrip {...loops.waterfall} loop style={{ position: 'absolute', left: 73 * PX, top: 197 * PX }} />
     </View>
   )
