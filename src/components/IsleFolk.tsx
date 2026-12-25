@@ -73,10 +73,10 @@ const CROWD: Partial<Record<Island, Spot[]>> = {
 }
 
 /** 이 섬에 명성으로 온 사람들. */
-export function Crowd({ island, ...p }: Friendly & { island: Island }) {
+export function Crowd({ island, all, ...p }: Friendly & { island: Island; /** 축제 날: 명성과 상관없이 다 나온다. */ all?: boolean }) {
   return (
     <>
-      {(CROWD[island] ?? []).filter((s) => met(s.id, p.g.fame)).map((s) =>
+      {(CROWD[island] ?? []).filter((s) => all || met(s.id, p.g.fame)).map((s) =>
         'at' in s ? <Stander key={s.id} {...p} id={s.id} x={s.at[0]} y={s.at[1]} /> : <Roamer key={s.id} {...p} id={s.id} route={ROUTES[island]} start={s.start} />,
       )}
     </>

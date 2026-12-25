@@ -1,5 +1,6 @@
 // 왕궁 납품 (성섬): 노새에 특상품을 싣고 왕께 가는 길, 알현과 훈장 수여. 집 안 훈장 진열장.
 
+import { trophyName } from '../game/festival'
 import { Image } from 'expo-image'
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
@@ -179,7 +180,7 @@ export function HomeModal({ g, onClose }: { g: FarmGame; onClose: () => void }) 
   const m = picked ? medalOf(picked) : null
   return (
     <Modal maxWidth={400} onClose={onClose}>
-      <T bold style={{ fontSize: 16, color: '#5a4024' }}>우리 집 · 훈장 진열장</T>
+      <T bold style={{ fontSize: 16, color: '#5a4024' }}>우리 집 · 훈장 · 트로피 진열장</T>
       <View style={{ width: room.w, height: room.h }}>
         <Image source={homeRoom} contentFit="fill" style={StyleSheet.absoluteFill} />
         {MEDALS.map((x, i) => {
@@ -198,6 +199,15 @@ export function HomeModal({ g, onClose }: { g: FarmGame; onClose: () => void }) 
           )
         })}
       </View>
+      {(g.extras.trophies ?? []).length > 0 && (
+        <View style={styles.trophies}>
+          {(g.extras.trophies ?? []).slice(-12).map((t, i) => (
+            <Pressable key={i} onPress={() => g.flash(trophyName(t))} accessibilityRole="button" accessibilityLabel={trophyName(t)}>
+              <Sprite name={`trophy_${t.place}`} size={26} />
+            </Pressable>
+          ))}
+        </View>
+      )}
       <T style={styles.note}>
         {m
           ? g.extras.medals.includes(m.id)
@@ -220,6 +230,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: '#fff3d6', borderWidth: 2, borderColor: '#d6c39a' },
   step: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffe08a', borderWidth: 2, borderColor: '#4a2a2c' },
   stepText: { fontSize: 16, lineHeight: 20, color: '#2c1d0e' },
+  trophies: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, alignSelf: 'stretch', justifyContent: 'center', padding: 4, backgroundColor: '#fff3d6', borderWidth: 2, borderColor: '#d6c39a' },
   medalRow: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch', padding: 8, backgroundColor: '#fff6d0', borderWidth: 2, borderColor: '#e0b040' },
   tag: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, paddingVertical: 1 },
   tagText: { fontSize: 10, color: '#ffffff' },

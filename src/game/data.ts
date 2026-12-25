@@ -1576,6 +1576,7 @@ export type SpriteName =
   | 'mail_letter'
   | `meat_${'beef' | 'mutton' | 'chevon'}`
   | `ranch_${'hand' | 'tag' | 'knife'}`
+  | `trophy_${1 | 2 | 3}`
   | 'sword'
   | 'emblem_ring'
   | `npc_${NpcId | 'anon'}`

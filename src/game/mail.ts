@@ -47,12 +47,12 @@ export function pickSender(friends: Partial<Record<PersonId, Friend>>, rnd: () =
 }
 
 /** 편지 한 통 만들기. nameOf: 물건 이름, priceOf: 물건 값 (부탁 사례금). */
-export function makeMail(id: number, from: PersonId, nameOf: (x: Need) => string, priceOf: (w: Want) => number, rnd: () => number): Mail {
+export function makeMail(id: number, from: PersonId, nameOf: (x: Need) => string, priceOf: (w: Want) => number, rnd: () => number, kind?: 'gift'): Mail {
   const pick = <T,>(a: readonly T[]) => a[Math.floor(rnd() * a.length)]
   const f = FRIENDS[from]
   const goods = [...f.loves, ...f.likes].filter(mailable)
   const roll = rnd()
-  if (goods.length && roll < 0.3) {
+  if (goods.length && (kind === 'gift' || roll < 0.3)) {
     const w = pick(f.likes.filter(mailable).length ? f.likes.filter(mailable) : goods)
     const gift = { ...w, n: 1 + Math.floor(rnd() * 3) } as Need
     return { id, from, kind: 'gift', text: pick(GIFT), gift }

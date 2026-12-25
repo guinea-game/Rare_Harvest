@@ -1,3 +1,4 @@
+import { FESTIVALS, HARVEST_BONUS, HARVEST_MUL, NOTICE_DAYS, SNOW_GIFT_MUL, SNOW_TROPHY_GIFTS, festivalOn, nextFestival, placeOf, prizeOf, trophyName, yearOf, type FestivalState, type Trophy } from './festival'
 import { homeOf, met, newlyMet } from './crowd'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
@@ -66,7 +67,7 @@ import {
 } from './npcs'
 import { makeToasts, type Toast } from './toasts'
 import { FERT_PLUS_BOOST, FERT_PLUS_PRICE, ISLE_TOOLS, TOOL_TIERS, isleTool, isleToolName, isleToolSprite, toolCost, toolName, toolSprite, type IsleToolId, type ToolId } from './tools'
-import { coinStage, rollWish, wishCost } from './plaza'
+import { wishRank, coinStage, rollWish, wishCost } from './plaza'
 import { GEM_DIAMOND, MINE_DIAMOND, MINE_LEVEL, MINE_PRICE, ORES, ORE_YIELD, ROCK_HP, STONE_COPPER, refillRocks, type MineState, type OreId } from './mine'
 import { ARTISANS, FRUIT_ORDER, MACHINES, MACHINE_IDS, MILL_BATCH, MILL_LEVEL, MILL_PRICE, RECIPES, nightMill, recipeOf, type ArtisanId, type MachineId, type MillState, type Stuff } from './mill'
 import { ERRAND_CHANCE, ERRAND_DAYS, ERRAND_FAME, FOLK_ERRAND, FOLK_LINES, FOLK_WANTS, type Errand } from './folk'
@@ -396,6 +397,47 @@ export function useFarmGame() {
       const r = RUMORS[after][0]
       addLog({ day, who: r.who, text: r.text, kind: 'rumor' })
     }
+  }
+
+  /* ---------- 계절 축제 ---------- */
+
+  /** 오늘 열린 축제 (없으면 null)와 그 진행. */
+  const festival = festivalOn(day)
+  const fest: FestivalState = extras.festival?.day === day ? extras.festival : { day }
+  /** 트로피를 진열장에 올린다. */
+  const award = (t: Trophy) => {
+    setExtras((x) => ({ ...x, trophies: [...(x.trophies ?? []), t] }))
+    addLog({ day, who: '광장', text: `${trophyName(t)} 트로피를 받았다! 집 진열장에 올렸다.`, kind: 'system' })
+  }
+  /** 봄 꽃 축제: 작물 하나를 출품한다 (하루 한 번, 출품한 것은 돌려받지 않는다). */
+  const enterFlower = (id: ProduceId, grade: Grade) => {
+    if (festival !== 'flower' || fest.entry || inventory[id][grade] < 1) return
+    const place = placeOf(grade)
+    const prize = prizeOf(place)
+    setInventory((inv) => ({ ...inv, [id]: { ...inv[id], [grade]: inv[id][grade] - 1 } }))
+    setExtras((x) => ({ ...x, festival: { ...fest, entry: { id, grade, place } } }))
+    earn(prize.gold)
+    gainFame(prize.fame)
+    if (place) award({ festival: 'flower', year: yearOf(day), place: place as 1 | 2 | 3 })
+    addLog({ day, who: '광장', text: `꽃 축제 품평회에 ${produceName(id, grade)}을(를) 냈다. ${place ? `${place}등!` : '참가상.'} +${prize.gold}G · 명성 +${prize.fame}`, kind: 'system' })
+    flash(place ? `품평회 ${place}등! +${prize.gold}G · 명성 +${prize.fame}` : `참가상! +${prize.gold}G · 명성 +${prize.fame}`, { color: '#c8463a' })
+    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+  }
+  /** 가을 수확제: 바구니 하나를 채운다. 셋 다 채우면 덤과 트로피. */
+  const giveBasket = (i: number) => {
+    const b = fest.baskets?.[i]
+    if (festival !== 'harvest' || !b || b.done) return
+    if (needHave(b) < b.n) return flash(`${itemName(b)}이(가) ${b.n}개 필요해요. (가진 것 ${needHave(b)}개)`)
+    give(b)
+    const gold = Math.round((wantPrice(b) * b.n * HARVEST_MUL) / 10) * 10
+    const baskets = fest.baskets!.map((x, j) => (j === i ? { ...x, done: true } : x))
+    const all = baskets.every((x) => x.done)
+    earn(gold + (all ? HARVEST_BONUS.gold : 0))
+    if (all) gainFame(HARVEST_BONUS.fame)
+    setExtras((x) => ({ ...x, festival: { ...fest, baskets, bonus: all || fest.bonus } }))
+    addLog({ day, who: '광장', text: `수확제 바구니에 ${itemName(b)} ${b.n}개를 채웠다. +${gold}G`, kind: 'system' })
+    if (all) award({ festival: 'harvest', year: yearOf(day), place: 1 })
+    flash(all ? `바구니를 다 채웠어요! +${gold + HARVEST_BONUS.gold}G · 명성 +${HARVEST_BONUS.fame}` : `바구니 하나 채움! +${gold}G`, { color: '#c8463a' })
   }
 
   /** 고급 이상 발견. 처음 찾은 항목만 발견 창(도감 기록)을 띄우고, 이후엔 알림만 띄운다. */
@@ -1000,7 +1042,7 @@ export function useFarmGame() {
     // 시장섬: 하루 장사 → 아침 일당 · 휴식, 오늘의 유행, 단골 손님, 진열대 요리도 상한다.
     if (extras.market.open) {
       const m = extras.market
-      const sales = sellDay(m, (r) => palRecipe(r).taste)
+      const sales = sellDay(m, (r) => palRecipe(r).taste, Math.random, festivalOn(day) === 'fireworks' ? 2 : 1)
       const pay = payDay(m.hires, gold)
       const tastes: Taste[] = ['warm', 'sweet', 'hearty', 'sea', 'mystic']
       const dishesKnown = extras.village.known.filter((r) => palRecipe(r).who === 'cook')
@@ -1048,7 +1090,38 @@ export function useFarmGame() {
       const from = kept.length < MAIL_MAX && Math.random() < MAIL_CHANCE ? pickSender(extras.friends, Math.random) : null
       const fresh = from ? makeMail(Math.max(0, ...kept.map((m) => m.id)) + 1, from, itemName, wantPrice, Math.random) : null
       if (fresh) addLog({ day: next, who: '편지함', text: `${personName(fresh.from)}에게서 편지가 왔다.`, kind: 'system' })
-      setExtras((x) => ({ ...x, mail: fresh ? [...kept, fresh] : kept }))
+      // 눈 축제 다음 날: 선물 받은 사람들이 답례를 보낸다.
+      const gifted = festivalOn(day) === 'snow' && extras.festival?.day === day ? (extras.festival.gifted ?? []) : []
+      const base = [...kept, ...(fresh ? [fresh] : [])]
+      const thanks = gifted.map((id, k) => makeMail(Math.max(0, ...base.map((m) => m.id)) + 1 + k, id, itemName, wantPrice, Math.random, 'gift'))
+      if (thanks.length) addLog({ day: next, who: '편지함', text: `눈 축제 답례 편지 ${thanks.length}통이 왔다.`, kind: 'system' })
+      setExtras((x) => ({ ...x, mail: [...base, ...thanks] }))
+    }
+    // 계절 축제: 사흘 전 예고, 그날 아침 알림 (수확제는 바구니 셋을 정한다).
+    {
+      const soon = nextFestival(next)
+      if (soon.left === NOTICE_DAYS) {
+        const f = FESTIVALS[soon.id]
+        addLog({ day: next, who: '마을 게시판', text: `사흘 뒤 계절 마지막 날, 광장에서 ${f.name}가 열린다. ${f.notice}`, kind: 'system' })
+        later(() => flash(`사흘 뒤 ${f.name}! ${f.notice}`, { color: '#c8463a' }), 1200)
+      }
+      const fest = festivalOn(next)
+      if (fest) {
+        const f = FESTIVALS[fest]
+        addLog({ day: next, who: '광장', text: `오늘은 ${f.name}! ${f.desc}`, kind: 'system' })
+        later(() => flash(`오늘은 ${f.name}! 광장에 축제가 열렸어요.`, { color: '#c8463a' }), 1200)
+        let baskets: FestivalState['baskets']
+        if (fest === 'harvest') {
+          const folks = (Object.keys(FOLK_WANTS) as FolkId[]).sort(() => Math.random() - 0.5)
+          baskets = folks.flatMap((folk) => {
+            const opts = FOLK_WANTS[folk].filter((o) => canGet(o.want))
+            if (!opts.length) return []
+            const o = pick(opts)
+            return [{ ...o.want, n: randInt(o.n[0], o.n[1]) * 2, from: folk } as Need & { from: PersonId }]
+          }).slice(0, 3)
+        }
+        setExtras((x) => ({ ...x, festival: { day: next, baskets } }))
+      }
     }
     // 자작부터: 아침마다 집 앞에 왕실 편지 (작은 선물, 가끔 다이아).
     const rankNow = rankOf(extras.castle.favor)
@@ -2281,8 +2354,9 @@ export function useFarmGame() {
   const wishToday = extras.wishDay === day ? extras.wishToday : 0
   const coins = coinStage(wishToday)
   const wish = () => {
-    const cost = wishCost(wishToday)
-    if (!pay({ gold: cost })) return
+    // 여름 불꽃놀이 날은 첫 동전이 공짜.
+    const cost = festivalOn(day) === 'fireworks' && wishToday === 0 ? 0 : wishCost(wishToday)
+    if (cost && !pay({ gold: cost })) return
     const count = wishToday + 1
     setExtras((x) => ({ ...x, wishDay: day, wishToday: (x.wishDay === day ? x.wishToday : 0) + 1, wishCount: x.wishCount + 1 }))
     if (coinStage(count) > coinStage(count - 1)) {
@@ -2290,7 +2364,8 @@ export function useFarmGame() {
       addLog({ day, who: '소원 분수', text: `오늘 동전 ${count}개째. 분수 바닥에 동전이 ${stage === 3 ? '수북이 쌓였다' : stage === 2 ? '더미를 이뤘다' : '반짝이기 시작했다'}.`, kind: 'system' })
       setTimeout(() => flash(stage === 3 ? `분수 바닥이 동전으로 수북해요! (오늘 ${count}번째 소원)` : stage === 2 ? `분수 바닥에 동전 더미가 생겼어요! (오늘 ${count}번째 소원)` : `분수 바닥에 동전이 반짝여요! (오늘 ${count}번째 소원)`, { color: '#c98a1e' }), 1400)
     }
-    const w = rollWish()
+    // 불꽃놀이 날은 두 번 굴려 더 좋은 쪽 (대박이 잘 나온다).
+    const w = festivalOn(day) === 'fireworks' ? [rollWish(), rollWish()].sort((a, b) => wishRank(b) - wishRank(a))[0] : rollWish()
     // 연달아 빌어 같은 결과가 나오면 작물 알림처럼 하나로 모아 보여 준다 (×횟수, 합계).
     if (w.kind === 'none') return flash(`퐁당! 소원이 이루어지길… (-${cost}G)`, { color: '#3a8ac8', key: 'wish:none', add: cost, merge: (n, sum) => `퐁당! 퐁당! ×${n} 소원이 이루어지길… (-${sum}G)` })
     if (w.kind === 'gold') {
@@ -2486,9 +2561,15 @@ export function useFarmGame() {
       flash('오늘은 벌써 선물했어요. 내일 또 와요!')
       return 0
     }
-    const pts = giftPoints(folk, gift)
+    const snow = festivalOn(day) === 'snow'
+    const pts = giftPoints(folk, gift) * (snow ? SNOW_GIFT_MUL : 1)
     if (!pts || needHave({ ...gift, n: 1 }) < 1) return 0
     give({ ...gift, n: 1 })
+    if (snow) {
+      const gifted = [...new Set([...(fest.gifted ?? []), folk])]
+      setExtras((x) => ({ ...x, festival: { ...fest, gifted } }))
+      if (gifted.length === SNOW_TROPHY_GIFTS) award({ festival: 'snow', year: yearOf(day), place: 1 })
+    }
     const before = heartsOf(f)
     const next = { ...f, points: f.points + pts, giftDay: day }
     setExtras((x) => ({ ...x, friends: { ...x.friends, [folk]: next } }))
@@ -2581,6 +2662,10 @@ export function useFarmGame() {
 
   return {
     butcher,
+    festival,
+    fest,
+    enterFlower,
+    giveBasket,
     feedOne,
     namePen,
     sellMeat,
@@ -2712,7 +2797,7 @@ export function useFarmGame() {
     coins,
     wishBurst,
     wishAura,
-    wishPrice: wishCost(wishToday),
+    wishPrice: festivalOn(day) === 'fireworks' && wishToday === 0 ? 0 : wishCost(wishToday),
     wish,
     weather,
     setDevWeather,
@@ -2732,6 +2817,7 @@ export function useFarmGame() {
     openCastle,
     fulfill,
     needHave,
+    itemName,
     doErrand,
     openVillage,
     itemHave,

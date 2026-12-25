@@ -44,7 +44,8 @@ export const cashMax = (hires: Hire[]) => (hires.some((h) => workerOf(h.id).skil
 export const shelfPrice = (s: Shelf, price: number) => Math.round(itemPrice(s.recipe, s.star) * PRICES[price].mul)
 
 /** 하루 장사: 칸마다 일하는 일꾼이 있으면 판다. 금고가 차면 멈춘다. */
-export function sellDay(m: MarketState, taste: (r: RecipeId) => Taste, rnd: () => number = Math.random) {
+/** boost: 축제 날 손님 배수. */
+export function sellDay(m: MarketState, taste: (r: RecipeId) => Taste, rnd: () => number = Math.random, boost = 1) {
   const cap = cashMax(m.hires)
   let cash = m.cash
   let sold = 0
@@ -56,7 +57,7 @@ export function sellDay(m: MarketState, taste: (r: RecipeId) => Taste, rnd: () =
     const p = PRICES[m.prices[slot]]
     const pace = w.skill === 'talk' ? Math.max(p.pace, 0.9) : p.pace
     const trend = taste(s.recipe) === m.trend ? (w.skill === 'trend' ? 3 : 2) : 1
-    const want = Math.round(3 * (w.skill === 'call' ? 1.5 : 1) * pace * trend * (0.8 + rnd() * 0.4))
+    const want = Math.round(3 * boost * (w.skill === 'call' ? 1.5 : 1) * pace * trend * (0.8 + rnd() * 0.4))
     const each = shelfPrice(s, m.prices[slot])
     const n = Math.max(0, Math.min(s.n, want, Math.floor((cap - cash) / Math.max(1, each))))
     cash += n * each

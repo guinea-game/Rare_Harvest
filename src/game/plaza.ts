@@ -24,6 +24,9 @@ export const WISH_JACKPOTS: readonly [number, Wish][] = [
 /** 다이아 대박 확률을 절반으로 줄이며 덜어 낸 몫 (꽝이 아니라 '고급 작물 한 번 더' 로 간다). */
 const RARE_FROM_JACKPOT = 0.000005 + 0.00003885 + 0.00015 + 0.0005
 
+/** 소원 결과의 좋은 정도 (불꽃놀이 날 두 번 굴려 고를 때). */
+export const wishRank = (w: Wish) => (w.kind === 'none' ? 0 : 'jackpot' in w && w.jackpot ? 10 + ('n' in w ? Math.log10(w.n) : 0) : w.kind === 'bless' ? 4 : w.kind === 'diamond' ? 3 : w.kind === 'rare' ? 2 : 1)
+
 /** 동전을 던진 결과. 절반쯤은 아무 일도 없고, 아주 드물게 대박이 난다. */
 export function rollWish(rnd: () => number = Math.random): Wish {
   let r = rnd()

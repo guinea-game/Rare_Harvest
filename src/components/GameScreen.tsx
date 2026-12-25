@@ -1,3 +1,5 @@
+import { FestivalBanner, FestivalModal, Fireworks } from './Festival'
+import { festivalOn } from '../game/festival'
 import { Crowd } from './IsleFolk'
 import { AboveHost, AboveProvider } from './Above'
 import { Image } from 'expo-image'
@@ -80,6 +82,9 @@ const TOOLBAR_H = 78
 const ORCHARD_FRONT = 116
 const TAB_BG: Partial<Record<Tab, string>> = { book: '#e4eec2' }
 
+/** 불꽃놀이 밤은 밤 화면을 이만큼 오래 보여 준다. */
+const FIREWORKS_MS = 3200
+
 export default function GameScreen() {
   const g = useFarmGame()
   const { scale, w, h, edges, unit } = useStage()
@@ -108,21 +113,30 @@ export default function GameScreen() {
     return () => timers.forEach(clearTimeout)
   }, [])
   const sleepRef = useRef(g.sleep)
+  /** 잠들기 전 오늘 축제, 그리고 깰 때 할 일 (축제 날 아침은 광장에서 눈을 뜬다). */
+  const festRef = useRef(g.festival)
+  const wakeRef = useRef(() => {})
   useLayoutEffect(() => {
     sleepRef.current = g.sleep
+    festRef.current = g.festival
   })
+  /** 여름 불꽃놀이 밤인지 (밤 전환 화면 위에 불꽃). */
+  const [fireworks, setFireworks] = useState(false)
   const handleSleep = useCallback(() => {
     if (nightBg) return
     setNightBg(true)
     nightTimers.current.push(
       setTimeout(() => {
+        const boom = festRef.current === 'fireworks'
+        setFireworks(boom)
         sleepRef.current()
+        wakeRef.current()
         setNightShow(true)
         nightTimers.current.push(
           setTimeout(() => {
             setNightShow(false)
             setNightBg(false)
-          }, NIGHT_HOLD_MS),
+          }, boom ? FIREWORKS_MS : NIGHT_HOLD_MS),
         )
       }, 420),
     )
@@ -230,6 +244,12 @@ export default function GameScreen() {
     else pan.reset()
     setPlace(to)
   }
+  useLayoutEffect(() => {
+    wakeRef.current = () => {
+      if (festivalOn(g.day + 1) && reachable.plaza && here !== 'plaza') go('plaza')
+    }
+  })
+  const [festOpen, setFestOpen] = useState(false)
   // 소원 분수 대박 · 초대박: 금화 · 보석이 샘솟는 동안 분수를 크게 들여다봤다가 돌아온다.
   const burstId = g.wishBurst?.id
   useEffect(() => {
@@ -251,7 +271,7 @@ export default function GameScreen() {
   }
   /** 왼쪽 아래 '방금 거둔 것' 버튼 (어느 섬에서나). 펼친 패널에서 창고를 연다. */
   const bag = <BagDrawer g={g} onOpenBag={() => setTab('bag')} />
-  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || butcherAsk !== null || nameAsk !== null || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || villageAsk || marketAsk || villageOpen !== null || marketOpen !== null || monsterAsk !== null || letterOpen || attendOpen || (started && !g.extras.profile) || friend !== null || storyOpen || g.ceremony !== null || merchantOpen || nightBg)
+  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || butcherAsk !== null || nameAsk !== null || festOpen || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || villageAsk || marketAsk || villageOpen !== null || marketOpen !== null || monsterAsk !== null || letterOpen || attendOpen || (started && !g.extras.profile) || friend !== null || storyOpen || g.ceremony !== null || merchantOpen || nightBg)
   const ex = g.expansion
   // 다음 개간 칸 표시: 레벨 부족 / 골드 부족 / 지금 가능 을 확실히 구분한다.
   const lockState: LockState | undefined = ex ? (g.level < ex.level ? 'level' : g.gold < ex.price ? 'poor' : 'ready') : undefined
@@ -410,9 +430,10 @@ export default function GameScreen() {
         <AboveProvider>
         {here === 'plaza' ? (
           <>
-            <Plaza rain={g.rain} scene={scene} cx={cx} cy={cy} skin={g.extras.skin} onOpen={setTab} level={g.level} onLocked={g.flash} fishery={fishery.open} season={g.season} coins={g.coins} burst={g.wishBurst} aura={g.wishAura} wishPrice={g.wishPrice} onWish={g.wish} weather={g.weather} errand={g.extras.errand} heard={heard} onErrand={() => setErrandOpen(true)} onFriend={(id, line) => setFriend({ id, line })} friends={g.extras.friends} onTell={g.tellLine} castle={castle.open} balloon={seen.castle} rank={rank} rankTitle={RANKS[rank].title} farmerName={g.extras.profile?.name} call={callOf(g.extras.profile)} honor={g.extras.medals.length ? medalOf(g.extras.medals[g.extras.medals.length - 1]).name : undefined} onBalloon={() => (castle.open ? go('castle') : setCastleAsk(true))}  fame={g.fame}>
-              <Crowd island="plaza" g={g} cx={cx} cy={cy} onFriend={(id, line) => setFriend({ id, line })} />
+            <Plaza rain={g.rain} scene={scene} cx={cx} cy={cy} skin={g.extras.skin} onOpen={setTab} level={g.level} onLocked={g.flash} fishery={fishery.open} season={g.season} coins={g.coins} burst={g.wishBurst} aura={g.wishAura} wishPrice={g.wishPrice} onWish={g.wish} weather={g.weather} errand={g.extras.errand} heard={heard} onErrand={() => setErrandOpen(true)} onFriend={(id, line) => setFriend({ id, line })} friends={g.extras.friends} onTell={g.tellLine} castle={castle.open} balloon={seen.castle} rank={rank} rankTitle={RANKS[rank].title} farmerName={g.extras.profile?.name} call={callOf(g.extras.profile)} honor={g.extras.medals.length ? medalOf(g.extras.medals[g.extras.medals.length - 1]).name : undefined} onBalloon={() => (castle.open ? go('castle') : setCastleAsk(true))}  fame={g.festival ? Infinity : g.fame}>
+              <Crowd island="plaza" all={!!g.festival} g={g} cx={cx} cy={cy} onFriend={(id, line) => setFriend({ id, line })} />
             </Plaza>
+            <FestivalBanner g={g} x={cx} y={cy + (34 - 135) * PX} onPress={() => setFestOpen(true)} />
             <Signpost label="농장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 40} onPress={() => go('farm')} />
             {/* 어장으로 가는 오른쪽 다리 앞. 다리를 놓기 전에는 낡은 팻말. */}
             {seen.fishery && <Signpost label="어장" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!fishery.open} dot={fishery.traps.some((t) => t && isFull(t))} onPress={() => (fishery.open ? go('fishery') : setFishAsk('bridge'))} />}
@@ -711,6 +732,7 @@ export default function GameScreen() {
             />
           )}
           {homeOpen && <HomeModal g={g} onClose={() => setHomeOpen(false)} />}
+          {festOpen && <FestivalModal g={g} onClose={() => setFestOpen(false)} />}
           {orchardAsk === 'bridge' && (
             <BridgeModal
               level={g.level}
@@ -855,6 +877,11 @@ export default function GameScreen() {
           )}
 
           <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} scene={scene} island={here} pan={pan.style} night={{ farm: farmTiers[estateOf(rank)], orchard: orchardScenes, plaza: plazaScenes, ranch: ranchScenes, fishery: fisheryScenes, mine: mineScenes, mill: millScenes, castle: castleScenes, village: villageScenes, market: marketScenes }[here][scene].night} cx={cx} cy={cy} open={here === 'orchard' ? { left: ranch.open } : here === 'plaza' ? { right: fishery.open } : here === 'fishery' ? { right: mine.open } : here === 'mine' ? { right: mill.open } : undefined} />
+          {fireworks && nightShow && (
+            <View style={[StyleSheet.absoluteFill, { zIndex: 61 }]} pointerEvents="none">
+              <Fireworks w={w} h={h} />
+            </View>
+          )}
           <Shows shows={g.shows} w={w} h={h} cx={cx} cy={cy} scale={scale} goldRef={wide ? panelGoldRef : goldRef} />
         </View>
       </View>

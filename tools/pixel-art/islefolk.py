@@ -299,4 +299,20 @@ def knife(d):     # 정육 칼
 
 
 icon(hand, 'ranch_hand'); icon(tag, 'ranch_tag'); icon(knife, 'ranch_knife')
+
+
+# ---------- 축제 트로피 24px (금 · 은 · 동) ----------
+def trophy(c0, c1, c2):
+    def draw(d):
+        d.r(6, 3, 12, 8, c1); d.r(7, 11, 10, 2, c1); d.r(9, 13, 6, 1, c1)     # 잔
+        d.r(6, 3, 12, 2, c0); d.r(7, 5, 2, 6, c0)                              # 빛
+        d.r(15, 5, 3, 7, c2); d.r(9, 12, 8, 1, c2)                             # 그늘
+        d.r(3, 4, 3, 1, c1); d.r(3, 4, 1, 4, c1); d.r(4, 8, 2, 1, c1)           # 손잡이
+        d.r(18, 4, 3, 1, c1); d.r(20, 4, 1, 4, c1); d.r(18, 8, 2, 1, c1)
+        d.r(11, 14, 2, 3, c2); d.r(8, 17, 8, 2, c1); d.r(7, 19, 10, 2, '#8a5a3a'); d.r(7, 19, 10, 1, '#a87a4a')
+        d.px([(12, 6), (11, 7), (12, 7), (13, 7), (12, 8)], '#ffffff')          # 별
+    return draw
+icon(trophy('#fff2a0', '#f0c030', '#c08a18'), 'trophy_1')
+icon(trophy('#ffffff', '#c8d0dc', '#8a94a8'), 'trophy_2')
+icon(trophy('#f8c8a0', '#d08a50', '#9a5a30'), 'trophy_3')
 print('isle folk · meats →', out)
