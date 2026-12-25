@@ -55,7 +55,7 @@ export const ISLE_TOOLS: Record<IsleToolId, { label: string; isle: 'mine' | 'fis
     tiers: [{ cost: 3, price: 0 }, { cost: 2, price: 600 }, { cost: 2, price: 1800, bonus: 0.15 }, { cost: 1, price: 4000, bonus: 0.3 }],
   },
   net: {
-    label: '뜰채', isle: 'fishery', sprite: 'net_tool', work: '통발 걷기', more: '물고기 하나 더', side: '미끼 넣기',
+    label: '뜰채', isle: 'fishery', sprite: 'net_tool', work: '그물 걷기', more: '물고기 10% 더 건질 확률',
     tiers: [{ cost: 2, price: 0, sub: 1 }, { cost: 1, price: 500, sub: 0 }, { cost: 1, price: 1500, bonus: 0.15, sub: 0 }, { cost: 1, price: 3500, bonus: 0.3, sub: 0 }],
   },
   basket: {
@@ -73,6 +73,8 @@ export const isleToolSprite = (t: IsleToolId, level: number): SpriteName => (lev
 export function isleTierLines(t: IsleToolId, level: number) {
   const { cost, bonus, sub } = ISLE_TOOLS[t].tiers[level]
   const { work, more, side } = ISLE_TOOLS[t]
+  // 그물 걷기는 늘 하루 기력을 다 쓴다: 뜰채는 더 건질 확률만 오른다.
+  if (t === 'net') return [`${work}: 하루 기력 전부`, ...(bonus ? [`${more} ${bonus * 100}%`] : [])]
   return [`${work} 기력 ${cost}`, ...(side && sub !== undefined ? [`${side} 기력 ${sub}`] : []), ...(bonus ? [`${more} ${bonus * 100}%`] : [])]
 }
 

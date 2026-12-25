@@ -16,7 +16,6 @@ export const FISH: Record<FishId, Info> = {
   seadrake: { name: '바다뱀 새끼', price: 80, season: '', ripe: 'seadrake_ripe', top: 'seadrake_top', rare: 'storm_drake', legend: 'leviathan', magic: true },
 }
 export const FISH_IDS = Object.keys(FISH) as FishId[]
-const PLAIN = FISH_IDS.filter((f) => !FISH[f].magic)
 const MAGIC = FISH_IDS.filter((f) => FISH[f].magic)
 
 type RareInfo = { name: string; grade: 1 | 2 | 3 | 4; fame: number; color: string; desc: string; from: string }
@@ -56,39 +55,44 @@ export const FISH_RARES = {
 } satisfies Record<string, RareInfo>
 export type FishRareId = keyof typeof FISH_RARES
 
-/* ---------- 미끼 · 통발 ---------- */
-
-export type BaitId = 'worm' | 'shiny' | 'magic'
-/** boost: 고급 이상 등급 확률에 곱하는 값. magic: 판타지 물고기가 들 확률. */
-export const BAITS: Record<BaitId, { name: string; price: Price; boost: number; magic: number; desc: string }> = {
-  worm: { name: '지렁이', price: { gold: 5 }, boost: 1, magic: 0, desc: '평범한 물고기' },
-  shiny: { name: '반짝이 미끼', price: { gold: 20 }, boost: 1.5, magic: 0, desc: '좋은 등급 ×1.5' },
-  magic: { name: '마법 미끼', price: { diamonds: 2 }, boost: 1.2, magic: 0.35, desc: '판타지 물고기가 든다' },
-}
-export const BAIT_IDS = Object.keys(BAITS) as BaitId[]
+/* ---------- 양식: 연못 그물 ---------- */
+// 연못에 그물을 치고 치어를 풀어 두면, 묵혀 둘수록 물고기가 빨리 늘어나다 상한에서 멈춘다.
+// 걷을 때는 그날 기력을 전부 쓴다 (기력이 가득일 때만 걷을 수 있다).
 
 export const FISHERY_LEVEL = 20
 export const FISHERY_PRICE = 2000
-export const TRAP_SLOTS = 6
-/** 미끼를 넣고 이만큼 밤이 지나면 물고기가 든다. */
-export const TRAP_NIGHTS = 2
-/** 통발을 걷을 때 드는 기력. */
-export const PULL_COST = 2
 
-/** nights: 미끼를 넣은 뒤 지난 밤 (TRAP_NIGHTS 에서 멈춤). */
-export type Trap = { bait: BaitId; nights: number }
-export const isFull = (t: Trap) => t.nights >= TRAP_NIGHTS
-export const growTrap = (t: Trap): Trap => (isFull(t) ? t : { ...t, nights: t.nights + 1 })
-
-/** 통발에 든 물고기 종류. 마법 미끼면 가끔 판타지 물고기, 아니면 제철 물고기가 잘 든다. magicBonus: 안개 낀 날 더하는 판타지 확률. */
-export function catchFish(bait: BaitId, season: string, rnd: () => number = Math.random, magicBonus = 0): FishId {
-  if (rnd() < BAITS[bait].magic + magicBonus) return MAGIC[Math.floor(rnd() * MAGIC.length)]
-  const ripe = PLAIN.find((f) => FISH[f].season === season)
-  if (ripe && rnd() < 0.55) return ripe
-  return PLAIN[Math.floor(rnd() * PLAIN.length)]
+export type FryId = 'carp' | 'trout' | 'salmon' | 'smelt' | 'magic'
+/** 치어: 풀면 그 물고기가 자란다. 마법 치어는 비늘 물고기 · 바다뱀 새끼가 섞여 자란다. */
+export const FRY: Record<FryId, { name: string; price: Price; fish: FishId | null }> = {
+  carp: { name: '붕어 치어', price: { gold: 40 }, fish: 'carp' },
+  trout: { name: '송어 치어', price: { gold: 60 }, fish: 'trout' },
+  salmon: { name: '연어 치어', price: { gold: 80 }, fish: 'salmon' },
+  smelt: { name: '빙어 치어', price: { gold: 30 }, fish: 'smelt' },
+  magic: { name: '마법 치어', price: { diamonds: 3 }, fish: null },
 }
-export const catchCount = (fish: FishId, season: string) => (FISH[fish].season === season ? 2 : 1)
+export const FRY_IDS = Object.keys(FRY) as FryId[]
 
-/** lastBait: 통발마다 마지막으로 넣은 미끼 (수달 도깨비가 다시 넣는다). */
-export type FisheryState = { open: boolean; traps: (Trap | null)[]; bait: Record<BaitId, number>; lastBait?: (BaitId | null)[] }
-export const emptyFishery = (): FisheryState => ({ open: false, traps: Array(TRAP_SLOTS).fill(null), bait: { worm: 0, shiny: 0, magic: 0 } })
+/** 처음 푼 치어 수, 하룻밤마다 불어나는 배수, 그물에 들 수 있는 최대 수. 제철 물고기는 더 잘 불어난다. */
+export const POND_START = 4
+export const POND_GROW = 1.35
+export const POND_CAP = 60
+export const SEASON_GROW = 1.2
+
+/** days: 치어를 푼 뒤 지난 밤. extra: 수달 도깨비가 더 늘려 준 수. */
+export type Pond = { fry: FryId; days: number; extra: number }
+const inSeasonFry = (fry: FryId, season: string) => FRY[fry].fish !== null && FISH[FRY[fry].fish!].season === season
+/** 지금 그물에 든 물고기 수. */
+export const pondCount = (p: Pond, season: string) => Math.min(POND_CAP, Math.round(POND_START * POND_GROW ** p.days * (inSeasonFry(p.fry, season) ? SEASON_GROW : 1)) + p.extra)
+export const pondFull = (p: Pond, season: string) => pondCount(p, season) >= POND_CAP
+
+/** 걷은 물고기 한 마리의 종류. 마법 치어면 판타지 물고기, 안개 낀 날은 가끔 판타지 물고기가 섞인다. */
+export function pondFish(p: Pond, rnd: () => number = Math.random, magicBonus = 0): FishId {
+  const plain = FRY[p.fry].fish
+  if (!plain || rnd() < magicBonus) return MAGIC[Math.floor(rnd() * MAGIC.length)]
+  return plain
+}
+
+/** traps · bait · lastBait: 옛 통발 저장 (쓰지 않음). */
+export type FisheryState = { open: boolean; pond?: Pond | null; traps?: unknown[]; bait?: Record<string, number>; lastBait?: unknown[] }
+export const emptyFishery = (): FisheryState => ({ open: false, pond: null })

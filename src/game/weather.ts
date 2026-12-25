@@ -17,14 +17,14 @@ export const FOG_CHANCE = 0.12
 export const STORM_BENDS = 2
 /** 무지개 뜬 날 좋은 등급이 나올 확률 배수. */
 export const RAINBOW_BOOST = 1.5
-/** 안개 낀 날 통발에 판타지 물고기가 들 확률이 이만큼 오른다. */
+/** 안개 낀 날 그물을 걷으면 판타지 물고기가 섞일 확률. */
 export const FOG_MAGIC = 0.15
 
 export const WEATHER_INFO: Record<Special, { name: string; note: string; color: string }> = {
   storm: { name: '폭풍', note: '폭풍이 몰아쳤어요! 쓰러진 작물은 일반 등급만 나와요.', color: '#4a5a8a' },
   rainbow: { name: '무지개', note: '무지개가 떴어요! 오늘 수확은 좋은 등급이 더 잘 나와요.', color: '#c8508a' },
   heat: { name: '폭염', note: '폭염이에요! 물을 두 번 줘야 하지만, 그만큼 쑥쑥 자라요.', color: '#e0702a' },
-  fog: { name: '안개', note: '안개가 꼈어요. 어장 통발에 판타지 물고기가 들기 쉬워요.', color: '#6a7a8a' },
+  fog: { name: '안개', note: '안개가 꼈어요. 오늘 그물을 걷으면 판타지 물고기가 섞이기 쉬워요.', color: '#6a7a8a' },
 }
 
 /** 내일 날씨. season: 내일의 계절, rainToday: 오늘 비가 왔는지. */

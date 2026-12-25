@@ -3,7 +3,6 @@ import { Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type N
 import { CROPS, DRAG_UNLOCK_LEVEL, dragSlotCost, type TOOLS, type CropId, type SpriteName, type Tool } from '../game/data'
 import { DIG_COST, FRUITS, PICK_COST, PRUNE_COST, TREE_PRICE, fruitsAt, type FruitId } from '../game/orchard'
 import { inSeason } from '../game/shop'
-import { BAITS, BAIT_IDS, PULL_COST, type BaitId } from '../game/fishery'
 import type { OrchardTool } from './Orchard'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated'
 import Medallion from './Medallion'
@@ -341,38 +340,6 @@ export function OrchardToolbar({ tool, setTool, season, onSleep, unit, width, ba
         <View style={{ flex: 2, flexDirection: 'row', gap: GAP }}>
           {orchardTools(pruneCost).map((t) => (
             <ToolButton key={t.id} t={t} on={tool === t.id} onPress={() => setTool(t.id as OrchardTool)} />
-          ))}
-        </View>
-      </Trim>
-      <View style={styles.sleep}>
-        <SleepButton unit={unit} onPress={onSleep} />
-      </View>
-    </View>
-  )
-}
-
-/** 어장 도구: 미끼를 골라 두고 빈 통발을 누르면 바로 넣는다 (없으면 사서). 통발 걷기는 물고기가 든 통발을 누를 때. */
-export type FisheryTool = BaitId | 'net'
-const fisheryTools = (pullCost: number): Slot[] => [{ id: 'net', label: '통발 걷기', cost: pullCost }]
-
-/** 어장 도구바: 미끼 셋 (가진 수, 없으면 값) | 통발 걷기. */
-export function FisheryToolbar({ tool, setTool, bait, onSleep, unit, width, bag, pullCost = PULL_COST, baitCost = 1 }: { pullCost?: number; baitCost?: number; tool: FisheryTool; setTool: (t: FisheryTool) => void; bait: Record<BaitId, number>; onSleep: () => void; unit: number; width: number; bag?: ReactNode }) {
-  const gridWidth = Math.min(width * 0.7, width - 168, 445)
-  const baits: Slot[] = BAIT_IDS.map((id) => {
-    const p = BAITS[id].price
-    return { id, label: `${BAITS[id].name} ${bait[id]}`, cost: baitCost, sprite: `bait_${id}` as SpriteName, price: bait[id] ? undefined : (p.gold ?? 0) || undefined }
-  })
-  return (
-    <View style={styles.bar} pointerEvents="box-none">
-      <View style={styles.left} pointerEvents="box-none">
-        {bag}
-      </View>
-      <Trim corner={2} lip={4} style={[styles.grid, { width: gridWidth }]}>
-        <SeedStrip seeds={baits} what="미끼" tool={tool} setTool={(id) => setTool(id as FisheryTool)} ripe={() => false} />
-        <Divider />
-        <View style={{ flex: 1, flexDirection: 'row', gap: GAP }}>
-          {fisheryTools(pullCost).map((t) => (
-            <ToolButton key={t.id} t={t} on={tool === t.id} onPress={() => setTool(t.id as FisheryTool)} />
           ))}
         </View>
       </Trim>

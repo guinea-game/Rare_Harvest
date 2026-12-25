@@ -97,11 +97,11 @@ import {
   type VillageState,
 } from './companions'
 import { MARKET_LEVEL, MARKET_PRICE, SHELF_MAX, payDay, sellDay, workerOf, type MarketState } from './market'
-import { ACORN_PER_APPLE, dailySnack, GOLEM_CLEAR, MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, FLUFF_PER_WOOL, MONSTER_LEVEL, OTTER_PER_FISH, SLIME_WATER, TAME_HEARTS, UPGRADES, isOn, levelOf, needsSnack, type MonsterId } from './monsters'
+import { ACORN_PER_APPLE, dailySnack, GOLEM_CLEAR, MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, FLUFF_PER_WOOL, MONSTER_LEVEL, OTTER_GROW, SLIME_WATER, TAME_HEARTS, UPGRADES, isOn, levelOf, needsSnack, type MonsterId } from './monsters'
 import { LETTERS, RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
-import { BAITS, FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, TRAP_NIGHTS, catchCount, catchFish, growTrap, isFull, type BaitId, type FisheryState } from './fishery'
+import { FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, FRY, POND_CAP, pondCount, pondFish, type FishId, type FryId, type FisheryState } from './fishery'
 import { GROW_DAYS, MEATS, goodCount, growLeft, isGrown, meatOf, meatYield, penName, type MeatId, ANIMALS, GOODS, GOOD_IDS, HAY_PER_WHEAT, HAY_PRICE, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, loveBoost, newPen, nightPen, type AnimalId, type RanchState } from './ranch'
 import { FRUITS, ORCHARD_LEVEL, ORCHARD_PRICE, PICK_COST, PRUNE_AGE, TREE_DAYS, TREE_PRICE, FRUIT_IDS, FRUIT_LEVEL, DIG_COST, needsDig, bearing, canPrune, fruitsAt, treeExpansion, fruitLeft, fruitOrderDays, growTree, isRipe, ripen, type FruitId, type OrchardState, type Tree } from './orchard'
 import {
@@ -323,7 +323,6 @@ export function useFarmGame() {
   const tool2 = (t: IsleToolId) => isleTool(extras.isleTools, t)
   /** 묘목 심기 · 미끼 넣기 기력 (바구니 · 뜰채를 강화하면 준다). */
   const plantCost = tool2('basket').sub ?? 2
-  const baitCost = tool2('net').sub ?? 1
   const extra = (t: IsleToolId) => Math.random() < (tool2(t).bonus ?? 0)
   const levelXp = xp - xpForLevel(level)
   const levelXpNeed = xpForLevel(level + 1) - xpForLevel(level)
@@ -897,7 +896,8 @@ export function useFarmGame() {
     // Lv.3 은 간식을 이틀에 한 번만 먹는다. 꺼 두면 일도 안 하고 간식도 안 먹는다.
     const mons = extras.monsters
     const lv = (m: MonsterId) => levelOf(mons[m]) - 1
-    const islandOpen: Record<MonsterId, boolean> = { slime: true, acorn: extras.orchard.open, otter: extras.fishery.open, golem: extras.mine.open, fluff: extras.ranch.open }
+    // 수달은 그물을 풀어 둔 동안만 일한다 (그물이 없으면 간식도 안 먹는다).
+    const islandOpen: Record<MonsterId, boolean> = { slime: true, acorn: extras.orchard.open, otter: extras.fishery.open && !!extras.fishery.pond, golem: extras.mine.open, fluff: extras.ranch.open }
     const foodLeft = (f: Ingredient) => (isOre(f) ? extras.mine.ores[f.slice(4) as OreId] : inventory[f][0])
     const eats = Object.fromEntries(MONSTER_IDS.map((m) => [m, dailySnack(m) && needsSnack(mons[m], next)])) as Record<MonsterId, boolean>
     const works = Object.fromEntries(MONSTER_IDS.map((m) => [m, mons[m].tamed && isOn(mons[m]) && islandOpen[m] && (!eats[m] || foodLeft(MONSTERS[m].food) > 0)])) as Record<MonsterId, boolean>
@@ -1129,10 +1129,14 @@ export function useFarmGame() {
       const letter = { text: pick(LETTERS), gold: Math.round((20 + Math.random() * 40) * rankNow / 10) * 10, diamonds: Math.random() < 0.1 ? 1 : 0 }
       setExtras((x) => ({ ...x, castle: { ...x.castle, letter } }))
     }
-    let traps = extras.fishery.traps.map((t) => t && growTrap(t))
-    const filled = traps.filter((t, i) => t && isFull(t) && !isFull(extras.fishery.traps[i]!)).length
-    const bait = extras.fishery.bait
-    if (traps.some(Boolean)) setFishery({ traps, bait })
+    // 연못 그물: 밤마다 물고기가 불어나고, 수달 도깨비가 일하면 더 늘린다.
+    const pond = extras.fishery.pond
+    if (pond) {
+      const before = pondCount(pond, season)
+      const grown = { ...pond, days: pond.days + 1, extra: pond.extra + (works.otter ? OTTER_GROW[lv('otter')] : 0) }
+      setFishery({ pond: grown })
+      if (pondCount(grown, season) >= POND_CAP && before < POND_CAP) addLog({ day: next, who: '어장', text: `그물이 물고기로 가득 찼다 (${POND_CAP}마리). 더는 늘지 않는다.`, kind: 'system' })
+    }
     const robbed = extras.event?.kind === 'wolf' ? extras.ranch.pens.findIndex((p) => p?.fed) : -1
     let pens = extras.ranch.pens.map((p, i) => p && nightPen(i === robbed ? { ...p, fed: false } : p))
     const laidGoods = pens.filter((p, i) => p?.ready && !extras.ranch.pens[i]?.ready).length
@@ -1156,7 +1160,6 @@ export function useFarmGame() {
     }
     setExtras((x) => ({ ...x, monsters: Object.fromEntries(MONSTER_IDS.map((m) => [m, { ...x.monsters[m], fed: works[m] && eats[m] ? next : x.monsters[m].fed, ...(m === 'acorn' && { pruned: acornCount }), wild: !x.monsters[m].tamed && islandOpen[m] && level >= MONSTER_LEVEL[m] && Math.random() < APPEAR_CHANCE }])) as typeof x.monsters }))
     if (robbed >= 0) addLog({ day: next, who: '목장', text: `늑대가 ${ANIMALS[pens[robbed]!.animal].name}의 먹이를 훔쳐 먹었다.`, kind: 'system' })
-    if (filled) addLog({ day: next, who: '어장', text: `통발 ${filled}개에 물고기가 들었다.`, kind: 'system' })
     if (laidGoods) addLog({ day: next, who: '목장', text: `동물 ${laidGoods}마리가 산물을 내놓았다.`, kind: 'system' })
     // 의뢰: 기한을 하루 줄이고, 거래 중인 손님은 의뢰가 없으면 새로 보낼 수 있다.
     const kept = orders.map((o) => ({ ...o, daysLeft: o.daysLeft - 1 })).filter((o) => {
@@ -1176,7 +1179,7 @@ export function useFarmGame() {
         ? []
         : [
             ...FRUIT_IDS.filter((f) => bearing(trees, f) > 0).map((f) => ({ crop: f, days: (q: number) => fruitOrderDays(q, bearing(trees, f)) })),
-            ...(traps.some(Boolean) ? FISH_IDS.filter((f) => !FISH[f].magic).map((f) => ({ crop: f, days: (q: number) => q * TRAP_NIGHTS + 4 })) : []),
+            ...(extras.fishery.pond && FRY[extras.fishery.pond.fry].fish ? [FRY[extras.fishery.pond.fry].fish!].map((f) => ({ crop: f, days: (q: number) => q + 5 })) : []),
             ...GOOD_IDS.filter((gd) => pens.some((p) => p && ANIMALS[p.animal].good === gd)).map((gd) => ({ crop: gd, days: (q: number) => q * 2 + 3 })),
           ]
       if (side.length && Math.random() < side.length / (side.length + known.length)) {
@@ -1243,7 +1246,6 @@ export function useFarmGame() {
     else if (news) later(() => flash(news, { color: '#8a5ac0' }), morning)
     else if (gem) later(() => flash('강아지가 다이아몬드를 물어 왔어요!', { icon: 'diamond', color: '#4aa8e0' }), morning)
     else if (bore) later(() => flash('과수원에 열매가 열렸어요!', { icon: 'orchard', color: '#5d9a3a' }), morning)
-    else if (filled) later(() => flash('어장 통발에 물고기가 들었어요!', { icon: 'fishery', color: '#3a8ac8' }), morning)
     else if (laidGoods) later(() => flash('목장 동물들이 산물을 내놓았어요!', { icon: 'ranch', color: '#c8503c' }), morning)
     else if (laid) later(() => flash(`달걀 ${laid}개를 주웠어요! (창고)`, { icon: 'egg', color: '#b87a2a' }), morning)
 
@@ -2114,84 +2116,36 @@ export function useFarmGame() {
     addLog({ day, who: '농사 일지', text: `어장섬으로 다리를 놓았다! (-${FISHERY_PRICE}G)`, kind: 'system' })
     return true
   }
-  const buyBait = (id: BaitId, n = 1) => {
-    const p = BAITS[id].price
-    if (!pay({ gold: (p.gold ?? 0) * n, diamonds: (p.diamonds ?? 0) * n })) return
-    setExtras((x) => ({ ...x, fishery: { ...x.fishery, bait: { ...x.fishery.bait, [id]: x.fishery.bait[id] + n } } }))
-    flash(`${BAITS[id].name} ${n}개를 샀어요.`, { icon: `bait_${id}`, color: '#3a8ac8' })
-  }
-  /** 빈 통발에 미끼를 넣는다. buy: 가진 미끼가 없으면 하나 사서 바로 넣는다. */
-  const setTrap = (slot: number, bait: BaitId, buy = false) => {
-    const f = extras.fishery
-    if (f.traps[slot]) return false
-    const have = f.bait[bait] > 0
-    if (!have && !buy) {
-      flash(`${BAITS[bait].name}가 없어요. 광장 상점에서 살 수 있어요.`)
-      return false
-    }
-    if (stamina < baitCost) {
-      flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
-      return false
-    }
-    if (!have && !pay(BAITS[bait].price)) return false
-    setStamina((v) => v - baitCost)
-    const lastBait = [...(f.lastBait ?? Array(f.traps.length).fill(null))]
-    lastBait[slot] = bait
-    setFishery({ traps: f.traps.map((t, i) => (i === slot ? { bait, nights: 0 } : t)), bait: { ...f.bait, [bait]: have ? f.bait[bait] - 1 : 0 }, lastBait })
-    float(TRAP_FLOAT + slot, '퐁당!')
+  /** 연못에 그물을 치고 치어를 푼다 (그물이 비어 있을 때). */
+  const releaseFry = (fry: FryId) => {
+    if (extras.fishery.pond) return false
+    if (!pay(FRY[fry].price)) return false
+    setFishery({ pond: { fry, days: 0, extra: 0 } })
+    addLog({ day, who: '어장', text: `연못에 그물을 치고 ${FRY[fry].name}를 풀었다.`, kind: 'system' })
+    float(TRAP_FLOAT, '퐁당!')
+    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
     return true
   }
-  /** 물고기가 든 통발을 걷는다. 아직이면 며칠 남았는지 알려 준다. */
-  const pullTrap = (slot: number) => {
-    const { traps } = extras.fishery
-    const t = traps[slot]
-    if (!t) return
-    if (!isFull(t)) return flash(`물고기가 들려면 ${TRAP_NIGHTS - t.nights}일 남았어요.`)
-    const pullCost = tool2('net').cost
-    if (stamina < pullCost) return tired()
-    setStamina((v) => v - pullCost)
-    setFishery({ traps: traps.map((x, i) => (i === slot ? null : x)) })
-    const fish = catchFish(t.bait, season, Math.random, weather === 'fog' ? FOG_MAGIC : 0)
-    const grades = Array.from({ length: catchCount(fish, season) + (extra('net') ? 1 : 0) }, () => rollGrade(fish, harvests, extras.grown[fish] ?? 0, undefined, BAITS[t.bait].boost, level))
-    gather(fish, grades, TRAP_FLOAT + slot, FISH[fish].name)
-  }
-
-  /** 수달 도깨비를 누르면: 다 찬 통발을 한 번에 걷는다 (기력 안 듦). 걷은 물고기 수만큼 붕어를 먹고, 붕어가 없으면 멈춘다.
-   * 돌려주는 값: 걷은 통발 수 (못 걷었으면 0). */
-  const otterCollect = () => {
-    const mon = extras.monsters.otter
-    if (!mon.tamed || !isOn(mon) || !extras.fishery.open) return 0
-    const per = OTTER_PER_FISH[levelOf(mon) - 1]
-    let caught = mon.caught ?? 0
-    let carps = 0
-    let hungry = false
-    let pulled = 0
-    const traps = extras.fishery.traps.map((t, slot) => {
-      if (!t || !isFull(t) || hungry) return t
-      if (caught >= per) {
-        if (inventory.carp[0] - carps < 1) {
-          hungry = true
-          return t
-        }
-        carps++
-        caught -= per
-      }
-      const fish = catchFish(t.bait, season, Math.random, weather === 'fog' ? FOG_MAGIC : 0)
-      const grades = Array.from({ length: catchCount(fish, season) + (extra('net') ? 1 : 0) }, () => rollGrade(fish, harvests, extras.grown[fish] ?? 0, undefined, BAITS[t.bait].boost, level))
-      gather(fish, grades, TRAP_FLOAT + slot, FISH[fish].name)
-      caught += grades.length
-      pulled++
-      return null
-    })
-    if (!pulled) {
-      if (hungry) flash('수달 도깨비가 배고파해요. 붕어(일반)가 있어야 더 걷어요.')
-      return 0
+  /** 그물을 걷는다: 그날 기력을 전부 쓴다 (기력이 가득일 때만). */
+  const pullNet = () => {
+    const p = extras.fishery.pond
+    if (!p) return false
+    if (stamina < MAX_STAMINA) {
+      flash(`그물 걷기는 하루 기력을 다 써요. 기력이 가득할 때(${MAX_STAMINA}) 걷을 수 있어요.`)
+      return false
     }
-    setFishery({ traps })
-    if (carps) setInventory((inv) => ({ ...inv, carp: { ...inv.carp, 0: inv.carp[0] - carps } }))
-    setExtras((x) => ({ ...x, monsters: { ...x.monsters, otter: { ...x.monsters.otter, caught } } }))
-    flash(`수달 도깨비가 통발 ${pulled}개를 걷었어요!${carps ? ` (붕어 ${carps}개를 먹었어요)` : ''}${hungry ? ' 붕어가 없어서 나머지는 못 걷었어요.' : ''}`)
-    return pulled
+    const base = pondCount(p, season)
+    const n = base + (extra('net') ? Math.ceil(base * 0.1) : 0)
+    setStamina(0)
+    setFishery({ pond: null })
+    const by: Partial<Record<FishId, Grade[]>> = {}
+    for (let i = 0; i < n; i++) {
+      const fish = pondFish(p, Math.random, weather === 'fog' ? FOG_MAGIC : 0)
+      ;(by[fish] ??= []).push(rollGrade(fish, harvests, extras.grown[fish] ?? 0, undefined, 1, level))
+    }
+    for (const f of Object.keys(by) as FishId[]) gather(f, by[f]!, TRAP_FLOAT, FISH[f].name)
+    addLog({ day, who: '어장', text: `그물을 걷어 물고기 ${n}마리를 건졌다. 하루 기력을 다 썼다.`, kind: 'system' })
+    return true
   }
 
   /** 구름 양을 누르면: 동물들이 내놓은 산물을 한 번에 걷는다 (기력 안 듦). 걷은 산물 수만큼 양털을 먹고, 양털이 없으면 멈춘다.
@@ -2671,7 +2625,6 @@ export function useFarmGame() {
     sellMeat,
     golemBreak,
     fluffCollect,
-    otterCollect,
     readMail,
     takeMailGift,
     answerMail,
@@ -2680,7 +2633,6 @@ export function useFarmGame() {
     buyFertPlus,
     isleCost: (t: IsleToolId) => tool2(t).cost,
     plantCost,
-    baitCost,
     setProfile,
     toolPrice,
     treePrice,
@@ -2771,9 +2723,8 @@ export function useFarmGame() {
     expandOrchard,
     pickTree,
     openFishery,
-    buyBait,
-    setTrap,
-    pullTrap,
+    releaseFry,
+    pullNet,
     openRanch,
     buyAnimal,
     buyHay,
