@@ -19,7 +19,7 @@ import Dim from './Dim'
 import Farmyard from './Farmyard'
 import { EventChip, EventGuest, GoldenButterfly, MerchantModal } from './Events'
 import { AnimalModal, BaitModal, FISHERY_BRIDGE, Fishery, LostSheep, MINE_BRIDGE, Mine, RANCH_BRIDGE, Ranch } from './Islands'
-import { BridgeModal, Orchard, PlantModal, type OrchardTool } from './Orchard'
+import { BridgeModal, Orchard, TreeExpandModal, type OrchardTool } from './Orchard'
 import { Shows, useShake } from './Shows'
 import TitleScreen from './TitleScreen'
 import Weather from './Weather'
@@ -200,7 +200,7 @@ export default function GameScreen() {
     return () => sub.remove()
   }, [refreshToday])
   /** 과수원 창: 다리 놓기, 또는 묘목을 심을 자리 번호. */
-  const [orchardAsk, setOrchardAsk] = useState<'bridge' | number | null>(null)
+  const [orchardAsk, setOrchardAsk] = useState<'bridge' | 'expand' | null>(null)
   const [orchardTool, setOrchardTool] = useState<OrchardTool>('picker')
   const [fisheryTool, setFisheryTool] = useState<FisheryTool>('worm')
   const { event } = g.extras
@@ -412,7 +412,7 @@ export default function GameScreen() {
           </>
         ) : here === 'orchard' ? (
           <>
-            <Orchard g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} tool={orchardTool} onPlant={setOrchardAsk} onBag={() => setTab('bag')} />
+            <Orchard g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} tool={orchardTool} onBag={() => setTab('bag')} onExpand={() => setOrchardAsk('expand')} locate={pan.locate} />
             {/* 농장으로 건너가는 줄다리 앞. */}
             <Signpost label="농장" x={Math.min(cx + 290, w - edges.right - unit - 36)} y={cy + 32} onPress={() => go('farm')} />
             {seen.ranch && <Signpost label="목장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 4} old={!ranch.open} dot={ranch.pens.some((p) => p?.ready)} onPress={() => (ranch.open ? go('ranch') : setRanchAsk('bridge'))} />}
@@ -591,7 +591,7 @@ export default function GameScreen() {
           <SleepHint.Provider value={g.sleepHint}>
           <View style={[styles.toolbar, { left: edges.left, right: edges.right, bottom: edges.bottom }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
             {here === 'orchard' ? (
-              <OrchardToolbar treePrice={g.treePrice} pruneCost={g.isleCost('basket')} plantCost={g.plantCost} tool={orchardTool} setTool={setOrchardTool} season={g.season} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
+              <OrchardToolbar drag={{ visible: g.diamonds > 0 || g.dragSlots > 0, slots: g.dragSlots, diamonds: g.diamonds, onUpgrade: g.upgradeDrag }} level={g.level} treePrice={g.treePrice} pruneCost={g.isleCost('basket')} plantCost={g.plantCost} tool={orchardTool} setTool={setOrchardTool} season={g.season} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
             ) : here === 'fishery' ? (
               <FisheryToolbar pullCost={g.isleCost('net')} baitCost={g.baitCost} tool={fisheryTool} setTool={setFisheryTool} bait={fishery.bait} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
             ) : away ? (
@@ -820,9 +820,7 @@ export default function GameScreen() {
           )}
           {typeof fishAsk === 'number' && <BaitModal g={g} onClose={() => setFishAsk(null)} onPick={(b, buy) => g.setTrap(fishAsk, b, buy) && setFishAsk(null)} />}
           {typeof ranchAsk === 'number' && <AnimalModal g={g} onClose={() => setRanchAsk(null)} onPick={(a) => g.buyAnimal(ranchAsk, a) && setRanchAsk(null)} />}
-          {typeof orchardAsk === 'number' && (
-            <PlantModal gold={g.gold} season={g.season} price={g.treePrice} onClose={() => setOrchardAsk(null)} onPlant={(f) => g.plantTree(orchardAsk, f) && setOrchardAsk(null)} />
-          )}
+          {orchardAsk === 'expand' && <TreeExpandModal level={g.level} gold={g.gold} open={g.extras.orchard.trees.length} onClose={() => setOrchardAsk(null)} onConfirm={() => g.expandOrchard() && setOrchardAsk(null)} />}
 
           {showUnlock && g.pendingUnlock && (
             <UnlockModal level={g.pendingUnlock.level} options={g.pendingUnlock.options} onChoose={g.chooseUnlock} />

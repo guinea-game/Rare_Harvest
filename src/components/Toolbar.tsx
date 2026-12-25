@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native'
 import { CROPS, DRAG_UNLOCK_LEVEL, dragSlotCost, type TOOLS, type CropId, type SpriteName, type Tool } from '../game/data'
-import { FRUITS, FRUIT_IDS, PICK_COST, PRUNE_COST, TREE_PRICE, type FruitId } from '../game/orchard'
+import { DIG_COST, FRUITS, PICK_COST, PRUNE_COST, TREE_PRICE, fruitsAt, type FruitId } from '../game/orchard'
 import { inSeason } from '../game/shop'
 import { BAITS, BAIT_IDS, PULL_COST, type BaitId } from '../game/fishery'
 import type { OrchardTool } from './Orchard'
@@ -323,15 +323,20 @@ const orchardTools = (pruneCost: number): Slot[] => [
 ]
 
 /** 과수원 도구바: 키우는 순서대로 묘목 (3칸, 빈자리나 밑동을 누르면 바로 심는다) | 가지치기 · 과일 따기. */
-export function OrchardToolbar({ tool, setTool, season, onSleep, unit, width, bag, treePrice = TREE_PRICE, pruneCost = PRUNE_COST, plantCost = 2 }: { treePrice?: number; pruneCost?: number; plantCost?: number; tool: OrchardTool; setTool: (t: OrchardTool) => void; season: string; onSleep: () => void; unit: number; width: number; bag?: ReactNode }) {
+export function OrchardToolbar({ tool, setTool, season, onSleep, unit, width, bag, level, drag, treePrice = TREE_PRICE, pruneCost = PRUNE_COST, plantCost = 2 }: { /** 농부 레벨: 풀린 묘목만 보인다. */ level: number; /** 드래그 농사 (밭과 같은 칸 수로 나무를 쓸어 심고 딴다). */ drag?: DragProps; treePrice?: number; pruneCost?: number; plantCost?: number; tool: OrchardTool; setTool: (t: OrchardTool) => void; season: string; onSleep: () => void; unit: number; width: number; bag?: ReactNode }) {
   const gridWidth = Math.min(width * 0.7, width - 168, 445)
   return (
     <View style={styles.bar} pointerEvents="box-none">
       <View style={styles.left} pointerEvents="box-none">
         {bag}
+        {drag?.visible && <DragPanel {...drag} />}
       </View>
       <Trim corner={2} lip={4} style={[styles.grid, { width: gridWidth }]}>
-        <SeedStrip seeds={FRUIT_IDS.map((id) => ({ id, label: FRUITS[id].tree, cost: plantCost, price: treePrice }))} what="묘목" tool={tool} setTool={(id) => setTool(id as OrchardTool)} ripe={(id) => FRUITS[id as FruitId].season === season} />
+        <View style={{ flex: 1 }}>
+          <ToolButton t={{ id: 'shovel', label: '삽', cost: DIG_COST }} on={tool === 'shovel'} onPress={() => setTool('shovel')} />
+        </View>
+        <Divider />
+        <SeedStrip seeds={fruitsAt(level).map((id) => ({ id, label: FRUITS[id].tree, cost: plantCost, price: treePrice }))} what="묘목" tool={tool} setTool={(id) => setTool(id as OrchardTool)} ripe={(id) => FRUITS[id as FruitId].season === season} />
         <Divider />
         <View style={{ flex: 2, flexDirection: 'row', gap: GAP }}>
           {orchardTools(pruneCost).map((t) => (

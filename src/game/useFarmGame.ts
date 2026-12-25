@@ -101,7 +101,7 @@ import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type 
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
 import { BAITS, FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, TRAP_NIGHTS, catchCount, catchFish, growTrap, isFull, type BaitId, type FisheryState } from './fishery'
 import { ANIMALS, GOODS, GOOD_IDS, HAY_PER_WHEAT, HAY_PRICE, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, loveBoost, newPen, nightPen, type AnimalId, type RanchState } from './ranch'
-import { FRUITS, ORCHARD_LEVEL, ORCHARD_PRICE, PICK_COST, PRUNE_AGE, TREE_DAYS, TREE_PRICE, FRUIT_IDS, bearing, canPrune, fruitLeft, fruitOrderDays, growTree, isRipe, ripen, type FruitId, type OrchardState, type Tree } from './orchard'
+import { FRUITS, ORCHARD_LEVEL, ORCHARD_PRICE, PICK_COST, PRUNE_AGE, TREE_DAYS, TREE_PRICE, FRUIT_IDS, FRUIT_LEVEL, DIG_COST, needsDig, bearing, canPrune, fruitsAt, treeExpansion, fruitLeft, fruitOrderDays, growTree, isRipe, ripen, type FruitId, type OrchardState, type Tree } from './orchard'
 import {
   CHICKEN,
   CHICKEN_MAX,
@@ -304,8 +304,8 @@ export function useFarmGame() {
   const weather = extras.weather
   /** 창고와 도감에 줄이 있는 것: 해금한 작물 + (다리를 놓았으면) 과일. */
   const produce = useMemo<ProduceId[]>(
-    () => [...unlocked, ...(extras.orchard.open ? FRUIT_IDS : []), ...(extras.fishery.open ? FISH_IDS : []), ...(extras.ranch.open ? GOOD_IDS : [])],
-    [unlocked, extras.orchard.open, extras.fishery.open, extras.ranch.open],
+    () => [...unlocked, ...(extras.orchard.open ? fruitsAt(levelFromXp(xp)) : []), ...(extras.fishery.open ? FISH_IDS : []), ...(extras.ranch.open ? GOOD_IDS : [])],
+    [unlocked, extras.orchard.open, extras.fishery.open, extras.ranch.open, xp],
   )
   /** 받을 수 있는 도감 보상이 있는지 (도감 버튼의 점). */
   const canClaim = produce.some((c) => claimable(c, found, extras.bookRewards[c] ?? 0))
@@ -436,6 +436,12 @@ export function useFarmGame() {
       if (opens(FOLK_LEVEL)) {
         addLog({ day, who: '광장', text: '광장 사람들과 이야기를 나눌 수 있게 됐다.', kind: 'system' })
         flash('광장 사람들에게 말을 걸어 보세요! 부탁도 해 올 거예요.')
+      }
+      // 과수원 묘목도 레벨마다 하나씩 풀린다 (과수원이 열리는 첫 묘목은 다리 놓을 때 안내).
+      for (const f of FRUIT_IDS) {
+        if (f === 'cherry' || !opens(FRUIT_LEVEL[f])) continue
+        addLog({ day, who: '과수원', text: `새 묘목: ${FRUITS[f].tree}를 심을 수 있게 됐다. (제철 ${FRUITS[f].season})`, kind: 'system' })
+        flash(`과수원에 새 묘목! ${FRUITS[f].tree}를 심을 수 있어요.`, { icon: f })
       }
       for (const m of MONSTER_IDS) {
         if (!opens(MONSTER_LEVEL[m])) continue
@@ -1359,8 +1365,52 @@ export function useFarmGame() {
   }
 
   /** 빈자리나 밑동에 묘목을 심는다. */
+  /** 과수원 나무 자리를 한 칸 늘린다 (밭 개간처럼 레벨이 되면 골드를 낸다). */
+  const expandOrchard = () => {
+    const ex = treeExpansion(extras.orchard.trees.length)
+    if (!ex) return false
+    if (level < ex.level) {
+      flash(`Lv.${ex.level}부터 나무 자리를 늘릴 수 있어요.`)
+      return false
+    }
+    if (!pay({ gold: ex.price })) return false
+    setOrchard({ trees: [...extras.orchard.trees, null], grass: [...(extras.orchard.grass ?? []), extras.orchard.trees.length] })
+    addLog({ day, who: '과수원', text: `나무 자리를 하나 더 일궜다. (${extras.orchard.trees.length + 1}자리, -${ex.price}G)`, kind: 'system' })
+    flash(`나무 자리가 늘었어요! 삽으로 풀밭을 일궈 주세요. (${extras.orchard.trees.length + 1}자리)`, { color: '#4f8a2a' })
+    return true
+  }
+
+  /** 삽질: 풀밭은 흙으로 일구고, 밑동은 파내서 빈자리로 만든다. */
+  const digTree = (slot: number) => {
+    const o = extras.orchard
+    const grass = !!o.grass?.includes(slot)
+    const t = o.trees[slot]
+    if (!grass && !t?.stump) {
+      flash(t ? '나무가 자라는 자리는 팔 수 없어요.' : '이미 일군 자리예요. 묘목을 심어 보세요.', { key: 'orchard:dig' })
+      return false
+    }
+    if (stamina < DIG_COST) {
+      tired()
+      return false
+    }
+    setStamina((v) => v - DIG_COST)
+    if (grass) setOrchard({ grass: o.grass!.filter((i) => i !== slot) })
+    else setOrchard({ trees: o.trees.map((x, i) => (i === slot ? null : x)) })
+    float(TREE_FLOAT + slot, grass ? '땅을 일궜다!' : '밑동을 파냈다!')
+    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
+    return true
+  }
+
   const plantTree = (slot: number, fruit: FruitId) => {
-    if (extras.orchard.trees[slot] && !extras.orchard.trees[slot]!.stump) return false
+    if (needsDig(extras.orchard, slot)) {
+      flash(extras.orchard.trees[slot]?.stump ? '밑동을 먼저 삽으로 파내야 심을 수 있어요.' : '풀밭은 먼저 삽으로 일궈야 심을 수 있어요.', { key: 'orchard:need-dig' })
+      return false
+    }
+    if (extras.orchard.trees[slot]) return false
+    if (level < FRUIT_LEVEL[fruit]) {
+      flash(`${FRUITS[fruit].tree}는 Lv.${FRUIT_LEVEL[fruit]}부터 심을 수 있어요.`)
+      return false
+    }
     if (stamina < plantCost) {
       flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
       return false
@@ -1399,7 +1449,7 @@ export function useFarmGame() {
       return { ...inv, [t.fruit]: row }
     })
     addRecent(t.fruit, more ? [grade, 0] : [grade])
-    if (last) addLog({ day, who: '과수원', text: `${f.tree}의 열매를 다 땄다. 밑동에 새 묘목을 심을 수 있다.`, kind: 'system' })
+    if (last) addLog({ day, who: '과수원', text: `${f.tree}의 열매를 다 땄다. 밑동을 삽으로 파내면 새 묘목을 심을 수 있다.`, kind: 'system' })
     if (grade === 0) {
       gainFame(1)
       float(TREE_FLOAT + slot, `+${1 + more} ${f.name}`, 'harvest')
@@ -2584,6 +2634,8 @@ export function useFarmGame() {
     startAuction,
     openOrchard,
     plantTree,
+    digTree,
+    expandOrchard,
     pickTree,
     openFishery,
     buyBait,

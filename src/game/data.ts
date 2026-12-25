@@ -225,8 +225,8 @@ export const SEASON_TIERS: { tier: SeasonTier; grade: 13 | 14 | 15 | 16; season:
   { tier: 'winter', grade: 16, season: '겨울' },
 ]
 export const isSeasonal = (grade: Grade): grade is 13 | 14 | 15 | 16 => grade >= 13 && grade <= 16
-/** 열매 하나가 계절 과일로 바뀔 확률 (제철 아님 · 가지치기 전 · 농부 숙련도가 다 오른 뒤). 최상급(2~4%)과 비슷하게 드물다. */
-export const SEASON_FRUIT_CHANCE = 0.015
+/** 열매 하나가 계절 과일로 바뀔 확률 (제철 아님 · 가지치기 전 · 농부 숙련도가 다 오른 뒤). 최상급(2~4%)보다 드물다. */
+export const SEASON_FRUIT_CHANCE = 0.006
 /** 과수원 열매 등급: 일반~최상급이 나올 자리에서 가끔 그 계절의 계절 과일로 바꾼다. 제철이면 두 배, 농부 숙련도가 낮으면 덜 나온다. */
 export function seasonFruitGrade(base: Grade, inSeason: boolean, season: string, boost: number, r = Math.random(), level = MASTERY_LEVEL): Grade {
   const t = SEASON_TIERS.find((x) => x.season === season)
@@ -1540,6 +1540,7 @@ export type SpriteName =
   | 'gavel'
   | 'picker'
   | 'shears'
+  | 'shovel'
   | `${'hoe' | 'water' | 'sickle'}_${1 | 2 | 3}`
   | 'egg'
   | FruitId

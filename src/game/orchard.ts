@@ -17,22 +17,42 @@ export const FRUITS: Record<FruitId, { name: string; tree: string; price: number
   lemon: { name: '레몬', tree: '레몬나무', price: 16, season: '겨울', ripe: 'lemon_ripe', top: 'lemon_top', rare: 'sugar_lemon', legend: 'thunder_lemon' },
 }
 export const FRUIT_IDS = Object.keys(FRUITS) as FruitId[]
+/**
+ * 묘목이 풀리는 레벨: 과수원이 열리는 Lv.16 부터 Lv.92 까지 고르게 하나씩 (뒤 레벨에도 새로 키울 것이 생기게).
+ * 사계절이 먼저 한 바퀴 돈 뒤 두 번째 바퀴가 이어진다.
+ */
+export const FRUIT_LEVEL: Record<FruitId, number> = { cherry: 16, peach: 24, apple: 32, mandarin: 42, apricot: 52, plum: 62, pear: 72, persimmon: 82, lemon: 92 }
+/** 이 레벨에 심을 수 있는 묘목 (풀린 순서대로). */
+export const fruitsAt = (level: number) => FRUIT_IDS.filter((f) => level >= FRUIT_LEVEL[f]).sort((a, b) => FRUIT_LEVEL[a] - FRUIT_LEVEL[b])
+/** 다음에 풀릴 묘목 (없으면 null). */
+export const nextFruit = (level: number) => FRUIT_IDS.filter((f) => level < FRUIT_LEVEL[f]).sort((a, b) => FRUIT_LEVEL[a] - FRUIT_LEVEL[b])[0] ?? null
 
 /** 다리를 놓는 데 필요한 레벨과 값. */
 export const ORCHARD_LEVEL = 16
 export const ORCHARD_PRICE = 1500
 /** 묘목 값. 열매를 다 따면 밑동만 남아서 다시 심어야 한다. */
-export const TREE_PRICE = 60
+export const TREE_PRICE = 30
 /** 심고 나서 열매가 열릴 때까지 걸리는 날. 하루에 한 단계씩 자란다. */
-export const TREE_DAYS = 6
-export const TREE_SLOTS = 12
+export const TREE_DAYS = 4
+/** 나무 자리: 처음엔 START 칸, 레벨이 오르면 밭 개간처럼 골드를 내고 한 칸씩 늘린다 (최대 TREE_SLOTS). */
+export const TREE_SLOTS = 18
+export const TREE_START = 4
+/** 5번째 자리부터 한 칸씩 늘릴 때 필요한 레벨과 값. */
+export const TREE_EXPANSIONS: { level: number; price: number }[] = [
+  { level: 18, price: 300 }, { level: 22, price: 450 }, { level: 26, price: 600 }, { level: 30, price: 800 },
+  { level: 35, price: 1000 }, { level: 40, price: 1300 }, { level: 46, price: 1600 }, { level: 52, price: 2000 },
+  { level: 58, price: 2500 }, { level: 64, price: 3000 }, { level: 71, price: 3600 }, { level: 78, price: 4300 },
+  { level: 86, price: 5000 }, { level: 94, price: 6000 },
+]
+/** 지금 열린 자리 수 다음 칸을 늘리는 조건 (다 열렸으면 null). */
+export const treeExpansion = (open: number) => TREE_EXPANSIONS[open - TREE_START] ?? null
 /** 열매 한 알을 딸 때, 가지치기 한 번에 드는 기력. */
 export const PICK_COST = 1
 export const PRUNE_COST = 2
-/** 한 번에 맺는 열매 수. 제철이면 2개, 가지치기했으면 2개 더 열린다. */
-export const FRUIT_COUNT = 4
-export const SEASON_FRUITS = 2
-export const PRUNE_FRUITS = 2
+/** 한 번에 맺는 열매 수: 미니 나무 한 그루에 늘 3개. 제철이면 계절 등급이, 가지치기하면 좋은 등급이 더 잘 나온다 (수는 늘지 않는다). */
+export const FRUIT_COUNT = 3
+export const SEASON_FRUITS = 0
+export const PRUNE_FRUITS = 0
 /** 가지치기한 나무는 좋은 등급이 이만큼 더 잘 나온다. */
 export const PRUNE_BOOST = 1.5
 /** 이 나이(일)부터 가지치기를 할 수 있다. */
@@ -54,23 +74,18 @@ export const ripen = (t: Tree, season: string, roll: (boost: number) => Grade): 
 /** 나무에 남은 열매. */
 export const fruitLeft = (t: Tree) => (isRipe(t) && t.grades ? t.grades.length - (t.picked ?? 0) : 0)
 
-/** 열매 그림 한 알(10×10px)을 놓을 자리 (나무 그림 왼쪽 위 기준, 원본 px). 열매 i 는 i 번째 자리에 달린다. 앞의 넷은 수관에 고루 퍼져 있다. tools/pixel-art/orchard.py 가 뽑아 준다. */
-export const FRUIT_AT: Record<FruitId, [number, number][]> = {
-  cherry: [[9, 15], [28, 14], [14, 23], [33, 23], [18, 11], [5, 23], [24, 21], [19, 29]],
-  peach: [[12, 15], [30, 18], [7, 24], [27, 26], [23, 12], [18, 21], [15, 28], [3, 17]],
-  apple: [[10, 13], [30, 16], [6, 21], [26, 24], [21, 10], [17, 21], [14, 28], [32, 24]],
-  mandarin: [[13, 12], [30, 18], [10, 21], [27, 26], [24, 10], [19, 19], [16, 28], [32, 23]],
-  apricot: [[11, 14], [30, 16], [7, 23], [28, 24], [21, 9], [18, 21], [15, 27], [3, 19]],
-  plum: [[9, 14], [29, 15], [6, 21], [27, 24], [19, 9], [16, 20], [13, 27], [32, 22]],
-  pear: [[12, 11], [27, 12], [9, 21], [27, 23], [20, 5], [18, 18], [15, 26], [31, 19]],
-  persimmon: [[9, 13], [29, 13], [5, 21], [29, 22], [20, 9], [17, 19], [13, 27], [33, 19]],
-  lemon: [[12, 12], [29, 16], [9, 21], [26, 25], [23, 9], [18, 18], [15, 27], [32, 22]],
-}
+/** 미니 나무에 달려 보이는 큰 열매 세 알의 자리 (12×12px 열매 그림의 왼쪽 위, 나무 그림 원본 px). tools/pixel-art/orchard.py 의 FRUIT_SPOTS 와 같다. */
+export const FRUIT_AT: [number, number][] = [[9, 13], [24, 15], [15, 25]]
 
 /** 지금 심겨 있는(밑동이 아닌) 그 과일 나무 수. */
 export const bearing = (trees: (Tree | null)[], fruit: FruitId) => trees.filter((t) => t?.fruit === fruit && !t.stump).length
 /** 과일 의뢰 기한: 제철이 아니어도 새로 심어 따서 맞출 수 있는 날 + 여유 3일. */
 export const fruitOrderDays = (qty: number, trees: number) => Math.ceil(qty / (trees * FRUIT_COUNT)) * TREE_DAYS + 3
 
-export type OrchardState = { open: boolean; trees: (Tree | null)[] }
-export const emptyOrchard = (): OrchardState => ({ open: false, trees: Array(TREE_SLOTS).fill(null) })
+/** grass: 새로 늘려서 아직 삽으로 일구지 않은 풀밭 자리 번호 (일궈야 묘목을 심을 수 있다). */
+export type OrchardState = { open: boolean; trees: (Tree | null)[]; grass?: number[] }
+/** 삽질 한 번에 드는 기력 (풀밭 일구기 · 밑동 파내기). */
+export const DIG_COST = 1
+/** 삽으로 할 일이 있는 자리: 풀밭이거나 밑동. */
+export const needsDig = (o: OrchardState, i: number) => !!o.grass?.includes(i) || !!o.trees[i]?.stump
+export const emptyOrchard = (): OrchardState => ({ open: false, trees: Array(TREE_START).fill(null) })
