@@ -171,6 +171,7 @@ export const sprites: Record<SpriteName, number> = {
   orchard: require('../assets/pixel/orchard.png'),
   picker: require('../assets/pixel/picker.png'),
   shears: require('../assets/pixel/shears.png'),
+  shovel: require('../assets/pixel/shovel.png'),
   shop: require('../assets/pixel/shop.png'),
   egg: require('../assets/pixel/egg.png'),
   chick: require('../assets/pixel/chick.png'),
@@ -843,12 +844,33 @@ export const treeArt = {
   pear: { spring: require('../assets/pixel/tree_pear_spring.png'), summer: require('../assets/pixel/tree_pear_summer.png'), autumn: require('../assets/pixel/tree_pear_autumn.png'), winter: require('../assets/pixel/tree_pear_winter.png') },
   persimmon: { spring: require('../assets/pixel/tree_persimmon_spring.png'), summer: require('../assets/pixel/tree_persimmon_summer.png'), autumn: require('../assets/pixel/tree_persimmon_autumn.png'), winter: require('../assets/pixel/tree_persimmon_winter.png') },
   lemon: { spring: require('../assets/pixel/tree_lemon_spring.png'), summer: require('../assets/pixel/tree_lemon_summer.png'), autumn: require('../assets/pixel/tree_lemon_autumn.png'), winter: require('../assets/pixel/tree_lemon_winter.png') },
+  // 가지치기 상태: shaggy 웃자람 (가지치기할 때), neat 다듬음 (가지치기한 뒤).
+  grow2_shaggy: { spring: require('../assets/pixel/tree_grow2_shaggy_spring.png'), summer: require('../assets/pixel/tree_grow2_shaggy_summer.png'), autumn: require('../assets/pixel/tree_grow2_shaggy_autumn.png'), winter: require('../assets/pixel/tree_grow2_shaggy_winter.png') },
+  grow2_neat: { spring: require('../assets/pixel/tree_grow2_neat_spring.png'), summer: require('../assets/pixel/tree_grow2_neat_summer.png'), autumn: require('../assets/pixel/tree_grow2_neat_autumn.png'), winter: require('../assets/pixel/tree_grow2_neat_winter.png') },
+  cherry_shaggy: { spring: require('../assets/pixel/tree_cherry_shaggy_spring.png'), summer: require('../assets/pixel/tree_cherry_shaggy_summer.png'), autumn: require('../assets/pixel/tree_cherry_shaggy_autumn.png'), winter: require('../assets/pixel/tree_cherry_shaggy_winter.png') },
+  cherry_neat: { spring: require('../assets/pixel/tree_cherry_neat_spring.png'), summer: require('../assets/pixel/tree_cherry_neat_summer.png'), autumn: require('../assets/pixel/tree_cherry_neat_autumn.png'), winter: require('../assets/pixel/tree_cherry_neat_winter.png') },
+  peach_shaggy: { spring: require('../assets/pixel/tree_peach_shaggy_spring.png'), summer: require('../assets/pixel/tree_peach_shaggy_summer.png'), autumn: require('../assets/pixel/tree_peach_shaggy_autumn.png'), winter: require('../assets/pixel/tree_peach_shaggy_winter.png') },
+  peach_neat: { spring: require('../assets/pixel/tree_peach_neat_spring.png'), summer: require('../assets/pixel/tree_peach_neat_summer.png'), autumn: require('../assets/pixel/tree_peach_neat_autumn.png'), winter: require('../assets/pixel/tree_peach_neat_winter.png') },
+  apple_shaggy: { spring: require('../assets/pixel/tree_apple_shaggy_spring.png'), summer: require('../assets/pixel/tree_apple_shaggy_summer.png'), autumn: require('../assets/pixel/tree_apple_shaggy_autumn.png'), winter: require('../assets/pixel/tree_apple_shaggy_winter.png') },
+  apple_neat: { spring: require('../assets/pixel/tree_apple_neat_spring.png'), summer: require('../assets/pixel/tree_apple_neat_summer.png'), autumn: require('../assets/pixel/tree_apple_neat_autumn.png'), winter: require('../assets/pixel/tree_apple_neat_winter.png') },
+  mandarin_shaggy: { spring: require('../assets/pixel/tree_mandarin_shaggy_spring.png'), summer: require('../assets/pixel/tree_mandarin_shaggy_summer.png'), autumn: require('../assets/pixel/tree_mandarin_shaggy_autumn.png'), winter: require('../assets/pixel/tree_mandarin_shaggy_winter.png') },
+  mandarin_neat: { spring: require('../assets/pixel/tree_mandarin_neat_spring.png'), summer: require('../assets/pixel/tree_mandarin_neat_summer.png'), autumn: require('../assets/pixel/tree_mandarin_neat_autumn.png'), winter: require('../assets/pixel/tree_mandarin_neat_winter.png') },
+  apricot_shaggy: { spring: require('../assets/pixel/tree_apricot_shaggy_spring.png'), summer: require('../assets/pixel/tree_apricot_shaggy_summer.png'), autumn: require('../assets/pixel/tree_apricot_shaggy_autumn.png'), winter: require('../assets/pixel/tree_apricot_shaggy_winter.png') },
+  apricot_neat: { spring: require('../assets/pixel/tree_apricot_neat_spring.png'), summer: require('../assets/pixel/tree_apricot_neat_summer.png'), autumn: require('../assets/pixel/tree_apricot_neat_autumn.png'), winter: require('../assets/pixel/tree_apricot_neat_winter.png') },
+  plum_shaggy: { spring: require('../assets/pixel/tree_plum_shaggy_spring.png'), summer: require('../assets/pixel/tree_plum_shaggy_summer.png'), autumn: require('../assets/pixel/tree_plum_shaggy_autumn.png'), winter: require('../assets/pixel/tree_plum_shaggy_winter.png') },
+  plum_neat: { spring: require('../assets/pixel/tree_plum_neat_spring.png'), summer: require('../assets/pixel/tree_plum_neat_summer.png'), autumn: require('../assets/pixel/tree_plum_neat_autumn.png'), winter: require('../assets/pixel/tree_plum_neat_winter.png') },
+  pear_shaggy: { spring: require('../assets/pixel/tree_pear_shaggy_spring.png'), summer: require('../assets/pixel/tree_pear_shaggy_summer.png'), autumn: require('../assets/pixel/tree_pear_shaggy_autumn.png'), winter: require('../assets/pixel/tree_pear_shaggy_winter.png') },
+  pear_neat: { spring: require('../assets/pixel/tree_pear_neat_spring.png'), summer: require('../assets/pixel/tree_pear_neat_summer.png'), autumn: require('../assets/pixel/tree_pear_neat_autumn.png'), winter: require('../assets/pixel/tree_pear_neat_winter.png') },
+  persimmon_shaggy: { spring: require('../assets/pixel/tree_persimmon_shaggy_spring.png'), summer: require('../assets/pixel/tree_persimmon_shaggy_summer.png'), autumn: require('../assets/pixel/tree_persimmon_shaggy_autumn.png'), winter: require('../assets/pixel/tree_persimmon_shaggy_winter.png') },
+  persimmon_neat: { spring: require('../assets/pixel/tree_persimmon_neat_spring.png'), summer: require('../assets/pixel/tree_persimmon_neat_summer.png'), autumn: require('../assets/pixel/tree_persimmon_neat_autumn.png'), winter: require('../assets/pixel/tree_persimmon_neat_winter.png') },
+  lemon_shaggy: { spring: require('../assets/pixel/tree_lemon_shaggy_spring.png'), summer: require('../assets/pixel/tree_lemon_shaggy_summer.png'), autumn: require('../assets/pixel/tree_lemon_shaggy_autumn.png'), winter: require('../assets/pixel/tree_lemon_shaggy_winter.png') },
+  lemon_neat: { spring: require('../assets/pixel/tree_lemon_neat_spring.png'), summer: require('../assets/pixel/tree_lemon_neat_summer.png'), autumn: require('../assets/pixel/tree_lemon_neat_autumn.png'), winter: require('../assets/pixel/tree_lemon_neat_winter.png') },
 }
 /** 열매를 다 따고 남은 밑동. */
 export const treeStumps = { plain: require('../assets/pixel/tree_stump.png'), winter: require('../assets/pixel/tree_stump_winter.png') }
 export const treeSceneOf = (season: string) => (season === '봄' ? 'spring' : season === '여름' ? 'summer' : season === '가을' ? 'autumn' : 'winter')
 export const fruitDrops = { cherry: require('../assets/pixel/fruit_drop_cherry.png'), peach: require('../assets/pixel/fruit_drop_peach.png'), apple: require('../assets/pixel/fruit_drop_apple.png'), mandarin: require('../assets/pixel/fruit_drop_mandarin.png'), apricot: require('../assets/pixel/fruit_drop_apricot.png'), plum: require('../assets/pixel/fruit_drop_plum.png'), pear: require('../assets/pixel/fruit_drop_pear.png'), persimmon: require('../assets/pixel/fruit_drop_persimmon.png'), lemon: require('../assets/pixel/fruit_drop_lemon.png') }
-export const treeSpots = { soil: require('../assets/pixel/tree_spot.png'), winter: require('../assets/pixel/tree_spot_winter.png') }
+export const treeSpots = { soil: require('../assets/pixel/tree_spot.png'), winter: require('../assets/pixel/tree_spot_winter.png'), grass: require('../assets/pixel/tree_spot_grass.png'), grassWinter: require('../assets/pixel/tree_spot_grass_winter.png') }
 
 export const clouds = [require('../assets/pixel/cloud_0.png'), require('../assets/pixel/cloud_1.png'), require('../assets/pixel/cloud_2.png')]
 export const snowmanImage = require('../assets/pixel/snowman.png')

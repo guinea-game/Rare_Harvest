@@ -1018,7 +1018,7 @@ const peachArt = (fill: string, seam: string, o: { back?: string; on?: string; f
   <path d="M50 24 C46 8 26 4 16 12 C20 26 36 32 50 24Z" fill="#8cc95e" stroke="${INK}" stroke-width="4"/>
   ${vein('M46 22 C40 14 30 11 21 12')}
   <path d="${PEACH}" fill="${fill}" stroke="${INK}" stroke-width="4"/>
-  <ellipse cx="72" cy="62" rx="16" ry="18" fill="${seam}" opacity="0.32"/>
+  <ellipse cx="72" cy="62" rx="16" ry="18" fill="${seam}" opacity="0.45"/>
   ${shade('M90 62 C88 82 70 92 52 92 C70 86 84 76 88 56Z', 0.18)}
   ${gloss(26, 40, 8, 4.5, 0.6)}
   ${dots([[20, 56], [36, 30], [80, 40]], '#ffffff', 2, 0.45)}
@@ -1026,7 +1026,7 @@ const peachArt = (fill: string, seam: string, o: { back?: string; on?: string; f
   <path d="M52 26 C62 36 64 48 58 56" fill="none" stroke="${seam}" stroke-width="5"/>
   ${face(48, 64)}
   ${o.front ?? ''}`)
-const peach = peachArt('#ffac94', '#e8705c')
+const peach = peachArt('url(#wp)', '#ff7a94', { back: '<defs><radialGradient id="wp" cx="0.68" cy="0.22" r="0.85"><stop offset="0" stop-color="#ff94ac"/><stop offset="0.4" stop-color="#ffc6c4"/><stop offset="0.75" stop-color="#ffe6c4"/><stop offset="1" stop-color="#fff2cc"/></radialGradient></defs>' })
 const peachRipe = peachArt('#ff8468', '#d04c3c', { front: sparkle(90, 22, 5.5, '#ffe0d0') })
 const peachTop = peachArt('#ffc848', '#e0922a', {
   back: aura('#fff1b0'),
@@ -1070,16 +1070,17 @@ const appleEternal = appleArt('#3fc0b0', {
 
 const mandarinArt = (fill: string, pore: string, o: { back?: string; on?: string; front?: string } = {}) => svg(`
   ${o.back ?? ''}
-  <path d="M50 28 C36 12 22 14 18 22 C28 34 40 36 50 28Z M50 28 C58 10 74 8 80 16 C76 28 64 34 50 28Z" fill="#6cb84a" stroke="${INK}" stroke-width="4"/>
-  ${vein('M46 27 C38 22 30 20 23 21 M54 26 C62 20 70 17 76 16')}
-  <path d="M50 28 C76 26 94 40 94 62 C94 84 74 95 50 95 C26 95 6 84 6 62 C6 40 24 26 50 28Z" fill="${fill}" stroke="${INK}" stroke-width="4"/>
-  ${shade('M92 62 C92 84 72 94 50 93 C70 88 86 78 90 56Z', 0.18)}
-  ${dots([[22, 58], [78, 54], [70, 82], [32, 84], [62, 40], [86, 70], [14, 72], [50, 88], [38, 40]], pore)}
-  ${gloss(24, 44, 8, 4.5, 0.6)}
+  <path d="M50 38 C78 36 97 48 97 67 C97 86 77 94 50 94 C23 94 3 86 3 67 C3 48 22 36 50 38Z" fill="${fill}" stroke="${INK}" stroke-width="4"/>
+  ${shade('M95 67 C95 84 75 93 50 92 C72 88 90 80 93 61Z', 0.2)}
+  ${dots([[18, 60], [30, 52], [78, 54], [88, 66], [70, 84], [30, 84], [12, 74], [50, 89], [64, 46], [40, 46], [84, 78], [20, 82], [10, 64], [24, 70], [22, 46], [76, 46], [90, 74], [82, 60], [72, 64], [26, 60], [62, 88], [38, 88], [16, 84], [60, 80], [40, 80], [94, 66], [6, 68], [56, 42]], pore, 2.4, 1)}
+  ${gloss(22, 54, 8, 4, 0.6)}
+  <path d="M50 30 L50 42" fill="none" stroke="${INK}" stroke-width="7"/><path d="M50 30 L50 42" fill="none" stroke="#7a5030" stroke-width="3"/>
+  <path d="M50 44 L40 36 L44 44 L36 46 L50 46 L64 46 L56 44 L60 36Z" fill="#4e9a3a" stroke="${INK}" stroke-width="3"/>
+  <path d="M52 32 C58 20 70 18 76 22 C72 32 60 36 52 32Z" fill="#6cb84a" stroke="${INK}" stroke-width="3.5"/>
   ${o.on ?? ''}
-  ${face(50, 64)}
+  ${face(50, 68)}
   ${o.front ?? ''}`)
-const mandarin = mandarinArt('#ffa02e', '#d8721c')
+const mandarin = mandarinArt('#ff9218', '#d0600c')
 const mandarinRipe = mandarinArt('#ff7c10', '#c4540c', { front: sparkle(92, 24, 5.5, '#ffe7a0') })
 const mandarinTop = mandarinArt('#ff6a5a', '#d04040', {
   back: aura('#ffe0d0'), on: '<path d="M10 76 C30 84 70 84 90 76 C84 90 68 94 50 94 C32 94 16 90 10 76Z" fill="#ffc04a"/>',
@@ -1089,20 +1090,19 @@ const mandarinSnow = mandarinArt('#cfeaf6', '#8cc4dc', { on: snowflake(24, 48, 6
 const mandarinSun = mandarinArt('#ffcf3a', '#f09a1c', { back: aura('#fff0c8', 47, 58) + `<path d="${sunRays}" fill="none" stroke="#ff9a2a" stroke-width="6"/>`, front: sparkle(92, 18, 6, '#fff8c8') })
 /* ---------- 과수원 새 과일: 살구 · 자두 · 배 · 감 · 레몬 ---------- */
 type FruitOpts = { back?: string; on?: string; front?: string }
-const APRICOT = 'M50 26 C72 22 90 40 90 62 C90 84 70 94 50 94 C30 94 10 84 10 62 C10 40 28 22 50 26Z'
+const APRICOT = 'M50 34 C70 32 84 46 84 65 C84 84 68 94 50 94 C32 94 16 84 16 65 C16 46 30 32 50 34Z'
 const apricotArt = (fill: string, blush: string, o: FruitOpts = {}) => svg(`
   ${o.back ?? ''}
-  <path d="M50 28 C54 14 68 8 80 12 C78 24 64 32 50 28Z" fill="#8cc95e" stroke="${INK}" stroke-width="4"/>
-  ${vein('M54 26 C62 20 70 16 77 14')}
+  <path d="M50 36 C50 28 52 22 56 18" fill="none" stroke="${INK}" stroke-width="7"/><path d="M50 36 C50 28 52 22 56 18" fill="none" stroke="#9a6a43" stroke-width="3"/>
   <path d="${APRICOT}" fill="${fill}" stroke="${INK}" stroke-width="4"/>
-  <ellipse cx="30" cy="66" rx="14" ry="12" fill="${blush}" opacity="0.4"/>
-  ${shade('M88 62 C88 82 70 92 52 92 C70 86 84 76 86 56Z', 0.18)}
-  ${gloss(30, 42, 7, 4, 0.6)}
+  <ellipse cx="68" cy="58" rx="13" ry="14" fill="${blush}" opacity="0.6"/>
+  ${shade('M82 65 C82 82 68 92 52 92 C68 86 80 76 80 59Z', 0.2)}
+  ${gloss(30, 50, 6, 3.5, 0.6)}
   ${o.on ?? ''}
-  <path d="M50 30 C58 40 58 52 54 60" fill="none" stroke="${blush}" stroke-width="4.5"/>
-  ${face(50, 66)}
+  <path d="M50 36 C42 44 40 52 42 58" fill="none" stroke="${blush}" stroke-width="5"/>
+  ${face(52, 70)}
   ${o.front ?? ''}`)
-const apricot = apricotArt('#ffb84a', '#f07a3a')
+const apricot = apricotArt('#ffd04a', '#ff6a3a')
 const apricotRipe = apricotArt('#ff9a2a', '#e0561c', { front: sparkle(90, 24, 5.5, '#ffe7b0') })
 const apricotTop = apricotArt('#ffd860', '#ff9a4a', { back: aura('#fff1b0'), front: sparkle(90, 24, 6, '#fff8c8') + sparkle(8, 34, 5, '#fff8c8') })
 const apricotHoney = apricotArt('#ffc23a', '#e08a10', {
@@ -1114,21 +1114,22 @@ const apricotMoon = apricotArt('#fff4c8', '#ffd07a', {
   front: `<path d="M86 10 C76 12 72 24 78 32 C70 30 66 20 72 12 C76 8 82 8 86 10Z" fill="#ffe36e" stroke="${INK}" stroke-width="3"/>` + sparkle(10, 30, 6, '#ffffff') + sparkle(90, 90, 4.5, '#fff8c8'),
 })
 
-const PLUM = 'M50 22 C74 20 90 40 88 62 C86 84 68 94 50 94 C32 94 14 84 12 62 C10 40 26 20 50 22Z'
+const PLUM = 'M50 20 C70 20 84 38 84 60 C84 84 68 96 50 96 C32 96 16 84 16 60 C16 38 30 20 50 20Z'
 const plumArt = (fill: string, bloom: string, o: FruitOpts = {}) => svg(`
   ${o.back ?? ''}
   <path d="M50 24 C50 14 52 8 56 4" fill="none" stroke="${INK}" stroke-width="9"/><path d="M50 24 C50 14 52 8 56 4" fill="none" stroke="#9a6a43" stroke-width="3.5"/>
   <path d="M52 14 C40 2 24 6 20 14 C30 24 44 24 52 14Z" fill="#8cc95e" stroke="${INK}" stroke-width="4"/>
   ${vein('M48 14 C38 12 30 12 24 14')}
   <path d="${PLUM}" fill="${fill}" stroke="${INK}" stroke-width="4"/>
-  ${shade('M86 62 C86 82 68 92 52 92 C70 86 82 76 84 56Z', 0.22)}
-  <path d="M52 26 C44 42 44 70 52 90" fill="none" stroke="${bloom}" stroke-width="3.5" opacity="0.7"/>
-  ${gloss(28, 42, 7, 4, 0.5)}
+  ${shade('M82 60 C82 82 68 94 52 94 C68 86 80 76 80 54Z', 0.25)}
+  <path d="M52 24 C44 42 44 70 52 92" fill="none" stroke="${bloom}" stroke-width="3.5" opacity="0.8"/>
+  <ellipse cx="32" cy="50" rx="8" ry="12" fill="${bloom}" opacity="0.55"/>
+  ${gloss(30, 40, 5, 3, 0.6)}
   ${dots([[70, 44], [76, 66], [30, 76]], bloom, 2.2, 0.7)}
   ${o.on ?? ''}
   ${face(50, 64)}
   ${o.front ?? ''}`)
-const plum = plumArt('#b04a8a', '#e0a0d0')
+const plum = plumArt('#7a3aa8', '#cdb6f0')
 const plumRipe = plumArt('#8a2a6a', '#c878b0', { front: sparkle(90, 26, 5.5, '#ffd8f0') })
 const plumTop = plumArt('#ff5a7a', '#ffc0d0', { back: aura('#ffe0ea'), front: sparkle(90, 26, 6, '#ffffff') + sparkle(8, 36, 5, '#ffffff') })
 const plumDew = plumArt('#9a7ae0', '#d8c8ff', {
@@ -1154,7 +1155,7 @@ const pearArt = (fill: string, speck: string, o: FruitOpts = {}) => svg(`
   ${o.on ?? ''}
   ${face(50, 72)}
   ${o.front ?? ''}`)
-const pear = pearArt('#e8d06a', '#b89a3a')
+const pear = pearArt('#cfdc5a', '#8e9a30')
 const pearRipe = pearArt('#d8b040', '#a07a20', { front: sparkle(90, 32, 5.5, '#fff0b0') })
 const pearTop = pearArt('#ffe880', '#e0b840', { back: aura('#fff6c0'), front: sparkle(90, 32, 6, '#fff8c8') + sparkle(10, 40, 5, '#fff8c8') })
 const pearFullmoon = pearArt('#f4f0dc', '#c8c0a0', {
@@ -1167,20 +1168,22 @@ const pearGolden = pearArt('#ffcf3a', '#e8961e', {
   front: sparkle(90, 28, 6, '#fff8c8') + sparkle(8, 40, 5, '#ffffff'),
 })
 
-const PERSIMMON = 'M50 32 C76 30 94 44 94 64 C94 86 74 94 50 94 C26 94 6 86 6 64 C6 44 24 30 50 32Z'
+const PERSIMMON = 'M50 34 C76 32 94 44 94 64 C94 85 76 95 50 95 C24 95 6 85 6 64 C6 44 24 32 50 34Z'
 const persimmonArt = (fill: string, rib: string, o: FruitOpts = {}) => svg(`
   ${o.back ?? ''}
   <path d="${PERSIMMON}" fill="${fill}" stroke="${INK}" stroke-width="4"/>
-  <path d="M30 40 C26 60 28 80 34 92 M70 40 C74 60 72 80 66 92" fill="none" stroke="${rib}" stroke-width="3" opacity="0.6"/>
-  ${shade('M92 64 C92 84 72 92 52 92 C72 86 88 78 90 58Z', 0.18)}
-  ${gloss(24, 48, 7, 4, 0.6)}
+  <path d="M28 42 C20 58 22 78 30 91 M72 42 C80 58 78 78 70 91 M50 44 C49 50 49 54 50 57 M50 85 C50 88 50 90 50 93" fill="none" stroke="${rib}" stroke-width="3.5" opacity="0.75"/>
+  ${shade('M92 64 C92 84 76 93 54 93 C74 87 88 78 90 58Z', 0.22)}
+  <ellipse cx="20" cy="56" rx="6" ry="9" fill="#ffffff" opacity="0.55"/>
+  <ellipse cx="38" cy="48" rx="5" ry="3" fill="#ffffff" opacity="0.45"/>
+  ${dots([[17, 50], [80, 52]], '#ffffff', 2.4, 0.95)}
   ${o.on ?? ''}
-  <path d="M50 34 L30 22 L40 36 L22 40 L50 38 L78 40 L60 36 L70 22Z" fill="#5a9a3a" stroke="${INK}" stroke-width="3.5"/>
-  <path d="M50 36 L50 22" fill="none" stroke="${INK}" stroke-width="7"/><path d="M50 36 L50 22" fill="none" stroke="#7a5030" stroke-width="3"/>
-  ${face(50, 66)}
+  <path d="M50 40 C40 28 26 24 16 28 C22 36 32 40 42 40 C30 44 22 50 24 54 C34 52 44 46 50 42 C56 46 66 52 76 54 C78 50 70 44 58 40 C68 40 78 36 84 28 C74 24 60 28 50 40Z" fill="#3f7a2e" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M50 38 L50 22" fill="none" stroke="${INK}" stroke-width="7"/><path d="M50 38 L50 22" fill="none" stroke="#7a5030" stroke-width="3"/>
+  ${face(50, 70)}
   ${o.front ?? ''}`)
-const persimmon = persimmonArt('#ff8a2a', '#d0581a')
-const persimmonRipe = persimmonArt('#f0601a', '#b83c10', { front: sparkle(90, 30, 5.5, '#ffe0b0') })
+const persimmon = persimmonArt('#ec5a2c', '#b4381c')
+const persimmonRipe = persimmonArt('#dc4424', '#a42c14', { front: sparkle(90, 30, 5.5, '#ffe0b0') })
 const persimmonTop = persimmonArt('#ffb030', '#e07a1a', { back: aura('#fff0b8'), front: sparkle(90, 30, 6, '#fff8c8') + sparkle(8, 40, 5, '#fff8c8') })
 const persimmonHongsi = persimmonArt('#ff4a2a', '#c02a1a', {
   on: '<ellipse cx="62" cy="76" rx="12" ry="9" fill="#ff8a6a" opacity="0.7"/>',
@@ -1192,19 +1195,20 @@ const persimmonThousand = persimmonArt('#ffa020', '#d06a10', {
   front: '<path d="M80 12 L88 4 M86 14 L96 10 M78 6 L80 0" stroke="#ffe36e" stroke-width="3"/>' + sparkle(10, 30, 6, '#ffe36e') + sparkle(92, 88, 4.5, '#ffffff'),
 })
 
-const LEMON = 'M8 60 C10 50 16 44 22 40 C36 28 64 28 78 40 C84 44 90 50 92 60 C90 70 84 76 78 80 C64 92 36 92 22 80 C16 76 10 70 8 60Z'
+const LEMON = 'M50 14 C54 14 56 18 57 21 C73 26 82 42 82 58 C82 74 72 87 57 92 C56 95 54 98 50 98 C46 98 44 95 43 92 C28 87 18 74 18 58 C18 42 27 26 43 21 C44 18 46 14 50 14Z'
 const lemonArt = (fill: string, pore: string, o: FruitOpts = {}) => svg(`
   ${o.back ?? ''}
-  <path d="M54 34 C58 18 72 12 84 16 C80 28 68 36 54 34Z" fill="#6cb84a" stroke="${INK}" stroke-width="4"/>
-  ${vein('M58 32 C66 26 74 20 80 18')}
+  <path d="M50 16 C50 10 52 6 55 3" fill="none" stroke="${INK}" stroke-width="7"/><path d="M50 16 C50 10 52 6 55 3" fill="none" stroke="#9a6a43" stroke-width="3"/>
+  <path d="M53 9 C60 -1 76 -1 84 5 C78 15 64 17 53 9Z" fill="#6cb84a" stroke="${INK}" stroke-width="4"/>
+  ${vein('M57 8 C65 5 73 4 80 5')}
   <path d="${LEMON}" fill="${fill}" stroke="${INK}" stroke-width="4"/>
-  ${shade('M90 60 C88 72 76 86 54 88 C72 82 84 72 88 56Z', 0.18)}
-  ${dots([[26, 56], [70, 50], [64, 76], [36, 76], [50, 44], [80, 64]], pore, 2.1)}
-  ${gloss(30, 48, 8, 4, 0.6)}
+  ${shade('M80 58 C80 75 70 87 55 90 C68 82 77 72 78 52Z', 0.2)}
+  ${dots([[30, 46], [70, 42], [72, 74], [30, 76], [50, 32], [78, 58], [22, 60], [50, 86]], pore, 2.1)}
+  ${gloss(34, 38, 5, 6, 0.6)}
   ${o.on ?? ''}
-  ${face(50, 62)}
+  ${face(50, 60)}
   ${o.front ?? ''}`)
-const lemon = lemonArt('#ffe23a', '#d8b41c')
+const lemon = lemonArt('#fff03a', '#d8c01c')
 const lemonRipe = lemonArt('#ffd010', '#c09a0c', { front: sparkle(90, 30, 5.5, '#fff8c0') })
 const lemonTop = lemonArt('#c8f04a', '#90c020', { back: aura('#f0ffc0'), front: sparkle(90, 30, 6, '#ffffff') + sparkle(8, 38, 5, '#ffffff') })
 const lemonSugar = lemonArt('#fff4a0', '#e0d070', {

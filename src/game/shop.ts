@@ -14,7 +14,7 @@ import { emptyAttendance, type Attendance } from './attendance'
 import type { Friend, PersonId } from './friends'
 import type { Mail } from './mail'
 import type { Errand } from './folk'
-import { FRUITS, TREE_SLOTS, emptyOrchard, type OrchardState } from './orchard'
+import { FRUITS, TREE_START, emptyOrchard, type OrchardState } from './orchard'
 import { emptyRanch, type RanchState } from './ranch'
 import type { Special } from './weather'
 import type { MedalId } from './medal'
@@ -213,7 +213,8 @@ export function loadExtras(saved?: Partial<Extras>, harvests = 0, crops: Produce
   const x = { ...emptyExtras(), ...saved }
   // 나무 자리가 늘었으면 빈자리를 채운다.
   const { trees } = x.orchard
-  if (trees.length < TREE_SLOTS) x.orchard = { ...x.orchard, trees: [...trees, ...Array<null>(TREE_SLOTS - trees.length).fill(null)] }
+  // 옛 세이브는 열린 자리 12칸을 그대로 둔다. 자리 수는 trees 길이 (처음 TREE_START 칸에서 한 칸씩 늘어난다).
+  if (trees.length < TREE_START) x.orchard = { ...x.orchard, trees: [...trees, ...Array<null>(TREE_START - trees.length).fill(null)] }
   // 안내를 기록하기 전의 저장: 어느 정도 수확했으면 돌 · 뿌리는 이미 본 것으로 친다.
   if (saved && !saved.seen && harvests >= 10) x.seen = ['stone', 'root']
   if (!saved?.grown) x.grown = Object.fromEntries(crops.map((c) => [c, Math.floor(harvests / crops.length)]))
