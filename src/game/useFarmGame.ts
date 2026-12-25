@@ -100,7 +100,7 @@ import { LETTERS, RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE,
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
 import { BAITS, FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, TRAP_NIGHTS, catchCount, catchFish, growTrap, isFull, type BaitId, type FisheryState } from './fishery'
-import { MEATS, meatOf, meatYield, type MeatId, ANIMALS, GOODS, GOOD_IDS, HAY_PER_WHEAT, HAY_PRICE, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, loveBoost, newPen, nightPen, type AnimalId, type RanchState } from './ranch'
+import { GROW_DAYS, MEATS, goodCount, growLeft, isGrown, meatOf, meatYield, penName, type MeatId, ANIMALS, GOODS, GOOD_IDS, HAY_PER_WHEAT, HAY_PRICE, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, loveBoost, newPen, nightPen, type AnimalId, type RanchState } from './ranch'
 import { FRUITS, ORCHARD_LEVEL, ORCHARD_PRICE, PICK_COST, PRUNE_AGE, TREE_DAYS, TREE_PRICE, FRUIT_IDS, FRUIT_LEVEL, DIG_COST, needsDig, bearing, canPrune, fruitsAt, treeExpansion, fruitLeft, fruitOrderDays, growTree, isRipe, ripen, type FruitId, type OrchardState, type Tree } from './orchard'
 import {
   CHICKEN,
@@ -2141,7 +2141,7 @@ export function useFarmGame() {
       }
       const good = ANIMALS[p.animal].good
       const roll = () => rollGrade(good, harvests, extras.grown[good] ?? 0, undefined, loveBoost(p) * (weather === 'rainbow' ? RAINBOW_BOOST : 1), level)
-      const grades = extra('pail') ? [roll(), 0 as Grade] : [roll()]
+      const grades: Grade[] = [...Array.from({ length: goodCount(p) }, roll), ...(extra('pail') ? [0 as Grade] : [])]
       gather(good, grades, PEN_FLOAT + slot, GOODS[good].name)
       tended += grades.length
       done++
@@ -2175,7 +2175,7 @@ export function useFarmGame() {
     }
     if (!pay(a.price)) return false
     setRanch({ pens: extras.ranch.pens.map((p, i) => (i === slot ? newPen(animal) : p)) })
-    addLog({ day, who: '목장', text: `${a.name}를 들였다.`, kind: 'system' })
+    addLog({ day, who: '목장', text: `아기 ${a.name}를 들였다. ${GROW_DAYS}일 뒤에 다 자란다.`, kind: 'system' })
     float(PEN_FLOAT + slot, '반가워요!')
     return true
   }
@@ -2195,11 +2195,11 @@ export function useFarmGame() {
   const butcher = (slot: number) => {
     const p = extras.ranch.pens[slot]
     const m = p && meatOf(p.animal)
-    if (!p || !m) return false
+    if (!p || !m || !isGrown(p)) return false
     const n = meatYield(p.love)
     setRanch({ pens: extras.ranch.pens.map((x, i) => (i === slot ? null : x)) })
     setExtras((x) => ({ ...x, meat: { ...x.meat, [m]: (x.meat?.[m] ?? 0) + n } }))
-    addLog({ day, who: '목장', text: `${ANIMALS[p.animal].name}를 도축해 ${MEATS[m].name} ${n}개를 얻었다.`, kind: 'system' })
+    addLog({ day, who: '목장', text: `${penName(p)}를 도축해 ${MEATS[m].name} ${n}개를 얻었다.`, kind: 'system' })
     flash(`${MEATS[m].name} ${n}개를 얻었어요.`)
     return true
   }
@@ -2236,7 +2236,7 @@ export function useFarmGame() {
       setRanch({ pens: pens.map((x, i) => (i === slot ? { ...p, ready: false } : x)) })
       const good = a.good
       const roll = () => rollGrade(good, harvests, extras.grown[good] ?? 0, undefined, loveBoost(p) * (weather === 'rainbow' ? RAINBOW_BOOST : 1), level)
-      gather(good, extra('pail') ? [roll(), 0] : [roll()], PEN_FLOAT + slot, GOODS[good].name)
+      gather(good, [...Array.from({ length: goodCount(p) }, roll), ...(extra('pail') ? [0 as Grade] : [])], PEN_FLOAT + slot, GOODS[good].name)
       return
     }
     if (!p.petted) {
@@ -2244,7 +2244,27 @@ export function useFarmGame() {
       float(PEN_FLOAT + slot, p.love + 1 >= LOVE_MAX ? '♥ 최고예요!' : '♥')
       return haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
     }
-    flash(p.fed ? `${a.name}가 배불러요. 내일 아침 산물을 내놓아요.` : `${a.name}가 배고파 보여요. 여물통에 건초를 넣어 주세요.`)
+    if (!isGrown(p)) return flash(`${penName(p)}${p.fed ? '' : '가 배고파 보여요.'} ${growLeft(p)}일 뒤에 다 자라요.`)
+    flash(p.fed ? `${penName(p)}가 배불러요. 내일 아침 산물을 내놓아요.` : `${penName(p)}가 배고파 보여요. 건초를 주세요.`)
+  }
+  /** 건초 도구로 동물 하나에게 건초를 준다. */
+  const feedOne = (slot: number) => {
+    const { pens, hay } = extras.ranch
+    const p = pens[slot]
+    if (!p) return
+    if (p.fed) return flash(`${penName(p)}는 오늘 이미 먹었어요.`)
+    if (hay < 1) return flash('건초가 없어요. 광장 상점에서 사거나 밀로 만들 수 있어요.')
+    setRanch({ hay: hay - 1, pens: pens.map((x, i) => (i === slot ? { ...p, fed: true } : x)) })
+    float(PEN_FLOAT + slot, '냠냠')
+    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
+  }
+  /** 이름 짓기 (빈 이름이면 원래대로). */
+  const namePen = (slot: number, name: string) => {
+    const p = extras.ranch.pens[slot]
+    if (!p) return
+    const n = name.trim().slice(0, NAME_MAX)
+    setRanch({ pens: extras.ranch.pens.map((x, i) => (i === slot ? { ...p, name: n || undefined } : x)) })
+    if (n) float(PEN_FLOAT + slot, `${n}!`)
   }
 
   /* ---------- 광장: 소원 분수 ---------- */
@@ -2559,6 +2579,8 @@ export function useFarmGame() {
 
   return {
     butcher,
+    feedOne,
+    namePen,
     sellMeat,
     golemBreak,
     fluffCollect,

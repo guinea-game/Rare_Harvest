@@ -1,15 +1,16 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Fisher, Miners } from './IsleFolk'
 import type { PersonId } from '../game/friends'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, TextInput, View } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
 import { animalWalks, fisheryScenes, loops, mineScenes, ranchScenes, rockStrips, trapStrip, type Scene } from '../assets'
 import { BAITS, BAIT_IDS, FISHERY_LEVEL, FISHERY_PRICE, TRAP_NIGHTS, isFull, type BaitId, type Trap } from '../game/fishery'
 import { MINE_LEVEL, MINE_PRICE, ORES, ORE_IDS, ROCK_HP, type Rock } from '../game/mine'
-import { ANIMALS, ANIMAL_IDS, GOODS, HAY_PER_WHEAT, LOVE_MAX, MEATS, RANCH_LEVEL, RANCH_PRICE, meatOf, meatYield, type AnimalId, type Pen } from '../game/ranch'
+import { ANIMALS, ANIMAL_IDS, GOODS, GROW_DAYS, HAY_PER_WHEAT, LOVE_MAX, MEATS, RANCH_LEVEL, RANCH_PRICE, growLeft, isGrown, meatOf, meatYield, penName, type AnimalId, type Pen } from '../game/ranch'
+import { NAME_MAX } from '../game/shop'
 import { PEN_FLOAT, ROCK_FLOAT, TRAP_FLOAT, type FarmGame, type Float } from '../game/useFarmGame'
-import { PX, colors, snap } from '../theme'
+import { PX, colors, fonts, snap } from '../theme'
 import { SkyLife } from './Ambience'
 import Backdrop, { backdropFrame } from './Backdrop'
 import { IsleBarn, Walker } from './Farmyard'
@@ -246,7 +247,23 @@ const PEN_AT: [number, number][] = [
 const ROAM = 22
 const TROUGH: [number, number] = [244, 98]
 
-function Animal({ pen, index, floats, onPress, onLongPress }: { pen: Pen; index: number; floats: Float[]; onPress: () => void; /** 꾹 누르면 도축 창. */ onLongPress?: () => void }) {
+/** 아기는 이만큼 작게 그린다. */
+const BABY = 0.6
+/** 발을 제자리에 둔 채 줄이기. */
+const shrink = (s: number) => ({ transform: [{ translateY: (ANIMAL_H * (1 - s)) / 2 }, { scale: s }] })
+
+/** 동물 몸 그림 (걷기 띠의 첫 칸). 창에서 얼굴 아이콘 대신 쓴다. */
+export function AnimalBody({ id, size = 2, baby }: { id: AnimalId; /** 원래 크기의 몇 배. */ size?: number; baby?: boolean }) {
+  const w = ANIMAL_W * size
+  const h = ANIMAL_H * size
+  return (
+    <View style={[{ width: w, height: h, overflow: 'hidden' }, baby && { transform: [{ translateY: (h * (1 - BABY)) / 2 }, { scale: BABY }] }]}>
+      <Image source={animalWalks[id]} contentFit="fill" style={{ width: w * 4, height: h }} />
+    </View>
+  )
+}
+
+function Animal({ pen, index, floats, onPress }: { pen: Pen; index: number; floats: Float[]; onPress: () => void }) {
   const reduce = useReducedMotion()
   const ms = 9000 + index * 1300
   const t = useLoop(ms, !reduce)
@@ -269,13 +286,15 @@ function Animal({ pen, index, floats, onPress, onLongPress }: { pen: Pen; index:
   const a = ANIMALS[pen.animal]
   return (
     <Animated.View style={[{ position: 'absolute', left: -ANIMAL_W / 2, top: -ANIMAL_H, width: ANIMAL_W, height: ANIMAL_H }, move]}>
-      <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={400} hitSlop={12} accessibilityRole="button" accessibilityLabel={`${a.name}${pen.ready ? ', 산물 있음' : ''}${pen.fed ? '' : ', 배고픔'}`} accessibilityHint="꾹 누르면 도축" style={StyleSheet.absoluteFill}>
+      <Pressable onPress={onPress} hitSlop={12} accessibilityRole="button" accessibilityLabel={`${penName(pen)}${isGrown(pen) ? '' : `, ${growLeft(pen)}일 뒤 다 자람`}${pen.ready ? ', 산물 있음' : ''}${pen.fed ? '' : ', 배고픔'}`} style={StyleSheet.absoluteFill}>
+        <View style={[StyleSheet.absoluteFill, !isGrown(pen) && shrink(BABY)]} pointerEvents="none">
         <View style={styles.shadow} />
         <Animated.View style={[{ width: ANIMAL_W, height: ANIMAL_H, overflow: 'hidden' }, face]}>
           <Animated.View style={[{ width: ANIMAL_W * 4, height: ANIMAL_H }, step]}>
             <Image source={animalWalks[pen.animal]} contentFit="fill" style={{ width: '100%', height: '100%' }} />
           </Animated.View>
         </Animated.View>
+        </View>
       </Pressable>
       {pen.ready && (
         <View style={styles.bubble} pointerEvents="none">
@@ -303,7 +322,7 @@ function Wolf({ cx, cy, onPress }: { cx: number; cy: number; onPress: () => void
   )
 }
 
-export function Ranch({ g, scene, cx, cy, disabled, onBag, onBuy, onButcher }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; /** 창고 건물을 눌렀을 때. */ onBag: () => void; onBuy: (slot: number) => void; /** 동물을 꾹 눌렀을 때 (도축 창). */ onButcher: (slot: number) => void }) {
+export function Ranch({ g, scene, cx, cy, disabled, onBag, onBuy, onPen }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; /** 창고 건물을 눌렀을 때. */ onBag: () => void; onBuy: (slot: number) => void; /** 동물을 눌렀을 때 (도구바에서 고른 도구로). */ onPen: (slot: number) => void }) {
   const frame = backdropFrame(cx, cy)
   const { pens, hay } = g.extras.ranch
   const hungry = pens.filter((p) => p && !p.fed).length
@@ -332,9 +351,11 @@ export function Ranch({ g, scene, cx, cy, disabled, onBag, onBuy, onButcher }: {
           )
         return (
           <View key={i} style={{ position: 'absolute', left: p.left, top: p.top }} pointerEvents="box-none">
-            <Animal pen={pen} index={i} floats={g.floats.filter((f) => f.idx === PEN_FLOAT + i)} onPress={() => g.tapPen(i)} onLongPress={() => onButcher(i)} />
+            <Animal pen={pen} index={i} floats={g.floats.filter((f) => f.idx === PEN_FLOAT + i)} onPress={() => onPen(i)} />
             <View style={[styles.love, { left: -ROAM * PX - 12 }]} pointerEvents="none">
-              <T bold style={styles.loveText}>♥{pen.love}</T>
+              <T bold numberOfLines={1} style={styles.loveText}>
+                {pen.name ? `${pen.name} ` : ''}♥{pen.love}{isGrown(pen) ? '' : ` · 아기 D-${growLeft(pen)}`}
+              </T>
             </View>
           </View>
         )
@@ -352,11 +373,13 @@ export function ButcherModal({ g, slot, onClose }: { g: FarmGame; slot: number; 
   const m = meatOf(pen.animal)
   return (
     <Modal maxWidth={340} onClose={onClose}>
-      <Sprite name={`animal_${pen.animal}`} size={72} />
-      <T bold style={{ fontSize: 17, color: '#5a4024' }}>{a.name} (♥{pen.love})</T>
-      {m ? (
+      <AnimalBody id={pen.animal} baby={!isGrown(pen)} />
+      <T bold style={{ fontSize: 17, color: '#5a4024' }}>{penName(pen)} (♥{pen.love})</T>
+      {m && !isGrown(pen) ? (
+        <T style={styles.note}>아직 아기라 도축할 수 없어요. {growLeft(pen)}일 뒤에 다 자라요.</T>
+      ) : m ? (
         <>
-          <T style={styles.note}>도축하면 우리가 비고 {MEATS[m].name} {meatYield(pen.love)}개를 얻어요. 애정이 높을수록 고기가 많이 나와요. 되돌릴 수 없어요.</T>
+          <T style={styles.note}>도축하면 우리가 비고 {MEATS[m].name} {meatYield(pen.love)}개({meatYield(pen.love) * MEATS[m].price}G어치)를 얻어요. 애정이 높을수록 고기가 많이 나와요. 되돌릴 수 없어요.</T>
           <View style={styles.row}>
             <Sprite name={`meat_${m}`} size={28} />
             <T bold style={{ fontSize: 13, color: '#5a4024' }}>{MEATS[m].name} × {meatYield(pen.love)} (하나 {MEATS[m].price}G)</T>
@@ -377,19 +400,57 @@ export function ButcherModal({ g, slot, onClose }: { g: FarmGame; slot: number; 
   )
 }
 
+/** 이름 짓기. */
+export function NameModal({ g, slot, onClose }: { g: FarmGame; slot: number; onClose: () => void }) {
+  const pen = g.extras.ranch.pens[slot]
+  const [name, setName] = useState(pen?.name ?? '')
+  if (!pen) return null
+  const done = () => {
+    g.namePen(slot, name)
+    onClose()
+  }
+  return (
+    <Modal maxWidth={340} onClose={onClose}>
+      <AnimalBody id={pen.animal} baby={!isGrown(pen)} />
+      <T bold style={{ fontSize: 17, color: '#5a4024' }}>{ANIMALS[pen.animal].name}에게 이름을 지어 주세요</T>
+      <TextInput
+        value={name}
+        onChangeText={(t) => setName(t.slice(0, NAME_MAX))}
+        placeholder={`이름 (최대 ${NAME_MAX}글자)`}
+        placeholderTextColor="#b8a080"
+        maxLength={NAME_MAX}
+        autoCorrect={false}
+        autoFocus
+        returnKeyType="done"
+        onSubmitEditing={done}
+        accessibilityLabel="동물 이름"
+        style={styles.input}
+      />
+      <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch' }}>
+        <View style={{ flex: 1 }}>
+          <YellowButton label="정하기" onPress={done} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <YellowButton label="그만두기" onPress={onClose} />
+        </View>
+      </View>
+    </Modal>
+  )
+}
+
 /** 빈 우리에 들일 동물 고르기. */
 export function AnimalModal({ g, onPick, onClose }: { g: FarmGame; onPick: (a: AnimalId) => void; onClose: () => void }) {
   return (
     <Modal maxWidth={640} onClose={onClose}>
-      <T bold style={{ fontSize: 17, color: '#5a4024' }}>어떤 동물을 들일까요?</T>
+      <T bold style={{ fontSize: 17, color: '#5a4024' }}>어떤 아기 동물을 들일까요?</T>
       <View style={{ flexDirection: 'row', gap: 6, alignSelf: 'stretch' }}>
         {ANIMAL_IDS.map((id) => {
           const a = ANIMALS[id]
           const locked = g.level < a.level
           return (
             <View key={id} style={[styles.card, locked && { opacity: 0.6 }]}>
-              <Sprite name={`animal_${id}`} />
-              <T bold style={{ fontSize: 13 }}>{a.name}</T>
+              <AnimalBody id={id} baby />
+              <T bold style={{ fontSize: 13 }}>아기 {a.name}</T>
               <T style={styles.line}>{GOODS[a.good].name}</T>
               <View style={{ alignSelf: 'stretch', marginTop: 4 }}>
                 <YellowButton label={locked ? `Lv.${a.level}` : a.price.gold ? `${a.price.gold}G` : `💎${a.price.diamonds}`} onPress={() => !locked && onPick(id)} />
@@ -399,7 +460,7 @@ export function AnimalModal({ g, onPick, onClose }: { g: FarmGame; onPick: (a: A
         })}
       </View>
       <T style={styles.note}>
-        여물통을 눌러 하루 한 번 건초를 주면 다음 날 아침 산물을 내놓아요. 동물을 쓰다듬으면 애정이 올라(최대 {LOVE_MAX}) 좋은 등급이 잘 나와요.
+        아기는 {GROW_DAYS}일 뒤에 다 자라요. 다 자란 동물에게 하루 한 번 건초를 주면 다음 날 아침 산물을 내놓아요. 쓰다듬으면 애정이 올라(최대 {LOVE_MAX}) 산물이 더 많이(애정 5마다 하나 더), 좋은 등급으로 나와요.
       </T>
       <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch' }}>
         <View style={{ flex: 1 }}>
@@ -444,6 +505,7 @@ const styles = StyleSheet.create({
   tally: { position: 'absolute', width: 220, alignItems: 'center' },
   empty: { position: 'absolute', width: 72, alignItems: 'center', paddingVertical: 2, backgroundColor: '#3f7a22' },
   love: { position: 'absolute', top: 2, paddingHorizontal: 3, backgroundColor: 'rgba(255,246,234,0.85)' },
+  input: { alignSelf: 'stretch', fontSize: 16, fontFamily: fonts.bold, color: '#5a4024', paddingHorizontal: 12, paddingVertical: 8, borderWidth: 2, borderColor: '#c8a878', backgroundColor: '#fffaf0', textAlign: 'center' },
   loveText: { fontSize: 9, color: '#d04870' },
   bubble: { position: 'absolute', left: ANIMAL_W / 2 - 13, top: -26, padding: 2, backgroundColor: '#fff9e9', borderWidth: 2, borderColor: '#4a2a2c' },
   shadow: { position: 'absolute', left: 4 * PX, right: 4 * PX, bottom: -PX, height: 2 * PX, backgroundColor: 'rgba(74,42,44,0.25)' },

@@ -131,4 +131,30 @@ def chevon(d):    # 염소고기 덩어리 (갈비)
 
 
 icon(beef, 'meat_beef'); icon(mutton, 'meat_mutton'); icon(chevon, 'meat_chevon')
+
+
+# ---------- 목장 도구 아이콘 24px ----------
+def hand(d):      # 쓰다듬는 손 + 하트
+    d.r(6, 11, 11, 9, SKIN); d.r(5, 13, 1, 5, SKIN)
+    for x, h in ((6, 6), (9, 8), (12, 8), (15, 6)): d.r(x, 11 - h + 2, 2, h, SKIN)   # 손가락
+    d.r(3, 12, 3, 3, SKIN); d.r(2, 10, 2, 3, SKIN)        # 엄지
+    d.r(15, 13, 2, 7, SKIN2); d.r(6, 19, 11, 1, SKIN2)
+    d.r(16, 2, 2, 2, '#e8506a'); d.r(19, 2, 2, 2, '#e8506a'); d.r(16, 4, 5, 1, '#e8506a'); d.r(17, 5, 3, 1, '#e8506a'); d.r(18, 6, 1, 1, '#e8506a')
+    d.px([(16, 2)], '#ff9aa8')
+
+
+def tag(d):       # 끈 달린 나무 이름표
+    d.r(4, 9, 16, 10, '#d8a868'); d.r(4, 9, 16, 2, '#f0c888'); d.r(18, 11, 2, 8, '#a87a48')
+    d.r(6, 13, 9, 1, '#6a4a3a'); d.r(6, 16, 6, 1, '#6a4a3a')   # 글씨
+    d.r(11, 3, 2, 6, '#c8463a'); d.r(9, 3, 6, 1, '#c8463a')     # 끈
+    d.r(11, 10, 2, 2, '#4a2a2c')                                  # 구멍
+
+
+def knife(d):     # 정육 칼
+    d.r(3, 5, 13, 10, '#c8d0d8'); d.r(3, 5, 13, 2, '#eef2f6'); d.r(3, 13, 13, 2, '#9aa4b0')
+    d.r(5, 8, 2, 2, '#7a8490')                                     # 칼 구멍
+    d.r(16, 9, 6, 4, '#8a5a3a'); d.r(16, 9, 6, 1, '#b07a4a'); d.px([(18, 11), (20, 11)], '#e8c070')
+
+
+icon(hand, 'ranch_hand'); icon(tag, 'ranch_tag'); icon(knife, 'ranch_knife')
 print('isle folk · meats →', out)

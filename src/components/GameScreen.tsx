@@ -19,7 +19,7 @@ import { useStage } from '../useStage'
 import Dim from './Dim'
 import Farmyard from './Farmyard'
 import { EventChip, EventGuest, GoldenButterfly, MerchantModal } from './Events'
-import { AnimalModal, BaitModal, ButcherModal, FISHERY_BRIDGE, Fishery, LostSheep, MINE_BRIDGE, Mine, RANCH_BRIDGE, Ranch } from './Islands'
+import { AnimalModal, BaitModal, ButcherModal, NameModal, FISHERY_BRIDGE, Fishery, LostSheep, MINE_BRIDGE, Mine, RANCH_BRIDGE, Ranch } from './Islands'
 import { BridgeModal, Orchard, TreeExpandModal, type OrchardTool } from './Orchard'
 import { Shows, useShake } from './Shows'
 import TitleScreen from './TitleScreen'
@@ -63,7 +63,7 @@ import { setBgmWinter } from './Bgm'
 import { CASTLE_BRIDGE, Castle, DecreeModal, MILL_BRIDGE, MachineModal, Mill, canFulfill } from './SkyIsles'
 import type { MachineId } from '../game/mill'
 import BagDrawer from './BagDrawer'
-import Toolbar, { BadgeButton, OrchardToolbar, SleepButton, SleepHint, FisheryToolbar, type FisheryTool } from './Toolbar'
+import Toolbar, { BadgeButton, OrchardToolbar, SleepButton, SleepHint, FisheryToolbar, RanchToolbar, type FisheryTool, type RanchTool } from './Toolbar'
 
 const NO_FLOATS: Float[] = []
 
@@ -157,6 +157,7 @@ export default function GameScreen() {
   const [ranchAsk, setRanchAsk] = useState<'bridge' | number | null>(null)
   /** 도축 창 (우리 번호). */
   const [butcherAsk, setButcherAsk] = useState<number | null>(null)
+  const [nameAsk, setNameAsk] = useState<number | null>(null)
   const [mineAsk, setMineAsk] = useState(false)
   const [mapOpen, setMapOpen] = useState(false)
   /** 풍차섬 · 성섬 창: 다리 놓기 / 열기구 표, 기계 하나, 의뢰 한 장. */
@@ -206,6 +207,7 @@ export default function GameScreen() {
   const [orchardAsk, setOrchardAsk] = useState<'bridge' | 'expand' | null>(null)
   const [orchardTool, setOrchardTool] = useState<OrchardTool>('picker')
   const [fisheryTool, setFisheryTool] = useState<FisheryTool>('worm')
+  const [ranchTool, setRanchTool] = useState<RanchTool>('hand')
   const { event } = g.extras
   const [merchantOpen, setMerchantOpen] = useState(false)
   const goldRef = useRef<HostInstance>(null)
@@ -248,7 +250,7 @@ export default function GameScreen() {
   }
   /** 왼쪽 아래 '방금 거둔 것' 버튼 (어느 섬에서나). 펼친 패널에서 창고를 연다. */
   const bag = <BagDrawer g={g} onOpenBag={() => setTab('bag')} />
-  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || butcherAsk !== null || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || villageAsk || marketAsk || villageOpen !== null || marketOpen !== null || monsterAsk !== null || letterOpen || attendOpen || (started && !g.extras.profile) || friend !== null || storyOpen || g.ceremony !== null || merchantOpen || nightBg)
+  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || butcherAsk !== null || nameAsk !== null || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || villageAsk || marketAsk || villageOpen !== null || marketOpen !== null || monsterAsk !== null || letterOpen || attendOpen || (started && !g.extras.profile) || friend !== null || storyOpen || g.ceremony !== null || merchantOpen || nightBg)
   const ex = g.expansion
   // 다음 개간 칸 표시: 레벨 부족 / 골드 부족 / 지금 가능 을 확실히 구분한다.
   const lockState: LockState | undefined = ex ? (g.level < ex.level ? 'level' : g.gold < ex.price ? 'poor' : 'ready') : undefined
@@ -461,7 +463,7 @@ export default function GameScreen() {
           </>
         ) : here === 'ranch' ? (
           <>
-            <Ranch g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onBuy={setRanchAsk} onBag={() => setTab('bag')} onButcher={setButcherAsk} />
+            <Ranch g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onBuy={setRanchAsk} onBag={() => setTab('bag')} onPen={(i) => (ranchTool === 'hay' ? g.feedOne(i) : ranchTool === 'tag' ? setNameAsk(i) : ranchTool === 'knife' ? setButcherAsk(i) : g.tapPen(i))} />
             <Signpost label="과수원" x={Math.min(cx + 290, w - edges.right - unit - 36)} y={cy + 32} onPress={() => go('orchard')} />
           </>
         ) : (
@@ -601,6 +603,8 @@ export default function GameScreen() {
               <OrchardToolbar drag={{ visible: g.diamonds > 0 || g.dragSlots > 0, slots: g.dragSlots, diamonds: g.diamonds, onUpgrade: g.upgradeDrag }} level={g.level} treePrice={g.treePrice} pruneCost={g.isleCost('basket')} plantCost={g.plantCost} tool={orchardTool} setTool={setOrchardTool} season={g.season} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
             ) : here === 'fishery' ? (
               <FisheryToolbar pullCost={g.isleCost('net')} baitCost={g.baitCost} tool={fisheryTool} setTool={setFisheryTool} bait={fishery.bait} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
+            ) : here === 'ranch' ? (
+              <RanchToolbar tool={ranchTool} setTool={setRanchTool} hay={ranch.hay} collectCost={g.isleCost('pail')} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
             ) : away ? (
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingBottom: 1 }} pointerEvents="box-none">
                 {bag}
@@ -827,6 +831,7 @@ export default function GameScreen() {
           )}
           {typeof fishAsk === 'number' && <BaitModal g={g} onClose={() => setFishAsk(null)} onPick={(b, buy) => g.setTrap(fishAsk, b, buy) && setFishAsk(null)} />}
           {butcherAsk !== null && <ButcherModal g={g} slot={butcherAsk} onClose={() => setButcherAsk(null)} />}
+          {nameAsk !== null && <NameModal g={g} slot={nameAsk} onClose={() => setNameAsk(null)} />}
           {typeof ranchAsk === 'number' && <AnimalModal g={g} onClose={() => setRanchAsk(null)} onPick={(a) => g.buyAnimal(ranchAsk, a) && setRanchAsk(null)} />}
           {orchardAsk === 'expand' && <TreeExpandModal level={g.level} gold={g.gold} open={g.extras.orchard.trees.length} onClose={() => setOrchardAsk(null)} onConfirm={() => g.expandOrchard() && setOrchardAsk(null)} />}
 

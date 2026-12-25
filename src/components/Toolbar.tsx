@@ -383,6 +383,36 @@ export function FisheryToolbar({ tool, setTool, bait, onSleep, unit, width, bag,
   )
 }
 
+export type RanchTool = 'hand' | 'hay' | 'tag' | 'knife'
+
+/** 목장 도구바: 손 (쓰다듬기 · 거두기) | 건초 주기 | 이름 짓기 | 도축. */
+export function RanchToolbar({ tool, setTool, hay, collectCost, onSleep, unit, width, bag }: { tool: RanchTool; setTool: (t: RanchTool) => void; hay: number; collectCost: number; onSleep: () => void; unit: number; width: number; bag?: ReactNode }) {
+  const gridWidth = Math.min(width * 0.7, width - 168, 445)
+  const tools: Slot[] = [
+    { id: 'hand', label: '쓰다듬기', cost: collectCost, sprite: 'ranch_hand' },
+    { id: 'hay', label: `건초 ${hay}`, cost: 0, sprite: 'hay' },
+    { id: 'tag', label: '이름 짓기', cost: 0, sprite: 'ranch_tag' },
+    { id: 'knife', label: '도축', cost: 0, sprite: 'ranch_knife' },
+  ]
+  return (
+    <View style={styles.bar} pointerEvents="box-none">
+      <View style={styles.left} pointerEvents="box-none">
+        {bag}
+      </View>
+      <Trim corner={2} lip={4} style={[styles.grid, { width: gridWidth }]}>
+        <View style={{ flex: 1, flexDirection: 'row', gap: GAP }}>
+          {tools.map((t) => (
+            <ToolButton key={t.id} t={t} on={tool === t.id} onPress={() => setTool(t.id as RanchTool)} />
+          ))}
+        </View>
+      </Trim>
+      <View style={styles.sleep}>
+        <SleepButton unit={unit} onPress={onSleep} />
+      </View>
+    </View>
+  )
+}
+
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end' },
   badge: { alignItems: 'center' },

@@ -1,4 +1,4 @@
-// 목장섬: 우리에 동물을 들이고 하루 한 번 먹이를 주면, 다음 날 아침 산물을 내놓는다. 과수원 왼쪽.
+// 목장섬: 우리에 아기 동물을 들여 열흘 키우면 다 자란다. 다 자란 동물은 하루 한 번 먹이를 주면 다음 날 아침 산물을 내놓는다. 과수원 왼쪽.
 
 import type { Price } from './shop'
 
@@ -75,9 +75,9 @@ export const LOVE_MAX = 10
 /** 도축해서 얻는 고기 (젖소 · 양 · 염소만, 유니콘 · 그리핀은 마법 동물이라 안 된다). price: 하나 값. */
 export type MeatId = 'beef' | 'mutton' | 'chevon'
 export const MEATS: Record<MeatId, { name: string; animal: AnimalId; price: number }> = {
-  beef: { name: '소고기', animal: 'cow', price: 150 },
-  mutton: { name: '양고기', animal: 'sheep', price: 130 },
-  chevon: { name: '염소고기', animal: 'goat', price: 110 },
+  beef: { name: '소고기', animal: 'cow', price: 600 },
+  mutton: { name: '양고기', animal: 'sheep', price: 500 },
+  chevon: { name: '염소고기', animal: 'goat', price: 450 },
 }
 export const MEAT_IDS = Object.keys(MEATS) as MeatId[]
 export const emptyMeat = (): Record<MeatId, number> => ({ beef: 0, mutton: 0, chevon: 0 })
@@ -87,15 +87,27 @@ export const meatYield = (love: number) => 3 + Math.floor(Math.min(love, LOVE_MA
 /** 이만큼 굶으면 애정이 하루에 하나씩 줄어든다. */
 const STARVE_DAYS = 3
 
-/** fed: 오늘 먹이를 먹었는지. ready: 거둘 산물이 있는지. love: 애정 (0~10). hungry: 굶은 날. petted: 오늘 쓰다듬었는지. */
-export type Pen = { animal: AnimalId; fed: boolean; ready: boolean; love: number; hungry: number; petted: boolean }
-export const newPen = (animal: AnimalId): Pen => ({ animal, fed: false, ready: false, love: 0, hungry: 0, petted: false })
+/** 아기가 다 자라는 날 수. 다 자라야 산물을 내고 도축할 수 있다. */
+export const GROW_DAYS = 10
 
-/** 하룻밤: 먹은 동물은 산물을 하나 내놓고, 굶은 동물은 시무룩해진다. */
+/** fed: 오늘 먹이를 먹었는지. ready: 거둘 산물이 있는지. love: 애정 (0~10). hungry: 굶은 날. petted: 오늘 쓰다듬었는지.
+ * age: 들인 뒤 지난 날 (없으면 예전 저장 — 다 자란 동물). name: 지어 준 이름. */
+export type Pen = { animal: AnimalId; fed: boolean; ready: boolean; love: number; hungry: number; petted: boolean; age?: number; name?: string }
+export const newPen = (animal: AnimalId): Pen => ({ animal, fed: false, ready: false, love: 0, hungry: 0, petted: false, age: 0 })
+export const isGrown = (p: Pen) => p.age === undefined || p.age >= GROW_DAYS
+/** 다 자랄 때까지 남은 날. */
+export const growLeft = (p: Pen) => (isGrown(p) ? 0 : GROW_DAYS - (p.age ?? 0))
+/** 부르는 이름: 지어 준 이름, 없으면 아기 OO / OO. */
+export const penName = (p: Pen) => p.name || `${isGrown(p) ? '' : '아기 '}${ANIMALS[p.animal].name}`
+
+/** 하룻밤: 아기는 하루 자라고, 다 자란 동물은 먹었으면 산물을 내놓는다. 굶은 동물은 시무룩해진다. */
 export function nightPen(p: Pen): Pen {
   const hungry = p.fed ? 0 : p.hungry + 1
-  return { ...p, fed: false, petted: false, ready: p.ready || p.fed, hungry, love: hungry >= STARVE_DAYS ? Math.max(0, p.love - 1) : p.love }
+  const age = p.age === undefined ? undefined : Math.min(GROW_DAYS, p.age + 1)
+  return { ...p, age, fed: false, petted: false, ready: p.ready || (p.fed && isGrown(p)), hungry, love: hungry >= STARVE_DAYS ? Math.max(0, p.love - 1) : p.love }
 }
+/** 한 번 거둘 때 나오는 산물 수: 애정 5마다 하나 더 (1 · 2 · 3). */
+export const goodCount = (p: Pen) => 1 + Math.floor(Math.min(p.love, LOVE_MAX) / 5)
 /** 애정이 높을수록 좋은 등급이 잘 나온다 (1 ~ 1.6배). */
 export const loveBoost = (p: Pen) => 1 + (p.love / LOVE_MAX) * 0.6
 
