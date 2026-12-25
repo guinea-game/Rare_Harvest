@@ -32,6 +32,9 @@ export const sprites: Record<SpriteName, number> = {
   rank_5: require('../assets/pixel/rank_5.png'),
   rank_6: require('../assets/pixel/rank_6.png'),
   rank_flag: require('../assets/pixel/rank_flag.png'),
+  meat_beef: require('../assets/pixel/meat_beef.png'),
+  meat_mutton: require('../assets/pixel/meat_mutton.png'),
+  meat_chevon: require('../assets/pixel/meat_chevon.png'),
   mail_letter: require('../assets/pixel/mail_letter.png'),
   royal_letter: require('../assets/pixel/royal_letter.png'),
   sword: require('../assets/pixel/sword.png'),
@@ -768,6 +771,8 @@ export const festaDecor = {
 export const honorArt = { mansion: require('../assets/pixel/mansion.png'), carpet: require('../assets/pixel/red_carpet.png'), awning: require('../assets/pixel/awning_gold.png') }
 /** 왕실 가족 걷기 16×24px, 6프레임. */
 /** 성섬 근위병 교대: 행진하는 근위병 16×24, 4프레임 (0 섬 · 1 왼발 · 2 섬 · 3 오른발). */
+/** 어장 낚시꾼 · 광산 광부 둘: 16×24, 6프레임 (0~3 걷기, 4~5 제자리 일). */
+export const isleFolk = { fisher: require('../assets/pixel/folk_fisher.png'), miner: require('../assets/pixel/folk_miner.png'), foreman: require('../assets/pixel/folk_foreman.png') }
 export const castleGuard = require('../assets/pixel/castle_guard.png')
 export const royalWalks = { king: require('../assets/pixel/pal_king.png'), queen: require('../assets/pixel/pal_queen.png'), prince: require('../assets/pixel/pal_prince.png') }
 export const palWalks = { cook: require('../assets/pixel/pal_cook.png'), alchemist: require('../assets/pixel/pal_alchemist.png') }

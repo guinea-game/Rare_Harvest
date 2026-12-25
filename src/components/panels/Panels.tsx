@@ -14,7 +14,7 @@ import { BOOK_STAGES, EGG_PRICE, bookRow, claimable, cropTitle, seasonOf, skinSp
 import { DEV_GOLD, DEV_LEVEL, type FarmGame } from '../../game/useFarmGame'
 import { FRUIT_IDS } from '../../game/orchard'
 import { FISH_IDS } from '../../game/fishery'
-import { GOOD_IDS } from '../../game/ranch'
+import { GOOD_IDS, MEATS, MEAT_IDS } from '../../game/ranch'
 import type { Island } from '../../assets'
 import { colors } from '../../theme'
 import { GoldCounter } from '../Header'
@@ -359,6 +359,8 @@ function BagPanel({ g, place, onClose, goldRef }: { g: FarmGame; /** 지금 있�
     extra.push({ key: 'egg', sprite: 'egg', name: '달걀', count: g.extras.eggs, price: EGG_PRICE, sell: (qty) => g.sellItem('egg', undefined, qty) })
   for (const id of ORE_IDS)
     if (g.extras.mine.ores[id] > 0) extra.push({ key: `ore_${id}`, sprite: `ore_${id}`, name: ORES[id].name, count: g.extras.mine.ores[id], price: ORES[id].price, sell: (qty) => g.sellOre(id, qty) })
+  for (const id of MEAT_IDS)
+    if ((g.extras.meat?.[id] ?? 0) > 0) extra.push({ key: `meat_${id}`, sprite: `meat_${id}`, name: MEATS[id].name, count: g.extras.meat[id], price: MEATS[id].price, sell: (qty) => g.sellMeat(id, qty) })
   for (const id of ARTISAN_IDS)
     if (g.extras.mill.goods[id] > 0) extra.push({ key: `art_${id}`, sprite: `art_${id}`, name: ARTISANS[id].name, count: g.extras.mill.goods[id], price: ARTISANS[id].price, sell: (qty) => g.sellArtisan(id, qty) })
   const made: BagCard[] = []

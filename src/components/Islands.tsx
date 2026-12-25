@@ -1,11 +1,13 @@
 import { useEffect } from 'react'
+import { Fisher, Miners } from './IsleFolk'
+import type { PersonId } from '../game/friends'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
 import { animalWalks, fisheryScenes, loops, mineScenes, ranchScenes, rockStrips, trapStrip, type Scene } from '../assets'
 import { BAITS, BAIT_IDS, FISHERY_LEVEL, FISHERY_PRICE, TRAP_NIGHTS, isFull, type BaitId, type Trap } from '../game/fishery'
 import { MINE_LEVEL, MINE_PRICE, ORES, ORE_IDS, ROCK_HP, type Rock } from '../game/mine'
-import { ANIMALS, ANIMAL_IDS, GOODS, HAY_PER_WHEAT, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, type AnimalId, type Pen } from '../game/ranch'
+import { ANIMALS, ANIMAL_IDS, GOODS, HAY_PER_WHEAT, LOVE_MAX, MEATS, RANCH_LEVEL, RANCH_PRICE, meatOf, meatYield, type AnimalId, type Pen } from '../game/ranch'
 import { PEN_FLOAT, ROCK_FLOAT, TRAP_FLOAT, type FarmGame, type Float } from '../game/useFarmGame'
 import { PX, colors, snap } from '../theme'
 import { SkyLife } from './Ambience'
@@ -96,7 +98,7 @@ function Goldfish({ cx, cy, onPress }: { cx: number; cy: number; onPress: () => 
   )
 }
 
-export function Fishery({ g, scene, cx, cy, disabled, onBag, onBait, tool = 'net' }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; /** 창고 건물을 눌렀을 때. */ onBag: () => void; onBait: (slot: number) => void; /** 도구바에서 고른 미끼: 빈 통발을 누르면 바로 넣는다. 'net' 이면 미끼 고르기 창. */ tool?: BaitId | 'net' }) {
+export function Fishery({ g, scene, cx, cy, disabled, onBag, onBait, tool = 'net', onFriend }: { onFriend: (id: PersonId, line: string) => void; g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; /** 창고 건물을 눌렀을 때. */ onBag: () => void; onBait: (slot: number) => void; /** 도구바에서 고른 미끼: 빈 통발을 누르면 바로 넣는다. 'net' 이면 미끼 고르기 창. */ tool?: BaitId | 'net' }) {
   const frame = backdropFrame(cx, cy)
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents={disabled ? 'none' : 'box-none'}>
@@ -107,6 +109,7 @@ export function Fishery({ g, scene, cx, cy, disabled, onBag, onBait, tool = 'net
       </View>
       <PondLight cx={cx} cy={cy} />
       <IsleBarn cx={cx} cy={cy} x={225} bottom={88} scene={scene} onPress={onBag} />
+      <Fisher g={g} cx={cx} cy={cy} onFriend={onFriend} />
       <Walker cx={cx} cy={cy} route={ROUTES.fishery} skin={g.extras.skin} />
       {g.extras.fishery.traps.map((trap, i) => {
         const p = at(cx, cy, ...TRAP_AT[i])
@@ -190,7 +193,7 @@ function RockSlot({ rock, index, floats, onPress }: { rock: Rock | null; index: 
   )
 }
 
-export function Mine({ g, scene, cx, cy, disabled, onBag }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; /** 창고 건물을 눌렀을 때. */ onBag: () => void }) {
+export function Mine({ g, scene, cx, cy, disabled, onBag, onFriend }: { onFriend: (id: PersonId, line: string) => void; g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; /** 창고 건물을 눌렀을 때. */ onBag: () => void }) {
   const frame = backdropFrame(cx, cy)
   const { rocks, ores } = g.extras.mine
   const tally = at(cx, cy, 240, 214)
@@ -202,6 +205,7 @@ export function Mine({ g, scene, cx, cy, disabled, onBag }: { g: FarmGame; scene
         <Image source={mineScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
       </View>
       <IsleBarn cx={cx} cy={cy} x={158} bottom={94} scene={scene} onPress={onBag} />
+      <Miners g={g} cx={cx} cy={cy} onFriend={onFriend} />
       <Walker cx={cx} cy={cy} route={ROUTES.mine} skin={g.extras.skin} />
       {rocks.map((rock, i) => {
         const p = at(cx, cy, ...ROCK_AT[i])
@@ -242,7 +246,7 @@ const PEN_AT: [number, number][] = [
 const ROAM = 22
 const TROUGH: [number, number] = [244, 98]
 
-function Animal({ pen, index, floats, onPress }: { pen: Pen; index: number; floats: Float[]; onPress: () => void }) {
+function Animal({ pen, index, floats, onPress, onLongPress }: { pen: Pen; index: number; floats: Float[]; onPress: () => void; /** 꾹 누르면 도축 창. */ onLongPress?: () => void }) {
   const reduce = useReducedMotion()
   const ms = 9000 + index * 1300
   const t = useLoop(ms, !reduce)
@@ -265,7 +269,7 @@ function Animal({ pen, index, floats, onPress }: { pen: Pen; index: number; floa
   const a = ANIMALS[pen.animal]
   return (
     <Animated.View style={[{ position: 'absolute', left: -ANIMAL_W / 2, top: -ANIMAL_H, width: ANIMAL_W, height: ANIMAL_H }, move]}>
-      <Pressable onPress={onPress} hitSlop={12} accessibilityRole="button" accessibilityLabel={`${a.name}${pen.ready ? ', 산물 있음' : ''}${pen.fed ? '' : ', 배고픔'}`} style={StyleSheet.absoluteFill}>
+      <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={400} hitSlop={12} accessibilityRole="button" accessibilityLabel={`${a.name}${pen.ready ? ', 산물 있음' : ''}${pen.fed ? '' : ', 배고픔'}`} accessibilityHint="꾹 누르면 도축" style={StyleSheet.absoluteFill}>
         <View style={styles.shadow} />
         <Animated.View style={[{ width: ANIMAL_W, height: ANIMAL_H, overflow: 'hidden' }, face]}>
           <Animated.View style={[{ width: ANIMAL_W * 4, height: ANIMAL_H }, step]}>
@@ -299,7 +303,7 @@ function Wolf({ cx, cy, onPress }: { cx: number; cy: number; onPress: () => void
   )
 }
 
-export function Ranch({ g, scene, cx, cy, disabled, onBag, onBuy }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; /** 창고 건물을 눌렀을 때. */ onBag: () => void; onBuy: (slot: number) => void }) {
+export function Ranch({ g, scene, cx, cy, disabled, onBag, onBuy, onButcher }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; /** 창고 건물을 눌렀을 때. */ onBag: () => void; onBuy: (slot: number) => void; /** 동물을 꾹 눌렀을 때 (도축 창). */ onButcher: (slot: number) => void }) {
   const frame = backdropFrame(cx, cy)
   const { pens, hay } = g.extras.ranch
   const hungry = pens.filter((p) => p && !p.fed).length
@@ -328,7 +332,7 @@ export function Ranch({ g, scene, cx, cy, disabled, onBag, onBuy }: { g: FarmGam
           )
         return (
           <View key={i} style={{ position: 'absolute', left: p.left, top: p.top }} pointerEvents="box-none">
-            <Animal pen={pen} index={i} floats={g.floats.filter((f) => f.idx === PEN_FLOAT + i)} onPress={() => g.tapPen(i)} />
+            <Animal pen={pen} index={i} floats={g.floats.filter((f) => f.idx === PEN_FLOAT + i)} onPress={() => g.tapPen(i)} onLongPress={() => onButcher(i)} />
             <View style={[styles.love, { left: -ROAM * PX - 12 }]} pointerEvents="none">
               <T bold style={styles.loveText}>♥{pen.love}</T>
             </View>
@@ -337,6 +341,39 @@ export function Ranch({ g, scene, cx, cy, disabled, onBag, onBuy }: { g: FarmGam
       })}
       {g.extras.event?.kind === 'wolf' && <Wolf cx={cx} cy={cy} onPress={g.chaseWolf} />}
     </View>
+  )
+}
+
+/** 도축 창: 되돌릴 수 없어서 한 번 더 묻는다. 유니콘 · 그리핀은 마법 동물이라 안 된다. */
+export function ButcherModal({ g, slot, onClose }: { g: FarmGame; slot: number; onClose: () => void }) {
+  const pen = g.extras.ranch.pens[slot]
+  if (!pen) return null
+  const a = ANIMALS[pen.animal]
+  const m = meatOf(pen.animal)
+  return (
+    <Modal maxWidth={340} onClose={onClose}>
+      <Sprite name={`animal_${pen.animal}`} size={72} />
+      <T bold style={{ fontSize: 17, color: '#5a4024' }}>{a.name} (♥{pen.love})</T>
+      {m ? (
+        <>
+          <T style={styles.note}>도축하면 우리가 비고 {MEATS[m].name} {meatYield(pen.love)}개를 얻어요. 애정이 높을수록 고기가 많이 나와요. 되돌릴 수 없어요.</T>
+          <View style={styles.row}>
+            <Sprite name={`meat_${m}`} size={28} />
+            <T bold style={{ fontSize: 13, color: '#5a4024' }}>{MEATS[m].name} × {meatYield(pen.love)} (하나 {MEATS[m].price}G)</T>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch' }}>
+            <View style={{ flex: 1 }}>
+              <YellowButton label="도축하기" onPress={() => g.butcher(slot) && onClose()} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <YellowButton label="그만두기" onPress={onClose} />
+            </View>
+          </View>
+        </>
+      ) : (
+        <T style={styles.note}>{a.name}은(는) 마법 동물이라 도축할 수 없어요.</T>
+      )}
+    </Modal>
   )
 }
 
@@ -413,4 +450,5 @@ const styles = StyleSheet.create({
   card: { flex: 1, alignItems: 'center', gap: 2, borderWidth: 2, borderColor: '#d6c39a', backgroundColor: '#fff3d6', padding: 8 },
   line: { fontSize: 11, color: colors.muted, textAlign: 'center' },
   note: { fontSize: 12, lineHeight: 18, color: '#6b5a3e', textAlign: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, borderWidth: 2, borderColor: '#d6c39a', backgroundColor: '#fff3d6', alignSelf: 'stretch', justifyContent: 'center' },
 })

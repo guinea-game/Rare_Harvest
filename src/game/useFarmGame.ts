@@ -100,7 +100,7 @@ import { LETTERS, RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE,
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
 import { BAITS, FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, TRAP_NIGHTS, catchCount, catchFish, growTrap, isFull, type BaitId, type FisheryState } from './fishery'
-import { ANIMALS, GOODS, GOOD_IDS, HAY_PER_WHEAT, HAY_PRICE, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, loveBoost, newPen, nightPen, type AnimalId, type RanchState } from './ranch'
+import { MEATS, meatOf, meatYield, type MeatId, ANIMALS, GOODS, GOOD_IDS, HAY_PER_WHEAT, HAY_PRICE, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, loveBoost, newPen, nightPen, type AnimalId, type RanchState } from './ranch'
 import { FRUITS, ORCHARD_LEVEL, ORCHARD_PRICE, PICK_COST, PRUNE_AGE, TREE_DAYS, TREE_PRICE, FRUIT_IDS, FRUIT_LEVEL, DIG_COST, needsDig, bearing, canPrune, fruitsAt, treeExpansion, fruitLeft, fruitOrderDays, growTree, isRipe, ripen, type FruitId, type OrchardState, type Tree } from './orchard'
 import {
   CHICKEN,
@@ -2191,6 +2191,28 @@ export function useFarmGame() {
     setRanch({ hay: extras.ranch.hay + HAY_PER_WHEAT })
     flash(`밀 1개로 건초 ${HAY_PER_WHEAT}개를 만들었어요.`, { icon: 'hay', color: '#b8902a' })
   }
+  /** 도축: 우리의 동물을 고기로 (젖소 · 양 · 염소만). 우리는 비고, 고기는 창고로. */
+  const butcher = (slot: number) => {
+    const p = extras.ranch.pens[slot]
+    const m = p && meatOf(p.animal)
+    if (!p || !m) return false
+    const n = meatYield(p.love)
+    setRanch({ pens: extras.ranch.pens.map((x, i) => (i === slot ? null : x)) })
+    setExtras((x) => ({ ...x, meat: { ...x.meat, [m]: (x.meat?.[m] ?? 0) + n } }))
+    addLog({ day, who: '목장', text: `${ANIMALS[p.animal].name}를 도축해 ${MEATS[m].name} ${n}개를 얻었다.`, kind: 'system' })
+    flash(`${MEATS[m].name} ${n}개를 얻었어요.`)
+    return true
+  }
+  const sellMeat = (id: MeatId, qty?: number) => {
+    const have = extras.meat?.[id] ?? 0
+    const n = Math.min(qty ?? have, have)
+    if (!n) return
+    const total = merch(n * MEATS[id].price)
+    earn(total)
+    setExtras((x) => ({ ...x, meat: { ...x.meat, [id]: (x.meat?.[id] ?? 0) - n } }))
+    addLog({ day, who: '장터', text: `${MEATS[id].name} ${n}개를 팔아 ${total}G를 벌었다.`, kind: 'system' })
+    flash(`+${total}G`)
+  }
   /** 여물통: 오늘 아직 안 먹은 동물 모두에게 건초를 하나씩 준다. */
   const feed = () => {
     const { pens, hay } = extras.ranch
@@ -2536,6 +2558,8 @@ export function useFarmGame() {
   }
 
   return {
+    butcher,
+    sellMeat,
     golemBreak,
     fluffCollect,
     otterCollect,

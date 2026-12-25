@@ -31,4 +31,5 @@ python orchard.py orchard-scene/orchard.png ../../assets/pixel "$work"
 python plaza.py ../../assets/pixel "$work"
 python islands.py ../../assets/pixel "$work"
 python skies.py ../../assets/pixel
+python islefolk.py ../../assets/pixel
 echo "미리보기: $work/contact.png, $work/tiles.png"

@@ -3,7 +3,7 @@
 import { Image } from 'expo-image'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { folk, loops } from '../assets'
+import { folk, isleFolk, loops } from '../assets'
 import { FRIENDS, MAX_HEARTS, PERKS, PERK_HEARTS, giftPoints, heartsOf, type Gift, type PersonId } from '../game/friends'
 import { workerOf } from '../game/market'
 import { isFolk, personName } from '../game/people'
@@ -94,10 +94,10 @@ export function Portrait({ id, k = 2 }: { id: PersonId; k?: number }) {
         <Image source={loops.merchant.source} contentFit="fill" style={{ width: 116 * k, height: 46 * k }} />
       </View>
     )
-  const sheet = isFolk(id) ? id : id === 'gate' ? 'guard' : workerOf(id).folk
+  const src = id === 'fisher' || id === 'miner' || id === 'foreman' ? isleFolk[id] : folk[isFolk(id) ? id : id === 'gate' ? 'guard' : workerOf(id).folk]
   return (
     <View style={{ width: 16 * k, height: 24 * k, overflow: 'hidden' }}>
-      <Image source={folk[sheet]} contentFit="fill" style={{ width: 96 * k, height: 24 * k, transform: [{ translateX: -64 * k }] }} />
+      <Image source={src} contentFit="fill" style={{ width: 96 * k, height: 24 * k, transform: [{ translateX: -64 * k }] }} />
     </View>
   )
 }

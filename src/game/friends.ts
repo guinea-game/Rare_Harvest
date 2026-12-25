@@ -10,7 +10,7 @@ import type { RecipeId } from './companions'
 
 export type Gift = Want
 /** 친해질 수 있는 사람: 광장 사람 8 + 성섬 왕실 셋 · 근위병 + 떠돌이 상인 + 시장 일꾼 넷. */
-export type PersonId = FolkId | 'king' | 'queen' | 'prince' | 'gate' | 'peddler' | 'toby' | 'bram' | 'ella' | 'finn'
+export type PersonId = FolkId | 'king' | 'queen' | 'prince' | 'gate' | 'peddler' | 'toby' | 'bram' | 'ella' | 'finn' | 'fisher' | 'miner' | 'foreman'
 /** told: 친해져서 꺼낸 속 얘기 대사 수. */
 export type Friend = { points: number; giftDay: number; told?: number; /** 옛 저장 (쓰지 않음). */ read?: number }
 export const emptyFriends = (): Partial<Record<PersonId, Friend>> => ({})
@@ -175,6 +175,33 @@ export const FRIENDS: Record<PersonId, Folk> = {
       ['요리 설명은 이야기를 파는 거예요. 맛보다 먼저 마음을 열거든요.', '농부님 작물에는 이야기가 많아서 설명하기 쉬워요.'],
       ['원래는 연극 배우였어요. 무대가 사라지고 나서 여기 왔죠.', '이제 가게 앞이 제 무대예요.'],
       ['손님들이 농부님 작물 이야기를 듣고 눈을 반짝일 때가 좋아요.', '제 연기 인생 최고의 배역이에요, 이 가게.'],
+    ],
+  },
+  fisher: {
+    loves: [D('trout_plate'), P('salmon'), Po('sea_potion')],
+    likes: [P('carp'), P('trout'), A('bread'), P('potato')],
+    stories: [
+      ['낚시는 기다리는 거야. 물고기도, 사람도.', '자네는 기다릴 줄 아는 눈을 가졌구먼.'],
+      ['젊을 땐 바다 어부였지. 폭풍에 배를 잃고 이 연못으로 왔어.', '여긴 파도가 없어서 좋아. 대신 심심하지만.'],
+      ['평생 못 잡은 놈이 하나 있어. 이 연못 바닥에 사는 커다란 붕어 말이야.', '자네가 잡으면… 그래도 기쁠 것 같구먼. 허허.'],
+    ],
+  },
+  miner: {
+    loves: [D('potato_pie'), A('bread'), Po('stamina_potion')],
+    likes: [P('potato'), P('corn'), O('copper'), P('milk')],
+    stories: [
+      ['곡괭이 소리가 좋아요. 쩡, 쩡! 하면 속이 시원하거든요.', '농부님도 한번 쳐 볼래요? …아, 이미 치시는구나.'],
+      ['어릴 때 동굴에서 길을 잃은 적이 있어요. 그때 반장님이 찾아 줬죠.', '그래서 반장님 따라 광부가 됐어요.'],
+      ['언젠가 원석으로 반지를 깎을 거예요. 고향에 있는 사람한테 주려고요.', '…비밀이에요. 반장님한테 말하면 안 돼요!'],
+    ],
+  },
+  foreman: {
+    loves: [O('gold'), D('salmon_steak'), A('cheese')],
+    likes: [O('iron'), P('potato'), A('bread'), P('goatmilk')],
+    stories: [
+      ['광산은 위험해. 그래서 난 매일 아침 사람 수를 센다네.', '자네가 오면 한 명 더 세야 해서 좋아.'],
+      ['이 광산을 처음 판 게 내 아버지야. 맨손으로 바위를 깼지.', '나는 그 곡괭이를 아직도 벽에 걸어 두고 있다네.'],
+      ['돌쇠 녀석, 반지를 깎는다고 원석을 모으더군. 모른 척하고 있지.', '자네가 좋은 원석 하나 슬쩍 건네주면 고맙겠네.'],
     ],
   },
   finn: {

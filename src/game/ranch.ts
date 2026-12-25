@@ -69,6 +69,21 @@ export const HAY_PER_WHEAT = 3
 /** 산물을 거둘 때 드는 기력. */
 export const COLLECT_COST = 2
 export const LOVE_MAX = 10
+
+/* ---------- 도축 ---------- */
+
+/** 도축해서 얻는 고기 (젖소 · 양 · 염소만, 유니콘 · 그리핀은 마법 동물이라 안 된다). price: 하나 값. */
+export type MeatId = 'beef' | 'mutton' | 'chevon'
+export const MEATS: Record<MeatId, { name: string; animal: AnimalId; price: number }> = {
+  beef: { name: '소고기', animal: 'cow', price: 150 },
+  mutton: { name: '양고기', animal: 'sheep', price: 130 },
+  chevon: { name: '염소고기', animal: 'goat', price: 110 },
+}
+export const MEAT_IDS = Object.keys(MEATS) as MeatId[]
+export const emptyMeat = (): Record<MeatId, number> => ({ beef: 0, mutton: 0, chevon: 0 })
+export const meatOf = (a: AnimalId) => MEAT_IDS.find((m) => MEATS[m].animal === a) ?? null
+/** 얻는 고기 수: 3개, 애정 5마다 하나 더 (최대 5). */
+export const meatYield = (love: number) => 3 + Math.floor(Math.min(love, LOVE_MAX) / 5)
 /** 이만큼 굶으면 애정이 하루에 하나씩 줄어든다. */
 const STARVE_DAYS = 3
 
