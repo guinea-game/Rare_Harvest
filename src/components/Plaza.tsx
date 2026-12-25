@@ -1,3 +1,4 @@
+import { Above } from './Above'
 import { FOLK_LEVEL, PLAZA_SHOP_LEVEL } from '../game/world'
 import { Image } from 'expo-image'
 import { personLine } from '../game/people'
@@ -93,7 +94,7 @@ function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onEr
     return { transform: [{ translateX: -f * FOLK_W }] }
   })
   return (
-    <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: frame.left - FOLK_W / 2, top: frame.top + y * PX - FOLK_H, width: FOLK_W, height: FOLK_H }, (line || errand) && styles.talking, move]}>
+    <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: frame.left - FOLK_W / 2, top: frame.top + y * PX - FOLK_H, width: FOLK_W, height: FOLK_H }, { zIndex: y }, move]}>
       <Pressable onPress={speak} onLongPress={detail} delayLongPress={400} hitSlop={8} accessibilityRole="button" accessibilityLabel={`${FOLK_LINES[id].name}에게 말 걸기`} accessibilityHint="꾹 누르면 친해지기 창" style={StyleSheet.absoluteFill}>
         <View style={styles.shadow} />
         <Animated.View style={[{ width: FOLK_W, height: FOLK_H, overflow: 'hidden' }, face]}>
@@ -102,6 +103,8 @@ function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onEr
           </Animated.View>
         </Animated.View>
       </Pressable>
+      {/* 말풍선 · 느낌표는 섬 맨 위 층에 그린다. */}
+      <Above style={[{ left: frame.left - FOLK_W / 2, top: frame.top + y * PX - FOLK_H, width: FOLK_W, height: FOLK_H }, move]}>
       {errand && !line && (
         <View style={styles.bang} pointerEvents="none">
           <T bold style={styles.bangText}>!</T>
@@ -114,6 +117,7 @@ function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onEr
           <View style={styles.sayTail} />
         </View>
       )}
+      </Above>
     </Animated.View>
   )
 }
@@ -186,7 +190,7 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
   const frame = backdropFrame(cx, cy)
   const art = plazaArt[scene === 'winter' ? 'winter' : 'plain']
   /** 배경 그림의 (x, y)를 밑동으로 하는 자리. */
-  const at = (x: number, y: number, aw: number, ah: number) => ({ position: 'absolute', left: frame.left + (x - aw / 2) * PX, top: frame.top + (y - ah) * PX, width: aw * PX, height: ah * PX }) as const
+  const at = (x: number, y: number, aw: number, ah: number) => ({ position: 'absolute', left: frame.left + (x - aw / 2) * PX, top: frame.top + (y - ah) * PX, width: aw * PX, height: ah * PX, zIndex: y }) as const
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Backdrop island="plaza" scene={scene} cx={cx} cy={cy} open={{ right: fishery }} />
@@ -214,22 +218,22 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
         </Pressable>
         )
       })}
-      <View style={frame} pointerEvents="none">
+      <View style={[frame, styles.top]} pointerEvents="none">
         {/* 도구상점과 상점 굴뚝. */}
         <PixelStrip {...loops.smoke} loop style={{ position: 'absolute', left: 351 * PX, top: 51 * PX }} />
         <PixelStrip {...loops.smoke} loop phase={0.45} style={{ position: 'absolute', left: 156 * PX, top: 55 * PX }} />
         {!rain && scene !== 'winter' && <Butterflies />}
       </View>
       {PEOPLE.map((p, i) => p.y < 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} onFriend={onFriend} friend={friends[p.id]} onTell={onTell} mute={mute} />)}
-      {balloon && <PlazaBalloon x={frame.left + 418 * PX} y={frame.top + 96 * PX} open={castle} onPress={onBalloon} />}
+      {balloon && <View style={[StyleSheet.absoluteFill, styles.top]} pointerEvents="box-none"><PlazaBalloon x={frame.left + 418 * PX} y={frame.top + 96 * PX} open={castle} onPress={onBalloon} /></View>}
       {/* 소원 빛 무리는 분수 뒤에서 퍼진다. */}
-      <WishAura aura={aura} cx={frame.left + 240 * PX} cy={frame.top + 168 * PX} w={96 * PX} h={56 * PX} />
+      <View style={[StyleSheet.absoluteFill, { zIndex: 185 }]} pointerEvents="none"><WishAura aura={aura} cx={frame.left + 240 * PX} cy={frame.top + 168 * PX} w={96 * PX} h={56 * PX} /></View>
       <Image source={art.fountain} contentFit="fill" style={at(240, 186, 64, 48)} pointerEvents="none" />
       {coins > 0 && <Image source={plazaCoins[Math.min(3, coins) - 1]} contentFit="fill" style={at(240, 186, 64, 48)} pointerEvents="none" />}
       <PixelStrip {...plazaLife.water} loop style={at(240, 186, 64, 48)} />
       <Image source={plazaFesta[festa]} contentFit="fill" style={at(240, 208, 56, 28)} pointerEvents="none" />
-      <WishBurst burst={burst} x0={frame.left + 240 * PX} y0={frame.top + 141 * PX} />
-      <Pressable onPress={onWish} accessibilityRole="button" accessibilityLabel={`소원 분수, 동전 던지기 ${wishPrice}G`} style={at(240, 184, 56, 40)}>
+      <View style={[StyleSheet.absoluteFill, styles.top]} pointerEvents="none"><WishBurst burst={burst} x0={frame.left + 240 * PX} y0={frame.top + 141 * PX} /></View>
+      <Pressable onPress={onWish} accessibilityRole="button" accessibilityLabel={`소원 분수, 동전 던지기 ${wishPrice}G`} style={[at(240, 184, 56, 40), styles.top]}>
         <View style={[styles.tag, { backgroundColor: '#2c6a94' }]} pointerEvents="none">
           <T bold numberOfLines={1} style={styles.tagText}>소원 {wishPrice}G</T>
         </View>
@@ -240,7 +244,8 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
 }
 
 const styles = StyleSheet.create({
-  talking: { zIndex: 10 },
+  /** 사람 · 분수보다 늘 위 (연기 · 버튼 · 열기구). */
+  top: { zIndex: 1000 },
   bang: { position: 'absolute', bottom: FOLK_H + 2, left: FOLK_W / 2 - 8, width: 16, height: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffcc40', borderWidth: 2, borderColor: '#4a2a2c' },
   bangText: { fontSize: 12, lineHeight: 14, color: '#4a2a2c' },
   errandRow: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'stretch', paddingHorizontal: 8, paddingVertical: 4, backgroundColor: '#fff3d6', borderWidth: 2, borderColor: '#d6c39a' },

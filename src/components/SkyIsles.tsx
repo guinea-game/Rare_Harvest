@@ -1,3 +1,4 @@
+import { Above } from './Above'
 import { useEffect } from 'react'
 import { GuardRelief } from './Guards'
 import { Bubble, useTalk } from './Talk'
@@ -103,12 +104,12 @@ export function Mill({ g, scene, cx, cy, disabled, onMachine }: { g: FarmGame; s
       {MACHINE_IDS.map((m, i) => {
         const p = at(cx, cy, ...MACH_AT[i])
         return (
-          <View key={m} style={{ position: 'absolute', left: p.left - MACH_W / 2, top: p.top - MACH_H }} pointerEvents="box-none">
+          <View key={m} style={{ position: 'absolute', left: p.left - MACH_W / 2, top: p.top - MACH_H, zIndex: MACH_AT[i][1] }} pointerEvents="box-none">
             <MachineSlot g={g} m={m} floats={g.floats.filter((f) => f.idx === MILL_FLOAT + i)} onOpen={() => onMachine(m)} />
           </View>
         )
       })}
-      <View style={[styles.tally, { left: tally.left - 150, top: tally.top - 4 }]} pointerEvents="none">
+      <View style={[styles.tally, { left: tally.left - 150, top: tally.top - 4, zIndex: 1000 }]} pointerEvents="none">
         <View style={styles.tag}>
           {made.length ? (
             made.map((r) => (
@@ -236,8 +237,8 @@ function Gate({ g, cx, cy, onFriend }: { g: FarmGame; cx: number; cy: number; on
       {[203, 254].map((x) => {
         const p = at(cx, cy, x, 98)
         return (
-          <Pressable key={x} onPress={speak} onLongPress={() => onFriend('gate', say?.text ?? speak())} delayLongPress={400} accessibilityRole="button" accessibilityLabel={`${personName('gate')}에게 말 걸기`} style={{ position: 'absolute', left: p.left, top: p.top, width: 23 * PX, height: 37 * PX }}>
-            {say && x === 203 && <Bubble id="gate" text={say.text} n={say.n} width={170} />}
+          <Pressable key={x} onPress={speak} onLongPress={() => onFriend('gate', say?.text ?? speak())} delayLongPress={400} accessibilityRole="button" accessibilityLabel={`${personName('gate')}에게 말 걸기`} style={{ position: 'absolute', left: p.left, top: p.top, width: 23 * PX, height: 37 * PX, zIndex: 98 + 37 }}>
+            {x === 203 && <Above style={{ left: p.left, top: p.top, width: 23 * PX, height: 37 * PX }}>{say && <Bubble id="gate" text={say.text} n={say.n} width={170} />}</Above>}
           </Pressable>
         )
       })}
@@ -270,12 +271,12 @@ export function Castle({ g, scene, cx, cy, disabled, onDecree, onFriend }: { g: 
         const p = at(cx, cy, ...DECREE_AT[i])
         if (!d) return null
         return (
-          <View key={d.id} style={{ position: 'absolute', left: p.left - SCROLL_W / 2, top: p.top - SCROLL_H }} pointerEvents="box-none">
+          <View key={d.id} style={{ position: 'absolute', left: p.left - SCROLL_W / 2, top: p.top - SCROLL_H, zIndex: DECREE_AT[i][1] }} pointerEvents="box-none">
             <Scroll from={d.from ?? 'king'} ready={canFulfill(g, d)} label={`${ROYALS[d.from ?? 'king'].name}의 의뢰`} floats={g.floats.filter((f) => f.idx === DECREE_FLOAT + i)} onPress={() => onDecree(i)} />
           </View>
         )
       })}
-      <View style={[styles.tally, { left: tally.left - 150, top: tally.top - 4 }]} pointerEvents="none">
+      <View style={[styles.tally, { left: tally.left - 150, top: tally.top - 4, zIndex: 1000 }]} pointerEvents="none">
         <View style={[styles.tag, { backgroundColor: 'rgba(40,52,110,0.9)' }]}>
           <T bold style={styles.tagText}>
             작위 「{RANKS[rank].title}」 · 신임 {favor}

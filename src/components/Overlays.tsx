@@ -238,6 +238,20 @@ function Star({ def, active }: { def: StarDef; active: boolean }) {
   )
 }
 
+/** 밤 전환 화면 아래에 하루에 하나씩 돌아가며 보여 주는 팁. */
+const TIPS = [
+  '사람을 꾹 누르면 친밀도 창이 떠요.',
+  '광장 분수에 하루 한 번 동전을 던져 소원을 빌 수 있어요.',
+  '몬스터를 꾹 누르면 레벨을 올리거나 쉬게 할 수 있어요.',
+  '수달 도깨비를 누르면 다 찬 통발을 한 번에 걷어 와요.',
+  '돌멩이 골렘을 누르면 바위를 한 번에 깨 줘요. 한 번에 구리 하나!',
+  '구름 양을 누르면 동물들이 내놓은 산물을 한 번에 모아 와요.',
+  '목장 동물을 꾹 누르면 도축할 수 있어요.',
+  '친밀도가 오른 사람은 가끔 내 농장으로 놀러 와요.',
+  '좋아하는 선물을 주면 친밀도가 더 많이 올라요.',
+  '편지함에 친구들이 보낸 편지가 쌓여요. 자주 열어 보세요.',
+]
+
 /** 하루가 바뀔 때 화면이 잠깐 밤하늘로 덮였다 돌아오는 전환 연출. bgActive 동안 화면을 덮고, show 동안만 달/글자/로딩바를 보여준다. */
 export function NightTransition({ bgActive, show, day, rain, scene, island, night, pan, cx, cy, open }: { scene: Scene; island: Island; /** 새로 놓은 다리. */ open?: { left?: boolean; right?: boolean }; /** 지금 있는 섬의 밤 그림. */ night: number; /** 섬을 옮기고 확대한 만큼. */ pan: ReturnType<typeof usePan>['style']; bgActive: boolean; show: boolean; day: number; rain: boolean; cx: number; cy: number }) {
   const reduce = useReducedMotion()
@@ -283,6 +297,7 @@ export function NightTransition({ bgActive, show, day, rain, scene, island, nigh
         <View style={styles.nightBarTrack}>
           <Animated.View style={[styles.nightBarFill, barStyle]} />
         </View>
+        <T style={styles.nightTip}>TIP. {TIPS[day % TIPS.length]}</T>
       </Animated.View>
     </Animated.View>
   )
@@ -321,6 +336,7 @@ const styles = StyleSheet.create({
     textShadowRadius: 0,
   },
   nightRain: { fontSize: 13, color: '#b9c6f0' },
+  nightTip: { marginTop: 14, maxWidth: 440, paddingHorizontal: 12, paddingVertical: 6, fontSize: 13, color: '#e6ebff', textAlign: 'center', backgroundColor: 'rgba(10,12,40,0.7)' },
   nightBarTrack: {
     marginTop: 14,
     width: 140,

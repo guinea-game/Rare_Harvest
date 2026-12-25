@@ -332,7 +332,7 @@ export function Orchard({ g, scene, cx, cy, disabled, tool, onBag, onExpand, loc
         나무가 아닌 곳(다음 자리 늘리기 · 빈 땅)은 가로채지 않아서 그대로 누르거나 섬을 끌 수 있다.
       */}
       <View
-        style={StyleSheet.absoluteFill}
+        style={[StyleSheet.absoluteFill, { zIndex: 1000 }]}
         pointerEvents="box-none"
         onStartShouldSetResponderCapture={(e) => g.dragSlots > 0 && !disabled && treeAt(e.nativeEvent.pageX, e.nativeEvent.pageY) >= 0}
         onResponderTerminationRequest={(e) => e.nativeEvent.touches.length > 1}

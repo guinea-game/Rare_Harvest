@@ -1,5 +1,6 @@
 // 시장섬: 가게 세 칸 (진열대 · 값 · 일꾼), 금고, 오늘의 유행, 단골 손님, 일꾼 게시판.
 
+import { Above } from './Above'
 import { Bubble, useTalk } from './Talk'
 import { personName } from '../game/people'
 import type { PersonId } from '../game/friends'
@@ -42,7 +43,7 @@ function Worker({ g, id, x, y, dim, onFriend }: { g: FarmGame; id: PersonId; x: 
   return (
     <Pressable onPress={speak} onLongPress={() => onFriend(id, say?.text ?? speak())} delayLongPress={400} hitSlop={8} accessibilityRole="button" accessibilityLabel={`${personName(id)}에게 말 걸기`} style={{ position: 'absolute', left: x - FOLK_W / 2, top: y - FOLK_H, width: FOLK_W, height: FOLK_H }}>
       <Person id={workerOf(id).folk} x={FOLK_W / 2} y={FOLK_H} dim={dim} />
-      {say && <Bubble id={id} text={say.text} n={say.n} />}
+      <Above style={{ left: x - FOLK_W / 2, top: y - FOLK_H, width: FOLK_W, height: FOLK_H }}>{say && <Bubble id={id} text={say.text} n={say.n} />}</Above>
     </Pressable>
   )
 }
@@ -104,7 +105,7 @@ export function Market({ g, scene, cx, cy, disabled, onOpen, gilded, onFriend }:
       </Pressable>
       <Walker cx={cx} cy={cy} route={ROUTES.market} skin={g.extras.skin} />
       {m.regular && (
-        <Pressable onPress={() => onOpen({ kind: 'regular' })} accessibilityRole="button" accessibilityLabel="단골 손님 주문" style={{ position: 'absolute', left: bench.left - FOLK_W / 2, top: bench.top - FOLK_H, width: FOLK_W, height: FOLK_H }}>
+        <Pressable onPress={() => onOpen({ kind: 'regular' })} accessibilityRole="button" accessibilityLabel="단골 손님 주문" style={{ zIndex: 1000, position: 'absolute', left: bench.left - FOLK_W / 2, top: bench.top - FOLK_H, width: FOLK_W, height: FOLK_H }}>
           <Person id="mage" x={FOLK_W / 2} y={FOLK_H} />
           <View style={styles.bang} pointerEvents="none">
             <T bold style={styles.bangText}>!</T>

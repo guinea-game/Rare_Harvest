@@ -1,3 +1,4 @@
+import { AboveHost, AboveProvider } from './Above'
 import { Image } from 'expo-image'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AppState, BackHandler, StyleSheet, View, type GestureResponderEvent, type HostInstance } from 'react-native'
@@ -403,6 +404,7 @@ export default function GameScreen() {
         <Animated.View style={[StyleSheet.absoluteFill, shake]} pointerEvents="box-none">
         <Animated.View style={[StyleSheet.absoluteFill, pan.style]} pointerEvents={menuOpen ? 'none' : 'auto'} {...(g.extras.viewLock ? {} : pan.handlers)}>
         <SlideIn key={here} from={side * w} skip={!moved}>
+        <AboveProvider>
         {here === 'plaza' ? (
           <>
             <Plaza rain={g.rain} scene={scene} cx={cx} cy={cy} skin={g.extras.skin} onOpen={setTab} level={g.level} onLocked={g.flash} fishery={fishery.open} season={g.season} coins={g.coins} burst={g.wishBurst} aura={g.wishAura} wishPrice={g.wishPrice} onWish={g.wish} weather={g.weather} errand={g.extras.errand} heard={heard} onErrand={() => setErrandOpen(true)} onFriend={(id, line) => setFriend({ id, line })} friends={g.extras.friends} onTell={g.tellLine} castle={castle.open} balloon={seen.castle} rank={rank} rankTitle={RANKS[rank].title} farmerName={g.extras.profile?.name} call={callOf(g.extras.profile)} honor={g.extras.medals.length ? medalOf(g.extras.medals[g.extras.medals.length - 1]).name : undefined} onBalloon={() => (castle.open ? go('castle') : setCastleAsk(true))} />
@@ -528,6 +530,9 @@ export default function GameScreen() {
           {here === 'farm' && <FarmVisitor friends={g.extras.friends} onTell={g.tellLine} onFriend={(id, line) => setFriend({ id, line })} day={g.day} cx={cx} cy={cy} talk={{ season: g.season, rain: g.rain, weather: g.weather, rank: rank >= 1 ? RANKS[rank].title : undefined, name: g.extras.profile?.name, call: callOf(g.extras.profile) }} />}
           <IslandMonster g={g} island={here} cx={cx} cy={cy} onOpen={setMonsterAsk} />
         </View>
+        {/* 말풍선은 모든 층 위. */}
+        <AboveHost />
+        </AboveProvider>
         </SlideIn>
         </Animated.View>
 

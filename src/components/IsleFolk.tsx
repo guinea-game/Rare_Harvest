@@ -1,5 +1,6 @@
 // 어장 낚시꾼 · 광산 광부: 섬이 덜 심심하게 돌아다니는 사람들. 사람이니 누르면 말하고, 꾹 누르면 친해지기 창.
 
+import { Above } from './Above'
 import { Image } from 'expo-image'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
@@ -22,8 +23,9 @@ export function Fisher({ g, cx, cy, onFriend, x = 118, y = 158 }: Friendly & { x
   const { say, speak } = useTalk(g, 'fisher')
   const t = useLoop(1400, !useReducedMotion())
   const frame = useAnimatedStyle(() => ({ transform: [{ translateX: -(t.value < 0.5 ? 4 : 5) * FW }] }))
+  const box = { position: 'absolute', left: snap(cx + (x - 240) * PX - FW / 2), top: snap(cy + (y - 135) * PX - FH), width: FW, height: FH } as const
   return (
-    <View style={{ position: 'absolute', left: snap(cx + (x - 240) * PX - FW / 2), top: snap(cy + (y - 135) * PX - FH), width: FW, height: FH }}>
+    <View style={[box, { zIndex: y }]}>
       <Pressable onPress={speak} onLongPress={() => onFriend('fisher', say?.text ?? speak())} delayLongPress={400} hitSlop={10} accessibilityRole="button" accessibilityLabel={`${personName('fisher')}에게 말 걸기`} style={StyleSheet.absoluteFill}>
         <View style={styles.shadow} />
         <View style={{ width: FW, height: FH, overflow: 'hidden' }}>
@@ -32,7 +34,7 @@ export function Fisher({ g, cx, cy, onFriend, x = 118, y = 158 }: Friendly & { x
           </Animated.View>
         </View>
       </Pressable>
-      {say && <Bubble id="fisher" text={say.text} n={say.n} />}
+      <Above style={box}>{say && <Bubble id="fisher" text={say.text} n={say.n} />}</Above>
     </View>
   )
 }

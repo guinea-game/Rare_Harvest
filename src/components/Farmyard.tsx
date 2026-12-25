@@ -1,3 +1,4 @@
+import { Above } from './Above'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useGender } from '../game/look'
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
@@ -118,6 +119,8 @@ export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부'
   }, [route, reduce, x, y, walking, left])
 
   const move = useAnimatedStyle(() => ({
+    // 발 높이가 아래일수록 앞에 그린다 (바위 · 나무 · 다른 사람과 겹칠 때).
+    zIndex: Math.round(y.value),
     transform: [
       { translateX: snap(cx + (x.value - 240) * PX - FARMER_W / 2) },
       { translateY: snap(cy + (y.value - 135) * PX - H) - snap(jump.value * 10) },
@@ -152,7 +155,8 @@ export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부'
         </Animated.View>
       </Pressable>
       <Heart pop={pop} w={FARMER_W} />
-      {children}
+      {/* 말풍선은 섬 맨 위 층에 그려 무엇에도 가리지 않게 한다. */}
+      <Above style={[{ width: FARMER_W, height: H }, move]}>{children}</Above>
     </Animated.View>
   )
 }
@@ -296,7 +300,7 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
       ))}
       <Walker cx={cx} cy={cy} skin={skin} route={ROUTES.farm} />
       {dog && <Critter {...PUPPY} strip={{ ...loops.dog, source: dogStrips[dog] }} cx={cx} cy={cy} />}
-      {boardDot && <NewsDot style={{ left: board.left + BOARD_W - 10, top: board.top - 4 }} />}
+      {boardDot && <NewsDot style={{ left: board.left + BOARD_W - 10, top: board.top - 4, zIndex: 1000 }} />}
       {/* 농부나 동물이 앞을 지나가도 게시판이 눌리게 맨 위에 둔다. */}
       <Pressable
         onPress={onBoard}
@@ -305,11 +309,11 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
         hitSlop={4}
         accessibilityRole="button"
         accessibilityLabel={boardDot ? '소문 게시판, 새 소식' : '소문 게시판'}
-        style={board}
+        style={[board, styles.top]}
       />
-      {onHouse && <Pressable onPress={onHouse} accessibilityRole="button" accessibilityLabel="우리 집 (훈장 진열장)" style={{ position: 'absolute', left: cx + HOUSE[0], top: cy + HOUSE[1], width: HOUSE[2], height: HOUSE[3] }} />}
+      {onHouse && <Pressable onPress={onHouse} accessibilityRole="button" accessibilityLabel="우리 집 (훈장 진열장)" style={{ position: 'absolute', left: cx + HOUSE[0], top: cy + HOUSE[1], width: HOUSE[2], height: HOUSE[3], zIndex: 1000 }} />}
       {/* 편지함 봉투는 집 위에 떠 있어서, 집(훈장 진열장) 누르는 자리보다 나중에 그려야 눌린다. */}
-      {onLetter && <LetterIcon x={cx + (238 - 240) * PX} y={cy + (80 - 135) * PX} onPress={onLetter} royal={letterRoyal} count={letterCount} />}
+      {onLetter && <View style={[StyleSheet.absoluteFill, styles.top]} pointerEvents="box-none"><LetterIcon x={cx + (238 - 240) * PX} y={cy + (80 - 135) * PX} onPress={onLetter} royal={letterRoyal} count={letterCount} /></View>}
       {onBag && (
         <Pressable
           onPress={onBag}
@@ -318,7 +322,7 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
           hitSlop={4}
           accessibilityRole="button"
           accessibilityLabel="창고 건물"
-          style={barn}
+          style={[barn, styles.top]}
         />
       )}
     </View>
@@ -326,6 +330,8 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
 }
 
 const styles = StyleSheet.create({
+  /** 농부 · 동물보다 늘 위 (누르는 자리). */
+  top: { zIndex: 1000 },
   flip: { transform: [{ scaleX: -1 }] },
   bridge: { position: 'absolute', top: 92 * PX, width: 48 * PX, height: 36 * PX },
   boardTitle: { position: 'absolute', left: 0, right: 0, top: 1, textAlign: 'center', fontSize: 11, lineHeight: 15, color: '#fff6da', textShadowColor: '#503427', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },

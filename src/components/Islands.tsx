@@ -114,12 +114,12 @@ export function Fishery({ g, scene, cx, cy, disabled, onBag, onBait, tool = 'net
       {g.extras.fishery.traps.map((trap, i) => {
         const p = at(cx, cy, ...TRAP_AT[i])
         return (
-          <View key={i} style={{ position: 'absolute', left: p.left - TRAP_W / 2, top: p.top - TRAP_H }} pointerEvents="box-none">
+          <View key={i} style={{ position: 'absolute', left: p.left - TRAP_W / 2, top: p.top - TRAP_H, zIndex: TRAP_AT[i][1] }} pointerEvents="box-none">
             <TrapSlot trap={trap} index={i} floats={g.floats.filter((f) => f.idx === TRAP_FLOAT + i)} onPress={() => (trap ? g.pullTrap(i) : tool === 'net' ? onBait(i) : g.setTrap(i, tool, true))} />
           </View>
         )
       })}
-      {g.extras.event?.kind === 'goldfish' && <Goldfish cx={cx} cy={cy} onPress={g.catchGoldfish} />}
+      {g.extras.event?.kind === 'goldfish' && <View style={[StyleSheet.absoluteFill, { zIndex: 1000 }]} pointerEvents="box-none"><Goldfish cx={cx} cy={cy} onPress={g.catchGoldfish} /></View>}
     </View>
   )
 }
@@ -210,12 +210,12 @@ export function Mine({ g, scene, cx, cy, disabled, onBag, onFriend }: { onFriend
       {rocks.map((rock, i) => {
         const p = at(cx, cy, ...ROCK_AT[i])
         return (
-          <View key={i} style={{ position: 'absolute', left: p.left - ROCK_W / 2, top: p.top - ROCK_H }} pointerEvents="box-none">
+          <View key={i} style={{ position: 'absolute', left: p.left - ROCK_W / 2, top: p.top - ROCK_H, zIndex: ROCK_AT[i][1] }} pointerEvents="box-none">
             <RockSlot rock={rock} index={i} floats={g.floats.filter((f) => f.idx === ROCK_FLOAT + i)} onPress={() => g.hitRock(i)} />
           </View>
         )
       })}
-      <View style={[styles.tally, { left: tally.left - 110, top: tally.top - 4 }]} pointerEvents="none">
+      <View style={[styles.tally, { left: tally.left - 110, top: tally.top - 4, zIndex: 1000 }]} pointerEvents="none">
         <View style={styles.tag}>
           {ORE_IDS.map((id) => (
             <View key={id} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
