@@ -1,5 +1,6 @@
 // 섬이 살아 움직이게: 물빛 반짝임 · 깃발 · 등불 · 굴뚝 연기 · 날아가는 새, 계절 축제 꾸밈, 농장에 놀러 오는 이웃, 기력이 줄면 지는 노을.
 
+import { TWO_VISITORS_AT } from '../game/crowd'
 import { heartsOf, type Friend, type PersonId } from '../game/friends'
 import { personLine } from '../game/people'
 import { Image } from 'expo-image'
@@ -83,19 +84,30 @@ export function IslandLife({ island, season, cx, cy }: { island: Island; season:
 }
 
 /** 농장에 놀러 온 이웃: 마음(♥)이 하나 이상인 광장 사람 중 하루에 한 명. 오솔길을 걷다가 누르면 한마디. 친한 사람이 없으면 아무도 안 온다. */
-export function FarmVisitor({ day, cx, cy, talk, friends, onTell, onFriend }: { day: number; cx: number; cy: number; talk: FolkTalk; friends: Partial<Record<PersonId, Friend>>; onTell: (id: PersonId) => void; onFriend: (id: PersonId, line: string) => void }) {
-  const ids = (Object.keys(folk) as FolkId[]).filter((f) => heartsOf(friends[f]) >= 1)
-  const id = ids.length ? ids[(day * 5 + 3) % ids.length] : null
+type VisitProps = { day: number; cx: number; cy: number; talk: FolkTalk; friends: Partial<Record<PersonId, Friend>>; onTell: (id: PersonId) => void; onFriend: (id: PersonId, line: string) => void }
+
+/** 친해진(♥1 이상) 광장 사람이 농장에 놀러 온다. 명성이 높으면 둘. */
+export function FarmVisitor({ fame, ...p }: VisitProps & { fame: number }) {
+  const ids = (Object.keys(folk) as FolkId[]).filter((f) => heartsOf(p.friends[f]) >= 1)
+  if (!ids.length) return null
+  const a = (p.day * 5 + 3) % ids.length
+  const b = (a + 1 + (p.day % Math.max(1, ids.length - 1))) % ids.length
+  return (
+    <>
+      <Visitor {...p} id={ids[a]} start={4} />
+      {fame >= TWO_VISITORS_AT && ids.length > 1 && b !== a && <Visitor {...p} id={ids[b]} start={1} />}
+    </>
+  )
+}
+
+function Visitor({ cx, cy, talk, friends, onTell, onFriend, id, start }: VisitProps & { id: FolkId; start: number }) {
   const [say, setSay] = useState<{ text: string; n: number } | null>(null)
   useEffect(() => {
     if (!say) return
     const t = setTimeout(() => setSay(null), 3200)
     return () => clearTimeout(t)
   }, [say])
-  const route = ROUTES.farm
-  const start = 4
-  if (!id) return null
-  const r = startAt(route, start)
+  const r = startAt(ROUTES.farm, start)
   return (
     <Walker cx={cx} cy={cy} route={r} sheet={folk[id]} tall={24} label={`놀러 온 ${FOLK_LINES[id].name}`} onPress={() => {
         const { text, tell } = personLine(id, friends[id], talk, say?.text)

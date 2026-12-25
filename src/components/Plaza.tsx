@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+import { met } from '../game/crowd'
 import { Above } from './Above'
 import { FOLK_LEVEL, PLAZA_SHOP_LEVEL } from '../game/world'
 import { Image } from 'expo-image'
@@ -134,7 +136,11 @@ const BUILDINGS: { id: PlazaShop; label: string; w: number; h: number; x: number
 const FESTA = { 봄: 'spring', 여름: 'summer', 가을: 'autumn', 겨울: 'winter' } as const
 
 /** 광장섬: 건물을 누르면 가게 창이 열린다. 분수 앞 장식은 계절마다 바뀐다. */
-export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, season, coins, burst, aura, wishPrice, onWish, castle, balloon, onBalloon, honor, weather = null, errand, heard, onErrand, onFriend, friends, onTell, rank, rankTitle, farmerName, call, level, onLocked }: {
+export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, season, coins, burst, aura, wishPrice, onWish, castle, balloon, onBalloon, honor, weather = null, errand, heard, onErrand, onFriend, friends, onTell, rank, rankTitle, farmerName, call, level, onLocked, fame, children }: {
+  /** 명성: 광장 사람은 명성이 오를수록 하나둘 나온다. */
+  fame: number
+  /** 명성으로 온 다른 사람들 (광장 사람과 같은 층에 그린다). */
+  children?: ReactNode
   rain: boolean
   scene: Scene
   cx: number
@@ -224,21 +230,23 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
         <PixelStrip {...loops.smoke} loop phase={0.45} style={{ position: 'absolute', left: 156 * PX, top: 55 * PX }} />
         {!rain && scene !== 'winter' && <Butterflies />}
       </View>
-      {PEOPLE.map((p, i) => p.y < 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} onFriend={onFriend} friend={friends[p.id]} onTell={onTell} mute={mute} />)}
+      {PEOPLE.map((p, i) => p.y < 186 && met(p.id, fame) && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} onFriend={onFriend} friend={friends[p.id]} onTell={onTell} mute={mute} />)}
       {balloon && <View style={[StyleSheet.absoluteFill, styles.top]} pointerEvents="box-none"><PlazaBalloon x={frame.left + 418 * PX} y={frame.top + 96 * PX} open={castle} onPress={onBalloon} /></View>}
       {/* 소원 빛 무리는 분수 뒤에서 퍼진다. */}
       <View style={[StyleSheet.absoluteFill, { zIndex: 185 }]} pointerEvents="none"><WishAura aura={aura} cx={frame.left + 240 * PX} cy={frame.top + 168 * PX} w={96 * PX} h={56 * PX} /></View>
       <Image source={art.fountain} contentFit="fill" style={at(240, 186, 64, 48)} pointerEvents="none" />
       {coins > 0 && <Image source={plazaCoins[Math.min(3, coins) - 1]} contentFit="fill" style={at(240, 186, 64, 48)} pointerEvents="none" />}
       <PixelStrip {...plazaLife.water} loop style={at(240, 186, 64, 48)} />
-      <Image source={plazaFesta[festa]} contentFit="fill" style={at(240, 208, 56, 28)} pointerEvents="none" />
+      {/* 화단은 분수와 같은 깊이: 앞을 걷는 귀부인을 가리지 않게. */}
+      <Image source={plazaFesta[festa]} contentFit="fill" style={[at(240, 208, 56, 28), { zIndex: 186 }]} pointerEvents="none" />
       <View style={[StyleSheet.absoluteFill, styles.top]} pointerEvents="none"><WishBurst burst={burst} x0={frame.left + 240 * PX} y0={frame.top + 141 * PX} /></View>
       <Pressable onPress={onWish} accessibilityRole="button" accessibilityLabel={`소원 분수, 동전 던지기 ${wishPrice}G`} style={[at(240, 184, 56, 40), styles.top]}>
         <View style={[styles.tag, { backgroundColor: '#2c6a94' }]} pointerEvents="none">
           <T bold numberOfLines={1} style={styles.tagText}>소원 {wishPrice}G</T>
         </View>
       </Pressable>
-      {PEOPLE.map((p, i) => p.y >= 186 && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} onFriend={onFriend} friend={friends[p.id]} onTell={onTell} mute={mute} />)}
+      {PEOPLE.map((p, i) => p.y >= 186 && met(p.id, fame) && <Folk key={i} {...p} frame={frame} talk={talk} errand={i === asker ? (errand ?? undefined) : undefined} heard={i === thanker ? (heard ?? undefined) : undefined} onErrand={onErrand} onFriend={onFriend} friend={friends[p.id]} onTell={onTell} mute={mute} />)}
+      {children}
     </View>
   )
 }

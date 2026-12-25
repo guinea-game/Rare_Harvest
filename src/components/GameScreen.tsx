@@ -1,3 +1,4 @@
+import { Crowd } from './IsleFolk'
 import { AboveHost, AboveProvider } from './Above'
 import { Image } from 'expo-image'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -409,7 +410,9 @@ export default function GameScreen() {
         <AboveProvider>
         {here === 'plaza' ? (
           <>
-            <Plaza rain={g.rain} scene={scene} cx={cx} cy={cy} skin={g.extras.skin} onOpen={setTab} level={g.level} onLocked={g.flash} fishery={fishery.open} season={g.season} coins={g.coins} burst={g.wishBurst} aura={g.wishAura} wishPrice={g.wishPrice} onWish={g.wish} weather={g.weather} errand={g.extras.errand} heard={heard} onErrand={() => setErrandOpen(true)} onFriend={(id, line) => setFriend({ id, line })} friends={g.extras.friends} onTell={g.tellLine} castle={castle.open} balloon={seen.castle} rank={rank} rankTitle={RANKS[rank].title} farmerName={g.extras.profile?.name} call={callOf(g.extras.profile)} honor={g.extras.medals.length ? medalOf(g.extras.medals[g.extras.medals.length - 1]).name : undefined} onBalloon={() => (castle.open ? go('castle') : setCastleAsk(true))} />
+            <Plaza rain={g.rain} scene={scene} cx={cx} cy={cy} skin={g.extras.skin} onOpen={setTab} level={g.level} onLocked={g.flash} fishery={fishery.open} season={g.season} coins={g.coins} burst={g.wishBurst} aura={g.wishAura} wishPrice={g.wishPrice} onWish={g.wish} weather={g.weather} errand={g.extras.errand} heard={heard} onErrand={() => setErrandOpen(true)} onFriend={(id, line) => setFriend({ id, line })} friends={g.extras.friends} onTell={g.tellLine} castle={castle.open} balloon={seen.castle} rank={rank} rankTitle={RANKS[rank].title} farmerName={g.extras.profile?.name} call={callOf(g.extras.profile)} honor={g.extras.medals.length ? medalOf(g.extras.medals[g.extras.medals.length - 1]).name : undefined} onBalloon={() => (castle.open ? go('castle') : setCastleAsk(true))}  fame={g.fame}>
+              <Crowd island="plaza" g={g} cx={cx} cy={cy} onFriend={(id, line) => setFriend({ id, line })} />
+            </Plaza>
             <Signpost label="농장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 40} onPress={() => go('farm')} />
             {/* 어장으로 가는 오른쪽 다리 앞. 다리를 놓기 전에는 낡은 팻말. */}
             {seen.fishery && <Signpost label="어장" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!fishery.open} dot={fishery.traps.some((t) => t && isFull(t))} onPress={() => (fishery.open ? go('fishery') : setFishAsk('bridge'))} />}
@@ -418,7 +421,7 @@ export default function GameScreen() {
           </>
         ) : here === 'orchard' ? (
           <>
-            <Orchard g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} tool={orchardTool} onBag={() => setTab('bag')} onExpand={() => setOrchardAsk('expand')} locate={pan.locate} />
+            <Orchard onFriend={(id, line) => setFriend({ id, line })} g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} tool={orchardTool} onBag={() => setTab('bag')} onExpand={() => setOrchardAsk('expand')} locate={pan.locate} />
             {/* 농장으로 건너가는 줄다리 앞. */}
             <Signpost label="농장" x={Math.min(cx + 290, w - edges.right - unit - 36)} y={cy + 32} onPress={() => go('farm')} />
             {seen.ranch && <Signpost label="목장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 4} old={!ranch.open} dot={ranch.pens.some((p) => p?.ready)} onPress={() => (ranch.open ? go('ranch') : setRanchAsk('bridge'))} />}
@@ -449,7 +452,7 @@ export default function GameScreen() {
           </>
         ) : here === 'mill' ? (
           <>
-            <Mill g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onMachine={setMachine} />
+            <Mill g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onMachine={setMachine} onFriend={(id, line) => setFriend({ id, line })} />
             <Signpost label="광산" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 4} onPress={() => go('mine')} />
           </>
         ) : here === 'castle' ? (
@@ -463,7 +466,7 @@ export default function GameScreen() {
           </>
         ) : here === 'ranch' ? (
           <>
-            <Ranch g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onBuy={setRanchAsk} onBag={() => setTab('bag')} onPen={(i) => (ranchTool === 'hay' ? g.feedOne(i) : ranchTool === 'tag' ? setNameAsk(i) : ranchTool === 'knife' ? setButcherAsk(i) : g.tapPen(i))} />
+            <Ranch onFriend={(id, line) => setFriend({ id, line })} g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onBuy={setRanchAsk} onBag={() => setTab('bag')} onPen={(i) => (ranchTool === 'hay' ? g.feedOne(i) : ranchTool === 'tag' ? setNameAsk(i) : ranchTool === 'knife' ? setButcherAsk(i) : g.tapPen(i))} />
             <Signpost label="과수원" x={Math.min(cx + 290, w - edges.right - unit - 36)} y={cy + 32} onPress={() => go('orchard')} />
           </>
         ) : (
@@ -529,7 +532,7 @@ export default function GameScreen() {
         )}
         <View style={StyleSheet.absoluteFill} pointerEvents={menuOpen ? 'none' : 'box-none'}>
           <IslandLife island={here} season={g.season} cx={cx} cy={cy} />
-          {here === 'farm' && <FarmVisitor friends={g.extras.friends} onTell={g.tellLine} onFriend={(id, line) => setFriend({ id, line })} day={g.day} cx={cx} cy={cy} talk={{ season: g.season, rain: g.rain, weather: g.weather, rank: rank >= 1 ? RANKS[rank].title : undefined, name: g.extras.profile?.name, call: callOf(g.extras.profile) }} />}
+          {here === 'farm' && <FarmVisitor fame={g.fame} friends={g.extras.friends} onTell={g.tellLine} onFriend={(id, line) => setFriend({ id, line })} day={g.day} cx={cx} cy={cy} talk={{ season: g.season, rain: g.rain, weather: g.weather, rank: rank >= 1 ? RANKS[rank].title : undefined, name: g.extras.profile?.name, call: callOf(g.extras.profile) }} />}
           <IslandMonster g={g} island={here} cx={cx} cy={cy} onOpen={setMonsterAsk} />
         </View>
         {/* 말풍선은 모든 층 위. */}

@@ -106,6 +106,148 @@ strip([miner(f) for f in range(6)], 'folk_miner')
 strip([miner(f, helmet='#d84e52', beard='#6a4a3a', shirt='#5a7a4a') for f in range(6)], 'folk_foreman')
 
 
+
+# ---------- 명성이 오르면 섬에 하나둘 오는 사람들 ----------
+def body(d, f, shirt, pants, boot, dress=None, hair=None, beard=None, small=False):
+    """걷는 몸 (f<4) 또는 제자리 (f>=4). dress: 치마 색 (다리를 덮는다). 돌려주는 값: 위아래 흔들림 u."""
+    u = -bob(f) if f < 4 else 0
+    s = 2 if small else 0
+    if dress:
+        legs(d, f % 4 if f < 4 else 0, SKIN2, boot)
+        d.r(4, 12 + u + s, 8, 5, shirt); d.r(3, 16 + u + s, 10, 4 - s, dress); d.r(3, 16 + u + s, 10, 1, shirt)
+    else:
+        legs(d, f % 4 if f < 4 else 0, pants, boot)
+        d.r(4, 12 + u + s, 8, 7 - s, shirt)
+    head(d, hair, 7 + u + s, beard=beard)
+    return u + s
+
+
+def arm(d, x, y, c=SKIN):
+    d.r(x, y, 2, 2, c)
+
+
+def marta(f):      # 과수원지기: 빨간 두건, 초록 앞치마, 과일 바구니
+    d = Doll(); u = body(d, f, '#f0e0c0', None, '#5a3a2a', dress='#5f9a4a', hair='#7a4a2a')
+    d.r(6, 13 + u, 4, 6, '#7fbf5a')                       # 앞치마
+    d.r(4, 6 + u, 8, 2, '#d8463e'); d.r(3, 8 + u, 2, 2, '#d8463e')   # 두건
+    if f == 4: arm(d, 11, 6); d.r(11, 4, 2, 2, '#e8463a')            # 팔을 뻗어 사과를 딴다
+    else: arm(d, 11, 15 + u)
+    d.r(11, 16 + u if f != 4 else 15, 5, 4, '#b8864a'); d.r(11, 16 + u if f != 4 else 15, 5, 1, '#d8a868')   # 바구니
+    if f == 5: d.r(12, 15, 2, 1, '#e8463a')
+    return d.done()
+
+
+def shepherd(f):   # 목동 보리: 파란 셔츠, 갈고리 지팡이
+    d = Doll(); u = body(d, f, '#4a7ac8', '#7a5a3a', '#4a3020', hair='#6a4020')
+    d.r(4, 12 + u, 8, 1, '#3a5a9a')
+    sw = [0, 1, 0, -1][f] if f < 4 else (0 if f == 4 else -2)
+    d.r(12, 6 + u + sw, 1, 16 - sw, '#9a6a3a'); d.r(13, 5 + u + sw, 2, 1, '#9a6a3a'); d.r(14, 6 + u + sw, 1, 2, '#9a6a3a')
+    arm(d, 11, 13 + u + sw)
+    return d.done()
+
+
+def otto(f):       # 방앗간지기: 흰 모자, 앞치마, 밀가루 포대
+    d = Doll(); u = body(d, f, '#c8a878', '#6a5a4a', '#3a2a22', hair='#a08060', beard='#a08060')
+    d.r(5, 13 + u, 6, 6, '#f4f0e4')
+    d.r(5, 5 + u, 6, 3, '#f4f0e4'); d.r(4, 7 + u, 8, 1, '#e0d8c8')
+    if f == 5:   # 포대를 내려놓았다
+        d.r(11, 17, 5, 5, '#e8dcb8'); d.r(11, 17, 5, 1, '#c8b890'); arm(d, 10, 16)
+    else:        # 어깨에 지고 걷는다
+        d.r(9, 7 + u, 6, 6, '#e8dcb8'); d.r(9, 7 + u, 6, 1, '#c8b890'); d.px([(11, 9 + u), (12, 9 + u)], '#b8a070'); arm(d, 9, 12 + u)
+    return d.done()
+
+
+def mira(f):       # 그물장이: 땋은 머리, 줄무늬 셔츠, 무릎에 그물 (앉아 있다)
+    d = Doll()
+    d.r(4, 19, 9, 3, '#3a5a7a'); d.r(11, 21, 3, 1, '#2a2a3a')        # 앉은 다리
+    d.r(4, 13, 8, 6, '#f4f0e8')
+    for y in (14, 16, 18): d.r(4, y, 8, 1, '#3a6ab8')
+    head(d, '#c8783a', 8)
+    d.r(4, 12, 2, 6, '#c8783a'); d.px([(4, 18)], '#e8c060')          # 땋은 머리
+    k = 0 if f in (4, 0, 2) else 1
+    d.r(9, 16 + k, 7, 5 - k, '#c8b888')
+    for x in (10, 12, 14): d.px([(x, 17 + k), (x + 1, 19)], '#8a7a50')   # 그물코
+    arm(d, 9, 15 + k); arm(d, 13, 15 + (1 - k))
+    return d.done()
+
+
+def luca(f):       # 떠돌이 화가: 베레모, 보라 셔츠, 팔레트와 붓
+    d = Doll(); u = body(d, f, '#8a5ab8', '#3a3a4a', '#2a2228', hair='#3a2a2a')
+    d.r(4, 12 + u, 8, 1, '#f4f0e4')                                   # 칼라
+    d.r(4, 5 + u, 7, 2, '#c8383a'); d.px([(10, 4 + u)], '#c8383a')     # 베레모
+    d.r(2, 14 + u, 4, 3, '#d8b080'); d.px([(3, 15 + u)], '#e84a4a'); d.px([(4, 14 + u)], '#4a8ae8'); d.px([(2, 16 + u)], '#f0d040')   # 팔레트
+    by = {4: 8, 5: 11}.get(f, 13 + u)
+    d.r(12, by, 1, 5, '#7c4a34'); d.px([(12, by - 1)], '#e84a4a'); arm(d, 11, by + 3)   # 붓
+    return d.done()
+
+
+def lily(f):       # 꽃 파는 소녀: 노란 머리, 분홍 원피스, 꽃바구니
+    d = Doll(); u = body(d, f, '#f4a8c0', None, '#c86a8a', dress='#f08ab0', hair='#f0c848', small=True)
+    d.r(4, 9 + u, 1, 5, '#f0c848'); d.r(11, 9 + u, 1, 5, '#f0c848')
+    lift = -2 if f == 5 else 0
+    d.r(10, 15 + u + lift, 5, 3, '#b8864a')
+    for x, c in ((10, '#ff6a8a'), (12, '#ffd84a'), (14, '#8ac8ff')): d.r(x, 14 + u + lift, 2, 1, c)
+    arm(d, 10, 14 + u + lift)
+    return d.done()
+
+
+def elsa(f):       # 시녀: 검은 원피스, 흰 앞치마, 흰 머리장식
+    d = Doll(); u = body(d, f, '#2a2a3a', None, '#1a1a22', dress='#2a2a3a', hair='#5a3a2a')
+    d.r(6, 13 + u, 4, 7, '#f8f4ec'); d.r(4, 12 + u, 8, 1, '#f8f4ec')
+    d.r(5, 6 + u, 6, 1, '#f8f4ec')
+    arm(d, 4 if f != 5 else 6, 16 + u)
+    return d.done()
+
+
+def kong(f):       # 막내 광부: 작은 체구, 큰 안전모, 삽
+    d = Doll(); u = body(d, f, '#e8a040', '#4a5a8a', '#2c2430', small=True)
+    d.r(4, 7 + u, 8, 3, '#f0c040'); d.r(3, 9 + u, 10, 1, '#f0c040'); d.r(7, 7 + u, 2, 2, '#fff4b8')
+    if f == 4: d.r(12, 9, 1, 8, '#7c4a34'); d.r(11, 17, 3, 3, '#9aa0b4'); arm(d, 11, 13)
+    elif f == 5: d.r(12, 13, 1, 7, '#7c4a34'); d.r(11, 20, 3, 2, '#9aa0b4'); arm(d, 11, 15)
+    else: d.r(12, 11 + u, 1, 8, '#7c4a34'); d.r(11, 19 + u, 3, 2, '#9aa0b4'); arm(d, 11, 15 + u)
+    return d.done()
+
+
+def pipi(f):       # 곡예사: 광대 줄무늬 옷, 뾰족 모자, 공 던지기
+    d = Doll(); u = body(d, f, '#e84a4a', '#3a6ab8', '#f0c040', hair='#e86a2a')
+    for x in (4, 8): d.r(x, 12 + u, 2, 7, '#f8e050')
+    d.r(6, 3 + u, 4, 4, '#4a8ae8'); d.r(7, 1 + u, 2, 2, '#4a8ae8'); d.px([(7, 0 + u)], '#f8e050')
+    if f >= 4:
+        balls = [((2, 4), (13, 2), (8, 0)), ((3, 1), (12, 5), (7, -1))][f - 4]
+        for (x, y), c in zip(balls, ('#ff4a6a', '#4ad86a', '#ffd84a')):
+            if y >= 0: d.r(x, y + 2, 2, 2, c)
+        arm(d, 2, 12); arm(d, 12, 12)
+    else: arm(d, 11, 15 + u)
+    return d.done()
+
+
+def ahmad(f):      # 외국 사절: 흰 터번과 보석, 긴 주황 로브, 수염
+    d = Doll(); u = body(d, f, '#e8843a', None, '#6a3a1a', dress='#d8702a', hair=None, beard='#2a1a1a')
+    d.r(4, 12 + u, 1, 9, '#f0c040'); d.r(11, 12 + u, 1, 9, '#f0c040')
+    d.r(4, 4 + u, 8, 4, '#f8f4ec'); d.r(7, 5 + u, 2, 2, '#3ab8a8')
+    arm(d, 7 if f >= 4 else 11, 15 + u)
+    return d.done()
+
+
+def hanna(f):      # 구경꾼: 묶은 머리, 초록 원피스, 작은 가방
+    d = Doll(); u = body(d, f, '#6aa86a', None, '#5a3a2a', dress='#4a8a5a', hair='#8a5030')
+    d.r(3, 7 + u, 2, 3, '#8a5030')
+    d.r(10, 15 + u, 4, 3, '#c8783a'); d.px([(11, 14 + u)], '#8a4a2a')
+    return d.done()
+
+
+def ben(f):        # 구경꾼: 모자, 회색 조끼, 지도
+    d = Doll(); u = body(d, f, '#e8e0d0', '#5a4a3a', '#3a2a22', hair='#4a3020')
+    d.r(4, 12 + u, 2, 7, '#7a7a8a'); d.r(10, 12 + u, 2, 7, '#7a7a8a')
+    d.r(5, 5 + u, 6, 2, '#3a6a9a'); d.r(9, 7 + u, 4, 1, '#3a6a9a')
+    if f >= 4: d.r(8, 12, 7, 5, '#f0e0b0'); d.px([(10, 14), (12, 13)], '#c84a3a'); arm(d, 8, 15)   # 지도를 펼친다
+    else: arm(d, 11, 15 + u)
+    return d.done()
+
+
+for fn in (marta, shepherd, otto, mira, luca, lily, elsa, kong, pipi, ahmad, hanna, ben):
+    strip([fn(f) for f in range(6)], f'folk_{fn.__name__}')
+
 # ---------- 고기 아이콘 24px ----------
 def icon(draw, name):
     d = Doll(24, 24); draw(d); g = d.done()

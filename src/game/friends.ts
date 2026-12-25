@@ -11,6 +11,7 @@ import type { RecipeId } from './companions'
 export type Gift = Want
 /** 친해질 수 있는 사람: 광장 사람 8 + 성섬 왕실 셋 · 근위병 + 떠돌이 상인 + 시장 일꾼 넷. */
 export type PersonId = FolkId | 'king' | 'queen' | 'prince' | 'gate' | 'peddler' | 'toby' | 'bram' | 'ella' | 'finn' | 'fisher' | 'miner' | 'foreman'
+  | 'marta' | 'shepherd' | 'otto' | 'mira' | 'luca' | 'lily' | 'elsa' | 'kong' | 'pipi' | 'ahmad' | 'hanna' | 'ben'
 /** told: 친해져서 꺼낸 속 얘기 대사 수. */
 export type Friend = { points: number; giftDay: number; told?: number; /** 옛 저장 (쓰지 않음). */ read?: number }
 export const emptyFriends = (): Partial<Record<PersonId, Friend>> => ({})
@@ -175,6 +176,114 @@ export const FRIENDS: Record<PersonId, Folk> = {
       ['요리 설명은 이야기를 파는 거예요. 맛보다 먼저 마음을 열거든요.', '농부님 작물에는 이야기가 많아서 설명하기 쉬워요.'],
       ['원래는 연극 배우였어요. 무대가 사라지고 나서 여기 왔죠.', '이제 가게 앞이 제 무대예요.'],
       ['손님들이 농부님 작물 이야기를 듣고 눈을 반짝일 때가 좋아요.', '제 연기 인생 최고의 배역이에요, 이 가게.'],
+    ],
+  },
+  marta: {
+    loves: [A('jam'), P('apple'), A('pie')],
+    likes: [P('grape'), P('strawberry'), P('mandarin'), A('bread')],
+    stories: [
+      ['나무도 사람처럼 쓰다듬어 주면 열매를 더 맺는단다.', '농부님 나무들은 표정이 밝아. 정말이야.'],
+      ['젊을 땐 왕궁 과수원에서 일했어. 왕비님이 사과를 참 좋아하셨지.', '여기 사과가 거기보다 달아. 비밀이야.'],
+      ['언젠가 이 섬에 무지개 과일나무를 심어 보고 싶어.', '농부님이랑 같이라면 될 것 같구나.'],
+    ],
+  },
+  shepherd: {
+    loves: [P('watermelon'), A('cheese'), P('corn')],
+    likes: [P('carrot'), P('apple'), A('bread'), P('potato')],
+    stories: [
+      ['동물들은 이름을 불러 주면 귀를 쫑긋해요.', '농부님 동물들은 다 이름이 있으면 좋겠어요.'],
+      ['원래 산 너머 목장에서 양을 쳤어요. 늑대 때문에 다 잃었죠.', '여긴 울타리가 튼튼해서 좋아요.'],
+      ['나중에 제 양 떼를 갖는 게 꿈이에요.', '첫 양 이름은 농부님 이름으로 지을래요. 헤헤.'],
+    ],
+  },
+  otto: {
+    loves: [A('bread'), A('pie'), P('corn')],
+    likes: [P('wheat'), P('potato'), A('jam'), A('cheese')],
+    stories: [
+      ['풍차는 바람이 시키는 대로만 돌지. 나도 그래.', '그래도 농부님 밀 빻을 땐 손에 힘이 들어가.'],
+      ['우리 할아버지도 방앗간지기였어. 저 풍차 날개를 처음 단 사람이지.', '삐걱 소리가 할아버지 기침 소리 같아.'],
+      ['언젠가 왕국에서 제일 고운 밀가루를 만들 거야.', '그 밀은 농부님 밭에서 나야 해.'],
+    ],
+  },
+  mira: {
+    loves: [D('trout_plate'), P('salmon'), A('jam')],
+    likes: [P('carp'), P('trout'), A('bread'), P('strawberry')],
+    stories: [
+      ['그물코 하나 빠지면 물고기가 다 빠져나가요.', '사람 사이도 그렇대요. 우리 할머니 말씀이에요.'],
+      ['바우 아저씨 알죠? 제 그물로 잡은 걸 자기가 낚았다고 우겨요.', '그래도 미워할 수가 없어요. 호호.'],
+      ['이 연못보다 큰 바다를 보고 싶어요.', '농부님이 다리를 더 놓으면 바다도 닿지 않을까요?'],
+    ],
+  },
+  luca: {
+    loves: [O('gem'), P('grape'), A('jam')],
+    likes: [P('tomato'), P('pumpkin'), A('bread'), P('strawberry')],
+    stories: [
+      ['이 광장 색이 좋아서 붓을 내려놓을 수가 없어요.', '농부님 밭도 한 번 그려 보고 싶어요.'],
+      ['수도에서 화가 시험에 세 번 떨어졌어요.', '여기선 아무도 점수를 매기지 않아서 좋아요.'],
+      ['제일 잘 그린 그림은 아직 아무한테도 안 보여 줬어요.', '농부님한테 처음 보여 줄게요. 약속해요.'],
+    ],
+  },
+  lily: {
+    loves: [D('strawberry_cake'), P('strawberry'), A('jam')],
+    likes: [P('mandarin'), P('watermelon'), P('apple'), A('pie')],
+    stories: [
+      ['꽃 사세요~! 농부님은 공짜로 한 송이!', '웃는 사람한테 꽃이 더 잘 어울려요.'],
+      ['엄마가 아파서 제가 꽃을 팔아요.', '그래도 슬프지 않아요. 꽃 보면 다들 웃으니까요.'],
+      ['나중에 커서 농부님처럼 꽃밭을 가질 거예요!', '그때 제일 예쁜 꽃은 농부님 드릴게요.'],
+    ],
+  },
+  elsa: {
+    loves: [D('strawberry_cake'), A('jam'), P('grape')],
+    likes: [P('strawberry'), P('apple'), A('bread'), A('cheese')],
+    stories: [
+      ['왕자님 뒤를 따라다니느라 하루가 짧아요.', '농부님이 오시면 왕자님이 얌전해지셔서 고마워요.'],
+      ['원래는 부엌 일을 했어요. 왕비님이 제 차를 맛보시고 데려가셨죠.', '그 차엔 농부님 딸기를 넣었었어요.'],
+      ['언젠가 제 작은 찻집을 여는 게 꿈이에요.', '첫 손님은 농부님이에요. 꼭이요.'],
+    ],
+  },
+  kong: {
+    loves: [A('bread'), P('watermelon'), O('gold')],
+    likes: [P('corn'), P('potato'), A('pie'), P('mandarin')],
+    stories: [
+      ['저 반장님한테 맨날 혼나요. 그래도 반장님 좋아요!', '농부 {호칭}도 곡괭이질 해 봤어요?'],
+      ['돌쇠 형이 제 안전모 사 줬어요. 너무 커서 맨날 흘러내려요.', '크면 딱 맞을 거래요!'],
+      ['나중에 제일 큰 원석을 캐서 농부 {호칭} 줄 거예요.', '진짜예요! 새끼손가락 걸어요!'],
+    ],
+  },
+  pipi: {
+    loves: [A('pie'), P('watermelon'), D('strawberry_cake')],
+    likes: [P('mandarin'), P('apple'), A('jam'), P('corn')],
+    stories: [
+      ['공 세 개는 쉬워요. 네 개부터가 진짜죠!', '농부님 박수 소리가 제일 커요.'],
+      ['곡예단이 해체돼서 혼자 떠돌아요.', '그래도 이 광장에선 외롭지 않아요.'],
+      ['언젠가 하늘섬 곡예단을 다시 만들 거예요.', '첫 공연은 농부님 농장에서 할게요!'],
+    ],
+  },
+  ahmad: {
+    loves: [O('gem'), A('cheese'), P('grape')],
+    likes: [P('mandarin'), P('salmon'), O('gold'), A('jam')],
+    stories: [
+      ['제 나라에서도 당신 작물 이야기가 돌고 있소.', '그래서 직접 보러 바다를 건너왔소.'],
+      ['우리 나라는 모래뿐이라 초록이 귀하오.', '이 섬의 밭을 보면 눈물이 날 것 같소.'],
+      ['돌아가면 왕께 당신 이야기를 올리겠소.', '언젠가 우리 나라에도 씨앗을 나눠 주시오.'],
+    ],
+  },
+  hanna: {
+    loves: [D('strawberry_cake'), A('jam'), P('strawberry')],
+    likes: [P('apple'), P('grape'), A('bread'), A('pie')],
+    stories: [
+      ['시장섬 소문 듣고 일부러 배 타고 왔어요!', '여기 가게들 정말 예뻐요.'],
+      ['고향에선 맛있는 걸 먹으려면 사흘을 걸어야 했어요.', '여긴 천국이에요. 진짜로요.'],
+      ['고향 친구들한테 편지로 자랑했어요. 다들 온대요.', '농부님 덕에 이 섬이 북적이겠네요.'],
+    ],
+  },
+  ben: {
+    loves: [A('cheese'), A('bread'), P('salmon')],
+    likes: [P('potato'), P('corn'), P('carp'), A('jam')],
+    stories: [
+      ['지도에 이 섬들을 하나씩 그려 넣는 중이에요.', '다리가 늘 때마다 지도를 새로 그려야 해서 바빠요.'],
+      ['원래 왕국 측량사였어요. 은퇴하고 구경 다녀요.', '이렇게 재밌는 섬은 처음이에요.'],
+      ['다 그리면 이 지도를 농부님께 드릴게요.', '하늘섬 지도의 첫 주인은 농부님이어야죠.'],
     ],
   },
   fisher: {

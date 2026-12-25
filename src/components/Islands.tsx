@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Fisher, Miners } from './IsleFolk'
+import { Crowd, Fisher, Miners } from './IsleFolk'
 import type { PersonId } from '../game/friends'
 import { Pressable, StyleSheet, TextInput, View } from 'react-native'
 import { Image } from 'expo-image'
@@ -111,6 +111,7 @@ export function Fishery({ g, scene, cx, cy, disabled, onBag, onBait, tool = 'net
       <PondLight cx={cx} cy={cy} />
       <IsleBarn cx={cx} cy={cy} x={225} bottom={88} scene={scene} onPress={onBag} />
       <Fisher g={g} cx={cx} cy={cy} onFriend={onFriend} />
+      <Crowd island="fishery" g={g} cx={cx} cy={cy} onFriend={onFriend} />
       <Walker cx={cx} cy={cy} route={ROUTES.fishery} skin={g.extras.skin} />
       {g.extras.fishery.traps.map((trap, i) => {
         const p = at(cx, cy, ...TRAP_AT[i])
@@ -207,6 +208,7 @@ export function Mine({ g, scene, cx, cy, disabled, onBag, onFriend }: { onFriend
       </View>
       <IsleBarn cx={cx} cy={cy} x={158} bottom={94} scene={scene} onPress={onBag} />
       <Miners g={g} cx={cx} cy={cy} onFriend={onFriend} />
+      <Crowd island="mine" g={g} cx={cx} cy={cy} onFriend={onFriend} />
       <Walker cx={cx} cy={cy} route={ROUTES.mine} skin={g.extras.skin} />
       {rocks.map((rock, i) => {
         const p = at(cx, cy, ...ROCK_AT[i])
@@ -322,7 +324,7 @@ function Wolf({ cx, cy, onPress }: { cx: number; cy: number; onPress: () => void
   )
 }
 
-export function Ranch({ g, scene, cx, cy, disabled, onBag, onBuy, onPen }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; /** 창고 건물을 눌렀을 때. */ onBag: () => void; onBuy: (slot: number) => void; /** 동물을 눌렀을 때 (도구바에서 고른 도구로). */ onPen: (slot: number) => void }) {
+export function Ranch({ g, scene, cx, cy, disabled, onBag, onBuy, onPen, onFriend }: { onFriend: (id: PersonId, line: string) => void; g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; /** 창고 건물을 눌렀을 때. */ onBag: () => void; onBuy: (slot: number) => void; /** 동물을 눌렀을 때 (도구바에서 고른 도구로). */ onPen: (slot: number) => void }) {
   const frame = backdropFrame(cx, cy)
   const { pens, hay } = g.extras.ranch
   const hungry = pens.filter((p) => p && !p.fed).length
@@ -335,6 +337,7 @@ export function Ranch({ g, scene, cx, cy, disabled, onBag, onBuy, onPen }: { g: 
         <Image source={ranchScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
       </View>
       <IsleBarn cx={cx} cy={cy} x={285} bottom={88} scene={scene} onPress={onBag} />
+      <Crowd island="ranch" g={g} cx={cx} cy={cy} onFriend={onFriend} />
       <Pressable onPress={g.feed} hitSlop={8} accessibilityRole="button" accessibilityLabel={`여물통, 건초 ${hay}개`} style={[styles.trough, { left: trough.left - 70, top: trough.top - 26 }]}>
         <View style={[styles.tag, { backgroundColor: hungry ? '#b8902a' : 'rgba(58,32,34,0.85)' }]}>
           <Sprite name="hay" size={16} />

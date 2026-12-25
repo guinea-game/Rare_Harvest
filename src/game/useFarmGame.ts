@@ -1,3 +1,4 @@
+import { homeOf, met, newlyMet } from './crowd'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import * as Haptics from 'expo-haptics'
@@ -389,6 +390,7 @@ export function useFarmGame() {
     const after = tierIndex(fame + amount)
     // 같은 순간 · 늦게 오는 발견(히든 품종)이 겹쳐도 앞의 명성을 덮어쓰지 않게.
     setFame((f) => f + amount)
+    for (const id of newlyMet(fame, fame + amount)) addLog({ day, who: homeOf(id), text: `새 얼굴이 왔다 — ${personName(id)}`, kind: 'system' })
     if (after > tIdx) {
       addLog({ day, who: '마을 게시판', text: `칭호 획득 — 「${TIERS[after].title}」`, kind: 'system' })
       const r = RUMORS[after][0]
@@ -832,7 +834,7 @@ export function useFarmGame() {
   const wantPrice = (w: Want) => (w.kind === 'produce' ? sellPrice(w.id, w.grade) : w.kind === 'ore' ? ORES[w.id].price : w.kind === 'art' ? ARTISANS[w.id].price : itemPrice(w.id, 1))
   /** 광장 사람 하나가 제 성격에 맞는 부탁을 한다 (가질 수 있는 것이 없으면 다른 사람). */
   const makeErrand = (): Errand | null => {
-    const who = (Object.keys(FOLK_WANTS) as FolkId[]).sort(() => Math.random() - 0.5)
+    const who = (Object.keys(FOLK_WANTS) as FolkId[]).filter((f) => met(f, fame)).sort(() => Math.random() - 0.5)
     for (const folk of who) {
       const opts = FOLK_WANTS[folk].filter((o) => canGet(o.want))
       if (!opts.length) continue

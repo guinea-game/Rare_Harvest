@@ -1,3 +1,5 @@
+import { Crowd } from './IsleFolk'
+import { met } from '../game/crowd'
 import { Above } from './Above'
 import { useEffect } from 'react'
 import { GuardRelief } from './Guards'
@@ -85,7 +87,7 @@ function MachineSlot({ g, m, floats, onOpen }: { g: FarmGame; m: MachineId; floa
   )
 }
 
-export function Mill({ g, scene, cx, cy, disabled, onMachine }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; onMachine: (m: MachineId) => void }) {
+export function Mill({ g, scene, cx, cy, disabled, onMachine, onFriend }: { onFriend: (id: PersonId, line: string) => void; g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; onMachine: (m: MachineId) => void }) {
   const frame = backdropFrame(cx, cy)
   const storm = g.weather === 'storm'
   const hub = at(cx, cy, 210, 18)
@@ -101,6 +103,7 @@ export function Mill({ g, scene, cx, cy, disabled, onMachine }: { g: FarmGame; s
       </View>
       <PixelStrip {...sails.day} fps={storm ? 12 : 5} loop style={{ position: 'absolute', left: hub.left, top: hub.top }} />
       <Walker cx={cx} cy={cy} route={ROUTES.mill} skin={g.extras.skin} />
+      <Crowd island="mill" g={g} cx={cx} cy={cy} onFriend={onFriend} />
       {MACHINE_IDS.map((m, i) => {
         const p = at(cx, cy, ...MACH_AT[i])
         return (
@@ -264,9 +267,10 @@ export function Castle({ g, scene, cx, cy, disabled, onDecree, onFriend }: { g: 
       <Walker cx={cx} cy={cy} route={ROUTES.castle} skin={g.extras.skin} />
       <GuardRelief cx={cx} cy={cy} />
       {/* 왕자는 늘 정원을 돌아다니고, 왕과 여왕은 날마다 각각 20% 확률로 나온다. */}
-      {(['king', 'queen', 'prince'] as const).filter((who) => who === 'prince' || dayRoll(g.day, who === 'king' ? 1 : 2) < ROYAL_WALK_CHANCE).map((who, k) => (
+      {(['king', 'queen', 'prince'] as const).filter((who) => met(who, g.fame) && (who === 'prince' || dayRoll(g.day, who === 'king' ? 1 : 2) < ROYAL_WALK_CHANCE)).map((who, k) => (
         <RoyalWalker key={who} g={g} who={who} cx={cx} cy={cy} start={k + 1} onFriend={onFriend} />
       ))}
+      <Crowd island="castle" g={g} cx={cx} cy={cy} onFriend={onFriend} />
       {decrees.map((d, i) => {
         const p = at(cx, cy, ...DECREE_AT[i])
         if (!d) return null

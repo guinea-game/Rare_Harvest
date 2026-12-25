@@ -1,3 +1,5 @@
+import { Crowd } from './IsleFolk'
+import type { PersonId } from '../game/friends'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View, type GestureResponderEvent } from 'react-native'
 import { Image } from 'expo-image'
@@ -238,7 +240,8 @@ function TreeSlot({ tree, grass, index, season, floats, onPress }: { tree: Tree 
  * 과일 따기 장대로 누르면 한 알 딴다. 가위로 누르면 가지치기.
  * 빈자리와 밑동은 묘목 도구면 바로 심고, 아니면 고르는 창을 연다.
  */
-export function Orchard({ g, scene, cx, cy, disabled, tool, onBag, onExpand, locate }: { g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; /** 창고 건물을 눌렀을 때. */ onBag: () => void; /** 다음 나무 자리를 눌렀을 때 (늘리기 창). */ onExpand: () => void; tool: OrchardTool; /** 창 좌표 → 섬 위의 점 (드래그할 때 나무 찾기). */ locate: (pageX: number, pageY: number) => { x: number; y: number } }) {
+export function Orchard({ g, scene, cx, cy, disabled, tool, onBag, onExpand, locate, onFriend }: {
+  onFriend: (id: PersonId, line: string) => void; g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; /** 창고 건물을 눌렀을 때. */ onBag: () => void; /** 다음 나무 자리를 눌렀을 때 (늘리기 창). */ onExpand: () => void; tool: OrchardTool; /** 창 좌표 → 섬 위의 점 (드래그할 때 나무 찾기). */ locate: (pageX: number, pageY: number) => { x: number; y: number } }) {
   const press = (i: number) => {
     const tree = g.extras.orchard.trees[i]
     // 삽: 풀밭을 일구고 밑동을 파낸다.
@@ -327,6 +330,7 @@ export function Orchard({ g, scene, cx, cy, disabled, tool, onBag, onExpand, loc
       </View>
       <IsleBarn cx={cx} cy={cy} x={202} bottom={80} scene={scene} onPress={onBag} />
       <Walker cx={cx} cy={cy} route={ROUTES.orchard} skin={g.extras.skin} />
+      <Crowd island="orchard" g={g} cx={cx} cy={cy} onFriend={onFriend} />
       {/*
         나무 층. 드래그 농사가 열려 있으면 나무를 누른 터치를 이 층이 먼저 가로채(capture) 쓸고 지나간 나무에 지금 도구를 쓴다.
         나무가 아닌 곳(다음 자리 늘리기 · 빈 땅)은 가로채지 않아서 그대로 누르거나 섬을 끌 수 있다.
