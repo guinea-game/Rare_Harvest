@@ -110,7 +110,7 @@ export const NAME_MAX = 8
 /** 꼬마가 부르는 호칭. */
 export const callOf = (p: Profile | null) => (p?.gender === 'f' ? '누나' : p?.gender === 'm' ? '형' : '누나… 형')
 
-export type SkinId = 'straw' | 'braid' | 'berry' | 'frog' | 'bee' | 'wizard' | 'santa' | 'king' | 'noble' | 'royal' | 'hanbok' | 'seonbi' | 'yukata' | 'kasa' | 'silk' | 'kungfu' | 'nomad' | 'merchant' | 'hoodie' | 'suit' | 'goggles' | 'tophat'
+export type SkinId = 'straw' | 'braid' | 'berry' | 'frog' | 'bee' | 'wizard' | 'santa' | 'king' | 'noble' | 'royal' | 'hanbok' | 'seonbi' | 'yukata' | 'kasa' | 'silk' | 'kungfu' | 'nomad' | 'merchant'
 /** rank: 이 작위를 받으면 왕실에서 하사하는 옷 (상점에서 살 수 없다). */
 export const SKINS: { id: SkinId; name: string; price: Price; rank?: string }[] = [
   { id: 'straw', name: '밀짚모자', price: {} },
@@ -129,10 +129,6 @@ export const SKINS: { id: SkinId; name: string; price: Price; rank?: string }[] 
   { id: 'kungfu', name: '쿵후복', price: { gold: 900 } },
   { id: 'nomad', name: '사막 터번', price: { gold: 800 } },
   { id: 'merchant', name: '사막 상인', price: { gold: 1100 } },
-  { id: 'hoodie', name: '후드티', price: { gold: 700 } },
-  { id: 'suit', name: '정장', price: { gold: 1100 } },
-  { id: 'goggles', name: '고글 기술자', price: { gold: 900 } },
-  { id: 'tophat', name: '실크햇 신사', price: { gold: 1200 } },
   { id: 'king', name: '작물의 왕', price: { diamonds: 10 } },
   { id: 'noble', name: '귀족 망토', price: {}, rank: '백작' },
   { id: 'royal', name: '왕실 예복', price: {}, rank: '공작' },

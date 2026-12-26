@@ -5,7 +5,7 @@ from pathlib import Path
 
 here = Path(__file__).parent
 pix = here / '../../assets/pixel'
-THEMES = ('hanok', 'wa', 'chinese', 'desert', 'modern', 'steampunk')
+THEMES = ('hanok', 'wa', 'chinese', 'desert')
 ISLES = ('ranch', 'fishery', 'mine', 'mill', 'village', 'market', 'orchard', 'castle', 'plaza')
 SEASONS = (('green', ''), ('spring', '_spring'), ('autumn', '_autumn'), ('winter', '_winter'))
 req = lambda n: f"require('../assets/pixel/{n}')"

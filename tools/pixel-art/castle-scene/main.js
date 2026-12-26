@@ -2,7 +2,7 @@
 import { createApp, setFrame, bakeScene, buildPalette, registerPalette, layerStack, keyLight, mergeEnv, withUrlEnv, rampFrom, litRamp, mixRamps,
   Plate, skyGradient, cloudField, shapeRect, shapePoly, shapeEllipse, shapeBlob, shapeEdge, shapeOp, formFlat, formPlane, formRound, formRelief, formRidged,
   patternOf, patternSum, paintSurface, crownMass, treeTrunk, bakeOcclusion, rampAt, Z, OCC_CAST, hash2 } from './engine/pixelcore.js';
-import { THEMED, makeKit } from './kit.js';
+import { THEME, THEMED, makeKit } from './kit.js';
 
 const W = 480, H = 270;
 setFrame(W, H);
@@ -183,7 +183,27 @@ const STAGES = [
     globalThis.__WINDOWS = WINDOWS;
 
     // ---------- 사열하는 기사들 (융단 양옆, 안쪽을 보며 창을 세웠다) ----------
-    const knight = (x, y, face) => {
+    // 테마 병사: 옷 (몸 · 띠), 모자 (윗줄 · 아랫줄 · 장식), 얼굴은 드러난다. 창은 그대로, 방패 대신 옷 띠.
+    const SOLDIER = {
+      hanok: { coat: 0x2a3a6a, belt: 0xc83838, hat: 0x24222a, brim: 7, plume: 0xd84040 },        // 전립 쓴 군졸
+      wa: { coat: 0x2c3448, belt: 0x8a2a2a, hat: 0x3a3a44, brim: 7, plume: null },             // 진가사 아시가루
+      chinese: { coat: 0xb8302c, belt: 0xe0b040, hat: 0x24222a, brim: 5, plume: 0xd84040 },     // 붉은 옷 병사
+      desert: { coat: 0xe8dcc0, belt: 0x3a8ac8, hat: 0xf0ece0, brim: 5, plume: 0x3a8ac8 },     // 터번 경비병
+      modern: { coat: 0x2a3450, belt: 0xd8b040, hat: 0x2a3450, brim: 5, plume: null },         // 제복 경비원
+      steampunk: { coat: 0x6e4028, belt: 0xd8a040, hat: 0xb88a3a, brim: 5, plume: 0x4a9a88 },  // 놋쇠 투구 병사
+    }[THEME];
+    const knight = (x, y, face) => { if (SOLDIER) return soldier(x, y, face); knightW(x, y, face); };
+    const soldier = (x, y, face) => {
+      const S = SOLDIER;
+      shadow(L, x + 1, y + 1, 4, 1); ink(0.46);
+      L.rect(x - 1, y - 4, 1, 4, 0x2a2228); L.rect(x + 1, y - 4, 1, 4, 0x2a2228);                // 다리
+      L.rect(x - 2, y - 10, 5, 6, S.coat); L.rect(x - 2, y - 7, 5, 1, S.belt);                    // 옷 · 띠
+      L.rect(x - 2, y - 14, 5, 4, PATH[5]); L.rect(x - 2, y - 11, 5, 1, PATH[3]); L.rect(x + (face > 0 ? 1 : -1), y - 13, 1, 2, WOOD[0]);   // 얼굴
+      L.rect(x - 2, y - 15, 5, 1, S.hat); L.rect(x - 1, y - 16, 3, 1, S.hat); L.rect(Math.round(x - S.brim / 2) + 1, y - 15, S.brim, 1, S.hat);   // 모자
+      if (S.plume) L.rect(x, y - 17, 1, 1, S.plume);
+      const sx = x + (face > 0 ? -3 : 3); L.rect(sx, y - 22, 1, 22, WOOD[1]); L.rect(sx, y - 24, 1, 2, ROCK[5]);   // 창
+    };
+    const knightW = (x, y, face) => {
       shadow(L, x + 1, y + 1, 4, 1); ink(0.46);
       L.rect(x - 1, y - 4, 1, 4, ROCK[2]); L.rect(x + 1, y - 4, 1, 4, ROCK[2]);   // 다리
       L.rect(x - 2, y - 10, 5, 6, BLUE[2]); L.rect(x - 2, y - 10, 5, 1, BLUE[3]); L.rect(x, y - 9, 1, 4, GOLD[3]); L.rect(x - 1, y - 8, 3, 1, GOLD[3]);   // 겉옷

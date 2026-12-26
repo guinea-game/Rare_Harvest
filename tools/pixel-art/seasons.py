@@ -23,8 +23,6 @@ BLOSSOM = {
     'wa': ('#d87898', '#ffb8d0', '#ffe8f0'),
     'chinese': ('#c83a5a', '#f47a90', '#ffc0c8'),
     'desert': ('#c8306a', '#f070a0', '#ffd0e0'),
-    'modern': ('#d880a0', '#ffc4d8', '#fff0f4'),
-    'steampunk': ('#c06a2a', '#f0a050', '#ffd89a'),
 }
 
 

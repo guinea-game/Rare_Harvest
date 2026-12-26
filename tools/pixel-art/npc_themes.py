@@ -30,9 +30,7 @@ CLOTH = {
     'chinese': [('#8a1c24', '#c8303a', '#e86060'), ('#244688', '#3a66bc', '#709ede'), ('#9a7016', '#cca42c', '#efcf6a'), ('#24644a', '#38946a', '#6ec496'), ('#5a2a6a', '#84449a', '#b47ac8')],
     'desert': [('#a08460', '#d4ba90', '#f4e6cc'), ('#245486', '#3884c4', '#78b6e6'), ('#843a2e', '#b45a46', '#de8a6e'), ('#b8b0a2', '#e6e0d4', '#ffffff'), ('#7a6a2a', '#a8963c', '#d8c46a')],
 }
-CLOTH['modern'] = [('#2a3a5a', '#3a5a8a', '#6a8ac0'), ('#5a5a64', '#80808c', '#b0b0ba'), ('#8a3030', '#c04848', '#e07a7a'), ('#2a6a5a', '#3a9a80', '#70c8a8'), ('#a07020', '#d0a030', '#f0d070')]
-CLOTH['steampunk'] = [('#4a2a1e', '#6e4028', '#9a6038'), ('#3a2a40', '#5a4064', '#86668e'), ('#6a5020', '#9a7830', '#c8a450'), ('#2a4a44', '#3a6a60', '#5a948a'), ('#6a1e1e', '#962e2a', '#c04a40')]
-BOTTOM = {'modern': ('#2a3048', '#3a4462', '#56607e'), 'steampunk': ('#3a2a22', '#54402e', '#705840'), 'hanok': ('#a8a090', '#d0c8b8', '#ece6da'), 'wa': ('#2c2c38', '#40404e', '#5c5c6c'), 'chinese': ('#24242e', '#383846', '#52525e'), 'desert': ('#b09a74', '#d8c49e', '#f0e2c4')}
+BOTTOM = {'hanok': ('#a8a090', '#d0c8b8', '#ece6da'), 'wa': ('#2c2c38', '#40404e', '#5c5c6c'), 'chinese': ('#24242e', '#383846', '#52525e'), 'desert': ('#b09a74', '#d8c49e', '#f0e2c4')}
 GOLD = '#e8b030'
 # 머리 장식: 줄마다 (글자, 색 이름). 맨 아랫줄이 얼굴 맨 윗줄에 얹힌다. 가로 가운데가 얼굴 가운데.
 HATS = {
@@ -48,20 +46,12 @@ HATS = {
         'm': ['....RR....', '...KKKK...', '..KKKKKK..', '..KKKKKK..'],                      # 과피모
         'f': ['HH......HH', 'HHH....HHH', '.HHHHHHHH.', '..HHHHHH..'],                      # 쌍상투
     },
-    'modern': {
-        'm': ['...HHHH...', '..HHHHHH..', '..HHHHHH..'],                                    # 짧은 머리
-        'f': ['...HHHH...', '..HHHHHH..', '.HHHHHHHH.', '.HH....HH.', '.HH....HH.'],         # 단발
-    },
-    'steampunk': {
-        'm': ['...KKKK...', '...KKKK...', '..kGGGGk..', 'KKKKKKKKKK'],                      # 실크햇 · 고글
-        'f': ['..KKKKK...', '.kKKKKKF..', 'KKKKKKKKK.', '..GGGG....'],                      # 작은 모자 · 깃털 · 고글
-    },
     'desert': {
         'm': ['...TTTT...', '..TTtTTT..', '..TtTTTt..', '..TTTTTT..'],                      # 터번
         'f': ['...SSSS...', '..SSSSSS..', '.SSSsSSSS.', '.SS....SS.', '.SS....SS.', '.SS....SS.'],   # 머릿수건 (얼굴 옆으로 내려온다)
     },
 }
-HAT_COLORS = {'G': '#d8a040', 'F': '#c04a40', 'K': '#2a2630', 'k': '#4a4450', 'H': '#2a2228', 'R': '#d03838', 'P': '#ff8aa8', 'T': '#f4f0e4', 't': '#d8ccb0', 'S': '#3a8ac8', 's': '#2a6aa0'}
+HAT_COLORS = {'K': '#2a2630', 'k': '#4a4450', 'H': '#2a2228', 'R': '#d03838', 'P': '#ff8aa8', 'T': '#f4f0e4', 't': '#d8ccb0', 'S': '#3a8ac8', 's': '#2a6aa0'}
 
 
 def lum(c):
@@ -130,7 +120,7 @@ def theme_sheet(src, name, theme):
         x0 = f * 16
         fr = g[:, x0:x0 + 16]
         fr[:fy, max(0, cx - 7):min(16, cx + 7)] = 0
-        anchor = 2 if theme in ('desert', 'modern') and female else len(hat) - 1   # 이 줄이 얼굴 맨 윗줄에 얹힌다
+        anchor = 2 if theme == 'desert' and female else len(hat) - 1   # 이 줄이 얼굴 맨 윗줄에 얹힌다
         for j, row in enumerate(hat):
             y = fy - anchor + j
             for i, ch in enumerate(row):

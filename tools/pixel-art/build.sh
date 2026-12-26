@@ -38,8 +38,8 @@ python hanok_props.py ../../assets/pixel
 python waterwheel.py ../../assets/pixel
 # 테마 섬: 원본은 <섬>-scene/<섬>_<테마>.png 와 _mask.png (장면 main.js 를 ?theme=<테마> (&mask=1) 로 찍은 것, 옆에 kits/*.js).
 python themed_isles.py ../../assets/pixel
-for t in hanok wa chinese desert modern steampunk; do [ -f shops-scene/shops_$t.png ] && python plaza.py ../../assets/pixel "$work" $t; done
+for t in hanok wa chinese desert; do [ -f shops-scene/shops_$t.png ] && python plaza.py ../../assets/pixel "$work" $t; done
 python themed_props.py ../../assets/pixel
-python skies.py ../../assets/pixel "$work" hanok wa chinese desert modern steampunk   # 테마 먼 섬 (isles-scene/isles_<테마>.png)
+python skies.py ../../assets/pixel "$work" hanok wa chinese desert   # 테마 먼 섬 (isles-scene/isles_<테마>.png)
 python theme_assets.py
 echo "미리보기: $work/contact.png, $work/tiles.png"

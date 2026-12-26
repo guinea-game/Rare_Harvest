@@ -6,8 +6,6 @@ import { rampFrom, shapeRect, shapePoly, shapeEllipse, shapeEdge, shapeOp, formF
 import { waKit } from './wa.js';
 import { chineseKit } from './chinese.js';
 import { desertKit } from './desert.js';
-import { modernKit } from './modern.js';
-import { steampunkKit } from './steampunk.js';
 
 export const THEME = new URLSearchParams(globalThis.location?.search ?? '').get('theme') ?? 'west';
 export const THEMED = THEME !== 'west';
@@ -226,7 +224,7 @@ export function makeKit(R, shadow, keep = () => {}) {
   };
   // 다른 테마는 파일마다 따로 (kits/wa.js · chinese.js · desert.js): 한옥과 같은 역할 함수를 돌려준다.
   const ctx = { R, shadow, ink, MASK, MAG, YEL, paper, tileRoof, lin };
-  const kits = { hanok, wa: () => waKit(ctx), chinese: () => chineseKit(ctx), desert: () => desertKit(ctx), modern: () => modernKit(ctx), steampunk: () => steampunkKit(ctx) };
+  const kits = { hanok, wa: () => waKit(ctx), chinese: () => chineseKit(ctx), desert: () => desertKit(ctx) };
   const pick = kits[/** @type {'hanok'} */ (THEME)];
   const K0 = typeof pick === 'function' ? pick() : pick;
   // 테마마다 같은 자리 기록: 건물을 그리는 역할 함수를 감싼다.
