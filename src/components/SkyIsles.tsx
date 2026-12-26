@@ -1,3 +1,4 @@
+import { Breeze } from './Breeze'
 import { Crowd } from './IsleFolk'
 import { met } from '../game/crowd'
 import { Above } from './Above'
@@ -100,6 +101,7 @@ export function Mill({ g, scene, cx, cy, disabled, onMachine, onFriend }: { onFr
       <View style={frame} pointerEvents="none">
         <SkyLife rain={g.rain} />
         <Image source={millScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
+        <Breeze island="mill" scene={scene} rain={g.rain} />
       </View>
       <PixelStrip {...sails.day} fps={storm ? 12 : 5} loop style={{ position: 'absolute', left: hub.left, top: hub.top }} />
       <Walker cx={cx} cy={cy} route={ROUTES.mill} skin={g.extras.skin} />
@@ -262,6 +264,7 @@ export function Castle({ g, scene, cx, cy, disabled, onDecree, onFriend }: { g: 
         <SkyLife rain={g.rain} />
         {/* 성이 장면보다 높아서 그림이 위로 CASTLE_UP 만큼 더 길다. */}
         <Image source={castleScenes[scene].front} contentFit="fill" style={{ position: 'absolute', left: 0, right: 0, top: -CASTLE_UP, height: BG_H + CASTLE_UP }} />
+        <Breeze island="castle" scene={scene} rain={g.rain} />
       </View>
       <Gate g={g} cx={cx} cy={cy} onFriend={onFriend} />
       <Walker cx={cx} cy={cy} route={ROUTES.castle} skin={g.extras.skin} />

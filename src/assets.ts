@@ -778,6 +778,12 @@ export const honorArt = { mansion: require('../assets/pixel/mansion.png'), carpe
 /** 왕실 가족 걷기 16×24px, 6프레임. */
 /** 성섬 근위병 교대: 행진하는 근위병 16×24, 4프레임 (0 섬 · 1 왼발 · 2 섬 · 3 오른발). */
 /** 어장 낚시꾼 · 광산 광부 둘: 16×24, 6프레임 (0~3 걷기, 4~5 제자리 일). */
+/** 바람 · 하늘 연출 (tools/pixel-art/breeze.py): 풀포기 8×7px 4칸, 구름 그림자 64×22px, 비행선 30×20px 2칸. */
+export const breeze = {
+  tuft: { green: require('../assets/pixel/grass_tuft_green.png'), autumn: require('../assets/pixel/grass_tuft_autumn.png') },
+  shadow: require('../assets/pixel/cloud_shadow.png'),
+  airship: require('../assets/pixel/airship.png'),
+}
 export const isleFolk = { fisher: require('../assets/pixel/folk_fisher.png'), miner: require('../assets/pixel/folk_miner.png'), foreman: require('../assets/pixel/folk_foreman.png'), marta: require('../assets/pixel/folk_marta.png'), shepherd: require('../assets/pixel/folk_shepherd.png'), otto: require('../assets/pixel/folk_otto.png'), mira: require('../assets/pixel/folk_mira.png'), luca: require('../assets/pixel/folk_luca.png'), lily: require('../assets/pixel/folk_lily.png'), elsa: require('../assets/pixel/folk_elsa.png'), kong: require('../assets/pixel/folk_kong.png'), pipi: require('../assets/pixel/folk_pipi.png'), ahmad: require('../assets/pixel/folk_ahmad.png'), hanna: require('../assets/pixel/folk_hanna.png'), ben: require('../assets/pixel/folk_ben.png') }
 export const castleGuard = require('../assets/pixel/castle_guard.png')
 export const royalWalks = { king: require('../assets/pixel/pal_king.png'), queen: require('../assets/pixel/pal_queen.png'), prince: require('../assets/pixel/pal_prince.png') }

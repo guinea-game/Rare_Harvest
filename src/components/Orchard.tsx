@@ -1,3 +1,4 @@
+import { Breeze, Sway } from './Breeze'
 import { Crowd } from './IsleFolk'
 import type { PersonId } from '../game/friends'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -212,8 +213,11 @@ function TreeSlot({ tree, grass, index, season, floats, onPress }: { tree: Tree 
         <Image source={treeSpots[time === 'winter' ? 'winter' : 'soil']} contentFit="fill" style={styles.spot} />
         <Shade half={stage in FRUITS ? 15 : SHADE[Math.min(4, tree.age)]} />
         <Animated.View style={[StyleSheet.absoluteFill, sway]}>
-          <Image source={treeArt[artOf(tree)][time]} contentFit="fill" style={StyleSheet.absoluteFill} />
-          {ripe && <Fruits fruit={tree.fruit} grades={grades} picked={tree.picked ?? 0} />}
+          {/* 나무 끝(위 60%)이 바람에 한 칸씩 눕는다. 열매도 가지와 함께. */}
+          <Sway x={240 + slotAt(index)[0] / PX} w={TREE_W} h={TREE_H} split={0.6}>
+            <Image source={treeArt[artOf(tree)][time]} contentFit="fill" style={StyleSheet.absoluteFill} />
+            {ripe && <Fruits fruit={tree.fruit} grades={grades} picked={tree.picked ?? 0} />}
+          </Sway>
         </Animated.View>
         {ripe ? (
           <View style={[styles.wait, styles.count]}>
@@ -326,6 +330,7 @@ export function Orchard({ g, scene, cx, cy, disabled, tool, onBag, onExpand, loc
       <View style={frame} pointerEvents="none">
         <SkyLife rain={g.rain} />
         <Image source={orchardScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
+        <Breeze island="orchard" scene={scene} rain={g.rain} />
         {!g.rain && scene !== 'winter' && <Butterflies />}
       </View>
       <IsleBarn cx={cx} cy={cy} x={202} bottom={80} scene={scene} onPress={onBag} />

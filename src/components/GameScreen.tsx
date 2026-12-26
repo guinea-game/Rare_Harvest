@@ -1,3 +1,4 @@
+import { CloudShadows } from './Breeze'
 import { FestivalBanner, FestivalModal, Fireworks } from './Festival'
 import { festivalOn } from '../game/festival'
 import { Crowd } from './IsleFolk'
@@ -555,6 +556,7 @@ export default function GameScreen() {
           {here === 'farm' && <FarmVisitor fame={g.fame} friends={g.extras.friends} onTell={g.tellLine} onFriend={(id, line) => setFriend({ id, line })} day={g.day} cx={cx} cy={cy} talk={{ season: g.season, rain: g.rain, weather: g.weather, rank: rank >= 1 ? RANKS[rank].title : undefined, name: g.extras.profile?.name, call: callOf(g.extras.profile) }} />}
           <IslandMonster g={g} island={here} cx={cx} cy={cy} onOpen={setMonsterAsk} />
         </View>
+        <CloudShadows frame={backdropFrame(cx, cy)} rain={g.rain} />
         {/* 말풍선은 모든 층 위. */}
         <AboveHost />
         </AboveProvider>

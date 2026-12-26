@@ -1,3 +1,4 @@
+import { Sway } from './Breeze'
 import { memo, useEffect } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Image } from 'expo-image'
@@ -24,19 +25,6 @@ function Tile({ kind, index, scene }: { kind: 'dry' | 'wet' | 'dead' | 'grass' |
   return <Image source={tiles[name][index % 2]} contentFit="fill" style={StyleSheet.absoluteFill} pointerEvents="none" />
 }
 
-/** 다 자란 작물은 1px 씩 까딱인다. 칸마다 박자가 달라 한꺼번에 뛰지 않는다. */
-function Bob({ index, children }: { index: number; children: React.ReactNode }) {
-  const reduce = useReducedMotion()
-  const t = useSharedValue(0)
-  useEffect(() => {
-    if (reduce) return
-    t.value = withRepeat(withTiming(1, { duration: 1200, easing: Easing.linear }), -1, false)
-    return () => cancelAnimation(t)
-  }, [t, reduce])
-  const phase = (index * 0.37) % 1
-  const a = useAnimatedStyle(() => ({ transform: [{ translateY: (t.value + phase) % 1 < 0.5 ? 0 : -PX }] }))
-  return <Animated.View style={a}>{children}</Animated.View>
-}
 
 /** 밤새 자란 작물이 뿅 하고 튀어 오른다. */
 function Hop({ active, children }: { active: boolean; children: React.ReactNode }) {
@@ -61,10 +49,11 @@ export function CropSprite({ crop, growth, index }: { crop: CropId; growth: numb
       </View>
     )
   }
+  // 다 자란 작물은 바람에 윗부분이 살랑인다 (밭 칸 자리마다 바람이 닿는 때가 다르다).
   return (
-    <Bob index={index}>
+    <Sway x={140 + (index % 7) * 32} w={CROP} h={CROP} split={0.5}>
       <Sprite name={crop} size={CROP} />
-    </Bob>
+    </Sway>
   )
 }
 

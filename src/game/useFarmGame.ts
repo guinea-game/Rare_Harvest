@@ -144,7 +144,7 @@ import { MULE_LOAD, dueMedals, isTribute, medalOf, tributeReward, type Load } fr
 
 
 /** 화면 전체 연출. levelUp: 레벨 업, coins: 돈이 들어옴, shake: 최고 등급 수확. */
-export type Show = { id: number; kind: 'levelUp' | 'coins' | 'shake'; level?: number }
+export type Show = { id: number; kind: 'levelUp' | 'coins' | 'shake' | 'glory'; level?: number; color?: string }
 
 /** 등급별 수확 효과 (0 일반 … 7 태초). */
 const HARVEST_FX: Record<Grade, EffectName> = { 0: 'harvest', 1: 'burst', 2: 'burst', 3: 'beamRare', 4: 'beamLegend', 5: 'beamMythic', 6: 'beamCelestial', 7: 'beamPrimordial', 8: 'burst', 9: 'beamRare', 10: 'beamLegend', 11: 'beamCelestial', 12: 'beamPrimordial', 13: 'beamRare', 14: 'beamRare', 15: 'beamRare', 16: 'beamRare' }
@@ -374,9 +374,9 @@ export function useFarmGame() {
     later(() => setFloats((f) => f.filter((x) => x.id !== id)), 1400)
   }
 
-  const show = (kind: Show['kind'], level?: number) => {
+  const show = (kind: Show['kind'], level?: number, color?: string) => {
     const id = ++uid.current
-    setShows((s) => [...s, { id, kind, level }])
+    setShows((s) => [...s, { id, kind, level, color }])
     later(() => setShows((s) => s.filter((x) => x.id !== id)), 1600)
   }
 
@@ -537,6 +537,8 @@ export function useFarmGame() {
     if (!bookUnlocked) addLog({ day, who: '농사 일지', text: '희귀 작물 도감이 열렸다!', kind: 'system' })
     float(idx, `${r.name}!`, HARVEST_FX[r.grade], true)
     if (r.grade === 7) show('shake')
+    // 전설 이상: 화면이 번쩍이고 등급 색 반짝이가 흩어진다.
+    if (gradeRank(r.grade) >= gradeRank(4)) later(() => show('glory', undefined, GRADES[r.grade].color), 250)
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
     if (!found[id]) later(() => setDiscovery(id), DISCOVERY_DELAY)
     else flash(`${label} · ${r.name} 발견! (명성 +${r.fame + bonusFame})`, { grade: r.grade, icon: id, key: `found:${id}`, add: r.fame + bonusFame, merge: (n, sum) => `${label} · ${r.name} ${n}개 발견! (명성 +${sum})` })

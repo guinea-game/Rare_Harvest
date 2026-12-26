@@ -1,5 +1,6 @@
 // 시장섬: 가게 세 칸 (진열대 · 값 · 일꾼), 금고, 오늘의 유행, 단골 손님, 일꾼 게시판.
 
+import { Breeze } from './Breeze'
 import { Crowd } from './IsleFolk'
 import { Above } from './Above'
 import { Bubble, useTalk } from './Talk'
@@ -65,6 +66,7 @@ export function Market({ g, scene, cx, cy, disabled, onOpen, gilded, onFriend }:
       <View style={frame} pointerEvents="none">
         <SkyLife rain={g.rain} />
         <Image source={marketScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
+        <Breeze island="market" scene={scene} rain={g.rain} />
       </View>
       {gilded && STALL_X.map((x) => <Image key={x} source={honorArt.awning} contentFit="fill" pointerEvents="none" style={{ position: 'absolute', ...at(cx, cy, x - 30, 98), width: 60 * PX, height: 10 * PX }} />)}
       <View style={[styles.center, { left: sign.left - 100, top: sign.top - 2 }]} pointerEvents="none">

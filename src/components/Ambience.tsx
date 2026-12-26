@@ -1,7 +1,7 @@
 import { Image } from 'expo-image'
 import { View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
-import { clouds, loops } from '../assets'
+import { breeze, clouds, loops } from '../assets'
 import { BG_W, PX, SIDE_W, snap } from '../theme'
 import { PixelStrip } from './PixelStrip'
 import { useLoop } from './useLoop'
@@ -40,11 +40,44 @@ function Bird({ y, phase }: { y: number; phase: number }) {
   )
 }
 
+/** 새 떼 (V 자 다섯 마리): 한참에 한 번 하늘을 가로지른다. */
+const FLOCK = [[0, 0], [-14, -7], [-14, 7], [-28, -14], [-28, 14]]
+function Flock({ y }: { y: number }) {
+  const t = useLoop(70000, true)
+  const a = useAnimatedStyle(() => {
+    const u = ((t.value + 0.3) % 1) / 0.35
+    return { opacity: u < 1 ? 1 : 0, transform: [{ translateX: snap(u * (SKY_W + 120)) - 40 - SIDE_W }, { translateY: snap(Math.sin(u * 9) * 6) }] }
+  })
+  return (
+    <Animated.View style={[{ position: 'absolute', top: y }, a]}>
+      {FLOCK.map(([dx, dy], i) => (
+        <PixelStrip key={i} {...loops.bird} loop phase={i * 0.21} style={{ position: 'absolute', left: dx * PX, top: dy * PX }} />
+      ))}
+    </Animated.View>
+  )
+}
+
+const AIRSHIP = { source: breeze.airship, frames: 2, fps: 6, w: 30, h: 20 }
+/** 작은 비행선: 아주 가끔 먼 하늘을 천천히 지나간다 (구름 뒤로). */
+function Airship({ y }: { y: number }) {
+  const t = useLoop(150000, true)
+  const a = useAnimatedStyle(() => {
+    const u = ((t.value + 0.62) % 1) / 0.5
+    return { opacity: u < 1 ? 1 : 0, transform: [{ translateX: SKY_W - snap(u * (SKY_W + 80 * PX)) - SIDE_W }, { translateY: snap(Math.sin(u * 6) * 2) * PX }] }
+  })
+  return (
+    <Animated.View style={[{ position: 'absolute', top: y }, a]}>
+      <PixelStrip {...AIRSHIP} loop />
+    </Animated.View>
+  )
+}
+
 /** 하늘과 섬 사이: 구름, 새. */
 export function SkyLife({ rain }: { rain: boolean }) {
   const still = useReducedMotion()
   return (
     <>
+      {!still && <Airship y={40} />}
       {CLOUDS.map((c) => (
         <Cloud key={c.y} {...c} />
       ))}
@@ -52,6 +85,7 @@ export function SkyLife({ rain }: { rain: boolean }) {
         <>
           <Bird y={96} phase={0} />
           <Bird y={112} phase={0.975} />
+          <Flock y={60} />
         </>
       )}
     </>

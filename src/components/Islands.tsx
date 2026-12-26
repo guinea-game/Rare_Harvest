@@ -1,3 +1,4 @@
+import { Breeze } from './Breeze'
 import { useEffect, useState } from 'react'
 import { Crowd, Fisher, Miners } from './IsleFolk'
 import type { PersonId } from '../game/friends'
@@ -123,6 +124,7 @@ export function Fishery({ g, scene, cx, cy, disabled, onBag, onPond, onFriend }:
       <View style={frame} pointerEvents="none">
         <SkyLife rain={g.rain} />
         <Image source={fisheryScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
+        <Breeze island="fishery" scene={scene} rain={g.rain} />
       </View>
       <PondLight cx={cx} cy={cy} />
       <IsleBarn cx={cx} cy={cy} x={225} bottom={88} scene={scene} onPress={onBag} />
@@ -242,6 +244,7 @@ export function Mine({ g, scene, cx, cy, disabled, onBag, onFriend }: { onFriend
       <View style={frame} pointerEvents="none">
         <SkyLife rain={g.rain} />
         <Image source={mineScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
+        <Breeze island="mine" scene={scene} rain={g.rain} />
       </View>
       <IsleBarn cx={cx} cy={cy} x={158} bottom={94} scene={scene} onPress={onBag} />
       <Miners g={g} cx={cx} cy={cy} onFriend={onFriend} />
@@ -372,6 +375,7 @@ export function Ranch({ g, scene, cx, cy, disabled, onBag, onBuy, onPen, onFrien
       <View style={frame} pointerEvents="none">
         <SkyLife rain={g.rain} />
         <Image source={ranchScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
+        <Breeze island="ranch" scene={scene} rain={g.rain} />
       </View>
       <IsleBarn cx={cx} cy={cy} x={285} bottom={88} scene={scene} onPress={onBag} />
       <Crowd island="ranch" g={g} cx={cx} cy={cy} onFriend={onFriend} />

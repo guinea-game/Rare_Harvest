@@ -57,6 +57,35 @@ function CoinFlight({ w, h, scale, goldRef }: { w: number; h: number; scale: num
   return Array.from({ length: COINS }, (_, i) => <Coin key={i} i={i} from={{ x: w / 2, y: h * 0.72 }} to={to} />)
 }
 
+/** 전설 이상 발견: 화면이 하얗게 번쩍였다 사라지고, 등급 색 반짝이가 화면 가득 흩어져 떨어진다. */
+const SPARKLES = 26
+function Glory({ w, h, color }: { w: number; h: number; color: string }) {
+  const t = useSharedValue(0)
+  useEffect(() => {
+    t.value = withTiming(1, { duration: 1500, easing: Easing.linear })
+  }, [t])
+  const flash = useAnimatedStyle(() => ({ opacity: t.value < 0.06 ? t.value / 0.06 * 0.7 : Math.max(0, 0.7 - (t.value - 0.06) * 2.2) }))
+  return (
+    <>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#fffbe8' }, flash]} />
+      {Array.from({ length: SPARKLES }, (_, i) => (
+        <Sparkle key={i} i={i} t={t} w={w} h={h} color={i % 3 ? color : '#ffffff'} />
+      ))}
+    </>
+  )
+}
+function Sparkle({ i, t, w, h, color }: { i: number; t: ReturnType<typeof useSharedValue<number>>; w: number; h: number; color: string }) {
+  const x = ((i * 0.618) % 1) * w
+  const y0 = ((i * 0.37) % 1) * h * 0.6
+  const s = (i % 3 === 0 ? 3 : 2) * PX
+  const a = useAnimatedStyle(() => {
+    const u = Math.max(0, t.value - (i % 7) * 0.03)
+    const blink = Math.floor(u * 14 + i) % 2
+    return { opacity: u > 0 && u < 0.95 ? (blink ? 1 : 0.4) * (1 - u) : 0, transform: [{ translateX: snap(x + Math.sin(u * 6 + i) * 10) }, { translateY: snap(y0 + u * h * 0.35) }] }
+  })
+  return <Animated.View style={[{ position: 'absolute', width: s, height: s, backgroundColor: color }, a]} />
+}
+
 /** 메뉴 창보다도 위에서 도는 화면 연출. */
 export function Shows({ shows, w, h, cx, cy, scale, goldRef }: { shows: Show[]; w: number; h: number; cx: number; cy: number; scale: number; goldRef: RefObject<HostInstance | null> }) {
   const reduce = useReducedMotion()
@@ -64,6 +93,7 @@ export function Shows({ shows, w, h, cx, cy, scale, goldRef }: { shows: Show[]; 
     <View style={[StyleSheet.absoluteFill, { zIndex: 55 }]} pointerEvents="none">
       {shows.map((s) => {
         if (s.kind === 'coins') return reduce ? null : <CoinFlight key={s.id} w={w} h={h} scale={scale} goldRef={goldRef} />
+        if (s.kind === 'glory') return reduce ? null : <Glory key={s.id} w={w} h={h} color={s.color ?? '#ffd23a'} />
         if (s.kind === 'levelUp')
           return (
             <View key={s.id} style={StyleSheet.absoluteFill}>

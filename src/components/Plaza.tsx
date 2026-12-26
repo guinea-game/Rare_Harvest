@@ -1,3 +1,4 @@
+import { Breeze } from './Breeze'
 import type { ReactNode } from 'react'
 import { met } from '../game/crowd'
 import { Above } from './Above'
@@ -203,6 +204,7 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
       <View style={frame} pointerEvents="none">
         <SkyLife rain={rain} />
         <Image source={plazaScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
+        <Breeze island="plaza" scene={scene} rain={rain} />
       </View>
       <Walker cx={cx} cy={cy} route={ROUTES.plaza} skin={skin} />
       {BUILDINGS.map((b) => {

@@ -1,3 +1,4 @@
+import { Breeze } from './Breeze'
 import { Above } from './Above'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useGender } from '../game/look'
@@ -285,6 +286,7 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
       <View style={frame} pointerEvents="none">
         <SkyLife rain={rain} />
         <Image source={farmTiers[estateOf(rank)][scene].front} onLoad={() => onLoad('front')} contentFit="fill" style={StyleSheet.absoluteFill} />
+        <Breeze island="farm" scene={scene} rain={rain} />
         {/* 왼쪽은 과수원섬, 오른쪽은 광장섬. 덧댄 하늘까지 뒤집어 가며 이어 붙인다. */}
         {bridge && SPANS.map((k) => <Image key={k} source={bridgeImages[scene]} contentFit="fill" style={[styles.bridge, { left: -k * 47 * PX }, k % 2 === 1 && styles.flip]} />)}
         {plaza && SPANS.map((k) => (
