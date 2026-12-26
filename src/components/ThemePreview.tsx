@@ -1,6 +1,6 @@
-// 상점 테마 미리보기: 그 테마의 성섬 (궁궐) 을 봄 · 여름 · 가을 · 겨울 · 밤으로 넘겨 본다. 판매는 곧.
+// 상점 테마 미리보기: 그 테마의 성섬 (궁궐) 을 봄 · 여름 · 가을 · 겨울 · 밤으로 넘겨 보고 사거나 입힌다.
 import { Image } from 'expo-image'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { isleLook, isleSeasons, type Island, type Look } from '../assets'
 import { THEMES, type ThemeId } from '../game/theme'
@@ -35,7 +35,7 @@ export function ThemeShot({ shot, width }: { shot: Shot; width: number }) {
   )
 }
 
-export function ThemePreview({ theme, onClose }: { theme: ThemeId; onClose: () => void }) {
+export function ThemePreview({ theme, onClose, buy }: { theme: ThemeId; onClose: () => void; /** 사기 · 적용 버튼. */ buy?: ReactNode }) {
   const shots = themeShots(theme)
   const [i, setI] = useState(0)
   const go = (d: number) => setI((v) => (v + d + shots.length) % shots.length)
@@ -58,10 +58,8 @@ export function ThemePreview({ theme, onClose }: { theme: ThemeId; onClose: () =
         ))}
       </View>
       <T style={styles.blurb}>{THEMES[theme].blurb}</T>
-      <T style={styles.note}>모든 섬의 집 · 건물 · 나무 · 울타리 · 사람들의 옷이 바뀌어요. 능력치는 그대로예요.</T>
-      <View style={styles.soon}>
-        <T bold style={{ fontSize: 13, color: '#75654f' }}>곧 출시</T>
-      </View>
+      <T style={styles.note}>모든 섬의 집 · 건물 · 나무 · 울타리 · 사람들의 옷이 바뀌어요. 테마 옷 두 벌도 함께 생겨요. 능력치는 그대로예요.</T>
+      <View style={styles.buy}>{buy}</View>
     </Modal>
   )
 }
@@ -77,5 +75,5 @@ const styles = StyleSheet.create({
   dotOn: { backgroundColor: '#8a5a2a' },
   blurb: { fontSize: 13, lineHeight: 19, textAlign: 'center' },
   note: { fontSize: 11, lineHeight: 16, color: colors.muted, textAlign: 'center', marginTop: 6 },
-  soon: { alignSelf: 'stretch', alignItems: 'center', marginTop: 10, paddingVertical: 8, backgroundColor: '#e6dcc6' },
+  buy: { alignSelf: 'stretch', marginTop: 10 },
 })

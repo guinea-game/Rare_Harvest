@@ -1,5 +1,5 @@
 // 테마: 모든 섬의 집 · 건물 · 나무 · 울타리 그림을 통째로 바꾼다 (꾸미기, 능력치 없음). 나중에 돈 받고 판다.
-// 지금은 개발자 메뉴에서만 고른다. 준비 안 된 테마는 목록에만 있고 고를 수 없다.
+// 상점에서 다이아몬드로 사고 (THEME_PRICE), 산 테마는 언제든 바꿔 낀다. 개발자 메뉴에선 사지 않고도 고를 수 있다.
 
 export type ThemeId = 'west' | 'hanok' | 'wa' | 'chinese' | 'desert'
 /** blurb: 상점 미리보기의 한 줄 소개. */
@@ -11,3 +11,5 @@ export const THEMES: Record<ThemeId, { name: string; ready: boolean; blurb: stri
   desert: { name: '사막 오아시스', ready: true, blurb: '흙벽돌 집과 돔 궁전, 야자수 그늘. 가을엔 대추야자가 열려요.' },
 }
 export const THEME_IDS = Object.keys(THEMES) as ThemeId[]
+/** 상점에서 테마 하나를 사는 값 (다이아몬드). 기본 테마는 처음부터 가진다. */
+export const THEME_PRICE = { diamonds: 200 }

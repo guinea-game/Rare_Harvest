@@ -1,4 +1,4 @@
-import { THEMES, type ThemeId } from './theme'
+import { THEMES, THEME_PRICE, type ThemeId } from './theme'
 import { FESTIVALS, HARVEST_BONUS, HARVEST_MUL, NOTICE_DAYS, SNOW_GIFT_MUL, SNOW_TROPHY_GIFTS, festivalOn, nextFestival, placeOf, prizeOf, trophyName, yearOf, type FestivalState, type Trophy } from './festival'
 import { homeOf, met, newlyMet } from './crowd'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -1373,7 +1373,7 @@ export function useFarmGame() {
 
   const buySkin = (id: SkinId) => {
     const skin = SKINS.find((k) => k.id === id)
-    if (!skin || skin.rank || extras.skins.includes(id) || !pay(skin.price)) return
+    if (!skin || skin.rank || skin.theme || extras.skins.includes(id) || !pay(skin.price)) return
     setExtras((x) => ({ ...x, skins: [...x.skins, id], skin: id }))
     addLog({ day, who: '상점', text: `옷을 샀다: ${skin.name}`, kind: 'system' })
     flash(`새 옷으로 갈아입었어요! (${skin.name})`, { icon: skinSprite(id, extras.profile?.gender), color: '#8a5ac0' })
@@ -2439,6 +2439,20 @@ export function useFarmGame() {
     setExtras((x) => ({ ...x, theme: t }))
     flash(`농장 테마: ${THEMES[t].name}`)
   }
+  /** 상점: 테마를 다이아몬드로 사고 바로 입힌다. */
+  const buyTheme = (t: ThemeId) => {
+    if (!THEMES[t].ready || extras.themes.includes(t) || !pay(THEME_PRICE)) return
+    const outfits = SKINS.filter((k) => k.theme === t).map((k) => k.id)
+    setExtras((x) => ({ ...x, themes: [...x.themes, t], theme: t, skins: [...x.skins, ...outfits.filter((o) => !x.skins.includes(o))] }))
+    addLog({ day, who: '상점', text: `테마를 샀다: ${THEMES[t].name} (옷 ${outfits.length}벌과 함께)`, kind: 'system' })
+    flash(`${THEMES[t].name} 테마로 섬이 바뀌었어요! 테마 옷 ${outfits.length}벌도 생겼어요.`, { color: '#8a5ac0' })
+  }
+  /** 상점: 산 테마로 갈아입힌다. */
+  const wearTheme = (t: ThemeId) => {
+    if (!extras.themes.includes(t) && t !== 'west') return
+    setExtras((x) => ({ ...x, theme: t }))
+    flash(`${THEMES[t].name} 테마로 바꿨어요.`)
+  }
   const devTame = (m: MonsterId) => {
     if (!__DEV__) return
     setExtras((x) => ({ ...x, monsters: { ...x.monsters, [m]: { ...x.monsters[m], hearts: TAME_HEARTS, tamed: true, wild: false, fed: day } } }))
@@ -2765,6 +2779,8 @@ export function useFarmGame() {
     devMonsters,
     devTame,
     setTheme,
+    buyTheme,
+    wearTheme,
     openMine,
     hitRock,
     sellOre,

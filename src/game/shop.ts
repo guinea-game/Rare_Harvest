@@ -111,8 +111,8 @@ export const NAME_MAX = 8
 export const callOf = (p: Profile | null) => (p?.gender === 'f' ? '누나' : p?.gender === 'm' ? '형' : '누나… 형')
 
 export type SkinId = 'straw' | 'braid' | 'berry' | 'frog' | 'bee' | 'wizard' | 'santa' | 'king' | 'noble' | 'royal' | 'hanbok' | 'seonbi' | 'yukata' | 'kasa' | 'silk' | 'kungfu' | 'nomad' | 'merchant'
-/** rank: 이 작위를 받으면 왕실에서 하사하는 옷 (상점에서 살 수 없다). */
-export const SKINS: { id: SkinId; name: string; price: Price; rank?: string }[] = [
+/** rank: 이 작위를 받으면 왕실에서 하사하는 옷, theme: 그 테마를 사면 생기는 옷 (둘 다 상점에서 따로 살 수 없다). */
+export const SKINS: { id: SkinId; name: string; price: Price; rank?: string; theme?: ThemeId }[] = [
   { id: 'straw', name: '밀짚모자', price: {} },
   { id: 'braid', name: '땋은 머리', price: { gold: 200 } },
   { id: 'berry', name: '딸기 모자', price: { gold: 400 } },
@@ -120,15 +120,15 @@ export const SKINS: { id: SkinId; name: string; price: Price; rank?: string }[] 
   { id: 'bee', name: '꿀벌 옷', price: { gold: 500 } },
   { id: 'wizard', name: '꼬마 마법사', price: { gold: 800 } },
   { id: 'santa', name: '산타', price: { gold: 800 } },
-  // 테마 옷: 한옥 · 일본풍 · 중국풍 · 사막 (어느 테마에서나 입을 수 있다).
-  { id: 'hanbok', name: '한복과 갓', price: { gold: 900 } },
-  { id: 'seonbi', name: '선비 도포', price: { gold: 1000 } },
-  { id: 'yukata', name: '유카타', price: { gold: 900 } },
-  { id: 'kasa', name: '삿갓 농부', price: { gold: 700 } },
-  { id: 'silk', name: '비단 장삼', price: { gold: 1000 } },
-  { id: 'kungfu', name: '쿵후복', price: { gold: 900 } },
-  { id: 'nomad', name: '사막 터번', price: { gold: 800 } },
-  { id: 'merchant', name: '사막 상인', price: { gold: 1100 } },
+  // 테마 옷: 그 테마를 사면 두 벌이 함께 생긴다 (어느 테마에서나 입을 수 있다).
+  { id: 'hanbok', name: '한복과 갓', price: {}, theme: 'hanok' },
+  { id: 'seonbi', name: '선비 도포', price: {}, theme: 'hanok' },
+  { id: 'yukata', name: '유카타', price: {}, theme: 'wa' },
+  { id: 'kasa', name: '삿갓 농부', price: {}, theme: 'wa' },
+  { id: 'silk', name: '비단 장삼', price: {}, theme: 'chinese' },
+  { id: 'kungfu', name: '쿵후복', price: {}, theme: 'chinese' },
+  { id: 'nomad', name: '사막 터번', price: {}, theme: 'desert' },
+  { id: 'merchant', name: '사막 상인', price: {}, theme: 'desert' },
   { id: 'king', name: '작물의 왕', price: { diamonds: 10 } },
   { id: 'noble', name: '귀족 망토', price: {}, rank: '백작' },
   { id: 'royal', name: '왕실 예복', price: {}, rank: '공작' },
@@ -177,6 +177,8 @@ export type Extras = {
   trophies: Trophy[]
   /** 농장 테마 (집 · 마당 · 창고 · 게시판 그림). */
   theme: ThemeId
+  /** 산 테마 (기본 테마는 처음부터). */
+  themes: ThemeId[]
   /** 농장 편지함 (친해진 사람들이 보낸 편지). */
   mail: Mail[]
   /** 섬 도구 단계 (곡괭이 · 뜰채 · 바구니 · 우유 통), 가진 고급 비료. */
@@ -222,7 +224,7 @@ export type Extras = {
   /** 마지막으로 경매에 참여한 날 (하루 한 번). 옛 세이브엔 없다. */
   auctionDay?: number
 }
-export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), mine: emptyMine(), mill: emptyMill(), castle: emptyCastle(), village: emptyVillage(), market: emptyMarket(), monsters: emptyMonsters(), attendance: emptyAttendance(), meat: emptyMeat(), festival: null, trophies: [], theme: 'west', mail: [], isleTools: startIsleTools(), fertPlus: 0, profile: null, friends: {}, story: 0, errand: null, ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0, wishCount: 0, wishToday: 0, wishRareDay: 0, wishRareLeft: 0, wishBlessDay: 0, weather: null, viewLock: false, medals: [], tributeDay: 0 })
+export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), mine: emptyMine(), mill: emptyMill(), castle: emptyCastle(), village: emptyVillage(), market: emptyMarket(), monsters: emptyMonsters(), attendance: emptyAttendance(), meat: emptyMeat(), festival: null, trophies: [], theme: 'west', themes: ['west'], mail: [], isleTools: startIsleTools(), fertPlus: 0, profile: null, friends: {}, story: 0, errand: null, ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0, wishCount: 0, wishToday: 0, wishRareDay: 0, wishRareLeft: 0, wishBlessDay: 0, weather: null, viewLock: false, medals: [], tributeDay: 0 })
 
 /**
  * 저장된 값에 빠진 항목을 채운다. 종류가 생기기 전에 데려온 강아지는 누렁이다.

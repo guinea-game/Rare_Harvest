@@ -11,7 +11,7 @@ import T from '../T'
 import Trim from '../Trim'
 import { Panel, PanelTabs } from './Panels'
 import { ThemePreview, ThemeShot, themeShots } from '../ThemePreview'
-import { THEMES, THEME_IDS, type ThemeId } from '../../game/theme'
+import { THEMES, THEME_IDS, THEME_PRICE, type ThemeId } from '../../game/theme'
 
 type ShopTab = 'seeds' | 'decos' | 'animals' | 'skins' | 'themes' | 'islands'
 const SHOP_TABS: { id: ShopTab; label: string }[] = [
@@ -198,6 +198,8 @@ function Skins({ g }: { g: FarmGame }) {
             <OwnedButton on={skin === k.id} now="입는 중" pick="입기" label={`${k.name} 입기`} onPress={() => g.wearSkin(k.id)} />
           ) : k.rank ? (
             <T style={{ fontSize: 11, color: '#8a7350', textAlign: 'center' }}>{k.rank} 작위를 받으면{'\n'}왕실에서 하사</T>
+          ) : k.theme ? (
+            <T style={{ fontSize: 11, color: '#8a7350', textAlign: 'center' }}>{THEMES[k.theme].name} 테마를{'\n'}사면 열려요</T>
           ) : (
             <BuyButton name={k.name} price={k.price} g={g} onPress={() => g.buySkin(k.id)} />
           )}
@@ -207,19 +209,30 @@ function Skins({ g }: { g: FarmGame }) {
   )
 }
 
-/** 테마: 섬 사진으로 미리 보고 (판매는 곧). */
+/** 테마 사기 · 입히기 버튼 (카드와 미리보기 창이 같이 쓴다). */
+function ThemeBuy({ g, t }: { g: FarmGame; t: ThemeId }) {
+  const owned = t === 'west' || g.extras.themes.includes(t)
+  return owned ? (
+    <OwnedButton on={g.extras.theme === t} now="적용 중" pick="적용" label={`${THEMES[t].name} 적용`} onPress={() => g.wearTheme(t)} />
+  ) : (
+    <BuyButton name={THEMES[t].name} price={THEME_PRICE} g={g} onPress={() => g.buyTheme(t)} />
+  )
+}
+
+/** 테마: 성섬 사진으로 미리 보고 다이아몬드로 산다. */
 function Themes({ g }: { g: FarmGame }) {
   const [open, setOpen] = useState<ThemeId | null>(null)
   return (
     <View style={styles.grid}>
-      {THEME_IDS.filter((t) => t !== 'west' && THEMES[t].ready).map((t) => (
-        <Card key={t} wide art={<ThemeShot shot={themeShots(t)[0]} width={152} />} name={THEMES[t].name} lines={g.extras.theme === t ? ['적용 중'] : []}>
-          <Pressable onPress={() => setOpen(t)} accessibilityRole="button" accessibilityLabel={`${THEMES[t].name} 미리보기`} style={styles.pick}>
-            <T bold style={{ fontSize: 12, color: '#ffffff' }}>미리보기</T>
+      {THEME_IDS.filter((t) => THEMES[t].ready).map((t) => (
+        <Card key={t} wide art={<ThemeShot shot={themeShots(t)[0]} width={152} />} name={THEMES[t].name} lines={[]}>
+          <Pressable onPress={() => setOpen(t)} accessibilityRole="button" accessibilityLabel={`${THEMES[t].name} 미리보기`} style={styles.preview}>
+            <T bold style={{ fontSize: 12, color: '#5a3a1c' }}>미리보기</T>
           </Pressable>
+          <ThemeBuy g={g} t={t} />
         </Card>
       ))}
-      {open && <ThemePreview theme={open} onClose={() => setOpen(null)} />}
+      {open && <ThemePreview theme={open} onClose={() => setOpen(null)} buy={<ThemeBuy g={g} t={open} />} />}
     </View>
   )
 }
@@ -251,6 +264,7 @@ const styles = StyleSheet.create({
   buyWrap: { alignSelf: 'stretch', marginTop: 4, paddingBottom: 2 },
   buy: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 6, backgroundColor: colors.button },
   place: { alignSelf: 'stretch', alignItems: 'center', marginTop: 4, paddingVertical: 4, backgroundColor: '#4f8a2a' },
+  preview: { alignSelf: 'stretch', alignItems: 'center', marginTop: 4, paddingVertical: 5, borderWidth: 2, borderColor: '#d6c39a', backgroundColor: '#fff2d0' },
   pick: { alignSelf: 'stretch', alignItems: 'center', marginTop: 4, paddingVertical: 6, backgroundColor: '#5a78b8' },
   done: { fontSize: 11, color: '#4f8a2a', marginTop: 6 },
   map: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
