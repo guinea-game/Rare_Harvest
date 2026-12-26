@@ -245,10 +245,11 @@ function Barn({ scene, style, source }: { scene: Scene; style: StyleProp<ViewSty
 /** 거두는 섬(과수원 · 어장 · 광산 · 목장)의 창고. (x, bottom): 섬 그림 480×270 기준 가운데 · 밑동. 누르면 창고가 열린다. */
 export function IsleBarn({ cx, cy, x, bottom, scene, onPress }: { cx: number; cy: number; x: number; bottom: number; scene: Scene; onPress: () => void }) {
   const [down, setDown] = useState(false)
+  const { theme } = useIsleLook()
   const box = { position: 'absolute', left: cx + (x - 240) * PX - BARN_W / 2, top: cy + (bottom - 135) * PX - BARN_H, width: BARN_W, height: BARN_H } as const
   return (
     <>
-      <Barn scene={scene} style={[box, down && { transform: [{ translateY: 2 }] }]} />
+      <Barn scene={scene} source={themeArt(theme).barn[scene]} style={[box, down && { transform: [{ translateY: 2 }] }]} />
       <Pressable onPress={onPress} onPressIn={() => setDown(true)} onPressOut={() => setDown(false)} hitSlop={4} accessibilityRole="button" accessibilityLabel="창고 건물" style={box} />
     </>
   )

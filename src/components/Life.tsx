@@ -15,6 +15,7 @@ import { PixelStrip } from './PixelStrip'
 import { ROUTES, startAt } from './routes'
 import T from './T'
 import { useLoop } from './useLoop'
+import { useIsleLook } from './IsleLook'
 
 const at = (cx: number, cy: number, x: number, y: number) => ({ left: cx + (x - 240) * PX, top: cy + (y - 135) * PX })
 
@@ -30,6 +31,16 @@ const LIFE: Partial<Record<Island, { strip: keyof typeof lifeLoops | 'smoke'; x:
     { strip: 'smoke', x: 109, y: 108, phase: 0.4 },
     { strip: 'smoke', x: 365, y: 107, phase: 0.7 },
   ],
+}
+
+/** 테마 섬 (한옥 · 일본풍 · 중국풍 · 사막): 굴뚝 자리가 다르다 (village-scene/main.js 테마 마을의 K.chimney). */
+const THEMED_LIFE: Partial<Record<Island, { strip: keyof typeof lifeLoops | 'smoke'; x: number; y: number; phase: number }[]>> = {
+  village: [
+    { strip: 'smoke', x: 172, y: 63, phase: 0 },
+    { strip: 'smoke', x: 128, y: 139, phase: 0.4 },
+    { strip: 'smoke', x: 336, y: 139, phase: 0.7 },
+  ],
+  mill: [{ strip: 'smoke', x: 368, y: 49, phase: 0.2 }],
 }
 
 /** 계절 축제 꾸밈 자리 (밑동 가운데). 팻말 · 다리를 피해 섬 앞 귀퉁이에 둔다. */
@@ -61,9 +72,11 @@ function Bird({ cx, cy, y, ms, phase }: { cx: number; cy: number; y: number; ms:
 /** 섬 위의 작은 움직임과 계절 꾸밈 (섬 그림 바로 위, 사람 · 건물 태그보다 아래에 깐다). */
 export function IslandLife({ island, season, cx, cy }: { island: Island; season: string; cx: number; cy: number }) {
   const decor = festaDecor[season as keyof typeof festaDecor]
+  const { theme } = useIsleLook()
+  const life = theme === 'west' ? LIFE[island] : (THEMED_LIFE[island] ?? LIFE[island])
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {(LIFE[island] ?? []).map((l, i) => {
+      {(life ?? []).map((l, i) => {
         const p = at(cx, cy, l.x, l.y)
         const s = l.strip === 'smoke' ? loops.smoke : lifeLoops[l.strip]
         return <PixelStrip key={i} {...s} loop phase={l.phase} style={{ position: 'absolute', left: p.left, top: p.top }} />

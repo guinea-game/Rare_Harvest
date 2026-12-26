@@ -11,6 +11,9 @@ import seasons
 from seasons import Land, rgb
 
 out = Path(sys.argv[1])
+# 테마 (세 번째 인자, 예: hanok): shops-scene/shops_<테마>.png · plaza-scene/plaza_<테마>.png (+ _mask) 로 건물 셋과 배경만 만든다.
+T = sys.argv[3] if len(sys.argv) > 3 else ''
+TS = f'_{T}' if T else ''
 INK = '#4a2a2c'
 
 
@@ -62,6 +65,8 @@ WOOD, WOOD2 = '#c98a4e', '#a8703c'
 
 
 def save(im, name, k=8):
+    if T and not name.startswith(('plaza_shop', 'plaza_tools', 'plaza_auction')):
+        return   # 테마는 건물 셋만 (분수 · 동전 · 불 · 물 · 도구는 기본 그림을 같이 쓴다)
     im.resize((im.width * k, im.height * k), Image.NEAREST).quantize(255, method=Image.Quantize.FASTOCTREE).save(out / f'{name}.png', optimize=True)
 
 
@@ -77,6 +82,10 @@ SIGNS = ((40, 75, 40), (150, 76, 40), (276, 68, 48))
 FIRE = (145, 111, 18, 16)  # 화덕 불
 here = Path(__file__).parent
 shops = np.array(Image.open(here / 'shops-scene/shops.png').convert('RGB')).astype(int)
+if T:
+    west_shops = shops
+    shops = np.array(Image.open(here / f'shops-scene/shops{TS}.png').convert('RGB')).astype(int)
+    shops[80:140, 380:460] = west_shops[80:140, 380:460]   # 분수는 기본 그림 (물줄기 · 동전 자리가 같다)
 
 
 def shade_fountain(g):
@@ -141,7 +150,18 @@ yy, xx = np.mgrid[0:270, 0:480]
 made.sky[((xx - 420) / 30) ** 2 + ((yy - 115) / 9.5) ** 2 < 1] = False  # 분수 물은 하늘이 아니다
 for x, y, w in SIGNS:  # 간판 아래로는 눈이 흘러내리지 않는다
     made.ROOF[y:, x - 2:x + w + 2] = False
+if T:
+    from theme_fx import masks, icicles, lanterns
+    sm = np.array(Image.open(here / f'shops-scene/shops{TS}_mask.png').convert('RGB')).astype(int)
+    sm[80:140, 380:460] = shops[80:140, 380:460]
+    Image.fromarray(sm.astype(np.uint8)).save(here / f'shops-scene/.mask_tmp.png')
+    made.ROOF, SHOP_PAPER = masks(here / 'shops-scene/.mask_tmp.png', shops, made.sky)
+    (here / 'shops-scene/.mask_tmp.png').unlink()
+    for x, y, w in SIGNS:
+        made.ROOF[y:y + 16, x - 2:x + w + 2] = False
 ART = {'': shops, '_winter': made.winter()}
+if T:
+    icicles(ART['_winter'], made.ROOF)
 # 분수 물: 어장 연못보다 쨍하고 화사한 옥빛 하늘색 (하늘과 같은 색이라 하늘이 아닌 곳만 바꾼다).
 FOUNTAIN_WATER = {'#68b4ef': '#1eb0f0', '#70bcf3': '#3cd0f6', '#95d2f7': '#a2f2ff'}
 (fx0, fy0, fx1, fy1), _ = AT['fountain']
@@ -153,7 +173,8 @@ for g in ART.values():
 for season, g in ART.items():
     g = np.dstack([g, np.where(made.sky, 0, 255)]).astype(np.uint8)
     for name, ((x0, y0, x1, y1), _) in AT.items():
-        save(Image.fromarray(g[y0:y1, x0:x1]), f'plaza_{name}{season}', 4)
+        if not (T and name == 'fountain'):
+            save(Image.fromarray(g[y0:y1, x0:x1]), f'plaza_{name}{TS}{season}', 4)
 
 # ---------- 소원 분수에 쌓이는 동전 (64×48, 분수 그림 위에 얹는다): 소원을 빌수록 세 단계로 늘어난다 ----------
 COIN = ('#fff4b0', '#ffd23c', '#e8a020', '#9a6414')  # 반짝 · 앞면 · 그늘 · 바닥 테두리
@@ -241,7 +262,7 @@ for f in range(8):
 save(Image.fromarray(water), 'plaza_water', 4)
 
 # ---------- 배경 (원본은 plaza-scene/plaza.png) ----------
-base = np.array(Image.open(here / 'plaza-scene/plaza.png').convert('RGB')).astype(int)
+base = np.array(Image.open(here / f'plaza-scene/plaza{TS}.png').convert('RGB')).astype(int)
 P0 = rgb('#edd994')
 # 돌바닥 이음매: 분수를 둘러싼 동심원. 물건과 그림자는 건드리지 않고 바닥색인 곳에만 새긴다.
 CY, EDGES = 156, (0, 30, 45, 52, 66, 80, 94, 101, 115, 128, 138.5)
@@ -261,7 +282,7 @@ def stone(x, y):
 for y in range(CY - 47, CY + 48):
     for x in range(101, 380):
         s = stone(x, y)
-        if s is None or tuple(base[y, x]) != P0:
+        if s is None or (tuple(base[y, x]) != P0 if not T else np.abs(base[y, x] - P0).sum() > 40):
             continue
         band, t = s[0] in (2, 6), tone[s[0]][s[1]]
         if stone(x + 1, y) != s or stone(x, y + 1) != s:
@@ -287,25 +308,34 @@ for name, g in (('', land.farm), ('_spring', land.spring(keep=(100, 380, 106, 20
         im = Image.fromarray(np.dstack([arr, np.where(land.sky, 0, 255)]).astype(np.uint8), 'RGBA')
         im.resize((1920, 1080), Image.NEAREST).save(out / f'plaza{suffix}.webp', lossless=True, method=6)
 
-    put(g, f'_front{name}')
-    full, sky, lit = g.copy(), land.sky.copy(), list(LAMPS)  # 밤 그림에는 건물까지 그려 넣는다
+    put(g, f'_front{TS}{name}')
+    full, sky, lit = g.copy(), land.sky.copy(), list(LAMPS)
+    paper = np.zeros(land.sky.shape, bool)  # 밤 그림에는 건물까지 그려 넣는다
     for key, ((x0, y0, x1, y1), (ax, ay)) in AT.items():
         solid = ~made.sky[y0:y1, x0:x1]
         full[ay:ay + y1 - y0, ax:ax + x1 - x0][solid] = ART['_winter' if name == '_winter' else ''][y0:y1, x0:x1][solid]
         land.sky[ay:ay + y1 - y0, ax:ax + x1 - x0] &= ~solid
-        lit += [(x - x0 + ax, y - y0 + ay, w, h) for x, y, w, h in LIT[key]]
+        if T:
+            paper[ay:ay + y1 - y0, ax:ax + x1 - x0] |= SHOP_PAPER[y0:y1, x0:x1] & solid
+        else:
+            lit += [(x - x0 + ax, y - y0 + ay, w, h) for x, y, w, h in LIT[key]]
     if work:
-        Image.fromarray(np.where(land.sky[..., None], np.array([112, 188, 243]), full).astype(np.uint8)).resize((1440, 810), Image.NEAREST).save(work / f'plaza{name}.png')
+        Image.fromarray(np.where(land.sky[..., None], np.array([112, 188, 243]), full).astype(np.uint8)).resize((1440, 810), Image.NEAREST).save(work / f'plaza{TS}{name}.png')
     dark = land.night(full, lit)
+    if T:
+        dark = lanterns(dark, paper, land.sky)
     (x0, y0, _, _), (ax, ay) = AT['tools']  # 화덕 불은 밤에도 그대로 밝다
     fx, fy = FIRE[0] - x0 + ax, FIRE[1] - y0 + ay
     flame = fire[:, :18]
     hot = flame[..., 0] > 100
     dark[fy:fy + 16, fx:fx + 18][hot] = flame[hot][:, :3]
-    put(dark, f'_night{name}')
+    put(dark, f'_night{TS}{name}')
     if work:
-        Image.fromarray(dark.astype(np.uint8)).resize((1440, 810), Image.NEAREST).save(work / f'plaza_night{name}.png')
+        Image.fromarray(dark.astype(np.uint8)).resize((1440, 810), Image.NEAREST).save(work / f'plaza_night{TS}{name}.png')
     land.sky = sky
+if T:
+    print('plaza', T, '→', out)
+    sys.exit(0)
 
 # ---------- 강화한 도구 · 경매 망치 (24px) ----------
 METAL = {

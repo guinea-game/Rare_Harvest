@@ -2,6 +2,7 @@
 import { createApp, setFrame, bakeScene, buildPalette, registerPalette, layerStack, keyLight, mergeEnv, withUrlEnv, rampFrom, litRamp, mixRamps,
   Plate, skyGradient, cloudField, shapeRect, shapePoly, shapeEllipse, shapeBlob, shapeEdge, shapeOp, formFlat, formPlane, formRound, formRelief, formRidged,
   patternOf, patternSum, paintSurface, crownMass, treeTrunk, bakeOcclusion, rampAt, Z, OCC_CAST, hash2 } from './engine/pixelcore.js';
+import { THEMED, makeKit } from './kit.js';
 
 const W = 480, H = 270;
 setFrame(W, H);
@@ -25,7 +26,10 @@ const far = stack.planes[0].name, play = stack.layers.find((l) => l.parallax ===
 let ENV = stack.apply({ ambient: { near: [0.34, 0.37, 0.43], far: [0.5, 0.56, 0.64] }, sun: { color: [1, 0.94, 0.8], intensity: 1.15 }, litClamp: 1, bloom: { halo: 0 }, palette: 'farm' });
 ENV = withUrlEnv(mergeEnv(ENV, keyLight({ azimuth: 125, elevation: 52 })));
 const SUN = ENV.sun.color.map((c) => c * 1.15 * 1.5), mix = { fill: ENV.ambient.near, steps: 7, from: 0, to: 1, litClamp: 1 };
-registerPalette('farm', buildPalette({ ramps: [SKYT, CLOUD, RED, PETAL, GLASS, WATER, ...mixRamps([TURF.slice(1, 8), LEAF.slice(1, 8), PINE.slice(1, 7), ROCK.slice(1, 7), ROOF.slice(1, 7), WALL.slice(1, 6), WOOD.slice(0, 6), PATH.slice(1, 6), BLUE.slice(0, 5)], [SUN], mix), GOLD, TURF, LEAF, ROCK] }));
+// ?theme=hanok 등: 같은 자리에 테마 건물 · 나무 · 울타리 (kits/kit.js).
+const K = THEMED ? makeKit({ TURF, LEAF, PINE, ROCK, WOOD, PATH, WATER, RED, PETAL, GLASS, WALL }, (L, x, y, rx, ry) => shadow(L, x, y, rx, ry)) : null;
+const KR = K?.ramps();
+registerPalette('farm', buildPalette({ ramps: [SKYT, CLOUD, RED, PETAL, GLASS, WATER, ...mixRamps([TURF.slice(1, 8), LEAF.slice(1, 8), PINE.slice(1, 7), ROCK.slice(1, 7), ...(K ? KR.lit : [ROOF.slice(1, 7)]), ...(K ? [] : [WALL.slice(1, 6)]), WOOD.slice(0, 6), PATH.slice(1, 6), BLUE.slice(0, 5)], [SUN], mix), GOLD, TURF, LEAF, ROCK, ...(K ? [WALL, ...KR.flat] : [])] }));
 
 const CX = 240, TOP = 62, BOT = 208;
 // island outline: a wide superellipse, flat along the front
@@ -81,6 +85,9 @@ function isle(L, x, y, w, seed, tower) {
   else { for (const [dx, bw, bh] of [[-16, 7, 17], [10, 7, 18], [-9, 18, 13], [-4, 8, 28]]) { put(x + dx, y - bh, bw, bh, WALL, 4); const cx = x + dx + bw / 2; if (bw < 15) paintSurface(L, shapePoly([x + dx - 1, y - bh, cx, y - bh - bw * 1.2, x + dx + bw + 1, y - bh]), formFlat(), { ramp: ROOF, body: 4, occ: 0 }, { z: 0.682 }); L.brush({ z: 0.68, occ: 0 }).rect(Math.round(cx) - 1, y - bh + 4, 2, 4, GLASS[0]); } }
   bush(Object.assign(L), x - w * 0.8, y + 2, 5, seed, false);
 }
+
+// 테마: 측백 → 테마 침엽수, 사과나무 → 테마 활엽수, 울타리 → 테마 담.
+if (K) { cypress = K.conifer; appleTree = K.tree; fence = K.fence; }
 
 const STAGES = [
   { name: 'sky', paint(ctx) {
@@ -183,6 +190,14 @@ const STAGES = [
       const sx = x + (face > 0 ? -3 : 3); L.rect(sx, y - 22, 1, 22, WOOD[1]); L.rect(sx, y - 24, 1, 2, WALL[6]);   // 창
       L.rect(x + (face > 0 ? 3 : -4), y - 9, 2, 5, RED[1]);   // 방패
     };
+    // 테마 궁궐: 성 건물 자리 (밑 y 108) 에 월대 위 2층 정전 (단청), 양옆 행각. themed_isles.py 가 위로 하늘 112줄을 늘린다.
+    if (K) {
+      K.house(L, { x: cx - 112, b: 108, w: 54, h: 18, rh: 14, bays: 4, doors: [1, 2], base: 2, porch: false, z: 0.5 });
+      K.house(L, { x: cx + 58, b: 108, w: 54, h: 18, rh: 14, bays: 4, doors: [1, 2], base: 2, porch: false, z: 0.5 });
+      K.wall(L, cx - 46, 108 - 50, 92, 18, 0.488, 7, { doors: [] });
+      K.roof(L, cx - 46, 108 - 68, 92, 24, 0.484, { over: 12, lift: 6, hip: 18, dan: true });
+      K.house(L, { x: cx - 66, b: 102, w: 132, h: 30, rh: 22, bays: 9, doors: [2, 3, 4, 5, 6], grand: true, base: 6, porch: false, z: 0.494 });
+    }
     // NO_KNIGHTS: castlecompose.py 가 기사만 골라내려고 기사 없는 판을 한 번 더 찍는다.
     if (!globalThis.NO_KNIGHTS) for (let k = 0; k < 4; k++) { const y = 118 + k * 13; knight(cx - 20 - k, y, 1); knight(cx + 19 + k, y, -1); knight(cx - 32 - k * 2, y, 1); knight(cx + 31 + k * 2, y, -1); }
 

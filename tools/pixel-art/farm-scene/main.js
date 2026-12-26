@@ -2,12 +2,16 @@
 import { createApp, setFrame, bakeScene, buildPalette, registerPalette, layerStack, keyLight, mergeEnv, withUrlEnv, rampFrom, litRamp, mixRamps,
   Plate, skyGradient, cloudField, shapeRect, shapePoly, shapeEllipse, shapeBlob, shapeEdge, shapeOp, formFlat, formPlane, formRound, formRelief, formRidged,
   patternOf, patternSum, paintSurface, crownMass, treeTrunk, bakeOcclusion, rampAt, Z, OCC_CAST, hash2 } from './engine/pixelcore.js';
+import { makeKit } from './kit.js';
 
 /** 집의 단계 (왕궁 작위): 0 오두막 · 1 2층 큰 집 (남작 · 자작) · 2 정원 딸린 저택 (백작 · 후작) · 3 대저택 (공작). farm.png 는 0, farm_t1~3.png 는 1~3.
  * 주소 ?tier=0~3&theme=west|hanok 로 고른다 (없으면 0 · west). 한옥: 0 초가삼간 · 1 일자 기와집 · 2 안채 · 사랑채 · 행랑채 · 3 팔작지붕 대갓집과 솟을대문. */
 const Q = new URLSearchParams(globalThis.location?.search ?? '');
 const TIER = Number(Q.get('tier') ?? 0);
-const HANOK = Q.get('theme') === 'hanok';
+const THEME = Q.get('theme') ?? 'west';
+const HANOK = THEME === 'hanok';
+/** 일본풍 · 중국풍 · 사막: kits/<테마>.js 의 farmTier 가 집 단계와 마당을 그린다. */
+const OTHER = THEME !== 'west' && !HANOK;
 const W = 480, H = 270;
 setFrame(W, H);
 const SKYT = rampFrom([0x4ba3ea, 0x7cc4f6, 0xb4e2fb, 0xe2f5fc], 9);
@@ -36,7 +40,11 @@ const far = stack.planes[0].name, play = stack.layers.find((l) => l.parallax ===
 let ENV = stack.apply({ ambient: { near: [0.34, 0.37, 0.43], far: [0.5, 0.56, 0.64] }, sun: { color: [1, 0.94, 0.8], intensity: 1.15 }, litClamp: 1, bloom: { halo: 0 }, palette: 'farm' });
 ENV = withUrlEnv(mergeEnv(ENV, keyLight({ azimuth: 125, elevation: 52 })));
 const SUN = ENV.sun.color.map((c) => c * 1.15 * 1.5), mix = { fill: ENV.ambient.near, steps: 7, from: 0, to: 1, litClamp: 1 };
-registerPalette('farm', buildPalette({ ramps: HANOK
+const K = OTHER ? makeKit({ TURF, LEAF, PINE, ROCK, WOOD, PATH, WATER, RED, PETAL, GLASS, WALL }, (L, x, y, rx, ry) => shadow(L, x, y, rx, ry)) : null;
+const KR = K?.ramps();
+registerPalette('farm', buildPalette({ ramps: K
+  ? [SKYT, CLOUD, RED, PETAL, GLASS, WATER, ...mixRamps([TURF.slice(1, 8), LEAF.slice(1, 8), PINE.slice(1, 7), ROCK.slice(1, 7), ...KR.lit, WOOD.slice(0, 6), PATH.slice(1, 6)], [SUN], mix), TURF, LEAF, ROCK, WALL, ...KR.flat]
+  : HANOK
   ? [SKYT, CLOUD, RED, PETAL, GLASS, WATER, ...mixRamps([TURF.slice(1, 8), LEAF.slice(1, 8), PINE.slice(1, 7), ROCK.slice(1, 7), GIWA.slice(0, 6), HANJI.slice(1, 6), WOOD.slice(0, 6), PATH.slice(1, 6)], [SUN], mix), TURF, LEAF, ROCK, THATCH, TEAL, ONGGI, GIWA]
   : [SKYT, CLOUD, RED, PETAL, GLASS, WATER, ...mixRamps([TURF.slice(1, 8), LEAF.slice(1, 8), PINE.slice(1, 7), ROCK.slice(1, 7), ROOF.slice(1, 7), WALL.slice(1, 6), WOOD.slice(0, 6), PATH.slice(1, 6)], [SUN], mix), TURF, LEAF, ROCK, ...(TIER > 0 ? [GOLD, ...mixRamps([SLATE.slice(0, 5)], [SUN], mix), PURP] : [])] }));
 
@@ -238,7 +246,7 @@ const STAGES = [
     const foam = shapeBlob(81, 258, 22, 8, { amp: 0.2, seed: 2 }); paintSurface(L, foam, formFlat(), { ramp: CLOUD, body: 3, occ: 0, light: { unlit: true } }, { z: 0.53 });
   } },
   { name: 'cottage', paint(ctx) {
-    if (TIER > 0 || HANOK) return;
+    if (TIER > 0 || HANOK || OTHER) return;
     const L = ctx.layers[play], x = 192, b = 78; // wall box 56 x 20, roof above
     shadow(L, x + 32, b + 1, 36, 4);
     paintSurface(L, shapeRect(x, b - 21, 58, 22), formFlat(), { ramp: WALL, body: 4, occ: 0, pattern: patternOf('marks', { amount: 0.3, seed: 2 }) }, { z: 0.48 });
@@ -259,7 +267,7 @@ const STAGES = [
     L.brush({ z: 0.46, occ: 0, ny: -0.5 }).rect(x + 45, b - 52, 10, 2, ROCK[6]);
   } },
   { name: 'well', paint(ctx) {
-    if (TIER >= 2 || HANOK) return;
+    if (TIER >= 2 || HANOK || OTHER) return;
     const L = ctx.layers[play], x = 283, b = 79;
     shadow(L, x + 3, b, 14, 4);
     paintSurface(L, shapeOp(shapeRect(x - 10, b - 9, 21, 7), shapeEllipse(x, b - 3, 10.5, 4), 'or'), formRound({ of: 'cylinder', box: [x - 10, b - 9, 21, 12], bands: 3 }), { ramp: ROCK, body: 5, occ: 0, pattern: patternOf('courses', { cell: 4, seed: 3 }) }, { z: 0.46 });
@@ -269,7 +277,7 @@ const STAGES = [
     paintSurface(L, shapePoly([x - 14, b - 22, x - 7, b - 33, x + 8, b - 33, x + 15, b - 22]), formPlane({ origin: [x, b - 22], pitch: 40 }), { ramp: ROOF, body: 4, occ: 0, pattern: patternOf('scales', { cell: 4, seed: 6 }) }, { z: 0.445 });
   } },
   { name: 'estate', paint(ctx) {
-    if (TIER === 0 || HANOK) return;
+    if (TIER === 0 || HANOK || OTHER) return;
     const L = ctx.layers[play];
     const ink = (z) => L.brush({ z, occ: 0, nx: 0, ny: 0, mat: 0 });
     /** 벽 한 덩어리 (x0..x0+w, 밑 b, 높이 h). */
@@ -362,7 +370,7 @@ const STAGES = [
     }
   } },
   { name: 'growth', paint(ctx) {
-    if (HANOK) return;
+    if (HANOK || OTHER) return;
     const L = ctx.layers[play];
     // 큰 집일수록 집 둘레의 나무 · 덤불을 비운다.
     const zone = [null, [168, 300], [146, 336], [118, 352]][TIER];
@@ -446,6 +454,10 @@ const STAGES = [
     for (const [bx, by, r, sd] of [[122, 98, 6, 6], [52, 146, 8, 7], [58, 176, 8, 8], [436, 150, 8, 9], [416, 172, 7, 10], [396, 198, 7, 11], [440, 180, 8, 12], [90, 112, 6, 13], [402, 118, 6, 14]]) if (keep(bx, by)) bush(L, bx, by, r, sd);
     doldam(L, [[38, 150], [36, 164], [42, 178], [54, 188], [66, 194]]); doldam(L, [[442, 152], [444, 168], [438, 184], [426, 194], [412, 201]]);
     for (let i = 0; i < 26; i++) { const vx = Math.round(48 + i * 15.4 + hash2(i, 5, 1) * 7), u = (vx - CX) / 213, y0 = Math.round(139 + 72 * Math.pow(Math.max(0, 1 - Math.abs(u) ** 2.6), 1 / 2.6)), n = 5 + Math.round(hash2(i, 6, 1) * 15); if (vx > 66 && vx < 96) continue; for (let j = 0; j < n; j++) { const dx = Math.round(Math.sin(j * 0.6 + i)); L.brush({ z: 0.54, occ: 0, nx: j % 4 < 2 ? -0.4 : 0.3, ny: -0.1 }); L.rect(vx + dx, y0 + j, j < n - 4 ? 4 : 2, 1, LEAF[3 + ((j >> 1) % 2) + (i % 2)]); } }
+  } },
+  { name: 'themed', paint(ctx) {
+    // 일본풍 · 중국풍 · 사막: 집 단계 (0 평민 ~ 3 공작) 와 마당 둘레. 집은 x 150~330, 밑 y 70~82 안, 마당 둘레 나무 · 돌 · 담은 한옥 단계와 같은 자리.
+    if (OTHER) K.farmTier(ctx.layers[play], TIER, { rock, bush, flower, shadow, CX, rim });
   } },
   { name: 'near', paint(ctx) { // clouds drifting across the island's foot: they hide the cliff's lower edge
     const L = ctx.layers[play];

@@ -9,8 +9,8 @@ import type { Friend, PersonId } from '../game/friends'
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { interpolate, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
-import { folk, loops, type FolkId, plazaArt, plazaCoins, plazaFesta, plazaLife, type Scene } from '../assets'
-import { IsleFront } from './IsleLook'
+import { folk, loops, type FolkId, plazaArtOf, plazaCoins, plazaFesta, plazaLife, type Scene } from '../assets'
+import { IsleFront, useIsleLook } from './IsleLook'
 import type { SkinId } from '../game/shop'
 import { FOLK_ERRAND, FOLK_LINES, folkLine, type Errand, type FolkTalk } from '../game/folk'
 import type { FarmGame } from '../game/useFarmGame'
@@ -196,7 +196,8 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
   const mute = level < FOLK_LEVEL ? () => onLocked(`광장 사람들과는 Lv.${FOLK_LEVEL}부터 이야기할 수 있어요.`) : undefined
   const festa = FESTA[season as keyof typeof FESTA] ?? 'spring'
   const frame = backdropFrame(cx, cy)
-  const art = plazaArt[scene === 'winter' ? 'winter' : 'plain']
+  const { theme } = useIsleLook()
+  const art = plazaArtOf(theme, scene === 'winter')
   /** 배경 그림의 (x, y)를 밑동으로 하는 자리. */
   const at = (x: number, y: number, aw: number, ah: number) => ({ position: 'absolute', left: frame.left + (x - aw / 2) * PX, top: frame.top + (y - ah) * PX, width: aw * PX, height: ah * PX, zIndex: y }) as const
   return (

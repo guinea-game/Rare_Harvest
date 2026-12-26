@@ -35,4 +35,9 @@ python islefolk.py ../../assets/pixel
 python breeze.py ../../assets/pixel ../../src/components/grassSpots.ts
 python hanok_tiers.py ../../assets/pixel
 python hanok_props.py ../../assets/pixel
+python waterwheel.py ../../assets/pixel
+# 테마 섬: 원본은 <섬>-scene/<섬>_<테마>.png 와 _mask.png (장면 main.js 를 ?theme=<테마> (&mask=1) 로 찍은 것, 옆에 kits/*.js).
+python themed_isles.py ../../assets/pixel
+for t in hanok wa chinese desert; do [ -f shops-scene/shops_$t.png ] && python plaza.py ../../assets/pixel "$work" $t; done
+python theme_assets.py
 echo "미리보기: $work/contact.png, $work/tiles.png"

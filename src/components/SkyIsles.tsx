@@ -10,8 +10,8 @@ import type { PersonId } from '../game/friends'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
-import { balloonArt, machineStrips, royalWalks, sails, type Scene } from '../assets'
-import { IsleFront } from './IsleLook'
+import { balloonArt, machineStrips, royalWalks, sails, waterwheel, type Scene } from '../assets'
+import { IsleFront, useIsleLook } from './IsleLook'
 import { CASTLE_LEVEL, CASTLE_PRICE, DECREE_DAYS, RANKS, ROYALS, rankOf, royalAsk, type Decree, type Need, type Royal } from '../game/castle'
 import { GRADES, PRODUCE, gradeId, type SpriteName } from '../game/data'
 import { ARTISANS, MACHINES, MACHINE_IDS, MILL_BATCH, MILL_LEVEL, MILL_PRICE, RECIPES, type MachineId, type Stuff } from '../game/mill'
@@ -93,6 +93,9 @@ export function Mill({ g, scene, cx, cy, disabled, onMachine, onFriend }: { onFr
   const frame = backdropFrame(cx, cy)
   const storm = g.weather === 'storm'
   const hub = at(cx, cy, 210, 18)
+  // 테마 풍차섬은 풍차 대신 방앗간 앞 물레방아 (축 (240, 74)).
+  const { theme } = useIsleLook()
+  const wheel = at(cx, cy, 210, 44)
   const tally = at(cx, cy, 240, 214)
   const { goods } = g.extras.mill
   const made = RECIPES.filter((r) => goods[r.out] > 0)
@@ -104,7 +107,7 @@ export function Mill({ g, scene, cx, cy, disabled, onMachine, onFriend }: { onFr
         <IsleFront island="mill" />
         <Breeze island="mill" scene={scene} rain={g.rain} />
       </View>
-      <PixelStrip {...sails.day} fps={storm ? 12 : 5} loop style={{ position: 'absolute', left: hub.left, top: hub.top }} />
+      {theme === 'west' ? <PixelStrip {...sails.day} fps={storm ? 12 : 5} loop style={{ position: 'absolute', left: hub.left, top: hub.top }} /> : <PixelStrip {...waterwheel.day} fps={storm ? 10 : 4} loop style={{ position: 'absolute', left: wheel.left, top: wheel.top }} />}
       <Walker cx={cx} cy={cy} route={ROUTES.mill} skin={g.extras.skin} />
       <Crowd island="mill" g={g} cx={cx} cy={cy} onFriend={onFriend} />
       {MACHINE_IDS.map((m, i) => {

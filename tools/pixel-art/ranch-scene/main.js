@@ -2,6 +2,7 @@
 import { createApp, setFrame, bakeScene, buildPalette, registerPalette, layerStack, keyLight, mergeEnv, withUrlEnv, rampFrom, litRamp, mixRamps,
   Plate, skyGradient, cloudField, shapeRect, shapePoly, shapeEllipse, shapeBlob, shapeEdge, shapeOp, formFlat, formPlane, formRound, formRelief, formRidged,
   patternOf, patternSum, paintSurface, crownMass, treeTrunk, bakeOcclusion, rampAt, Z, OCC_CAST, hash2 } from './engine/pixelcore.js';
+import { THEMED, makeKit } from './kit.js';
 
 const W = 480, H = 270;
 setFrame(W, H);
@@ -23,7 +24,12 @@ const far = stack.planes[0].name, play = stack.layers.find((l) => l.parallax ===
 let ENV = stack.apply({ ambient: { near: [0.34, 0.37, 0.43], far: [0.5, 0.56, 0.64] }, sun: { color: [1, 0.94, 0.8], intensity: 1.15 }, litClamp: 1, bloom: { halo: 0 }, palette: 'farm' });
 ENV = withUrlEnv(mergeEnv(ENV, keyLight({ azimuth: 125, elevation: 52 })));
 const SUN = ENV.sun.color.map((c) => c * 1.15 * 1.5), mix = { fill: ENV.ambient.near, steps: 7, from: 0, to: 1, litClamp: 1 };
-registerPalette('farm', buildPalette({ ramps: [SKYT, CLOUD, RED, PETAL, GLASS, WATER, ...mixRamps([TURF.slice(1, 8), LEAF.slice(1, 8), PINE.slice(1, 7), ROCK.slice(1, 7), ROOF.slice(1, 7), WALL.slice(1, 6), WOOD.slice(0, 6), PATH.slice(1, 6)], [SUN], mix), TURF, LEAF, ROCK] }));
+// ?theme=hanok 등: 같은 자리에 테마 건물 · 나무 · 울타리 (kits/kit.js).
+const K = THEMED ? makeKit({ TURF, LEAF, PINE, ROCK, WOOD, PATH, WATER, RED, PETAL, GLASS, WALL }, (L, x, y, rx, ry) => shadow(L, x, y, rx, ry)) : null;
+const KR = K?.ramps();
+registerPalette('farm', buildPalette({ ramps: K
+  ? [SKYT, CLOUD, RED, PETAL, GLASS, WATER, ...mixRamps([TURF.slice(1, 8), LEAF.slice(1, 8), PINE.slice(1, 7), ROCK.slice(1, 7), ...KR.lit, WOOD.slice(0, 6), PATH.slice(1, 6)], [SUN], mix), TURF, LEAF, ROCK, WALL, ...KR.flat]
+  : [SKYT, CLOUD, RED, PETAL, GLASS, WATER, ...mixRamps([TURF.slice(1, 8), LEAF.slice(1, 8), PINE.slice(1, 7), ROCK.slice(1, 7), ROOF.slice(1, 7), WALL.slice(1, 6), WOOD.slice(0, 6), PATH.slice(1, 6)], [SUN], mix), TURF, LEAF, ROCK] }));
 
 const CX = 240, TOP = 62, BOT = 208;
 // island outline: a wide superellipse, flat along the front
@@ -63,6 +69,7 @@ function rock(L, x, y, rx, ry, seed) {
   paintSurface(L, s, formRound({ of: 'sphere', box: [x - rx, y - ry * 1.6, rx * 2, ry * 2], bands: 3, tilt: [0.6, -0.4] }), { ramp: ROCK, body: 5, pattern: patternOf('cells', { cell: 6, cracks: 0.2, seed }), occ: 0 }, { z: 0.45 });
   paintSurface(L, shapeEdge(shapeOp(shapeEllipse(x - 1, y - ry * 1.45, rx * 0.75, ry * 0.42), s, 'and'), { kind: 'scallop', amp: 1, cell: 3, sides: 'bottom', seed }), formFlat(), { ramp: TURF, body: 4, occ: 0 }, { z: 0.445 });
 }
+function fenceW(L, pts) { fence(L, pts); }
 function fence(L, pts) {
   for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
     for (let k = 0; k <= n; k++) { const x = Math.round(x0 + (x1 - x0) * k / n), y = Math.round(y0 + (y1 - y0) * k / n); L.brush({ z: 0.445, occ: 0, nx: 0, ny: -0.5 }); L.put(x, y - 8, WOOD[5]); L.put(x, y - 4, WOOD[5]); L.brush({ ny: 0.4 }); L.put(x, y - 7, WOOD[2]); L.put(x, y - 3, WOOD[2]); } }
@@ -78,6 +85,32 @@ function isle(L, x, y, w, seed, tower) {
     crownMass(L.brush({ z: 0.682, occ: 0 }), { x: x + 18, y: y - 10, rx: 7, ry: 7, ramp: LEAF, body: 5, clumps: 3, gaps: 0, marks: 0.1, seed }); L.brush({ z: 0.681, occ: 0, nx: 0, ny: 0 }).rect(x + 17, y - 4, 2, 5, WOOD[2]); }
   else { for (const [dx, bw, bh] of [[-16, 7, 17], [10, 7, 18], [-9, 18, 13], [-4, 8, 28]]) { put(x + dx, y - bh, bw, bh, WALL, 4); const cx = x + dx + bw / 2; if (bw < 15) paintSurface(L, shapePoly([x + dx - 1, y - bh, cx, y - bh - bw * 1.2, x + dx + bw + 1, y - bh]), formFlat(), { ramp: ROOF, body: 4, occ: 0 }, { z: 0.682 }); L.brush({ z: 0.68, occ: 0 }).rect(Math.round(cx) - 1, y - bh + 4, 2, 4, GLASS[0]); } }
   bush(Object.assign(L), x - w * 0.8, y + 2, 5, seed, false);
+}
+
+/** 테마 목장: 헛간 자리에 외양간, 사일로 자리에 노적가리, 풍차 자리에 솟대 · 장독, 건초는 볏가리. 우리 · 물통 · 팻말 자리는 그대로. */
+function themedRanch(L, PENS) {
+  const ink = (z = 0.44) => L.brush({ z, occ: 0, nx: 0, ny: 0, mat: 0 });
+  const bx = 330, by = 86;
+  // 외양간: 초가 네 칸, 앞이 트인 칸에 구유.
+  K.house(L, { x: bx - 32, b: by, w: 64, h: 24, rh: 22, humble: true, bays: 4, doors: [], open: [1, 2], porch: false, base: 2, z: 0.48 });
+  ink(0.47); L.rect(bx - 14, by - 6, 28, 4, WOOD[1]); L.rect(bx - 13, by - 6, 26, 1, WOOD[4]); for (let k = 0; k < 6; k++) L.rect(bx - 12 + k * 4, by - 9 + (k % 2), 3, 3, PATH[5 + (k % 2)]);
+  // 노적가리 (사일로 자리): 크게 쌓은 볏짚 더미 둘.
+  K.sheaf(L, 284, by, 10); K.sheaf(L, 270, by + 4, 7);
+  // 풍차 자리: 솟대와 작은 장독.
+  K.totem(L, 392, 106); K.jars(L, 378, 108, true);
+  // 우리마다 물통과 풀포기 (서양과 같은 자리).
+  for (const [x0, y0, x1, y1] of PENS) {
+    const wx = x0 + 9, wy = y0 + 13; shadow(L, wx + 1, wy + 1, 6, 2); ink(0.447); L.rect(wx - 5, wy - 4, 11, 5, WOOD[2]); L.rect(wx - 5, wy - 4, 11, 1, WOOD[5]); L.rect(wx - 4, wy - 3, 9, 2, WATER[1]); L.put(wx - 3, wy - 3, WATER[3]); L.rect(wx - 5, wy, 11, 1, WOOD[1]);
+    for (let i = 0; i < 6; i++) { const x = Math.round(x0 + 6 + hash2(i, x0, 3) * (x1 - x0 - 12)), y = Math.round(y0 + 8 + hash2(i, y0, 4) * (y1 - y0 - 14)); i % 3 ? tuft(L, x, y, 0.536) : flower(L, x, y, PETAL[i % 2 ? 0 : 1], 0.536); }
+  }
+  // 다리 쪽 팻말과 감나무.
+  { const px = 98, py = 132; ink(0.446); L.rect(px, py - 12, 2, 13, WOOD[2]); L.rect(px - 6, py - 16, 14, 8, WALL[6]); L.rect(px - 6, py - 16, 14, 1, WOOD[5]); L.rect(px - 6, py - 9, 14, 1, WOOD[1]); L.rect(px - 4, py - 15, 4, 3, WOOD[0]); L.rect(px + 3, py - 13, 3, 2, WOOD[0]); L.rect(px + 1, py - 15, 2, 1, WOOD[0]); }
+  K.tree(L, 94, 154, 0.62, 12);
+  for (const [fx, fy, s2] of [[196, 204, 1], [214, 206, 2], [270, 205, 3], [292, 203, 4], [350, 204, 5]]) for (let k = 0; k < 4; k++) flower(L, fx + (k % 2) * 4 - 2, fy - (k >> 1) * 3, PETAL[(k + s2) % 3], 0.43);
+  K.sheaf(L, 158, 92, 6); K.sheaf(L, 172, 94, 5); K.sheaf(L, 244, 207, 4);
+  // 여물통 (서양 여물통 자리).
+  const tx = 236, ty = 98; shadow(L, tx + 2, ty + 1, 18, 3); ink(0.445); L.rect(tx - 16, ty - 7, 32, 8, WOOD[1]); L.rect(tx - 15, ty - 6, 30, 3, PATH[5]); L.rect(tx - 15, ty - 3, 30, 3, WOOD[4]); L.rect(tx - 16, ty - 8, 32, 1, WOOD[6]); L.rect(tx - 15, ty + 1, 2, 2, WOOD[1]); L.rect(tx + 13, ty + 1, 2, 2, WOOD[1]);
+  K.jars(L, 266, 98, true);
 }
 
 const STAGES = [
@@ -111,10 +144,10 @@ const STAGES = [
   } },
   { name: 'growth', paint(ctx) {
     const L = ctx.layers[play];
-    for (const [x, y, h, s] of [[150, 77, 34, 1], [163, 74, 26, 2], [96, 104, 30, 6], [404, 130, 30, 8], [398, 186, 28, 9]]) cypress(L, x, y, h, s);
+    for (const [x, y, h, s] of [[150, 77, 34, 1], [163, 74, 26, 2], [96, 104, 30, 6], [404, 130, 30, 8], [398, 186, 28, 9]]) (K ? K.conifer : cypress)(L, x, y, h, s);
     rock(L, 356, 86, 10, 8, 2); rock(L, 408, 158, 9, 8, 3); rock(L, 106, 199, 11, 8, 5); rock(L, 366, 203, 10, 7, 6);
     for (const [x, y, r, s] of [[276, 80, 6, 2], [108, 110, 7, 4], [372, 94, 7, 5], [78, 160, 8, 6], [88, 184, 8, 7], [402, 146, 7, 8], [392, 200, 7, 9], [130, 206, 6, 10]]) bush(L, x, y, r, s);
-    fence(L, [[70, 156], [72, 172], [80, 186], [94, 196]]); fence(L, [[410, 140], [412, 158], [406, 176], [394, 190], [378, 200]]);
+    const edge = K ? K.fence : fence; edge(L, [[70, 156], [72, 172], [80, 186], [94, 196]]); edge(L, [[410, 140], [412, 158], [406, 176], [394, 190], [378, 200]]);
     for (const [x, y] of [[152, 204], [158, 206], [330, 206], [384, 122]]) { L.brush({ z: 0.43, occ: 0, nx: 0, ny: 0 }); L.rect(x - 1, y - 3, 3, 4, WALL[5]); L.rect(x - 3, y - 6, 7, 3, RED[2]); L.rect(x - 2, y - 7, 5, 1, RED[3]); L.rect(x - 2, y - 5, 2, 1, PETAL[0]); L.rect(x + 1, y - 6, 2, 1, PETAL[0]); }
     // vines over the lip
     for (let i = 0; i < 26; i++) { const x = Math.round(48 + i * 15.4 + hash2(i, 5, 1) * 7), u = (x - CX) / 179, y0 = Math.round(139 + 72 * Math.pow(Math.max(0, 1 - Math.abs(u) ** 2.6), 1 / 2.6)), n = 5 + Math.round(hash2(i, 6, 1) * 15); if (Math.abs(x - CX) > 170) continue; for (let j = 0; j < n; j++) { const dx = Math.round(Math.sin(j * 0.6 + i)); L.brush({ z: 0.54, occ: 0, nx: j % 4 < 2 ? -0.4 : 0.3, ny: -0.1 }); L.rect(x + dx, y0 + j, j < n - 4 ? 4 : 2, 1, LEAF[3 + ((j >> 1) % 2) + (i % 2)]); } }
@@ -128,7 +161,9 @@ const STAGES = [
     for (const [x0, y0, x1, y1] of PENS) {
       paintSurface(L, shapeEdge(shapeEllipse((x0 + x1) / 2, y1 - 8, (x1 - x0) / 2 - 10, 6), { kind: 'wobble', amp: 1, cell: 5, seed: x0 }), formPlane({ origin: [x0, y1], pitch: 45 }), { ramp: PATH, body: 3, occ: 0, pattern: patternOf('marks', { amount: 0.3, seed: y0 }) }, { z: 0.538 });
     }
+    const fence = K ? K.pen : fenceW;
     for (const [x0, y0, x1, y1] of PENS) { const back = [], step = (x1 - x0) / 4; for (let k = 0; k <= 4; k++) back.push([Math.round(x0 + k * step), y0]); fence(L, back); fence(L, [[x0, y0], [x0, Math.round((y0 + y1) / 2)], [x0, y1]]); fence(L, [[x1, y0], [x1, Math.round((y0 + y1) / 2)], [x1, y1]]); fence(L, [[x0, y1], [Math.round(x0 + step), y1]]); fence(L, [[Math.round(x1 - step), y1], [x1, y1]]); }
+    if (K) { themedRanch(L, PENS); return; }
     // 빨간 헛간과 사일로 (원본에서 오른쪽 위)
     const bx = 330, by = 86;
     shadow(L, bx + 4, by + 1, 34, 4);
