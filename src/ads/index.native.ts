@@ -2,13 +2,13 @@
 // 키가 아직 없으면 (TODO) SDK 를 건드리지 않고, 광고는 "불러올 수 없음" 으로 끝난다.
 import { AppState, Platform } from 'react-native'
 import { LevelPlay, LevelPlayInitRequest, LevelPlayPrivacySettings, LevelPlayRewardedAd } from 'unity-levelplay-mediation'
+import { PermissionStatus, requestTrackingPermissionsAsync } from 'expo-tracking-transparency'
 
 export type AdResult = 'earned' | 'dismissed' | 'failed'
 
 /** platform.ironsrc.com 의 앱 키 · 보상형 광고 단위 ID (Android · iOS 따로). */
-const APP_KEY = Platform.select({ ios: 'TODO_IOS_APP_KEY', default: '2afe475a5' })!
-const REWARDED_UNIT = Platform.select({ ios: 'TODO_IOS_REWARDED_UNIT', default: 'xqxgv7i9nif1u0y1' })!
-/** iOS 키는 아직 없다 (TODO): 그동안 iOS 에선 광고가 "불러올 수 없음" 으로 끝난다. */
+const APP_KEY = Platform.select({ ios: '2b04a09c5', default: '2afe475a5' })!
+const REWARDED_UNIT = Platform.select({ ios: 'scffmc0x9gsle2ja', default: 'xqxgv7i9nif1u0y1' })!
 const READY = !APP_KEY.startsWith('TODO') && !REWARDED_UNIT.startsWith('TODO')
 
 /** 버튼을 누른 뒤 광고가 준비되기를 기다리는 시간. */
@@ -44,6 +44,19 @@ export function subscribeAdShowing(f: (showing: boolean) => void) {
 const setShowing = (v: boolean) => {
   showing = v
   listeners.forEach((f) => f(v))
+}
+
+/** iOS: 광고 SDK 를 켜기 전에 추적 허용 (ATT) 을 묻는다. 앱이 막 켜지는 순간엔 팝업이 안 뜨고 넘어갈 때가 있어, 앱이 활성화된 뒤 몇 번 다시 묻는다.
+ *  끝내 정해지지 않으면 이번 실행에선 SDK 를 켜지 않는다 (광고 도중 SDK 가 스스로 다시 물어 화면이 멈추는 것을 막는다). */
+async function askTracking(): Promise<boolean> {
+  if (Platform.OS !== 'ios') return true
+  for (let i = 0; i < 3; i++) {
+    if (AppState.currentState !== 'active') await new Promise<void>((r) => { const sub = AppState.addEventListener('change', (s) => { if (s === 'active') { sub.remove(); r() } }) })
+    const { status } = await requestTrackingPermissionsAsync().catch(() => ({ status: PermissionStatus.UNDETERMINED }))
+    if (status !== PermissionStatus.UNDETERMINED) return true
+    await new Promise((r) => setTimeout(r, 1200))
+  }
+  return false
 }
 
 function load() {
@@ -88,11 +101,11 @@ export function initAds(): Promise<boolean> {
       load()
     },
   })
-  initPromise = Promise.all([LevelPlayPrivacySettings.setCOPPA(false), LevelPlayPrivacySettings.setCCPA(false)])
-    .catch(() => null)
+  initPromise = askTracking()
+    .then((ok) => (ok ? Promise.all([LevelPlayPrivacySettings.setCOPPA(false), LevelPlayPrivacySettings.setCCPA(false)]).catch(() => null).then(() => true) : false))
     .then(
-      () =>
-        new Promise<boolean>((resolve) => {
+      (ok) =>
+        !ok ? false : new Promise<boolean>((resolve) => {
           LevelPlay.init(LevelPlayInitRequest.builder(APP_KEY).build(), { onInitSuccess: () => resolve(true), onInitFailed: () => resolve(false) })
         }),
     )

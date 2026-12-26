@@ -13,7 +13,242 @@
       "supportsTablet": true,
       "requireFullScreen": true,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "GADApplicationIdentifier": "ca-app-pub-7612859698236948~5637996448",
+        "SKAdNetworkItems": [
+          {
+            "SKAdNetworkIdentifier": "t38b2kh725.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "44jx6755aq.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "v9wttpbfk9.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "e5fvkxwrpn.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "tl55sbb4fm.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "mqn7fxpca7.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "hs6bdukanm.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "4fzdc2evr5.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "a2p9lx4jpn.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "p78axxw29g.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "av6w8kgt66.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "3sh42y64q3.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "uw77j35x4d.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "6yxyv74ff7.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "mlmmfzh3r3.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "k6y4y55b64.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "294l99pt4k.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "wzmmz9fp6w.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "8s468mfl3y.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "4468km3ulz.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "klf5c3l5u5.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "22mmun2rn5.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "5f5u5tfb26.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "v72qych5uu.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "wg4vff78zm.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "2u9pt9hc89.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "9nlqeag3gk.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "xga6mpmplv.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "9t245vhmpl.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "m8dbw4sv7c.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "c6k4g5qg8m.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "7ug5zh24hu.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "f73kdq92p3.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "ydx93a7ass.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "prcb7njmu6.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "k674qkevps.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "4dzt52r2t5.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "f38h382jlk.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "cstr6suwn9.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "5a6flpkh64.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "4pfyvq9l8r.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "3rd42ekr43.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "424m5254lk.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "77y3x8wds4.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "32z4fx6l9h.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "f7s53z58qe.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "4w7y6s5ca2.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "mj797d8u6f.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "v79kvwwj4g.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "glqzh8vgby.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "x44k69ngh6.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "s39g8k73mm.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "mp6xlyr22a.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "vhf287vqwu.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "5lm9lj6jb7.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "yclnxrl5pm.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "kbd757ywx3.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "488r3q3dtq.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "zq492l623r.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "ppxm28t8ap.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "a8cz6cu7e5.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "238da6jt44.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "97r2b46745.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "5l3tpt7t6e.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "578prtvx9j.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "g6gcrrvk4p.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "2fnua5tdw4.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "pwa73g5rt2.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "zmvfpc5aq8.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "5tjdwbrq8w.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "lr83yxwka7.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "w9q455wk68.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "9rd848q2bz.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "n9x2a789qt.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "feyaarzu9v.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "3qy4746246.skadnetwork"
+          },
+          {
+            "SKAdNetworkIdentifier": "su67r6k2v3.skadnetwork"
+          }
+        ],
+        "NSUserTrackingUsageDescription": "맞춤 광고를 보여 드리고 광고 효과를 측정하는 데 사용돼요. 허용하지 않아도 게임은 그대로 즐길 수 있어요."
       }
     },
     "android": {
@@ -73,7 +308,14 @@
       ],
       "expo-asset",
       "./plugins/withReleaseSigning",
-      "./plugins/withLevelPlay"
+      "./plugins/withLevelPlay",
+      [
+        "expo-tracking-transparency",
+        {
+          "userTrackingPermission": "맞춤 광고를 보여 드리고 광고 효과를 측정하는 데 사용돼요. 허용하지 않아도 게임은 그대로 즐길 수 있어요."
+        }
+      ],
+      "./plugins/withLevelPlayTopViewController"
     ],
     "experiments": {
       "typedRoutes": true
