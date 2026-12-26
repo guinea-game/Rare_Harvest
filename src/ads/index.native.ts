@@ -6,8 +6,9 @@ import { LevelPlay, LevelPlayInitRequest, LevelPlayPrivacySettings, LevelPlayRew
 export type AdResult = 'earned' | 'dismissed' | 'failed'
 
 /** platform.ironsrc.com 의 앱 키 · 보상형 광고 단위 ID (Android · iOS 따로). */
-const APP_KEY = Platform.select({ ios: 'TODO_IOS_APP_KEY', default: 'TODO_ANDROID_APP_KEY' })!
-const REWARDED_UNIT = Platform.select({ ios: 'TODO_IOS_REWARDED_UNIT', default: 'TODO_ANDROID_REWARDED_UNIT' })!
+const APP_KEY = Platform.select({ ios: 'TODO_IOS_APP_KEY', default: '2afe475a5' })!
+const REWARDED_UNIT = Platform.select({ ios: 'TODO_IOS_REWARDED_UNIT', default: 'xqxgv7i9nif1u0y1' })!
+/** iOS 키는 아직 없다 (TODO): 그동안 iOS 에선 광고가 "불러올 수 없음" 으로 끝난다. */
 const READY = !APP_KEY.startsWith('TODO') && !REWARDED_UNIT.startsWith('TODO')
 
 /** 버튼을 누른 뒤 광고가 준비되기를 기다리는 시간. */

@@ -72,7 +72,8 @@
         }
       ],
       "expo-asset",
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      "./plugins/withLevelPlay"
     ],
     "experiments": {
       "typedRoutes": true
