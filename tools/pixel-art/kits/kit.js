@@ -227,8 +227,60 @@ export function makeKit(R, shadow, keep = () => {}) {
   const kits = { hanok, wa: () => waKit(ctx), chinese: () => chineseKit(ctx), desert: () => desertKit(ctx) };
   const pick = kits[/** @type {'hanok'} */ (THEME)];
   const K0 = typeof pick === 'function' ? pick() : pick;
+  /* 테마 상징물: 섬마다 나무 자리 몇 곳에 선다 (한옥 장승 · 솟대, 일본풍 토리이 · 석등, 중국풍 탑 · 홍등, 사막 천막 · 물항아리). */
+  const P = (L, x, y, c) => L.put(x, y, c);
+  /** 작은 그림을 k 배로: 도안 좌표 (밑 가운데 기준) 를 키워서 칠한다. */
+  const big = (L, x, y, k) => ({ r: (dx, dy, w, h, c) => L.rect(Math.round(x + dx * k), Math.round(y + dy * k), Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)), c) });
+  function jangseung(L, x, y) {   // 장승 한 쌍: 검은 관 쓴 천하대장군, 맨머리 지하여장군. 퉁방울 눈 · 이 드러낸 입 · 몸에 붉은 글씨 줄.
+    const k = 1.5, B = big(L, x, y, k);
+    shadow(L, x + 2, y + 1, 13, 3); ink(L, 0.452);
+    for (const [px, h, hat] of [[-5, 22, true], [5, 19, false]]) {
+      B.r(px - 2, -h, 5, h + 1, WOOD[3]); B.r(px - 2, -h, 1, h + 1, WOOD[5]); B.r(px + 2, -h, 1, h + 1, WOOD[1]);
+      const fy = -h;
+      if (hat) { B.r(px - 3, fy - 3, 7, 2, 0x24222a); B.r(px - 1, fy - 5, 3, 2, 0x24222a); } else B.r(px - 2, fy - 1, 5, 1, 0x3a2a24);
+      B.r(px - 2, fy + 1, 5, 1, 0x3a2a24);
+      B.r(px - 2, fy + 2, 2, 2, 0xffffff); B.r(px + 1, fy + 2, 2, 2, 0xffffff); B.r(px - 1, fy + 3, 1, 1, 0x24222a); B.r(px + 1, fy + 3, 1, 1, 0x24222a);
+      B.r(px, fy + 4, 1, 2, WOOD[1]);
+      B.r(px - 2, fy + 6, 5, 1, 0xffffff); B.r(px - 2, fy + 7, 5, 1, RED[1]);
+      for (let j = fy + 10; j < -2; j += 2) B.r(px, j, 1, 1, RED[1]);
+    }
+  }
+  function sotdaeTrio(L, x0, y0) { const B = big(L, x0, y0, 1.4), x = 0, y = 0; for (const [dx, h] of [[-5, 26], [0, 30], [5, 23]]) { ink(L, 0.452); B.r(x + dx, y - h, 1, h + 1, WOOD[2]); B.r(x + dx - 2, y - h - 2, 5, 2, WOOD[4]); B.r(x + dx + 3, y - h - 2, 1, 1, PETAL[3]); B.r(x + dx - 3, y - h - 3, 1, 1, WOOD[4]); } shadow(L, x0 + 1, y0 + 1, 7, 2); }
+  function torii(L, x, y) {        // 토리이: 붉은 두 기둥, 끝이 들린 검은 가사기, 누키.
+    const B = big(L, x, y, 1.5);
+    shadow(L, x + 2, y + 1, 13, 3); ink(L, 0.452);
+    for (const px of [-6, 5]) { B.r(px, -17, 2, 18, RED[1]); B.r(px, -17, 1, 18, RED[2]); B.r(px - 1, -1, 4, 2, 0x24222a); }
+    B.r(-9, -20, 20, 2, 0x24222a); B.r(-10, -21, 1, 1, 0x24222a); B.r(11, -21, 1, 1, 0x24222a); B.r(-8, -18, 18, 1, RED[1]);
+    B.r(-8, -14, 18, 2, RED[1]); B.r(-8, -14, 18, 1, RED[2]); B.r(0, -18, 1, 4, RED[0]);
+  }
+  function ishidoro(L, x0, y0) { const B = big(L, x0, y0, 1.4), x = 0, y = 0;     // 석등: 받침 · 기둥 · 불집 (밤엔 창으로 켜진다) · 갓 · 보주.
+    shadow(L, x0 + 1, y0 + 1, 5, 2); ink(L, 0.452);
+    B.r(x - 3, y - 2, 7, 3, ROCK[3]); B.r(x - 1, y - 9, 3, 7, ROCK[4]); B.r(x - 3, y - 13, 7, 4, ROCK[3]); B.r(x - 2, y - 12, 2, 2, paper(PETAL[2])); B.r(x + 1, y - 12, 2, 2, paper(PETAL[2]));
+    B.r(x - 5, y - 15, 11, 2, ROCK[5]); B.r(x - 3, y - 16, 7, 1, ROCK[4]); B.r(x, y - 18, 1, 2, ROCK[4]);
+  }
+  function pagoda(L, x0, y0) { const B = big(L, x0, y0, 1.4), x = 0, y = 0;       // 작은 탑: 붉은 몸 세 층, 층마다 휜 처마, 꼭대기 금 보주.
+    shadow(L, x0 + 2, y0 + 1, 7, 2); ink(L, 0.452);
+    for (let k = 0; k < 3; k++) { const w = 8 - k * 2, by = y - k * 8; B.r(x - w / 2, by - 6, w, 6, RED[1]); B.r(x - w / 2, by - 6, 1, 6, RED[2]); B.r(x - 1, by - 4, 2, 3, PETAL[2]); B.r(x - w / 2 - 3, by - 8, w + 6, 2, 0x2e6a4a); B.r(x - w / 2 - 4, by - 9, 1, 1, 0x2e6a4a); B.r(x + w / 2 + 3, by - 9, 1, 1, 0x2e6a4a); }
+    B.r(x - 1, y - 28, 2, 3, PETAL[3]);
+  }
+  function lanternPole(L, x0, y0) { const B = big(L, x0, y0, 1.4), x = 0, y = 0;  // 홍등 기둥: 가로대에 붉은 등 셋.
+    shadow(L, x0 + 1, y0 + 1, 6, 2); ink(L, 0.452);
+    B.r(x, y - 22, 2, 23, WOOD[1]); B.r(x - 7, y - 22, 16, 1, WOOD[1]);
+    for (const dx of [-6, 1, 7]) { B.r(x + dx, y - 21, 1, 1, WOOD[0]); B.r(x + dx - 1, y - 20, 3, 4, RED[1]); B.r(x + dx, y - 19, 1, 1, paper(RED[2])); B.r(x + dx - 1, y - 20, 3, 1, PETAL[3]); }
+  }
+  function tent(L, x0, y0) { const B = big(L, x0, y0, 1.4), x = 0, y = 0;         // 줄무늬 천막: 기둥 위로 늘어진 천, 앞이 열려 있다.
+    shadow(L, x0 + 2, y0 + 1, 11, 3); ink(L, 0.452);
+    for (let j = 0; j < 10; j++) { const w = 3 + Math.round(j * 1.1); for (let i = -w; i <= w; i++) B.r(x + i, y - 12 + j, 1, 1, ((i + 40) >> 1) % 2 ? 0xe8dcc0 : RED[1]); }
+    B.r(x - 2, y - 5, 5, 5, WOOD[0]); B.r(x, y - 15, 1, 4, WOOD[2]); B.r(x + 1, y - 15, 1, 1, PETAL[3]);
+  }
+  function jarCluster(L, x0, y0) { const B = big(L, x0, y0, 1.4), x = 0, y = 0;   // 물항아리 셋: 흙빛 몸, 파란 띠.
+    shadow(L, x0 + 2, y0 + 1, 9, 2); ink(L, 0.452);
+    for (const [dx, h] of [[-5, 7], [0, 9], [5, 6]]) { B.r(x + dx - 2, y - h, 5, h, 0xc0844a); B.r(x + dx - 2, y - h, 1, h, 0xdca068); B.r(x + dx + 2, y - h, 1, h, 0x8a5a30); B.r(x + dx - 1, y - h - 1, 3, 1, 0x8a5a30); B.r(x + dx - 2, y - Math.round(h / 2), 5, 1, 0x3a8ac8); }
+  }
+  const LANDMARKS = { hanok: [jangseung, sotdaeTrio], wa: [torii, ishidoro], chinese: [pagoda, lanternPole], desert: [tent, jarCluster] }[THEME] ?? [];
+  const landmark = (L, x, y, seed = 0) => { const f = LANDMARKS[Math.abs(seed) % LANDMARKS.length]; if (f) { claim(x - 16, y - 36, x + 16, y + 1); f(L, x, y); } };
   // 테마마다 같은 자리 기록: 건물을 그리는 역할 함수를 감싼다.
-  const K = { ...K0, later, flush, claim,
+  const K = { ...K0, later, flush, claim, landmark,
     house: (L, o) => { const over = Math.max(6, Math.round(o.w / 9)); claim(o.x - over, o.b - o.h - o.rh - 4, o.x + o.w + over, o.b + (o.base ?? 3) + 1); return K0.house(L, o); },
     roof: (L, x0, e, w, rh, z, o) => { claim(x0 - 6, e - rh - 4, x0 + w + 6, e + 4); return K0.roof(L, x0, e, w, rh, z, o); },
     wall: (L, x0, b, w, h, z, bays, o) => { claim(x0, b - h, x0 + w, b); return K0.wall(L, x0, b, w, h, z, bays, o); },

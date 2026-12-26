@@ -461,6 +461,9 @@ const STAGES = [
   { name: 'themed', paint(ctx) {
     // 일본풍 · 중국풍 · 사막: 집 단계 (0 평민 ~ 3 공작) 와 마당 둘레. 집은 x 150~330, 밑 y 70~82 안, 마당 둘레 나무 · 돌 · 담은 한옥 단계와 같은 자리.
     if (OTHER) K.farmTier(ctx.layers[play], TIER, { rock, bush, flower, shadow, CX, rim });
+    // 테마 상징물 둘: 밭 양옆 풀밭.
+    const KL = K ?? KH;
+    if (KL) { KL.landmark(ctx.layers[play], 96, 132, 0); KL.landmark(ctx.layers[play], 386, 132, 1); }
   } },
   { name: 'near', paint(ctx) { // clouds drifting across the island's foot: they hide the cliff's lower edge
     const L = ctx.layers[play];
