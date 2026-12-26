@@ -15,7 +15,7 @@ import { PixelStrip } from './PixelStrip'
 import { ROUTES, startAt } from './routes'
 import T from './T'
 import { useLoop } from './useLoop'
-import { useIsleLook } from './IsleLook'
+import { useIsleLook, useNpc } from './IsleLook'
 
 const at = (cx: number, cy: number, x: number, y: number) => ({ left: cx + (x - 240) * PX, top: cy + (y - 135) * PX })
 
@@ -114,6 +114,7 @@ export function FarmVisitor({ fame, ...p }: VisitProps & { fame: number }) {
 }
 
 function Visitor({ cx, cy, talk, friends, onTell, onFriend, id, start }: VisitProps & { id: FolkId; start: number }) {
+  const npc = useNpc()
   const [say, setSay] = useState<{ text: string; n: number } | null>(null)
   useEffect(() => {
     if (!say) return
@@ -122,7 +123,7 @@ function Visitor({ cx, cy, talk, friends, onTell, onFriend, id, start }: VisitPr
   }, [say])
   const r = startAt(ROUTES.farm, start)
   return (
-    <Walker cx={cx} cy={cy} route={r} sheet={folk[id]} tall={24} label={`놀러 온 ${FOLK_LINES[id].name}`} onPress={() => {
+    <Walker cx={cx} cy={cy} route={r} sheet={npc(`folk_${id}`, folk[id])} tall={24} label={`놀러 온 ${FOLK_LINES[id].name}`} onPress={() => {
         const { text, tell } = personLine(id, friends[id], talk, say?.text)
         if (tell) onTell(id)
         setSay((s) => ({ text, n: (s?.n ?? 0) + 1 }))

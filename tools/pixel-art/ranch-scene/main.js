@@ -25,7 +25,7 @@ let ENV = stack.apply({ ambient: { near: [0.34, 0.37, 0.43], far: [0.5, 0.56, 0.
 ENV = withUrlEnv(mergeEnv(ENV, keyLight({ azimuth: 125, elevation: 52 })));
 const SUN = ENV.sun.color.map((c) => c * 1.15 * 1.5), mix = { fill: ENV.ambient.near, steps: 7, from: 0, to: 1, litClamp: 1 };
 // ?theme=hanok 등: 같은 자리에 테마 건물 · 나무 · 울타리 (kits/kit.js).
-const K = THEMED ? makeKit({ TURF, LEAF, PINE, ROCK, WOOD, PATH, WATER, RED, PETAL, GLASS, WALL }, (L, x, y, rx, ry) => shadow(L, x, y, rx, ry)) : null;
+const K = THEMED ? makeKit({ TURF, LEAF, PINE, ROCK, WOOD, PATH, WATER, RED, PETAL, GLASS, WALL }, (L, x, y, rx, ry) => shadow(L, x, y, rx, ry), (x, y) => KEEP(x, y)) : null;
 const KR = K?.ramps();
 registerPalette('farm', buildPalette({ ramps: K
   ? [SKYT, CLOUD, RED, PETAL, GLASS, WATER, ...mixRamps([TURF.slice(1, 8), LEAF.slice(1, 8), PINE.slice(1, 7), ROCK.slice(1, 7), ...KR.lit, WOOD.slice(0, 6), PATH.slice(1, 6)], [SUN], mix), TURF, LEAF, ROCK, WALL, ...KR.flat]
@@ -113,6 +113,10 @@ function themedRanch(L, PENS) {
   K.jars(L, 266, 98, true);
 }
 
+if (K) { cypress = K.conifer; appleTree = K.tree; }
+// 테마: 덤불 · 나무는 건물을 다 그린 뒤 (near 단계 첫머리) 건물 자리를 피해 그린다.
+if (K) { const b0 = bush, c0 = cypress, a0 = appleTree; bush = (L, x, y, r, sd, bl) => K.later(x, y, r, () => b0(L, x, y, r, sd, bl)); cypress = (L, x, y, h, sd) => K.later(x, y, h * 0.3, () => c0(L, x, y, h, sd)); appleTree = (L, x, y, k, sd) => K.later(x, y, 18 * k, () => a0(L, x, y, k, sd)); }
+
 const STAGES = [
   { name: 'sky', paint(ctx) {
     KEEP = (x, y) => ctx.keep(x, y);
@@ -144,7 +148,7 @@ const STAGES = [
   } },
   { name: 'growth', paint(ctx) {
     const L = ctx.layers[play];
-    for (const [x, y, h, s] of [[150, 77, 34, 1], [163, 74, 26, 2], [96, 104, 30, 6], [404, 130, 30, 8], [398, 186, 28, 9]]) (K ? K.conifer : cypress)(L, x, y, h, s);
+    for (const [x, y, h, s] of [[150, 77, 34, 1], [163, 74, 26, 2], [96, 104, 30, 6], [404, 130, 30, 8], [398, 186, 28, 9]]) cypress(L, x, y, h, s);
     rock(L, 356, 86, 10, 8, 2); rock(L, 408, 158, 9, 8, 3); rock(L, 106, 199, 11, 8, 5); rock(L, 366, 203, 10, 7, 6);
     for (const [x, y, r, s] of [[276, 80, 6, 2], [108, 110, 7, 4], [372, 94, 7, 5], [78, 160, 8, 6], [88, 184, 8, 7], [402, 146, 7, 8], [392, 200, 7, 9], [130, 206, 6, 10]]) bush(L, x, y, r, s);
     const edge = K ? K.fence : fence; edge(L, [[70, 156], [72, 172], [80, 186], [94, 196]]); edge(L, [[410, 140], [412, 158], [406, 176], [394, 190], [378, 200]]);
@@ -218,6 +222,7 @@ const STAGES = [
   } },
   { name: 'near', paint(ctx) { // clouds drifting across the island's foot: they hide the cliff's lower edge
     const L = ctx.layers[play];
+    K?.flush();
     bakeOcclusion(L, { reach: 2, contact: 0.6, crevice: 0.4 });
     const seed = ctx.seed;
     for (let i = 0; i < 170; i++) { const x = Math.round(34 + hash2(i, 1, seed) * 412), y = Math.round(90 + hash2(i, 2, seed) * 112); if (Math.abs(x - CX) > rim(y) - 8 || (x > 104 && x < 376 && y > 96 && y < 200)) continue; i % 5 ? tuft(L, x, y, 0.53) : flower(L, x, y, PETAL[i % 3], 0.53); }

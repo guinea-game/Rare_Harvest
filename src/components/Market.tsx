@@ -10,7 +10,7 @@ import { Image } from 'expo-image'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { folk, honorArt, type Scene } from '../assets'
-import { IsleFront } from './IsleLook'
+import { IsleFront, useNpc } from './IsleLook'
 import { TASTE_NAME, freshLeft, recipeOf, type RecipeId } from '../game/companions'
 import { MARKET_LEVEL, MARKET_PRICE, PRICES, SHELF_MAX, SKILL_NAME, WORKERS, WORK_DAYS, cashMax, shelfPrice, workerOf } from '../game/market'
 import type { FarmGame } from '../game/useFarmGame'
@@ -33,9 +33,10 @@ const FOLK_H = 24 * PX
 
 /** 서 있는 사람 하나 (광장 사람 그림의 첫 칸, 쉬는 중이면 앉은 듯 흐리게). */
 function Person({ id, x, y, dim }: { id: keyof typeof folk; x: number; y: number; dim?: boolean }) {
+  const npc = useNpc()
   return (
     <View style={{ position: 'absolute', left: x - FOLK_W / 2, top: y - FOLK_H, width: FOLK_W, height: FOLK_H, overflow: 'hidden', opacity: dim ? 0.55 : 1 }} pointerEvents="none">
-      <Image source={folk[id]} contentFit="fill" style={{ width: FOLK_W * 6, height: FOLK_H, transform: [{ translateX: -4 * FOLK_W }] }} />
+      <Image source={npc(`folk_${id}`, folk[id])} contentFit="fill" style={{ width: FOLK_W * 6, height: FOLK_H, transform: [{ translateX: -4 * FOLK_W }] }} />
     </View>
   )
 }

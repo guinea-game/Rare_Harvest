@@ -11,7 +11,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
 import { balloonArt, machineStrips, royalWalks, sails, waterwheel, type Scene } from '../assets'
-import { IsleFront, useIsleLook } from './IsleLook'
+import { IsleFront, useIsleLook, useNpc } from './IsleLook'
 import { CASTLE_LEVEL, CASTLE_PRICE, DECREE_DAYS, RANKS, ROYALS, rankOf, royalAsk, type Decree, type Need, type Royal } from '../game/castle'
 import { GRADES, PRODUCE, gradeId, type SpriteName } from '../game/data'
 import { ARTISANS, MACHINES, MACHINE_IDS, MILL_BATCH, MILL_LEVEL, MILL_PRICE, RECIPES, type MachineId, type Stuff } from '../game/mill'
@@ -230,9 +230,10 @@ const dayRoll = (day: number, salt: number) => {
 
 /** 성섬 왕실 사람: 길을 걷다가 누르면 한마디, 꾹 누르면 친해지기 창. */
 function RoyalWalker({ g, who, cx, cy, start, onFriend }: { g: FarmGame; who: 'king' | 'queen' | 'prince'; cx: number; cy: number; start: number; onFriend: (id: PersonId, line: string) => void }) {
+  const npc = useNpc()
   const { say, speak } = useTalk(g, who)
   return (
-    <Walker cx={cx} cy={cy} route={startAt(ROUTES.castle, start)} sheet={royalWalks[who]} tall={24} label={personName(who)} onPress={speak} onLongPress={() => onFriend(who, say?.text ?? speak())}>
+    <Walker cx={cx} cy={cy} route={startAt(ROUTES.castle, start)} sheet={npc(`pal_${who}`, royalWalks[who])} tall={24} label={personName(who)} onPress={speak} onLongPress={() => onFriend(who, say?.text ?? speak())}>
       {say && <Bubble id={who} text={say.text} n={say.n} />}
     </Walker>
   )

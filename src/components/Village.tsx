@@ -4,7 +4,7 @@ import { Breeze } from './Breeze'
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { palWalks, type Scene } from '../assets'
-import { IsleFront } from './IsleLook'
+import { IsleFront, useNpc } from './IsleLook'
 import {
   ALCHEMIST_LEVEL,
   BATCH_MAX,
@@ -58,6 +58,7 @@ const BUILDINGS: { id: string; label: string; x: number; y: number; w: number; h
 
 /** 마을을 걷는 동료: 누르면 말풍선 (하루 첫 대화엔 기분이 오른다). */
 function Pal({ g, who, cx, cy, start, onOpen }: { g: FarmGame; who: PalId; cx: number; cy: number; start: number; onOpen: (o: VillageOpen) => void }) {
+  const npc = useNpc()
   const p = g.extras.village[who]
   const [say, setSay] = useState<{ text: string; n: number } | null>(null)
   useEffect(() => {
@@ -73,7 +74,7 @@ function Pal({ g, who, cx, cy, start, onOpen }: { g: FarmGame; who: PalId; cx: n
       cx={cx}
       cy={cy}
       route={r}
-      sheet={palWalks[who]}
+      sheet={npc(`pal_${who}`, palWalks[who])}
       tall={24}
       label={`${PALS[who].job} ${PALS[who].name}`}
       onPress={() => {

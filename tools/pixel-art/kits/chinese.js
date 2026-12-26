@@ -12,7 +12,7 @@ export function chineseKit(ctx) {
   const GREEN_ = rampFrom([0x0e3a2a, 0x1c6040, 0x2e8a52, 0x5cba6a, 0xa8e090], 7);   // 녹색 유리기와
   const GOLDT_ = rampFrom([0x6a3a0a, 0xb06a10, 0xe0a020, 0xf8d050, 0xfff0a0], 6);   // 황색 유리기와 · 금장식
   const CINN = rampFrom([0x4a0c10, 0x8a1a1c, 0xc42c24, 0xec5a3c, 0xffa070], 6);     // 붉은 기둥 · 문 · 홍등
-  const PLAST = rampFrom([0x7c7a80, 0xbcbac0, 0xe8e6e8, 0xfcfcfa], 6);             // 흰 회벽
+  const PLAST = rampFrom([0x7a7670, 0xb4b0a8, 0xd4d0c8, 0xe4e0d6], 6);             // 흰 회벽 (거의 흰 색은 구름이 그 색으로 맞춰져 하늘로 안 빠진다)
   const GREY_ = rampFrom([0x22242c, 0x3a3e4a, 0x5a606e, 0x868e9c, 0xb8c0cc], 6);    // 회색 기와 · 담 기와
   const GREEN = MASK ? MAG : GREEN_, GOLDT = MASK ? MAG : GOLDT_, GREY = MASK ? MAG : GREY_;
 
@@ -26,12 +26,9 @@ export function chineseKit(ctx) {
     const xa = l + over + hip, xb = r - over - hip;
     // 처마 쪽이 오목하게: 지붕면을 두 단으로 (위는 가파르고 아래는 완만하게 퍼진다).
     const mid = e - Math.round(rh * 0.45);
-    paintSurface(L, shapePoly([...eave, r - over * 0.4, mid, xb, e - rh, xa, e - rh, l + over * 0.4, mid]), formRidged(formPlane({ origin: [x0, e + 2], pitch: 46 }), { along: 'u', period: 3, profile: 'round', jitter: 0.1, seed: x0 }), { ramp, body: 3, occ: 0 }, { z });
+    const top = e - rh, eaveY = e + 2;
+    ctx.tileRoof(L, { side: (y) => (y < mid ? [ctx.lin(xa, l + over * 0.4, (y - top) / (mid - top)), ctx.lin(xb, r - over * 0.4, (y - top) / (mid - top))] : [ctx.lin(l + over * 0.4, l, (y - mid) / (eaveY - mid)), ctx.lin(r - over * 0.4, r, (y - mid) / (eaveY - mid))]), ey, yTop: top, yEave: eaveY, T: ramp, z, l, r });
     ink(L, z - 0.004);
-    // 기와골: 용마루에서 처마로 3칸마다 어두운 줄 (위는 가파른 면, 아래는 퍼진 면을 따라).
-    const topY = (x) => (x < xa ? e - rh + (xa - x) * (rh * 0.55) / Math.max(1, xa - l) : x > xb ? e - rh + (x - xb) * (rh * 0.55) / Math.max(1, r - xb) : e - rh);
-    for (let x = Math.ceil(l + over * 0.5); x <= Math.floor(r - over * 0.5); x += 3) for (let y = Math.ceil(topY(x)) + 2; y < ey(x) - 1; y++) L.put(x, y, ramp[1]);
-    for (let x = Math.ceil(l); x <= Math.floor(r); x++) L.put(x, ey(x), x % 2 ? ramp[5] : ramp[1]);   // 막새 줄
     L.rect(xa - 2, e - rh - 2, xb - xa + 4, 3, ramp[1]); L.rect(xa - 1, e - rh - 2, xb - xa + 2, 1, ramp[4]);   // 용마루
     // 치미: 용마루 끝이 안으로 말린다.
     for (const [cx, dir] of [[xa - 3, -1], [xb + 3, 1]]) { L.rect(cx - 1, e - rh - 6, 3, 5, ramp[1]); L.rect(cx - 1 + dir * 2, e - rh - 8, 2, 3, ramp[2]); L.put(cx, e - rh - 6, ramp[4]); }
@@ -230,7 +227,7 @@ export function chineseKit(ctx) {
   }
 
   return {
-    ramps: () => ({ lit: [GREEN.slice(0, 6), PLAST.slice(1, 6)], flat: [GOLDT_, CINN, GREY_, ...(MASK ? [MAG, YEL] : [])] }),
+    ramps: () => ({ lit: [GREEN.slice(0, 6)], flat: [PLAST, GOLDT_, CINN, GREY_, ...(MASK ? [MAG, YEL] : [])] }),
     /** 활엽수 (서양 사과나무 자리): 버드나무. */
     tree: willow,
     /** 침엽수 (서양 측백 자리): 산수화 소나무. */

@@ -16,7 +16,7 @@ from fishery_pond import pond
 
 out = Path(sys.argv[1])
 here = Path(__file__).parent
-THEMES = sys.argv[2:] or ['hanok', 'wa', 'chinese', 'desert']
+THEMES = sys.argv[2:] or ['hanok', 'wa', 'chinese', 'desert', 'modern', 'steampunk']
 BRIDGE = (0, 120, 61, 141)
 # 섬: (좌우 뒤집기, 낙엽 떨어질 자리) — islands.py 의 SCENES 와 같다.
 ISLES = {

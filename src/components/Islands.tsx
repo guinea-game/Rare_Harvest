@@ -247,7 +247,7 @@ export function Mine({ g, scene, cx, cy, disabled, onBag, onFriend }: { onFriend
         <IsleFront island="mine" />
         <Breeze island="mine" scene={scene} rain={g.rain} />
       </View>
-      <IsleBarn cx={cx} cy={cy} x={158} bottom={94} scene={scene} onPress={onBag} />
+      <IsleBarn cx={cx} cy={cy} x={330} bottom={110} scene={scene} onPress={onBag} />
       <Miners g={g} cx={cx} cy={cy} onFriend={onFriend} />
       <Crowd island="mine" g={g} cx={cx} cy={cy} onFriend={onFriend} />
       <Walker cx={cx} cy={cy} route={ROUTES.mine} skin={g.extras.skin} />

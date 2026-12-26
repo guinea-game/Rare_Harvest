@@ -85,7 +85,7 @@ const BLUE = rampFrom([0x1c2450, 0x2c4080, 0x3c5894, 0x4c6ca0], 6);
 const PLUM = rampFrom([0x34184c, 0x54307c, 0x7848a0, 0x9868b8], 6);
 const GOLD = rampFrom([0x8a5a1c, 0xd89c30, 0xffd860, 0xfff4b8], 5);
 // ?theme=hanok 등: 같은 간판 자리에 테마 건물 (kits/kit.js). 분수는 물줄기 그림 때문에 그대로.
-const K = THEMED ? makeKit({ TURF, LEAF, PINE, ROCK, WOOD, PATH, WATER, RED, PETAL, GLASS, WALL }, (L, x, y, rx, ry) => paintSurface(L, shapeEllipse(x, y, rx, ry), formFlat(), { ramp: TURF, body: 2, pattern: null }, { z: 0.535 })) : null;
+const K = THEMED ? makeKit({ TURF, LEAF, PINE, ROCK, WOOD, PATH, WATER, RED, PETAL, GLASS, WALL }, (L, x, y, rx, ry) => paintSurface(L, shapeEllipse(x, y, rx, ry), formFlat(), { ramp: TURF, body: 2, pattern: null }, { z: 0.535 }), (x, y) => KEEP(x, y)) : null;
 const KR = K?.ramps();
 registerPalette('farm', buildPalette({ ramps: [[0x70bcf3], ...(K ? KR.flat : []), RED, PETAL, GLASS, WATER, STONE, SLATE, BLUE, PLUM, GOLD, ROOF, WALL, WOOD, LEAF, ...mixRamps([LEAF.slice(1, 8), ROOF.slice(1, 7), WALL.slice(1, 6), WOOD.slice(0, 6), ...(K ? KR.lit : []), STONE.slice(1, 7), SLATE.slice(1, 7), BLUE, PLUM], [SUN], mix)] }));
 const ink = (L, z) => L.brush({ z, occ: 0, nx: 0, ny: 0, mat: 0 });
@@ -137,7 +137,7 @@ function lantern(L, x, y) { ink(L, 0.42); L.rect(x - 1, y - 2, 4, 1, WOOD[0]); L
 function pile(L, x, y, c) { for (const [a, b] of [[0, 0], [3, 0], [6, 0], [1, -2], [5, -2], [3, -4]]) { L.rect(x + a, y + b - 2, 3, 3, c[0]); L.rect(x + a, y + b - 2, 2, 1, c[1]); L.rect(x + a + 2, y + b, 1, 1, c[2]); } }
 
 const STAGES = [
-  { name: 'air', paint(ctx) { ctx.layers.sky.brush({ z: 1, occ: 0 }).rect(0, 0, W, H, 0x70bcf3); } },
+  { name: 'air', paint(ctx) { KEEP = (x, y) => ctx.keep(x, y); ctx.layers.sky.brush({ z: 1, occ: 0 }).rect(0, 0, W, H, 0x70bcf3); } },
   { name: 'shop', paint(ctx) {
     const L = ctx.layers[play], x = 60, y = 130;
     if (K) {
@@ -245,10 +245,19 @@ const STAGES = [
     paintSurface(L, shapeEllipse(x, y - 15, 30, 9.5), formFlat(), { ramp: SLATE, body: 6, occ: 0 }, { z: 0.485 }); ink(L, 0.48);
     const oval = (cx, cy, rx, ry, c) => { for (let j = -Math.ceil(ry); j <= ry; j++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (j / ry) ** 2))); if (w) L.rect(cx - w, cy + j, w * 2, 1, c); } };
     oval(x, y - 15, 27, 7.5, STONE[2]); oval(x, y - 14, 26, 6.6, WATER[1]); oval(x, y - 13, 23, 4.6, WATER[2]);
-    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + 0.3; L.rect(Math.round(x + Math.cos(a) * 28.5) - 1, Math.round(y - 15 + Math.sin(a) * 8.6), 2, 1, SLATE[4]); }
-    paintSurface(L, shapePoly([x - 6, y - 12, x - 3, y - 18, x - 3, y - 28, x + 3, y - 28, x + 3, y - 18, x + 6, y - 12]), formRound({ of: 'cylinder', box: [x - 6, y - 28, 12, 16], bands: 4, light: [-1, -0.2] }), { ramp: STONE, body: 5, occ: 0 }, { z: 0.47 });
-    ring(x, y - 30, 14, 4, 1, STONE, 4, 0.465); paintSurface(L, shapePoly([x - 13, y - 29, x + 13, y - 29, x + 4, y - 23, x - 4, y - 23]), formRound({ of: 'cylinder', box: [x - 13, y - 29, 26, 7], bands: 4, light: [-1, -0.2] }), { ramp: STONE, body: 4, occ: 0 }, { z: 0.463 }); ink(L, 0.46); oval(x, y - 31, 14, 4, STONE[6]); oval(x, y - 31, 12, 3, WATER[1]); oval(x, y - 30, 10, 2, WATER[3]);
-    L.rect(x - 2, y - 39, 4, 9, STONE[5]); L.rect(x + 1, y - 39, 1, 9, STONE[2]); L.rect(x - 4, y - 41, 8, 2, STONE[6]); L.rect(x - 4, y - 40, 8, 1, STONE[3]);
+    if (K) {
+      // 테마: 분수 대신 소원 우물. 수반 (동전이 쌓이는 자리) 은 그대로, 가운데 물줄기 대신 두 기둥에 테마 지붕과 두레박.
+      for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + 0.3; L.rect(Math.round(x + Math.cos(a) * 28.5) - 1, Math.round(y - 15 + Math.sin(a) * 8.6), 2, 1, SLATE[4]); }
+      ink(L, 0.47); for (const px of [x - 15, x + 13]) { L.rect(px, y - 40, 3, 27, WOOD[2]); L.rect(px, y - 40, 1, 27, WOOD[4]); }
+      L.rect(x - 16, y - 34, 32, 2, WOOD[3]); L.rect(x - 16, y - 34, 32, 1, WOOD[5]);
+      L.rect(x - 1, y - 32, 1, 12, WALL[3]); L.rect(x - 4, y - 21, 7, 5, WOOD[3]); L.rect(x - 4, y - 21, 7, 1, WOOD[5]); L.rect(x - 4, y - 18, 7, 1, ROCK[2]);
+      K.roof(L, x - 14, y - 41, 28, 10, 0.462, { over: 6, lift: 3, hip: 4 });
+    } else {
+      for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + 0.3; L.rect(Math.round(x + Math.cos(a) * 28.5) - 1, Math.round(y - 15 + Math.sin(a) * 8.6), 2, 1, SLATE[4]); }
+      paintSurface(L, shapePoly([x - 6, y - 12, x - 3, y - 18, x - 3, y - 28, x + 3, y - 28, x + 3, y - 18, x + 6, y - 12]), formRound({ of: 'cylinder', box: [x - 6, y - 28, 12, 16], bands: 4, light: [-1, -0.2] }), { ramp: STONE, body: 5, occ: 0 }, { z: 0.47 });
+      ring(x, y - 30, 14, 4, 1, STONE, 4, 0.465); paintSurface(L, shapePoly([x - 13, y - 29, x + 13, y - 29, x + 4, y - 23, x - 4, y - 23]), formRound({ of: 'cylinder', box: [x - 13, y - 29, 26, 7], bands: 4, light: [-1, -0.2] }), { ramp: STONE, body: 4, occ: 0 }, { z: 0.463 }); ink(L, 0.46); oval(x, y - 31, 14, 4, STONE[6]); oval(x, y - 31, 12, 3, WATER[1]); oval(x, y - 30, 10, 2, WATER[3]);
+      L.rect(x - 2, y - 39, 4, 9, STONE[5]); L.rect(x + 1, y - 39, 1, 9, STONE[2]); L.rect(x - 4, y - 41, 8, 2, STONE[6]); L.rect(x - 4, y - 40, 8, 1, STONE[3]);
+    }
   } },
 ];
 

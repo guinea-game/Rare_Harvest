@@ -5,6 +5,7 @@ import { Image } from 'expo-image'
 import { StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
 import { castleGuard } from '../assets'
+import { useNpc } from './IsleLook'
 import { PX, snap } from '../theme'
 import { useLoop } from './useLoop'
 
@@ -70,6 +71,7 @@ function at(p: Plan, s: number) {
 }
 
 function Soldier({ i, p, cx, cy, t }: { i: number; p: Plan; cx: number; cy: number; t: ReturnType<typeof useLoop> }) {
+  const npc = useNpc()
   const move = useAnimatedStyle(() => {
     const L = lead(p, t.value * p.total)
     const q = at(p, L.s - i * GAP)
@@ -90,7 +92,7 @@ function Soldier({ i, p, cx, cy, t }: { i: number; p: Plan; cx: number; cy: numb
       <View style={styles.shadow} />
       <Animated.View style={[{ width: FW, height: FH, overflow: 'hidden' }, face]}>
         <Animated.View style={[{ width: FW * 4, height: FH }, frame]}>
-          <Image source={castleGuard} contentFit="fill" style={{ width: '100%', height: '100%' }} />
+          <Image source={npc('castle_guard', castleGuard)} contentFit="fill" style={{ width: '100%', height: '100%' }} />
         </Animated.View>
       </Animated.View>
     </Animated.View>

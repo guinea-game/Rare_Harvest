@@ -5,7 +5,7 @@ from pathlib import Path
 
 here = Path(__file__).parent
 pix = here / '../../assets/pixel'
-THEMES = ('hanok', 'wa', 'chinese', 'desert')
+THEMES = ('hanok', 'wa', 'chinese', 'desert', 'modern', 'steampunk')
 ISLES = ('ranch', 'fishery', 'mine', 'mill', 'village', 'market', 'orchard', 'castle', 'plaza')
 SEASONS = (('green', ''), ('spring', '_spring'), ('autumn', '_autumn'), ('winter', '_winter'))
 req = lambda n: f"require('../assets/pixel/{n}')"
@@ -32,7 +32,7 @@ for t in THEMES:
         tiers = [seasons(f'farm_front_{t}_t{k}', f'farm_night_{t}_t{k}') for k in range(4)]
         if all(tiers):
             farms.append(f'  {t}: [\n' + '\n'.join(f'    {s},' for s in tiers) + '\n  ],')
-    names = ('shop', 'tools', 'auction')
+    names = ('shop', 'tools', 'auction') + (('fountain',) if (pix / f'plaza_fountain_{t}.png').exists() else ())
     if all((pix / f'plaza_{n}_{t}{w}.png').exists() for n in names for w in ('', '_winter')):
         plain = ', '.join(f"{n}: {req(f'plaza_{n}_{t}.png')}" for n in names)
         winter = ', '.join(f"{n}: {req(f'plaza_{n}_{t}_winter.png')}" for n in names)
@@ -46,6 +46,12 @@ for t in THEMES:
             rows.append(f'    {isle}: {{ ' + ', '.join(f"{key}: {{ day: {req(n + '.webp')}, night: {req(n + '_night.webp')} }}" for key, n in names) + ' },')
     if len(rows) == 3:
         fars.append(f'  {t}: {{\n' + '\n'.join(rows) + '\n  },')
+npcs = []
+for t in THEMES:
+    files = sorted(p.name for p in pix.glob(f'*_{t}.png') if p.name.startswith(('folk_', 'pal_', 'castle_guard')))
+    if files:
+        npcs.append(f'  {t}: {{ ' + ', '.join(f"{n[:-len(t) - 5]}: {req(n)}" for n in files) + ' },')
+lines += ['export const THEMED_NPC: Record<string, Record<string, number>> = {', *npcs, '}', '']
 lines += ['export const THEMED_FAR = {', *fars, '}', '']
 lines += ['export const THEMED_ISLES = {', *isles, '}', '', 'export const THEMED_FARM = {', *farms, '}', '', 'export const THEMED_PLAZA = {', *plazas, '}', '']
 (here / '../../src/themeAssets.ts').write_text('\n'.join(lines), encoding='utf-8')

@@ -6,6 +6,7 @@ import { Image } from 'expo-image'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
 import { isleFolk } from '../assets'
+import { useNpc } from './IsleLook'
 import { met } from '../game/crowd'
 import type { PersonId } from '../game/friends'
 import { personName } from '../game/people'
@@ -25,6 +26,7 @@ type SheetId = keyof typeof isleFolk
 
 /** 제자리에서 일하는 사람 (그림 4 · 5칸을 번갈아). x, y: 발 자리 (섬 그림 기준). */
 function Stander({ g, cx, cy, onFriend, id, x, y }: Friendly & { id: SheetId & PersonId; x: number; y: number }) {
+  const npc = useNpc()
   const { say, speak } = useTalk(g, id)
   const t = useLoop(1400, !useReducedMotion())
   const frame = useAnimatedStyle(() => ({ transform: [{ translateX: -(t.value < 0.5 ? 4 : 5) * FW }] }))
@@ -35,7 +37,7 @@ function Stander({ g, cx, cy, onFriend, id, x, y }: Friendly & { id: SheetId & P
         <View style={styles.shadow} />
         <View style={{ width: FW, height: FH, overflow: 'hidden' }}>
           <Animated.View style={[{ width: FW * 6, height: FH }, frame]}>
-            <Image source={isleFolk[id]} contentFit="fill" style={{ width: '100%', height: '100%' }} />
+            <Image source={npc(`folk_${id}`, isleFolk[id])} contentFit="fill" style={{ width: '100%', height: '100%' }} />
           </Animated.View>
         </View>
       </Pressable>
@@ -51,9 +53,10 @@ export function Fisher(p: Friendly) {
 
 /** 섬 길을 걷다 쉬는 사람. */
 function Roamer({ g, cx, cy, onFriend, id, route, start }: Friendly & { id: SheetId & PersonId; route: Route; start: number }) {
+  const npc = useNpc()
   const { say, speak } = useTalk(g, id)
   return (
-    <Walker cx={cx} cy={cy} route={startAt(route, start)} sheet={isleFolk[id]} tall={24} label={personName(id)} onPress={speak} onLongPress={() => onFriend(id, say?.text ?? speak())}>
+    <Walker cx={cx} cy={cy} route={startAt(route, start)} sheet={npc(`folk_${id}`, isleFolk[id])} tall={24} label={personName(id)} onPress={speak} onLongPress={() => onFriend(id, say?.text ?? speak())}>
       {say && <Bubble id={id} text={say.text} n={say.n} />}
     </Walker>
   )
@@ -85,9 +88,10 @@ export function Crowd({ island, all, ...p }: Friendly & { island: Island; /** �
 
 /** 광산 앞마당을 걷다가 멈추면 곡괭이질하는 광부. */
 function MinerWalker({ g, cx, cy, onFriend, id, start }: Friendly & { id: 'miner' | 'foreman'; start: number }) {
+  const npc = useNpc()
   const { say, speak } = useTalk(g, id)
   return (
-    <Walker cx={cx} cy={cy} route={startAt(ROUTES.mine, start)} sheet={isleFolk[id]} tall={24} label={personName(id)} onPress={speak} onLongPress={() => onFriend(id, say?.text ?? speak())}>
+    <Walker cx={cx} cy={cy} route={startAt(ROUTES.mine, start)} sheet={npc(`folk_${id}`, isleFolk[id])} tall={24} label={personName(id)} onPress={speak} onLongPress={() => onFriend(id, say?.text ?? speak())}>
       {say && <Bubble id={id} text={say.text} n={say.n} />}
     </Walker>
   )

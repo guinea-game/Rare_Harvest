@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { interpolate, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
 import { folk, loops, type FolkId, plazaArtOf, plazaCoins, plazaFesta, plazaLife, type Scene } from '../assets'
-import { IsleFront, useIsleLook } from './IsleLook'
+import { IsleFront, useIsleLook, useNpc } from './IsleLook'
 import type { SkinId } from '../game/shop'
 import { FOLK_ERRAND, FOLK_LINES, folkLine, type Errand, type FolkTalk } from '../game/folk'
 import type { FarmGame } from '../game/useFarmGame'
@@ -65,6 +65,7 @@ function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onEr
   /** 아직 이야기할 수 없는 레벨이면: 누르면 이걸 부르고 말하지 않는다. */
   mute?: () => void
 }) {
+  const npc = useNpc()
   const t = useLoop(ms, !useReducedMotion())
   const [say, setSay] = useState<{ text: string; n: number } | null>(null)
   useEffect(() => {
@@ -103,7 +104,7 @@ function Folk({ id, x0, x1, y, ms, phase, left, frame, talk, errand, heard, onEr
         <View style={styles.shadow} />
         <Animated.View style={[{ width: FOLK_W, height: FOLK_H, overflow: 'hidden' }, face]}>
           <Animated.View style={[{ width: FOLK_W * 6, height: FOLK_H }, step]}>
-            <Image source={folk[id]} contentFit="fill" style={{ width: '100%', height: '100%' }} />
+            <Image source={npc(`folk_${id}`, folk[id])} contentFit="fill" style={{ width: '100%', height: '100%' }} />
           </Animated.View>
         </Animated.View>
       </Pressable>
@@ -240,11 +241,11 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
       <View style={[StyleSheet.absoluteFill, { zIndex: 185 }]} pointerEvents="none"><WishAura aura={aura} cx={frame.left + 240 * PX} cy={frame.top + 168 * PX} w={96 * PX} h={56 * PX} /></View>
       <Image source={art.fountain} contentFit="fill" style={at(240, 186, 64, 48)} pointerEvents="none" />
       {coins > 0 && <Image source={plazaCoins[Math.min(3, coins) - 1]} contentFit="fill" style={at(240, 186, 64, 48)} pointerEvents="none" />}
-      <PixelStrip {...plazaLife.water} loop style={at(240, 186, 64, 48)} />
+      {theme === 'west' && <PixelStrip {...plazaLife.water} loop style={at(240, 186, 64, 48)} />}
       {/* 화단은 분수와 같은 깊이: 앞을 걷는 귀부인을 가리지 않게. */}
       <Image source={plazaFesta[festa]} contentFit="fill" style={[at(240, 208, 56, 28), { zIndex: 186 }]} pointerEvents="none" />
       <View style={[StyleSheet.absoluteFill, styles.top]} pointerEvents="none"><WishBurst burst={burst} x0={frame.left + 240 * PX} y0={frame.top + 141 * PX} /></View>
-      <Pressable onPress={onWish} accessibilityRole="button" accessibilityLabel={`소원 분수, 동전 던지기 ${wishPrice}G`} style={[at(240, 184, 56, 40), styles.top]}>
+      <Pressable onPress={onWish} accessibilityRole="button" accessibilityLabel={`소원 ${theme === 'west' ? '분수' : '우물'}, 동전 던지기 ${wishPrice}G`} style={[at(240, 184, 56, 40), styles.top]}>
         <View style={[styles.tag, { backgroundColor: '#2c6a94' }]} pointerEvents="none">
           <T bold numberOfLines={1} style={styles.tagText}>소원 {wishPrice}G</T>
         </View>

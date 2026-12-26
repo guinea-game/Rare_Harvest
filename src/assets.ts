@@ -2,7 +2,7 @@ import type { SpriteName } from './game/data'
 import type { DogId, SkinId } from './game/shop'
 import type { MedalId } from './game/medal'
 import type { ThemeId } from './game/theme'
-import { THEMED_FAR, THEMED_FARM, THEMED_ISLES as THEMED_ISLES_GEN, THEMED_PLAZA } from './themeAssets'
+import { THEMED_FAR, THEMED_FARM, THEMED_NPC, THEMED_ISLES as THEMED_ISLES_GEN, THEMED_PLAZA } from './themeAssets'
 
 // 픽셀 그림. tools/pixel-art/build.sh 로 만든다. Metro 는 문자열 그대로의 require 만 알아들어서 하나씩 적는다.
 // expo-image 에는 최근접 확대가 없어 원본 1px 을 8px 로 미리 키운 PNG 다 (작물 24px → 192px).
@@ -40,6 +40,14 @@ export const sprites: Record<SpriteName, number> = {
   skin_f_nomad: require('../assets/pixel/skin_f_nomad.png'),
   skin_merchant: require('../assets/pixel/skin_merchant.png'),
   skin_f_merchant: require('../assets/pixel/skin_f_merchant.png'),
+  skin_hoodie: require('../assets/pixel/skin_hoodie.png'),
+  skin_f_hoodie: require('../assets/pixel/skin_f_hoodie.png'),
+  skin_suit: require('../assets/pixel/skin_suit.png'),
+  skin_f_suit: require('../assets/pixel/skin_f_suit.png'),
+  skin_goggles: require('../assets/pixel/skin_goggles.png'),
+  skin_f_goggles: require('../assets/pixel/skin_f_goggles.png'),
+  skin_tophat: require('../assets/pixel/skin_tophat.png'),
+  skin_f_tophat: require('../assets/pixel/skin_f_tophat.png'),
   skin_king: require('../assets/pixel/skin_king.png'),
   skin_noble: require('../assets/pixel/skin_noble.png'),
   skin_royal: require('../assets/pixel/skin_royal.png'),
@@ -693,6 +701,8 @@ const THEMED_FARM_PROPS = {
   wa: { barn: { green: require('../assets/pixel/barn_wa.png'), autumn: require('../assets/pixel/barn_wa.png'), winter: require('../assets/pixel/barn_wa_winter.png') }, board: require('../assets/pixel/board_wa.png') },
   chinese: { barn: { green: require('../assets/pixel/barn_chinese.png'), autumn: require('../assets/pixel/barn_chinese.png'), winter: require('../assets/pixel/barn_chinese_winter.png') }, board: require('../assets/pixel/board_chinese.png') },
   desert: { barn: { green: require('../assets/pixel/barn_desert.png'), autumn: require('../assets/pixel/barn_desert.png'), winter: require('../assets/pixel/barn_desert_winter.png') }, board: require('../assets/pixel/board_desert.png') },
+  modern: { barn: { green: require('../assets/pixel/barn_modern.png'), autumn: require('../assets/pixel/barn_modern.png'), winter: require('../assets/pixel/barn_modern_winter.png') }, board: require('../assets/pixel/board_modern.png') },
+  steampunk: { barn: { green: require('../assets/pixel/barn_steampunk.png'), autumn: require('../assets/pixel/barn_steampunk.png'), winter: require('../assets/pixel/barn_steampunk_winter.png') }, board: require('../assets/pixel/board_steampunk.png') },
 }
 /** 테마의 농장 집 · 창고 · 게시판. 일본풍 · 중국풍 · 사막은 집만 다시 그렸고 (themeAssets.ts) 창고 · 게시판은 기본. */
 export const themeArt = (t: string | undefined) => {
@@ -868,6 +878,8 @@ export const breeze = {
   airship: require('../assets/pixel/airship.png'),
 }
 export const isleFolk = { fisher: require('../assets/pixel/folk_fisher.png'), miner: require('../assets/pixel/folk_miner.png'), foreman: require('../assets/pixel/folk_foreman.png'), marta: require('../assets/pixel/folk_marta.png'), shepherd: require('../assets/pixel/folk_shepherd.png'), otto: require('../assets/pixel/folk_otto.png'), mira: require('../assets/pixel/folk_mira.png'), luca: require('../assets/pixel/folk_luca.png'), lily: require('../assets/pixel/folk_lily.png'), elsa: require('../assets/pixel/folk_elsa.png'), kong: require('../assets/pixel/folk_kong.png'), pipi: require('../assets/pixel/folk_pipi.png'), ahmad: require('../assets/pixel/folk_ahmad.png'), hanna: require('../assets/pixel/folk_hanna.png'), ben: require('../assets/pixel/folk_ben.png') }
+/** 테마 옷을 입은 NPC 그림 (tools/pixel-art/npc_themes.py). name: 원본 파일 이름 (folk_knight · pal_king · castle_guard). */
+export const themedNpc = (name: string, base: number, theme: ThemeId): number => THEMED_NPC[theme]?.[name] ?? base
 export const castleGuard = require('../assets/pixel/castle_guard.png')
 export const royalWalks = { king: require('../assets/pixel/pal_king.png'), queen: require('../assets/pixel/pal_queen.png'), prince: require('../assets/pixel/pal_prince.png') }
 export const palWalks = { cook: require('../assets/pixel/pal_cook.png'), alchemist: require('../assets/pixel/pal_alchemist.png') }
@@ -938,9 +950,9 @@ export const plazaFesta = {
   autumn: require('../assets/pixel/plaza_festa_autumn.png'),
   winter: require('../assets/pixel/plaza_festa_winter.png'),
 }
-/** 광장 건물 셋 (분수는 모든 테마가 기본 그림). */
+/** 광장 건물 셋과 분수 (테마는 분수 자리에 소원 우물). */
 export const plazaArtOf = (theme: ThemeId, winter: boolean) => {
-  const p = (THEMED_PLAZA as Partial<Record<ThemeId, { plain: Record<'shop' | 'tools' | 'auction', number>; winter: Record<'shop' | 'tools' | 'auction', number> }>>)[theme]
+  const p = (THEMED_PLAZA as Partial<Record<ThemeId, { plain: Partial<Record<'shop' | 'tools' | 'auction' | 'fountain', number>>; winter: Partial<Record<'shop' | 'tools' | 'auction' | 'fountain', number>> }>>)[theme]
   const base = plazaArt[winter ? 'winter' : 'plain']
   return p ? { ...base, ...p[winter ? 'winter' : 'plain'] } : base
 }
@@ -1041,6 +1053,10 @@ export const farmerWalks: Record<SkinId, number> = {
   kungfu: require('../assets/pixel/farmer_walk_kungfu.png'),
   nomad: require('../assets/pixel/farmer_walk_nomad.png'),
   merchant: require('../assets/pixel/farmer_walk_merchant.png'),
+  hoodie: require('../assets/pixel/farmer_walk_hoodie.png'),
+  suit: require('../assets/pixel/farmer_walk_suit.png'),
+  goggles: require('../assets/pixel/farmer_walk_goggles.png'),
+  tophat: require('../assets/pixel/farmer_walk_tophat.png'),
   king: require('../assets/pixel/farmer_walk_king.png'),
   noble: require('../assets/pixel/farmer_walk_noble.png'),
   royal: require('../assets/pixel/farmer_walk_royal.png'),
@@ -1063,6 +1079,10 @@ export const farmerWalksF: Record<SkinId, number> = {
   kungfu: require('../assets/pixel/farmer_walk_f_kungfu.png'),
   nomad: require('../assets/pixel/farmer_walk_f_nomad.png'),
   merchant: require('../assets/pixel/farmer_walk_f_merchant.png'),
+  hoodie: require('../assets/pixel/farmer_walk_f_hoodie.png'),
+  suit: require('../assets/pixel/farmer_walk_f_suit.png'),
+  goggles: require('../assets/pixel/farmer_walk_f_goggles.png'),
+  tophat: require('../assets/pixel/farmer_walk_f_tophat.png'),
   king: require('../assets/pixel/farmer_walk_f_king.png'),
   noble: require('../assets/pixel/farmer_walk_f_noble.png'),
   royal: require('../assets/pixel/farmer_walk_f_royal.png'),

@@ -66,7 +66,7 @@ WOOD, WOOD2 = '#c98a4e', '#a8703c'
 
 
 def save(im, name, k=8):
-    if T and not name.startswith(('plaza_shop', 'plaza_tools', 'plaza_auction')):
+    if T and not name.startswith(('plaza_shop', 'plaza_tools', 'plaza_auction', 'plaza_fountain')):
         return   # 테마는 건물 셋만 (분수 · 동전 · 불 · 물 · 도구는 기본 그림을 같이 쓴다)
     im.resize((im.width * k, im.height * k), Image.NEAREST).quantize(255, method=Image.Quantize.FASTOCTREE).save(out / f'{name}.png', optimize=True)
 
@@ -86,7 +86,7 @@ shops = np.array(Image.open(here / 'shops-scene/shops.png').convert('RGB')).asty
 if T:
     west_shops = shops
     shops = np.array(Image.open(here / f'shops-scene/shops{TS}.png').convert('RGB')).astype(int)
-    shops[80:140, 380:460] = west_shops[80:140, 380:460]   # 분수는 기본 그림 (물줄기 · 동전 자리가 같다)
+    # 분수 자리는 테마 우물 (수반 · 동전 자리는 같다)
 
 
 def shade_fountain(g):
@@ -140,7 +140,8 @@ def shade_fountain(g):
             paint(y, range(r[0], r[1] + 1), *r, 1.2 if y < 21 else 0.6 if y > 28 else 0)
 
 
-shade_fountain(shops)
+if not T:
+    shade_fountain(shops)   # 테마 우물은 그대로
 # 남색 · 보라 지붕에도 눈이 쌓이게, 지붕 자리의 그 색들을 지붕으로 친다.
 for x0, x1, y0, y1 in ((132, 208, 66, 96), (246, 354, 43, 84)):
     part = shops[y0:y1, x0:x1].reshape(-1, 3)
@@ -154,7 +155,6 @@ for x, y, w in SIGNS:  # 간판 아래로는 눈이 흘러내리지 않는다
 if T:
     from theme_fx import masks, icicles, lanterns
     sm = np.array(Image.open(here / f'shops-scene/shops{TS}_mask.png').convert('RGB')).astype(int)
-    sm[80:140, 380:460] = shops[80:140, 380:460]
     Image.fromarray(sm.astype(np.uint8)).save(here / f'shops-scene/.mask_tmp.png')
     made.ROOF, SHOP_PAPER = masks(here / 'shops-scene/.mask_tmp.png', shops, made.sky)
     (here / 'shops-scene/.mask_tmp.png').unlink()
@@ -174,7 +174,7 @@ for g in ART.values():
 for season, g in ART.items():
     g = np.dstack([g, np.where(made.sky, 0, 255)]).astype(np.uint8)
     for name, ((x0, y0, x1, y1), _) in AT.items():
-        if not (T and name == 'fountain'):
+        if True:
             save(Image.fromarray(g[y0:y1, x0:x1]), f'plaza_{name}{TS}{season}', 4)
 
 # ---------- 소원 분수에 쌓이는 동전 (64×48, 분수 그림 위에 얹는다): 소원을 빌수록 세 단계로 늘어난다 ----------

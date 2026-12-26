@@ -6,6 +6,8 @@ import { rampFrom, shapeRect, shapePoly, shapeEllipse, shapeEdge, shapeOp, formF
 import { waKit } from './wa.js';
 import { chineseKit } from './chinese.js';
 import { desertKit } from './desert.js';
+import { modernKit } from './modern.js';
+import { steampunkKit } from './steampunk.js';
 
 export const THEME = new URLSearchParams(globalThis.location?.search ?? '').get('theme') ?? 'west';
 export const THEMED = THEME !== 'west';
@@ -27,10 +29,46 @@ const ONGGI = rampFrom([0x2e1810, 0x54301e, 0x7a4630, 0xa86a48, 0xe0b090], 5);
 /**
  * @param {Record<string, number[]>} R 장면의 기본 색 (TURF LEAF PINE ROCK WOOD PATH WATER RED PETAL GLASS WALL)
  * @param {(L: any, x: number, y: number, rx: number, ry: number) => void} shadow 장면의 그림자
+ * @param {(x: number, y: number) => void} [keep] 마무리 단계가 4px 보다 작은 무늬를 지우지 않게 (기와 한 장 한 장)
  */
-export function makeKit(R, shadow) {
+export function makeKit(R, shadow, keep = () => {}) {
   const { LEAF, PINE, ROCK, WOOD, PATH, WATER, RED, PETAL } = R;
   const ink = (L, z) => L.brush({ z, occ: 0, nx: 0, ny: 0, mat: 0 });
+
+  /**
+   * 기와를 한 장씩 그린 지붕면 (한옥 · 일본풍 · 중국풍 공용): 볼록한 수키와와 오목한 암키와가 번갈아 내려오고,
+   * 3줄마다 기와 이음매, 용마루 밑은 그늘, 처마 끝엔 막새가 줄지어 선다. 골은 용마루 쪽으로 좁아져 기운 면으로 읽힌다.
+   * side(y): 그 줄의 [왼쪽, 오른쪽] x. ey(x): 그 칸의 처마 끝 y. yTop: 용마루 밑 y. T: 램프 (어두움 → 밝음, 7단).
+   */
+  function tileRoof(L, { side, ey, yTop, yEave, T, z, l, r }) {
+    ink(L, z);
+    const n = T.length - 1, at = (i) => T[Math.max(0, Math.min(n, Math.round(i * n / 6)))];
+    const nCol = Math.max(4, Math.round((r - l) / 3.6));
+    for (let y = Math.floor(yTop); y <= yEave + 1; y++) {
+      const [x0, x1] = side(y);
+      const half = Math.max(1, (x1 - x0) / 2), mid = (x0 + x1) / 2, t = (y - yTop) / Math.max(1, yEave - yTop);
+      for (let x = Math.ceil(x0); x <= Math.floor(x1); x++) {
+        const e = ey(x);
+        if (y > e) continue;
+        const q = ((x - mid) / half + 1) / 2 * nCol, col = Math.floor(q), p = q - col;
+        const convex = p < 0.46, pp = p / 0.46;
+        keep(x, y);
+        if (y === e) { L.put(x, y, convex ? at(pp < 0.5 ? 6 : 4) : at(1)); continue; }   // 막새 줄
+        let i = convex ? (pp < 0.34 ? 5 : pp < 0.72 ? 4 : 3) : 2;
+        if ((y - Math.floor(yTop)) % 4 === 0 && (!convex || pp > 0.72)) i -= 1;        // 암키와 이음매 (수키와 줄은 세로로 길게 이어진다)
+        if (t < 0.12) i -= 1;                                                           // 용마루 밑 그늘
+        if (x === Math.ceil(x0) || x === Math.floor(x1)) i = Math.min(i, 2);            // 지붕 옆 끝
+        L.put(x, y, at(i));
+      }
+    }
+  }
+  const lin = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
+  /* 건물 자리: 덤불 · 나무가 건물을 가리지 않게. 장면은 덤불 · 나무를 later 로 미뤄 두고 건물을 다 그린 뒤 flush 한다. */
+  const boxes = [], queue = [];
+  const claim = (x0, y0, x1, y1) => boxes.push([x0, y0, x1, y1]);
+  const blocked = (x, y, r) => boxes.some(([x0, y0, x1, y1]) => x + r * 0.7 > x0 && x - r * 0.7 < x1 && y > y0 && y - r * 1.4 < y1);
+  const later = (x, y, r, fn) => queue.push([x, y, r, fn]);
+  const flush = () => { for (const [x, y, r, fn] of queue.splice(0)) if (!blocked(x, y, r)) fn(); };
 
   /* ----- 한옥 ----- */
   /** 기와지붕: 처마 끝이 버선코처럼 들린다. 벽 x0..x0+w 위, 처마 높이 e, 지붕 높이 rh. */
@@ -38,12 +76,12 @@ export function makeKit(R, shadow) {
     const l = x0 - over, r = x0 + w + over, n = 24, eave = [];
     const ey = (x) => { const d = Math.abs((x - l) / (r - l) - 0.5) * 2; return e + 2 - Math.round(lift * d ** 4); };
     for (let i = 0; i <= n; i++) { const x = l + (r - l) * (i / n); eave.push(x, ey(x)); }
-    const xa = l + over + hip, xb = r - over - hip;
-    paintSurface(L, shapePoly([...eave, xb, e - rh, xa, e - rh]), formRidged(formPlane({ origin: [x0, e + 2], pitch: 42 }), { along: 'u', period: 3, profile: 'round', jitter: 0.15, seed: x0 }), { ramp: GIWA, body: 3, occ: 0 }, { z });
+    const xa = l + over + hip, xb = r - over - hip, top = e - rh, eaveY = e + 2;
+    tileRoof(L, { side: (y) => { const t = (y - top) / (eaveY - top); return [lin(xa, l, t), lin(xb, r, t)]; }, ey, yTop: top, yEave: eaveY, T: GIWA, z, l, r });
     ink(L, z - 0.004);
-    for (let x = Math.ceil(l); x <= Math.floor(r); x++) L.put(x, ey(x), x % 2 ? GIWA[5] : GIWA[2]);
-    L.rect(xa - 2, e - rh - 2, xb - xa + 4, 3, GIWA[1]); L.rect(xa - 1, e - rh + 1, xb - xa + 2, 1, HANJI[4]);
-    L.rect(xa - 5, e - rh - 4, 3, 3, GIWA[1]); L.rect(xb + 2, e - rh - 4, 3, 3, GIWA[1]);
+    // 용마루: 적새를 쌓은 세 겹, 양성 바른 흰 줄, 끝은 치미가 위로 말린다.
+    L.rect(xa - 2, top - 3, xb - xa + 4, 1, GIWA[1]); L.rect(xa - 2, top - 2, xb - xa + 4, 1, GIWA[3]); L.rect(xa - 2, top - 1, xb - xa + 4, 1, GIWA[2]); L.rect(xa - 1, top, xb - xa + 2, 1, HANJI[4]);
+    for (const [cx, d] of [[xa - 4, -1], [xb + 3, 1]]) { L.rect(cx, top - 4, 2, 4, GIWA[1]); L.put(cx + d, top - 5, GIWA[1]); L.put(cx + d, top - 6, GIWA[3]); L.put(cx + (d > 0 ? 0 : 1), top - 4, GIWA[4]); }
     for (let x = x0 - 3; x <= x0 + w + 3; x += 2) L.put(x, e + 3, WOOD[1]);
     if (dan) for (let x = x0 - 2; x <= x0 + w + 2; x++) { L.put(x, e + 4, (x >> 1) % 3 === 0 ? RED[1] : TEAL[2]); L.put(x, e + 5, (x >> 1) % 2 ? TEAL[1] : TEAL[3]); }
   }
@@ -187,10 +225,20 @@ export function makeKit(R, shadow) {
     },
   };
   // 다른 테마는 파일마다 따로 (kits/wa.js · chinese.js · desert.js): 한옥과 같은 역할 함수를 돌려준다.
-  const ctx = { R, shadow, ink, MASK, MAG, YEL, paper };
-  const kits = { hanok, wa: () => waKit(ctx), chinese: () => chineseKit(ctx), desert: () => desertKit(ctx) };
+  const ctx = { R, shadow, ink, MASK, MAG, YEL, paper, tileRoof, lin };
+  const kits = { hanok, wa: () => waKit(ctx), chinese: () => chineseKit(ctx), desert: () => desertKit(ctx), modern: () => modernKit(ctx), steampunk: () => steampunkKit(ctx) };
   const pick = kits[/** @type {'hanok'} */ (THEME)];
-  const K = typeof pick === 'function' ? pick() : pick;
+  const K0 = typeof pick === 'function' ? pick() : pick;
+  // 테마마다 같은 자리 기록: 건물을 그리는 역할 함수를 감싼다.
+  const K = { ...K0, later, flush, claim,
+    house: (L, o) => { const over = Math.max(6, Math.round(o.w / 9)); claim(o.x - over, o.b - o.h - o.rh - 4, o.x + o.w + over, o.b + (o.base ?? 3) + 1); return K0.house(L, o); },
+    roof: (L, x0, e, w, rh, z, o) => { claim(x0 - 6, e - rh - 4, x0 + w + 6, e + 4); return K0.roof(L, x0, e, w, rh, z, o); },
+    wall: (L, x0, b, w, h, z, bays, o) => { claim(x0, b - h, x0 + w, b); return K0.wall(L, x0, b, w, h, z, bays, o); },
+    pavilion: (L, x, b, w = 21) => { claim(x - w / 2 - w / 4, b - w * 1.3, x + w / 2 + w / 4, b + 2); return K0.pavilion(L, x, b, w); },
+    gate: (L, x, b, half = 64) => { claim(x - 16, b - 30, x + 16, b + 1); claim(x - half, b - 12, x + half, b + 1); return K0.gate(L, x, b, half); },
+    stall: (L, x, b, w = 26) => { claim(x - 4, b - 24, x + w + 4, b + 1); return K0.stall(L, x, b, w); },
+    well: (L, x, b) => { claim(x - 11, b - 26, x + 11, b + 2); return K0.well(L, x, b); },
+  };
   if (!K) throw new Error(`테마 도구 없음: ${THEME}`);
   return K;
 }

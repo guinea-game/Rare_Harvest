@@ -2,7 +2,7 @@
 import { Image } from 'expo-image'
 import { createContext, useContext } from 'react'
 import { StyleSheet, type StyleProp, type ImageStyle } from 'react-native'
-import { isleLook, isleSeasons, type Island, type Look } from '../assets'
+import { isleLook, isleSeasons, themedNpc, type Island, type Look } from '../assets'
 import type { ThemeId } from '../game/theme'
 
 type IsleLookValue = { theme: ThemeId; look: Look; tier: number }
@@ -19,4 +19,10 @@ export function useIsleArt(island: Island) {
 /** 섬 배경 낮 그림 (하늘은 비어 있다). */
 export function IsleFront({ island, style, onLoad }: { island: Island; style?: StyleProp<ImageStyle>; onLoad?: () => void }) {
   return <Image source={useIsleArt(island).front} onLoad={onLoad} contentFit="fill" style={style ?? StyleSheet.absoluteFill} />
+}
+
+/** NPC 그림을 테마 옷으로: npc('folk_knight', folk.knight). */
+export function useNpc() {
+  const { theme } = useContext(Ctx)
+  return (name: string, base: number) => themedNpc(name, base, theme)
 }

@@ -25,9 +25,10 @@ export function waKit(ctx) {
     const ey = (x) => { const d = Math.abs((x - l) / (r - l) - 0.5) * 2; return e + 2 - Math.round(lift * d ** 6); };
     for (let i = 0; i <= 24; i++) { const x = l + (r - l) * (i / 24); eave.push(x, ey(x)); }
     const xa = l + over + hip, xb = r - over - hip;
-    paintSurface(L, shapePoly([...eave, xb, e - rh, xa, e - rh]), formRidged(formPlane({ origin: [x0, e + 2], pitch: 46 }), { along: 'u', period: 2, profile: 'round', jitter: 0.1, seed: x0 }), { ramp: KAWARA, body: 3, occ: 0 }, { z });
+    const top = e - rh, eaveY = e + 2;
+    ctx.tileRoof(L, { side: (y) => { const t = (y - top) / (eaveY - top); return [ctx.lin(xa, l, t), ctx.lin(xb, r, t)]; }, ey, yTop: top, yEave: eaveY, T: KAWARA, z, l, r });
     ink(L, z - 0.004);
-    for (let x = Math.ceil(l); x <= Math.floor(r); x++) { L.put(x, ey(x), KAWARA[x % 2 ? 4 : 2]); L.put(x, ey(x) + 1, SUGI[1]); }   // 막새 줄 · 처마 그늘
+    for (let x = Math.ceil(l); x <= Math.floor(r); x++) L.put(x, ey(x) + 1, SUGI[1]);   // 처마 그늘 (막새는 tileRoof)
     // 박공 (이리모야의 삼각 머리): 용마루 아래 흰 회벽 삼각.
     const gm = Math.round((xa + xb) / 2), gh = Math.max(3, Math.round(rh * 0.38));
     for (let j = 0; j < gh; j++) { const hw = Math.round((j + 1) * 1.3); L.rect(gm - hw, e - rh + 2 + j, hw * 2, 1, j === gh - 1 ? KAWARA[1] : SHIKKUI[j % 3 === 0 ? 2 : 3]); }
@@ -114,7 +115,7 @@ export function waKit(ctx) {
     base(L, x - hw, b - 3, w - 1, 3, 0.462);
     ink(L, 0.458); for (const px of [x - hw + 1, x + hw - 2]) { L.rect(px, b - ph - 3, 2, ph, SUGI[2]); L.rect(px, b - ph - 3, 1, ph, SUGI[3]); } L.rect(x - hw, b - 7, w, 3, WOOD[3]); L.rect(x - hw, b - 7, w, 1, WOOD[5]);
     const e = b - ph - 4, rh = Math.round(w * 0.5), over = Math.round(w / 4);
-    paintSurface(L, shapePoly([x - hw - over, e + 2, x, e - rh, x + hw + over, e + 2]), formRidged(formPlane({ origin: [x, e + 2], pitch: 46 }), { along: 'u', period: 2, profile: 'round', seed: x }), { ramp: KAWARA, body: 3, occ: 0 }, { z: 0.452 });
+    ctx.tileRoof(L, { side: (y) => { const t = (y - (e - rh)) / (rh + 2); return [ctx.lin(x, x - hw - over, t), ctx.lin(x, x + hw + over, t)]; }, ey: () => e + 2, yTop: e - rh, yEave: e + 2, T: KAWARA, z: 0.452, l: x - hw - over, r: x + hw + over });
     ink(L, 0.448); L.rect(x - hw - over, e + 2, w + over * 2, 1, KAWARA[4]); L.rect(x - hw - over + 1, e + 3, w + over * 2 - 2, 1, SUGI[1]); L.rect(x - 1, e - rh - 3, 3, 3, GOLD[1]);
   }
   /** 토리이: 붉은 두 기둥, 끝이 들린 가사기, 누키. half: 양옆 다마가키 (나무 울) 너비. */

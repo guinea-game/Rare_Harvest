@@ -82,7 +82,7 @@ function isle(L, x, y, w, seed, tower) {
 const STONE = rampFrom([0x5c5470, 0x948a98, 0xccc0b4, 0xf4e8d0, 0xfffaf0], 8);
 const BLUE = rampFrom([0x1c2450, 0x2c4080, 0x3c5894, 0x4c6ca0], 6);
 // ?theme=hanok 등: 멀리 뜬 섬 셋의 건물을 테마로 (kits/kit.js).
-const K = THEMED ? makeKit({ TURF, LEAF, PINE, ROCK, WOOD, PATH, WATER, RED, PETAL, GLASS, WALL }, (L, x, y, rx, ry) => shadow(L, x, y, rx, ry)) : null;
+const K = THEMED ? makeKit({ TURF, LEAF, PINE, ROCK, WOOD, PATH, WATER, RED, PETAL, GLASS, WALL }, (L, x, y, rx, ry) => shadow(L, x, y, rx, ry), (x, y) => KEEP(x, y)) : null;
 const KR = K?.ramps();
 registerPalette('farm', buildPalette({ ramps: [[0x70bcf3], ...(K ? KR.flat : []), RED, PETAL, GLASS, WATER, STONE, BLUE, ROOF, WALL, WOOD, ROCK, LEAF, ...mixRamps([...(K ? KR.lit : []), TURF.slice(1, 8), LEAF.slice(1, 8), PINE.slice(1, 7), ROCK.slice(1, 7), ROOF.slice(1, 7), WALL.slice(1, 6), WOOD.slice(0, 6), PATH.slice(1, 6), STONE.slice(1, 7), BLUE], [SUN], mix)] }));
 const ink = (L, z) => L.brush({ z, occ: 0, nx: 0, ny: 0, mat: 0 });
@@ -119,7 +119,7 @@ const pine = (L, x, y, h, s) => { const w = h * 0.2, sh = shapeEdge(shapePoly([x
 const tree = (L, x, y, r, s) => { ink(L, 0.45); L.rect(x - 1, y - 6, 3, 7, WOOD[2]); L.rect(x - 1, y - 6, 1, 7, WOOD[4]); crownMass(L.brush({ z: 0.44, occ: 0 }), { x, y: y - 6 - r * 0.7, rx: r, ry: r * 0.85, ramp: LEAF, body: 5, clumps: 4, gaps: 0, marks: 0.16, seed: s }); };
 
 const STAGES = [
-  { name: 'air', paint(ctx) { ctx.layers.sky.brush({ z: 1, occ: 0 }).rect(0, 0, W, H, 0x70bcf3); } },
+  { name: 'air', paint(ctx) { KEEP = (x, y) => ctx.keep(x, y); ctx.layers.sky.brush({ z: 1, occ: 0 }).rect(0, 0, W, H, 0x70bcf3); } },
   { name: 'castle', paint(ctx) {
     const L = ctx.layers[play], x = 90, y = 130;
     base(L, x, y, 52, 44, 5);
