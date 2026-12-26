@@ -2,11 +2,12 @@
 // 지금은 개발자 메뉴에서만 고른다. 준비 안 된 테마는 목록에만 있고 고를 수 없다.
 
 export type ThemeId = 'west' | 'hanok' | 'wa' | 'chinese' | 'desert'
-export const THEMES: Record<ThemeId, { name: string; ready: boolean }> = {
-  west: { name: '서양 농장 (기본)', ready: true },
-  hanok: { name: '한옥 마을', ready: true },
-  wa: { name: '일본풍', ready: true },
-  chinese: { name: '중국풍', ready: true },
-  desert: { name: '사막 오아시스', ready: true },
+/** blurb: 상점 미리보기의 한 줄 소개. */
+export const THEMES: Record<ThemeId, { name: string; ready: boolean; blurb: string }> = {
+  west: { name: '서양 농장 (기본)', ready: true, blurb: '붉은 지붕 오두막에서 시작하는 처음 그대로의 하늘섬.' },
+  hanok: { name: '한옥 마을', ready: true, blurb: '초가삼간에서 단청 대갓집까지. 가을엔 감이 익고, 겨울엔 기와에 눈이 쌓여요.' },
+  wa: { name: '일본풍', ready: true, blurb: '이리모야 기와와 흰 회벽, 토리이와 석등. 봄엔 벚꽃, 공작이 되면 천수각.' },
+  chinese: { name: '중국풍', ready: true, blurb: '녹유 · 황유 기와에 붉은 기둥, 밤이면 홍등이 켜지는 사합원 마을.' },
+  desert: { name: '사막 오아시스', ready: true, blurb: '흙벽돌 집과 돔 궁전, 야자수 그늘. 가을엔 대추야자가 열려요.' },
 }
 export const THEME_IDS = Object.keys(THEMES) as ThemeId[]

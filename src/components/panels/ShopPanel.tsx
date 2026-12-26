@@ -10,13 +10,16 @@ import Sprite, { Icon } from '../Sprite'
 import T from '../T'
 import Trim from '../Trim'
 import { Panel, PanelTabs } from './Panels'
+import { ThemePreview, ThemeShot, themeShots } from '../ThemePreview'
+import { THEMES, THEME_IDS, type ThemeId } from '../../game/theme'
 
-type ShopTab = 'seeds' | 'decos' | 'animals' | 'skins' | 'islands'
+type ShopTab = 'seeds' | 'decos' | 'animals' | 'skins' | 'themes' | 'islands'
 const SHOP_TABS: { id: ShopTab; label: string }[] = [
   { id: 'seeds', label: '씨앗' },
   { id: 'decos', label: '장식' },
   { id: 'animals', label: '동물' },
   { id: 'skins', label: '옷' },
+  { id: 'themes', label: '테마' },
   { id: 'islands', label: '건초' },
 ]
 
@@ -204,6 +207,23 @@ function Skins({ g }: { g: FarmGame }) {
   )
 }
 
+/** 테마: 섬 사진으로 미리 보고 (판매는 곧). */
+function Themes({ g }: { g: FarmGame }) {
+  const [open, setOpen] = useState<ThemeId | null>(null)
+  return (
+    <View style={styles.grid}>
+      {THEME_IDS.filter((t) => t !== 'west' && THEMES[t].ready).map((t) => (
+        <Card key={t} wide art={<ThemeShot shot={themeShots(t)[0]} width={152} />} name={THEMES[t].name} lines={g.extras.theme === t ? ['적용 중'] : []}>
+          <Pressable onPress={() => setOpen(t)} accessibilityRole="button" accessibilityLabel={`${THEMES[t].name} 미리보기`} style={styles.pick}>
+            <T bold style={{ fontSize: 12, color: '#ffffff' }}>미리보기</T>
+          </Pressable>
+        </Card>
+      ))}
+      {open && <ThemePreview theme={open} onClose={() => setOpen(null)} />}
+    </View>
+  )
+}
+
 export default function ShopPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; goldRef: Ref<HostInstance> }) {
   const [tab, setTab] = useState<ShopTab>('seeds')
   return (
@@ -218,7 +238,7 @@ export default function ShopPanel({ g, onClose, goldRef }: { g: FarmGame; onClos
       }
       header={<PanelTabs tabs={SHOP_TABS} tab={tab} onChange={setTab} />}
     >
-      {tab === 'seeds' ? <Seeds g={g} /> : tab === 'decos' ? <Decos g={g} /> : tab === 'animals' ? <Animals g={g} /> : tab === 'skins' ? <Skins g={g} /> : <IslandGoods g={g} />}
+      {tab === 'seeds' ? <Seeds g={g} /> : tab === 'decos' ? <Decos g={g} /> : tab === 'animals' ? <Animals g={g} /> : tab === 'skins' ? <Skins g={g} /> : tab === 'themes' ? <Themes g={g} /> : <IslandGoods g={g} />}
     </Panel>
   )
 }
