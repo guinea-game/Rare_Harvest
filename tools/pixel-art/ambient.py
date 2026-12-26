@@ -201,7 +201,7 @@ TREES = [(146, 55, 0), (106, 62, 1), (78, 85, 2), (412, 88, 0)]
 solid = np.where(sky, 0, 255)  # 하늘은 sky.webp 가 따로 있다
 save(np.dstack([land.night(farm, WINDOWS), solid]).astype(np.uint8), 'farm_night')
 autumn = land.autumn(TREES, TREES + [(60, 150, 0), (420, 165, 1), (130, 196, 2), (350, 196, 0)], (120, 360, 92, 180))
-for name, scene in (('autumn', autumn), ('winter', land.winter())):
+for name, scene in (('spring', land.spring(keep=(120, 360, 92, 180))), ('autumn', autumn), ('winter', land.winter())):
     save(np.dstack([scene, solid]).astype(np.uint8), f'farm_front_{name}')
     save(np.dstack([land.night(scene, WINDOWS), solid]).astype(np.uint8), f'farm_night_{name}')
 

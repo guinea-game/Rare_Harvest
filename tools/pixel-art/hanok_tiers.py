@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
-from seasons import Land, rgb
+from seasons import Land, rgb, BLOSSOM
 
 out = Path(sys.argv[1])
 here = Path(__file__).parent
@@ -123,7 +123,8 @@ for t in (0, 1, 2, 3):
     winter = land.winter()
     persimmons(winter, t, 4, dark=True)
     icicles(winter, roof)
-    for name, scene in (('', land.farm), ('_autumn', autumn), ('_winter', winter)):
+    spring = land.spring(BLOSSOM['hanok'], keep=(120, 360, 100, 180))
+    for name, scene in (('', land.farm), ('_spring', spring), ('_autumn', autumn), ('_winter', winter)):
         save(np.dstack([scene, solid]), f'farm_front_hanok_t{t}{name}')
         save(np.dstack([lanterns(land.night(scene, ()), scene, land, t), solid]), f'farm_night_hanok_t{t}{name}')
 print('hanok tiers →', out)

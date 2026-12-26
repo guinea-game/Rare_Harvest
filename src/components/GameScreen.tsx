@@ -4,11 +4,12 @@ import { festivalOn } from '../game/festival'
 import { Crowd } from './IsleFolk'
 import { AboveHost, AboveProvider } from './Above'
 import { Image } from 'expo-image'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AppState, BackHandler, StyleSheet, View, type GestureResponderEvent, type HostInstance } from 'react-native'
 import * as SplashScreen from 'expo-splash-screen'
 import Animated from 'react-native-reanimated'
-import { type FolkId, castleScenes, estateOf, themeArt, marketScenes, villageScenes, icons, fisheryScenes, millScenes, mineScenes, orchardScenes, plazaScenes, ranchScenes, sceneOf, type Island } from '../assets'
+import { type FolkId, estateOf, icons, isleLook, isleSeasons, lookOf, sceneOf, type Island } from '../assets'
+import { IsleLookProvider } from './IsleLook'
 import { pondFull } from '../game/fishery'
 import { isRipe } from '../game/orchard'
 import { MAX_STAMINA, CROPS, TOOLS, fieldOf, gradeId, type CropId, type SpriteName } from '../game/data'
@@ -143,6 +144,7 @@ export default function GameScreen() {
     )
   }, [nightBg])
   const scene = sceneOf(g.season)
+  const look = lookOf(g.season)
   // 기력을 쓸수록 해가 기운다 (노을).
   useEffect(() => setDusk(1 - g.stamina / MAX_STAMINA), [g.stamina])
   const gender = g.extras.profile?.gender ?? null
@@ -163,6 +165,7 @@ export default function GameScreen() {
   const { orchard, fishery, ranch, mine, mill, castle, village, market } = g.extras
   /** 왕궁 작위 단계 (0 평민 ~ 6 공작): 보이는 혜택이 단계마다 열린다. */
   const rank = rankOf(castle.favor)
+  const isleCtx = useMemo(() => ({ theme: g.extras.theme, look, tier: estateOf(rank) }), [g.extras.theme, look, rank])
   // 세이브를 초기화하면 다리도 사라지므로 농장으로 돌아온다.
   // 처음엔 농장섬만 보이고, 레벨이 오르면 섬마다 팻말 · 다리 · 지도가 하나씩 생긴다.
   const seen = seenIsles(g.level, { orchard: orchard.open, fishery: fishery.open, ranch: ranch.open, mine: mine.open, mill: mill.open, castle: castle.open, village: village.open, market: market.open })
@@ -427,6 +430,7 @@ export default function GameScreen() {
         <Animated.View style={[StyleSheet.absoluteFill, shake]} pointerEvents="box-none">
         <Animated.View style={[StyleSheet.absoluteFill, pan.style]} pointerEvents={menuOpen ? 'none' : 'auto'} {...(g.extras.viewLock ? {} : pan.handlers)}>
         <SlideIn key={here} from={side * w} skip={!moved}>
+        <IsleLookProvider value={isleCtx}>
         <AboveProvider>
         {here === 'plaza' ? (
           <>
@@ -560,6 +564,7 @@ export default function GameScreen() {
         {/* 말풍선은 모든 층 위. */}
         <AboveHost />
         </AboveProvider>
+        </IsleLookProvider>
         </SlideIn>
         </Animated.View>
 
@@ -875,7 +880,7 @@ export default function GameScreen() {
             />
           )}
 
-          <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} scene={scene} island={here} pan={pan.style} night={{ farm: themeArt(g.extras.theme).tiers[estateOf(rank)], orchard: orchardScenes, plaza: plazaScenes, ranch: ranchScenes, fishery: fisheryScenes, mine: mineScenes, mill: millScenes, castle: castleScenes, village: villageScenes, market: marketScenes }[here][scene].night} cx={cx} cy={cy} open={here === 'orchard' ? { left: ranch.open } : here === 'plaza' ? { right: fishery.open } : here === 'fishery' ? { right: mine.open } : here === 'mine' ? { right: mill.open } : undefined} />
+          <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} scene={scene} island={here} pan={pan.style} night={isleLook(isleSeasons(here, g.extras.theme, estateOf(rank)), look).night} cx={cx} cy={cy} open={here === 'orchard' ? { left: ranch.open } : here === 'plaza' ? { right: fishery.open } : here === 'fishery' ? { right: mine.open } : here === 'mine' ? { right: mill.open } : undefined} />
           {fireworks && nightShow && (
             <View style={[StyleSheet.absoluteFill, { zIndex: 61 }]} pointerEvents="none">
               <Fireworks w={w} h={h} />

@@ -14,7 +14,8 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated'
-import { estateOf, themeArt, barnImages, boardImage, bridgeImages, dogStrips, farmerWalks, farmerWalksF, loops, type Scene } from '../assets'
+import { estateOf, isleLook, themeArt, barnImages, boardImage, bridgeImages, dogStrips, farmerWalks, farmerWalksF, loops, type Scene } from '../assets'
+import { useIsleLook } from './IsleLook'
 import type { SpriteName } from '../game/data'
 import type { DecoId, DogId, SkinId } from '../game/shop'
 import { GroundLife, SkyLife } from './Ambience'
@@ -271,6 +272,7 @@ type Props = { /** 편지함 봉투: 왕실 편지가 있는지, 안 읽은 편�
 
 export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, letterRoyal = true, letterCount = 0, onLetter, theme }: Props) {
   const art = themeArt(theme)
+  const { look } = useIsleLook()
   const [boardDown, setBoardDown] = useState(false)
   const [barnDown, setBarnDown] = useState(false)
   const barn = { position: 'absolute', left: cx + BARN_X - BARN_W / 2, top: cy - BARN_UP - BARN_H, width: BARN_W, height: BARN_H } as const
@@ -286,7 +288,7 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
       <Backdrop onLoad={() => onLoad('back')} island="farm" scene={scene} cx={cx} cy={cy} />
       <View style={frame} pointerEvents="none">
         <SkyLife rain={rain} />
-        <Image source={art.tiers[estateOf(rank)][scene].front} onLoad={() => onLoad('front')} contentFit="fill" style={StyleSheet.absoluteFill} />
+        <Image source={isleLook(art.tiers[estateOf(rank)], look).front} onLoad={() => onLoad('front')} contentFit="fill" style={StyleSheet.absoluteFill} />
         <Breeze island="farm" scene={scene} rain={rain} />
         {/* 왼쪽은 과수원섬, 오른쪽은 광장섬. 덧댄 하늘까지 뒤집어 가며 이어 붙인다. */}
         {bridge && SPANS.map((k) => <Image key={k} source={bridgeImages[scene]} contentFit="fill" style={[styles.bridge, { left: -k * 47 * PX }, k % 2 === 1 && styles.flip]} />)}

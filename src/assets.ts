@@ -1,6 +1,7 @@
 import type { SpriteName } from './game/data'
 import type { DogId, SkinId } from './game/shop'
 import type { MedalId } from './game/medal'
+import type { ThemeId } from './game/theme'
 
 // 픽셀 그림. tools/pixel-art/build.sh 로 만든다. Metro 는 문자열 그대로의 require 만 알아들어서 하나씩 적는다.
 // expo-image 에는 최근접 확대가 없어 원본 1px 을 8px 로 미리 키운 PNG 다 (작물 24px → 192px).
@@ -612,6 +613,7 @@ export type EffectName = keyof typeof effects
 /** 계절별 농장. 하늘은 비어 있고(sky 가 뒤에 깔린다), night 는 같은 농장의 밤. */
 export const scenes = {
   green: { front: require('../assets/pixel/farm_front.webp'), night: require('../assets/pixel/farm_night.webp') },
+  spring: { front: require('../assets/pixel/farm_front_spring.webp'), night: require('../assets/pixel/farm_night_spring.webp') },
   autumn: { front: require('../assets/pixel/farm_front_autumn.webp'), night: require('../assets/pixel/farm_night_autumn.webp') },
   winter: { front: require('../assets/pixel/farm_front_winter.webp'), night: require('../assets/pixel/farm_night_winter.webp') },
 }
@@ -620,16 +622,19 @@ export const farmTiers = [
   scenes,
   {
     green: { front: require('../assets/pixel/farm_front_t1.webp'), night: require('../assets/pixel/farm_night_t1.webp') },
+    spring: { front: require('../assets/pixel/farm_front_t1_spring.webp'), night: require('../assets/pixel/farm_night_t1_spring.webp') },
     autumn: { front: require('../assets/pixel/farm_front_t1_autumn.webp'), night: require('../assets/pixel/farm_night_t1_autumn.webp') },
     winter: { front: require('../assets/pixel/farm_front_t1_winter.webp'), night: require('../assets/pixel/farm_night_t1_winter.webp') },
   },
   {
     green: { front: require('../assets/pixel/farm_front_t2.webp'), night: require('../assets/pixel/farm_night_t2.webp') },
+    spring: { front: require('../assets/pixel/farm_front_t2_spring.webp'), night: require('../assets/pixel/farm_night_t2_spring.webp') },
     autumn: { front: require('../assets/pixel/farm_front_t2_autumn.webp'), night: require('../assets/pixel/farm_night_t2_autumn.webp') },
     winter: { front: require('../assets/pixel/farm_front_t2_winter.webp'), night: require('../assets/pixel/farm_night_t2_winter.webp') },
   },
   {
     green: { front: require('../assets/pixel/farm_front_t3.webp'), night: require('../assets/pixel/farm_night_t3.webp') },
+    spring: { front: require('../assets/pixel/farm_front_t3_spring.webp'), night: require('../assets/pixel/farm_night_t3_spring.webp') },
     autumn: { front: require('../assets/pixel/farm_front_t3_autumn.webp'), night: require('../assets/pixel/farm_night_t3_autumn.webp') },
     winter: { front: require('../assets/pixel/farm_front_t3_winter.webp'), night: require('../assets/pixel/farm_night_t3_winter.webp') },
   },
@@ -638,21 +643,25 @@ export const farmTiers = [
 const hanokTiers = [
   {
     green: { front: require('../assets/pixel/farm_front_hanok_t0.webp'), night: require('../assets/pixel/farm_night_hanok_t0.webp') },
+    spring: { front: require('../assets/pixel/farm_front_hanok_t0_spring.webp'), night: require('../assets/pixel/farm_night_hanok_t0_spring.webp') },
     autumn: { front: require('../assets/pixel/farm_front_hanok_t0_autumn.webp'), night: require('../assets/pixel/farm_night_hanok_t0_autumn.webp') },
     winter: { front: require('../assets/pixel/farm_front_hanok_t0_winter.webp'), night: require('../assets/pixel/farm_night_hanok_t0_winter.webp') },
   },
   {
     green: { front: require('../assets/pixel/farm_front_hanok_t1.webp'), night: require('../assets/pixel/farm_night_hanok_t1.webp') },
+    spring: { front: require('../assets/pixel/farm_front_hanok_t1_spring.webp'), night: require('../assets/pixel/farm_night_hanok_t1_spring.webp') },
     autumn: { front: require('../assets/pixel/farm_front_hanok_t1_autumn.webp'), night: require('../assets/pixel/farm_night_hanok_t1_autumn.webp') },
     winter: { front: require('../assets/pixel/farm_front_hanok_t1_winter.webp'), night: require('../assets/pixel/farm_night_hanok_t1_winter.webp') },
   },
   {
     green: { front: require('../assets/pixel/farm_front_hanok_t2.webp'), night: require('../assets/pixel/farm_night_hanok_t2.webp') },
+    spring: { front: require('../assets/pixel/farm_front_hanok_t2_spring.webp'), night: require('../assets/pixel/farm_night_hanok_t2_spring.webp') },
     autumn: { front: require('../assets/pixel/farm_front_hanok_t2_autumn.webp'), night: require('../assets/pixel/farm_night_hanok_t2_autumn.webp') },
     winter: { front: require('../assets/pixel/farm_front_hanok_t2_winter.webp'), night: require('../assets/pixel/farm_night_hanok_t2_winter.webp') },
   },
   {
     green: { front: require('../assets/pixel/farm_front_hanok_t3.webp'), night: require('../assets/pixel/farm_night_hanok_t3.webp') },
+    spring: { front: require('../assets/pixel/farm_front_hanok_t3_spring.webp'), night: require('../assets/pixel/farm_night_hanok_t3_spring.webp') },
     autumn: { front: require('../assets/pixel/farm_front_hanok_t3_autumn.webp'), night: require('../assets/pixel/farm_night_hanok_t3_autumn.webp') },
     winter: { front: require('../assets/pixel/farm_front_hanok_t3_winter.webp'), night: require('../assets/pixel/farm_night_hanok_t3_winter.webp') },
   },
@@ -673,10 +682,15 @@ export const auctionHall = require('../assets/pixel/auction_hall.png')
 export const auctionTheater = require('../assets/pixel/auction_theater.png')
 /** 어장 연못의 물만 하얗게 칠한 가림판 (노을에 물빛을 물들인다). */
 export const pondWater = require('../assets/pixel/pond_water.webp')
-export type Scene = keyof typeof scenes
+/** 소품 (창고 · 먼 섬 · 나무 · 풀포기) 의 계절 그림: 봄 · 여름은 같은 그림. */
+export type Scene = 'green' | 'autumn' | 'winter'
 export const sceneOf = (season: string): Scene => (season === '가을' ? 'autumn' : season === '겨울' ? 'winter' : 'green')
+/** 섬 배경의 계절 그림: 봄은 따로 (꽃 핀 나무 · 연두 잔디 · 들꽃). */
+export type Look = Scene | 'spring'
+export const lookOf = (season: string): Look => (season === '봄' ? 'spring' : sceneOf(season))
 export const orchardScenes = {
   green: { front: require('../assets/pixel/orchard_front.webp'), night: require('../assets/pixel/orchard_night.webp') },
+  spring: { front: require('../assets/pixel/orchard_front_spring.webp'), night: require('../assets/pixel/orchard_night_spring.webp') },
   autumn: { front: require('../assets/pixel/orchard_front_autumn.webp'), night: require('../assets/pixel/orchard_night_autumn.webp') },
   winter: { front: require('../assets/pixel/orchard_front_winter.webp'), night: require('../assets/pixel/orchard_night_winter.webp') },
 }
@@ -736,11 +750,13 @@ export const bridgeIn = {
 /** 목장섬 (과수원처럼 뒤집은 그림) · 어장섬. */
 export const ranchScenes = {
   green: { front: require('../assets/pixel/ranch_front.webp'), night: require('../assets/pixel/ranch_night.webp') },
+  spring: { front: require('../assets/pixel/ranch_front_spring.webp'), night: require('../assets/pixel/ranch_night_spring.webp') },
   autumn: { front: require('../assets/pixel/ranch_front_autumn.webp'), night: require('../assets/pixel/ranch_night_autumn.webp') },
   winter: { front: require('../assets/pixel/ranch_front_winter.webp'), night: require('../assets/pixel/ranch_night_winter.webp') },
 }
 export const fisheryScenes = {
   green: { front: require('../assets/pixel/fishery_front.webp'), night: require('../assets/pixel/fishery_night.webp') },
+  spring: { front: require('../assets/pixel/fishery_front_spring.webp'), night: require('../assets/pixel/fishery_night_spring.webp') },
   autumn: { front: require('../assets/pixel/fishery_front_autumn.webp'), night: require('../assets/pixel/fishery_night_autumn.webp') },
   winter: { front: require('../assets/pixel/fishery_front_winter.webp'), night: require('../assets/pixel/fishery_night_winter.webp') },
 }
@@ -757,26 +773,31 @@ export const trapStrip = require('../assets/pixel/trap.png')
 /** 광산섬 배경. */
 export const mineScenes = {
   green: { front: require('../assets/pixel/mine_front.webp'), night: require('../assets/pixel/mine_night.webp') },
+  spring: { front: require('../assets/pixel/mine_front_spring.webp'), night: require('../assets/pixel/mine_night_spring.webp') },
   autumn: { front: require('../assets/pixel/mine_front_autumn.webp'), night: require('../assets/pixel/mine_night_autumn.webp') },
   winter: { front: require('../assets/pixel/mine_front_winter.webp'), night: require('../assets/pixel/mine_night_winter.webp') },
 }
 export const millScenes = {
   green: { front: require('../assets/pixel/mill_front.webp'), night: require('../assets/pixel/mill_night.webp') },
+  spring: { front: require('../assets/pixel/mill_front_spring.webp'), night: require('../assets/pixel/mill_night_spring.webp') },
   autumn: { front: require('../assets/pixel/mill_front_autumn.webp'), night: require('../assets/pixel/mill_night_autumn.webp') },
   winter: { front: require('../assets/pixel/mill_front_winter.webp'), night: require('../assets/pixel/mill_night_winter.webp') },
 }
 export const castleScenes = {
   green: { front: require('../assets/pixel/castle_front.webp'), night: require('../assets/pixel/castle_night.webp') },
+  spring: { front: require('../assets/pixel/castle_front_spring.webp'), night: require('../assets/pixel/castle_night_spring.webp') },
   autumn: { front: require('../assets/pixel/castle_front_autumn.webp'), night: require('../assets/pixel/castle_night_autumn.webp') },
   winter: { front: require('../assets/pixel/castle_front_winter.webp'), night: require('../assets/pixel/castle_night_winter.webp') },
 }
 export const villageScenes = {
   green: { front: require('../assets/pixel/village_front.webp'), night: require('../assets/pixel/village_night.webp') },
+  spring: { front: require('../assets/pixel/village_front_spring.webp'), night: require('../assets/pixel/village_night_spring.webp') },
   autumn: { front: require('../assets/pixel/village_front_autumn.webp'), night: require('../assets/pixel/village_night_autumn.webp') },
   winter: { front: require('../assets/pixel/village_front_winter.webp'), night: require('../assets/pixel/village_night_winter.webp') },
 }
 export const marketScenes = {
   green: { front: require('../assets/pixel/market_front.webp'), night: require('../assets/pixel/market_night.webp') },
+  spring: { front: require('../assets/pixel/market_front_spring.webp'), night: require('../assets/pixel/market_night_spring.webp') },
   autumn: { front: require('../assets/pixel/market_front_autumn.webp'), night: require('../assets/pixel/market_night_autumn.webp') },
   winter: { front: require('../assets/pixel/market_front_winter.webp'), night: require('../assets/pixel/market_night_winter.webp') },
 }
@@ -839,9 +860,24 @@ export const rockStrips = {
 /** 광장섬 배경. 낮 그림에는 건물이 없고(따로 얹는다), 밤 그림에는 있다. */
 export const plazaScenes = {
   green: { front: require('../assets/pixel/plaza_front.webp'), night: require('../assets/pixel/plaza_night.webp') },
+  spring: { front: require('../assets/pixel/plaza_front_spring.webp'), night: require('../assets/pixel/plaza_night_spring.webp') },
   autumn: { front: require('../assets/pixel/plaza_front_autumn.webp'), night: require('../assets/pixel/plaza_night_autumn.webp') },
   winter: { front: require('../assets/pixel/plaza_front_winter.webp'), night: require('../assets/pixel/plaza_night_winter.webp') },
 }
+/** 섬 배경 한 장: 낮 · 밤. */
+type IsleArt = { front: number; night: number }
+/** 한 섬의 계절 그림. 봄이 없으면 여름 그림을 쓴다. */
+export type IsleSeasons = Record<Scene, IsleArt> & { spring?: IsleArt }
+const WEST_ISLES: Record<Exclude<Island, 'farm'>, IsleSeasons> = { orchard: orchardScenes, plaza: plazaScenes, ranch: ranchScenes, fishery: fisheryScenes, mine: mineScenes, mill: millScenes, castle: castleScenes, village: villageScenes, market: marketScenes }
+/** 테마마다 다시 그린 섬 (농장은 farmTheme 의 집 단계). 아직 안 그린 섬은 기본(서양) 그림. */
+const THEMED_ISLES: Partial<Record<ThemeId, Partial<Record<Exclude<Island, 'farm'>, IsleSeasons>>>> = {}
+/** 이 테마 · 집 단계에서 섬의 계절 그림. */
+export function isleSeasons(island: Island, theme?: ThemeId, tier = 0): IsleSeasons {
+  if (island === 'farm') return themeArt(theme).tiers[tier]
+  return THEMED_ISLES[theme ?? 'west']?.[island] ?? WEST_ISLES[island]
+}
+/** 계절 그림에서 이 철의 한 장. */
+export const isleLook = (s: IsleSeasons, look: Look): IsleArt => s[look] ?? s.green
 /** 광장 사람들 16×24px, 6프레임 (0~3 걷기, 4~5 제자리). */
 export const folk = {
   knight: require('../assets/pixel/folk_knight.png'),

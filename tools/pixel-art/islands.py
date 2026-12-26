@@ -49,11 +49,11 @@ for name, (flip, windows, drops) in SCENES.items():
     seasons.H = src.shape[0]
     land = Land(src, None, pockets=() if name in ('castle', 'village', 'market') else (BRIDGE,), sky_ref=name == 'castle', top=up)
     alpha = np.where(land.sky, 0, 255)
-    for season, g in (('', land.farm), ('_autumn', land.autumn([], drops, (100, 380, 96 + up, 204 + up))), ('_winter', land.winter())):
+    for season, g in (('', land.farm), ('_spring', land.spring()), ('_autumn', land.autumn([], drops, (100, 380, 96 + up, 204 + up))), ('_winter', land.winter())):
         save(np.dstack([g, alpha]), f'{name}_front{season}', flip)
         night = land.night(g, windows)
         save(np.dstack([night, alpha]), f'{name}_night{season}', flip)
-        if name == 'fishery':
+        if name == 'fishery' and season != '_spring':
             # 섬 안쪽의 다리 (그림 왼쪽 0~60px): 광장 오른쪽, 과수원 왼쪽에 덧대어 새 섬으로 잇는다.
             for dark, src in (('', g), ('_night', night)):
                 band = np.dstack([src, alpha])[106:152, 0:61]

@@ -26,7 +26,7 @@ def save(g, name, k=4):
 land = Land(np.array(Image.open(src).convert('RGB')).astype(int), water=None, pockets=((0, 120, 61, 141),))
 WINDOWS = ((227, 45, 5, 5),)
 DROPS = [(150, 100, 0), (240, 100, 1), (330, 100, 2), (150, 160, 1), (240, 160, 2), (330, 160, 0)]
-for name, g in (('', land.farm), ('_autumn', land.autumn([], DROPS, None)), ('_winter', land.winter())):
+for name, g in (('', land.farm), ('_spring', land.spring()), ('_autumn', land.autumn([], DROPS, None)), ('_winter', land.winter())):
     solid = np.where(land.sky, 0, 255)  # 하늘은 sky.webp 가 따로 있다
     save(np.dstack([g, solid]).astype(np.uint8), f'orchard_front{name}')
     save(np.dstack([land.night(g, WINDOWS), solid]).astype(np.uint8), f'orchard_night{name}')

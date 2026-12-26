@@ -282,7 +282,7 @@ work = Path(sys.argv[2]) if len(sys.argv) > 2 else None
 LAMPS = ((204, 161, 5, 5), (272, 161, 5, 5))
 # 불 켜지는 창 (shops.png 안의 자리)
 LIT = {'auction': ((290, 99, 4, 8), (302, 99, 4, 8), (266, 100, 2, 4), (331, 100, 2, 4)), 'shop': ((33, 110, 18, 11), (75, 110, 12, 8), (59, 111, 6, 6)), 'tools': ((168, 108, 2, 4), (148, 118, 12, 8)), 'fountain': ()}
-for name, g in (('', land.farm), ('_autumn', land.autumn([], DROPS, (100, 380, 106, 203))), ('_winter', land.winter())):
+for name, g in (('', land.farm), ('_spring', land.spring(keep=(100, 380, 106, 203))), ('_autumn', land.autumn([], DROPS, (100, 380, 106, 203))), ('_winter', land.winter())):
     def put(arr, suffix):
         im = Image.fromarray(np.dstack([arr, np.where(land.sky, 0, 255)]).astype(np.uint8), 'RGBA')
         im.resize((1920, 1080), Image.NEAREST).save(out / f'plaza{suffix}.webp', lossless=True, method=6)

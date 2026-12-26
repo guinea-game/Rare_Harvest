@@ -9,7 +9,8 @@ import type { Friend, PersonId } from '../game/friends'
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { interpolate, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
-import { folk, loops, type FolkId, plazaArt, plazaCoins, plazaFesta, plazaLife, plazaScenes, type Scene } from '../assets'
+import { folk, loops, type FolkId, plazaArt, plazaCoins, plazaFesta, plazaLife, type Scene } from '../assets'
+import { IsleFront } from './IsleLook'
 import type { SkinId } from '../game/shop'
 import { FOLK_ERRAND, FOLK_LINES, folkLine, type Errand, type FolkTalk } from '../game/folk'
 import type { FarmGame } from '../game/useFarmGame'
@@ -203,7 +204,7 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
       <Backdrop island="plaza" scene={scene} cx={cx} cy={cy} open={{ right: fishery }} />
       <View style={frame} pointerEvents="none">
         <SkyLife rain={rain} />
-        <Image source={plazaScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
+        <IsleFront island="plaza" />
         <Breeze island="plaza" scene={scene} rain={rain} />
       </View>
       <Walker cx={cx} cy={cy} route={ROUTES.plaza} skin={skin} />

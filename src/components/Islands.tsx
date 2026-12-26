@@ -5,7 +5,8 @@ import type { PersonId } from '../game/friends'
 import { Pressable, StyleSheet, TextInput, View } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
-import { animalWalks, fisheryScenes, loops, mineScenes, ranchScenes, rockStrips, type Scene } from '../assets'
+import { animalWalks, loops, rockStrips, type Scene } from '../assets'
+import { IsleFront } from './IsleLook'
 import { FISH, FISHERY_LEVEL, FISHERY_PRICE, FRY, FRY_IDS, POND_CAP, POND_START, pondCount, type FryId } from '../game/fishery'
 import { MAX_STAMINA } from '../game/data'
 import { MINE_LEVEL, MINE_PRICE, ORES, ORE_IDS, ROCK_HP, type Rock } from '../game/mine'
@@ -123,7 +124,7 @@ export function Fishery({ g, scene, cx, cy, disabled, onBag, onPond, onFriend }:
       <Backdrop island="fishery" scene={scene} cx={cx} cy={cy} open={{ right: g.extras.mine.open }} />
       <View style={frame} pointerEvents="none">
         <SkyLife rain={g.rain} />
-        <Image source={fisheryScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
+        <IsleFront island="fishery" />
         <Breeze island="fishery" scene={scene} rain={g.rain} />
       </View>
       <PondLight cx={cx} cy={cy} />
@@ -243,7 +244,7 @@ export function Mine({ g, scene, cx, cy, disabled, onBag, onFriend }: { onFriend
       <Backdrop island="mine" scene={scene} cx={cx} cy={cy} />
       <View style={frame} pointerEvents="none">
         <SkyLife rain={g.rain} />
-        <Image source={mineScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
+        <IsleFront island="mine" />
         <Breeze island="mine" scene={scene} rain={g.rain} />
       </View>
       <IsleBarn cx={cx} cy={cy} x={158} bottom={94} scene={scene} onPress={onBag} />
@@ -374,7 +375,7 @@ export function Ranch({ g, scene, cx, cy, disabled, onBag, onBuy, onPen, onFrien
       <Backdrop island="ranch" scene={scene} cx={cx} cy={cy} />
       <View style={frame} pointerEvents="none">
         <SkyLife rain={g.rain} />
-        <Image source={ranchScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
+        <IsleFront island="ranch" />
         <Breeze island="ranch" scene={scene} rain={g.rain} />
       </View>
       <IsleBarn cx={cx} cy={cy} x={285} bottom={88} scene={scene} onPress={onBag} />

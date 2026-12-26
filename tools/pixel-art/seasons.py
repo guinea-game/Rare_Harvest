@@ -16,6 +16,15 @@ KIND = {
     'PETAL': 'ffd0e4 ffb82e',
 }
 
+# 봄 꽃 색 (그늘 · 몸 · 빛): 서양 사과꽃 · 한옥 진달래 · 일본 벚꽃 · 중국 복사꽃 · 사막 협죽도.
+BLOSSOM = {
+    'west': ('#d880a0', '#ffc4d8', '#fff0f4'),
+    'hanok': ('#b02868', '#e85a9a', '#ffa8cc'),
+    'wa': ('#d87898', '#ffb8d0', '#ffe8f0'),
+    'chinese': ('#c83a5a', '#f47a90', '#ffc0c8'),
+    'desert': ('#c8306a', '#f070a0', '#ffd0e0'),
+}
+
 
 class Land:
     def __init__(self, farm, water, pockets=(), sky_ref=False, top=0):
@@ -79,6 +88,44 @@ class Land:
             if 2 < x < W - 3 and 60 + self.top < y < 206 + self.top and not (keep and keep[0] < x < keep[1] and keep[2] < y < keep[3]) and self.TURF[y, x] and self.TURF[y, x + 1] and self.bright[y, x] > 0.75:
                 ramp = rnd.choice(tones)
                 g[y, x], g[y, x + 1] = rgb(ramp[2]), rgb(ramp[3])
+        return g
+
+    def spring(self, flower=None, keep=None, seed=21):
+        """봄: 연두 잔디, 새잎, 나무마다 꽃송이, 들꽃. flower: 꽃 색 (그늘 · 몸 · 빛), 테마마다 다르다 (BLOSSOM)."""
+        flower = flower or BLOSSOM['west']
+        g = self.farm.copy()
+        self.paint(g, self.TURF, ('#3c7a2c', '#5ea83a', '#86cc4c', '#aee462', '#ccf07a', '#e6fa9e'), 0.28, 0.9)
+        self.paint(g, self.LEAF, ('#2a5a30', '#3f8f3e', '#5cb44c', '#86d25a', '#b4ea78'), 0.2, 0.8)
+        yy, xx = np.mgrid[0:H, 0:W]
+        # 꽃송이: 4px 칸마다 반쯤 3x3 덩어리 (가운데 빛, 아래 그늘).
+        ox = xx + (yy // 4 % 2) * 2
+        cx, cy = ox // 4, yy // 4
+        pick = ((cx * 73856093) ^ (cy * 19349663) ^ seed) % 100 < 52
+        inner = (ox % 4 < 3) & (yy % 4 < 3)
+        near = self.LEAF | np.roll(self.LEAF, 1, 0) | np.roll(self.LEAF, -1, 0) | np.roll(self.LEAF, 1, 1) | np.roll(self.LEAF, -1, 1)
+        # 나무에 달린 열매 (잎에 둘러싸인 빨강 · 주황)는 봄엔 꽃이다.
+        r, g_, b = self.farm[..., 0], self.farm[..., 1], self.farm[..., 2]
+        fruit = (r > 120) & (r > g_ * 1.6) & (b < 130) & ~self.ROOF & ~self.sky
+        leafy = sum(np.roll(np.roll(self.LEAF, dy, 0), dx, 1).astype(int) for dy in (-3, 0, 3) for dx in (-3, 0, 3)) >= 4
+        fruit &= leafy
+        bloom = (self.LEAF & pick & inner & (self.bright > 0.28)) | fruit
+        ramp = np.array([rgb(c) for c in flower])
+        t = np.where(yy % 4 == 2, 0, np.where((ox % 4 == 1) & (yy % 4 == 1), 2, 1))
+        t = np.where(self.bright < 0.4, np.minimum(t, 1), t)
+        g[bloom] = ramp[t[bloom]]
+        g[fruit] = ramp[1]
+        _ = near
+        rnd = random.Random(seed)
+        wild = (*flower[1:], '#ffffff', '#ffe066')
+        for _ in range(420):
+            x, y = rnd.randrange(3, W - 4), rnd.randrange(64 + self.top, 206 + self.top)
+            if keep and keep[0] < x < keep[1] and keep[2] < y < keep[3]:
+                continue
+            if self.TURF[y, x] and self.TURF[y, x + 1] and self.bright[y, x] > 0.62:
+                c = rgb(rnd.choice(wild))
+                g[y, x] = c
+                if rnd.random() < 0.5:
+                    g[y, x + 1] = c
         return g
 
     def winter(self):

@@ -1,10 +1,10 @@
 // 동료 마을섬: 요리사의 주방 · 포션 공방 · 레시피 서재 · 동료 집. 요리사와 연구가가 마을을 걸어 다닌다.
 
 import { Breeze } from './Breeze'
-import { Image } from 'expo-image'
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { palWalks, villageScenes, type Scene } from '../assets'
+import { palWalks, type Scene } from '../assets'
+import { IsleFront } from './IsleLook'
 import {
   ALCHEMIST_LEVEL,
   BATCH_MAX,
@@ -106,7 +106,7 @@ export function Village({ g, scene, cx, cy, disabled, onOpen }: { g: FarmGame; s
       <Backdrop island="village" scene={scene} cx={cx} cy={cy} />
       <View style={frame} pointerEvents="none">
         <SkyLife rain={g.rain} />
-        <Image source={villageScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
+        <IsleFront island="village" />
         <Breeze island="village" scene={scene} rain={g.rain} />
       </View>
       {BUILDINGS.map((b) => {

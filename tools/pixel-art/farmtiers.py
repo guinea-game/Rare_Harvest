@@ -68,7 +68,7 @@ for t in (1, 2, 3):
     if t in ROOFS: mend_roofs(land, np.array(Image.open(here / f'farm-scene/farm_t{t}.png').convert('RGB')).astype(int), ROOFS[t])
     solid = np.where(land.sky, 0, 255)
     autumn = land.autumn(TREES[t], TREES[t] + [(60, 150, 0), (420, 165, 1), (130, 196, 2), (350, 196, 0)], (120, 360, 100, 180))
-    for name, scene in (('', land.farm), ('_autumn', autumn), ('_winter', land.winter())):
+    for name, scene in (('', land.farm), ('_spring', land.spring(keep=(120, 360, 100, 180))), ('_autumn', autumn), ('_winter', land.winter())):
         save(np.dstack([scene, solid]), f'farm_front_t{t}{name}')
         save(np.dstack([land.night(scene, WINDOWS[t]), solid]), f'farm_night_t{t}{name}')
 print('farm tiers →', out)

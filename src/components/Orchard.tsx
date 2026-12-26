@@ -5,7 +5,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { Pressable, ScrollView, StyleSheet, View, type GestureResponderEvent } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
-import { fruitDrops, orchardScenes, treeArt, treeSceneOf, treeSpots, treeStumps, type Scene } from '../assets'
+import { fruitDrops, treeArt, treeSceneOf, treeSpots, treeStumps, type Scene } from '../assets'
+import { IsleFront } from './IsleLook'
 import { GRADES, type Grade, type SpriteName } from '../game/data'
 import { FRUITS, FRUIT_AT, ORCHARD_LEVEL, ORCHARD_PRICE, TREE_DAYS, canPrune, needsDig, fruitTotal, isRipe, treeExpansion, type FruitId, type Tree } from '../game/orchard'
 import { TREE_FLOAT, type FarmGame, type Float } from '../game/useFarmGame'
@@ -329,7 +330,7 @@ export function Orchard({ g, scene, cx, cy, disabled, tool, onBag, onExpand, loc
       <Backdrop island="orchard" scene={scene} cx={cx} cy={cy} open={{ left: g.extras.ranch.open }} />
       <View style={frame} pointerEvents="none">
         <SkyLife rain={g.rain} />
-        <Image source={orchardScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
+        <IsleFront island="orchard" />
         <Breeze island="orchard" scene={scene} rain={g.rain} />
         {!g.rain && scene !== 'winter' && <Butterflies />}
       </View>

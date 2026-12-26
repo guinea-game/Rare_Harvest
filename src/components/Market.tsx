@@ -9,7 +9,8 @@ import type { PersonId } from '../game/friends'
 import { Image } from 'expo-image'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { folk, honorArt, marketScenes, type Scene } from '../assets'
+import { folk, honorArt, type Scene } from '../assets'
+import { IsleFront } from './IsleLook'
 import { TASTE_NAME, freshLeft, recipeOf, type RecipeId } from '../game/companions'
 import { MARKET_LEVEL, MARKET_PRICE, PRICES, SHELF_MAX, SKILL_NAME, WORKERS, WORK_DAYS, cashMax, shelfPrice, workerOf } from '../game/market'
 import type { FarmGame } from '../game/useFarmGame'
@@ -65,7 +66,7 @@ export function Market({ g, scene, cx, cy, disabled, onOpen, gilded, onFriend }:
       <Backdrop island="market" scene={scene} cx={cx} cy={cy} />
       <View style={frame} pointerEvents="none">
         <SkyLife rain={g.rain} />
-        <Image source={marketScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
+        <IsleFront island="market" />
         <Breeze island="market" scene={scene} rain={g.rain} />
       </View>
       {gilded && STALL_X.map((x) => <Image key={x} source={honorArt.awning} contentFit="fill" pointerEvents="none" style={{ position: 'absolute', ...at(cx, cy, x - 30, 98), width: 60 * PX, height: 10 * PX }} />)}

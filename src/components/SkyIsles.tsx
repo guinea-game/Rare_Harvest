@@ -10,7 +10,8 @@ import type { PersonId } from '../game/friends'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
-import { balloonArt, castleScenes, machineStrips, millScenes, royalWalks, sails, type Scene } from '../assets'
+import { balloonArt, machineStrips, royalWalks, sails, type Scene } from '../assets'
+import { IsleFront } from './IsleLook'
 import { CASTLE_LEVEL, CASTLE_PRICE, DECREE_DAYS, RANKS, ROYALS, rankOf, royalAsk, type Decree, type Need, type Royal } from '../game/castle'
 import { GRADES, PRODUCE, gradeId, type SpriteName } from '../game/data'
 import { ARTISANS, MACHINES, MACHINE_IDS, MILL_BATCH, MILL_LEVEL, MILL_PRICE, RECIPES, type MachineId, type Stuff } from '../game/mill'
@@ -100,7 +101,7 @@ export function Mill({ g, scene, cx, cy, disabled, onMachine, onFriend }: { onFr
       <Backdrop island="mill" scene={scene} cx={cx} cy={cy} />
       <View style={frame} pointerEvents="none">
         <SkyLife rain={g.rain} />
-        <Image source={millScenes[scene].front} contentFit="fill" style={StyleSheet.absoluteFill} />
+        <IsleFront island="mill" />
         <Breeze island="mill" scene={scene} rain={g.rain} />
       </View>
       <PixelStrip {...sails.day} fps={storm ? 12 : 5} loop style={{ position: 'absolute', left: hub.left, top: hub.top }} />
@@ -263,7 +264,7 @@ export function Castle({ g, scene, cx, cy, disabled, onDecree, onFriend }: { g: 
       <View style={frame} pointerEvents="none">
         <SkyLife rain={g.rain} />
         {/* 성이 장면보다 높아서 그림이 위로 CASTLE_UP 만큼 더 길다. */}
-        <Image source={castleScenes[scene].front} contentFit="fill" style={{ position: 'absolute', left: 0, right: 0, top: -CASTLE_UP, height: BG_H + CASTLE_UP }} />
+        <IsleFront island="castle" style={{ position: 'absolute', left: 0, right: 0, top: -CASTLE_UP, height: BG_H + CASTLE_UP }} />
         <Breeze island="castle" scene={scene} rain={g.rain} />
       </View>
       <Gate g={g} cx={cx} cy={cy} onFriend={onFriend} />
