@@ -1,4 +1,4 @@
-// 상점 테마 미리보기: 그 테마의 섬 사진 다섯 장 (농장 대저택 · 마을 · 시장 · 광장 밤 · 궁궐) 을 넘겨 본다. 판매는 곧.
+// 상점 테마 미리보기: 그 테마의 성섬 (궁궐) 을 봄 · 여름 · 가을 · 겨울 · 밤으로 넘겨 본다. 판매는 곧.
 import { Image } from 'expo-image'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
@@ -10,12 +10,14 @@ import T from './T'
 
 export type Shot = { source: number; night: boolean; caption: string }
 const SHOTS: { island: Island; look: Look; night?: boolean; tier?: number; caption: string }[] = [
-  { island: 'farm', look: 'spring', tier: 3, caption: '농장 · 공작의 대저택 · 봄' },
-  { island: 'village', look: 'autumn', caption: '동료 마을 · 가을' },
-  { island: 'market', look: 'winter', caption: '시장섬 · 겨울' },
-  { island: 'plaza', look: 'green', night: true, caption: '광장 · 밤' },
-  { island: 'castle', look: 'green', caption: '성섬' },
+  { island: 'castle', look: 'green', caption: '성섬 · 여름' },
+  { island: 'castle', look: 'spring', caption: '성섬 · 봄' },
+  { island: 'castle', look: 'autumn', caption: '성섬 · 가을' },
+  { island: 'castle', look: 'winter', caption: '성섬 · 겨울' },
+  { island: 'castle', look: 'green', night: true, caption: '성섬 · 밤' },
 ]
+/** 성섬 그림 비율 (위로 늘린 그림 480×382). */
+const RATIO = 382 / 480
 
 /** 테마의 미리보기 사진들 (섬 그림을 하늘색 · 밤하늘 위에 얹는다). */
 export const themeShots = (theme: ThemeId): Shot[] =>
@@ -24,10 +26,10 @@ export const themeShots = (theme: ThemeId): Shot[] =>
     return { source: s.night ? art.night : art.front, night: !!s.night, caption: s.caption }
   })
 
-/** 사진 한 장 (16:9). */
+/** 사진 한 장 (성섬 비율).  */
 export function ThemeShot({ shot, width }: { shot: Shot; width: number }) {
   return (
-    <View style={[styles.shot, { width, height: Math.round((width * 9) / 16), backgroundColor: shot.night ? '#141a4c' : '#7cc4f6' }]}>
+    <View style={[styles.shot, { width, height: Math.round(width * RATIO), backgroundColor: shot.night ? '#141a4c' : '#7cc4f6' }]}>
       <Image source={shot.source} contentFit="contain" style={StyleSheet.absoluteFill} />
     </View>
   )
@@ -41,7 +43,7 @@ export function ThemePreview({ theme, onClose }: { theme: ThemeId; onClose: () =
     <Modal maxWidth={520} onClose={onClose}>
       <T bold style={styles.title}>{THEMES[theme].name}</T>
       <View>
-        <ThemeShot shot={shots[i]} width={460} />
+        <ThemeShot shot={shots[i]} width={380} />
         <Pressable onPress={() => go(-1)} accessibilityRole="button" accessibilityLabel="이전 사진" style={[styles.arrow, { left: 4 }]}>
           <T bold style={styles.arrowText}>‹</T>
         </Pressable>
