@@ -37,6 +37,16 @@ for t in THEMES:
         plain = ', '.join(f"{n}: {req(f'plaza_{n}_{t}.png')}" for n in names)
         winter = ', '.join(f"{n}: {req(f'plaza_{n}_{t}_winter.png')}" for n in names)
         plazas.append(f'  {t}: {{ plain: {{ {plain} }}, winter: {{ {winter} }} }},')
+fars = []
+for t in THEMES:
+    rows = []
+    for isle in ('castle', 'mill', 'home'):
+        names = [(key, f'isle_{isle}_{t}{suf}') for key, suf in (('green', ''), ('autumn', '_autumn'), ('winter', '_winter'))]
+        if all((pix / f'{n}.webp').exists() and (pix / f'{n}_night.webp').exists() for _, n in names):
+            rows.append(f'    {isle}: {{ ' + ', '.join(f"{key}: {{ day: {req(n + '.webp')}, night: {req(n + '_night.webp')} }}" for key, n in names) + ' },')
+    if len(rows) == 3:
+        fars.append(f'  {t}: {{\n' + '\n'.join(rows) + '\n  },')
+lines += ['export const THEMED_FAR = {', *fars, '}', '']
 lines += ['export const THEMED_ISLES = {', *isles, '}', '', 'export const THEMED_FARM = {', *farms, '}', '', 'export const THEMED_PLAZA = {', *plazas, '}', '']
 (here / '../../src/themeAssets.ts').write_text('\n'.join(lines), encoding='utf-8')
 print('themeAssets.ts:', len(isles), 'themes of isles,', len(farms), 'farm sets,', len(plazas), 'plaza sets')

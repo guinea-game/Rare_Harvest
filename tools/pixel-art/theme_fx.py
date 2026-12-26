@@ -13,7 +13,8 @@ def masks(path, farm, sky, up=0):
     r, g, b = m[..., 0], m[..., 1], m[..., 2]
     roof = changed & (r > 90) & (b > 90) & (g < 0.55 * np.minimum(r, b)) & ~sky
     fr, fg, fb = farm[..., 0], farm[..., 1], farm[..., 2]
-    paper = changed & ~roof & (fr > 200) & (fg > 190) & (fb > 150) & ~sky
+    lamp = (r > 170) & (g > 120) & (b < 0.75 * g) & (np.abs(r - g) < 90) & (fr > fg + 40)   # 가림판 노랑 · 원본 붉은 등
+    paper = changed & ~roof & (((fr > 200) & (fg > 190) & (fb > 150)) | lamp) & ~sky
     return roof, paper
 
 

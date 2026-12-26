@@ -2,6 +2,7 @@
 
 글씨와 종이에 붙는 의뢰 작물은 게임이 얹는다 (src/components/Farmyard.tsx, Signpost.tsx).
 """
+from soften import soften
 import math
 import sys
 from pathlib import Path
@@ -60,7 +61,7 @@ def save(name, art, pal):
         for x, ch in enumerate(row):
             if ch != '.':
                 im.putpixel((x, y), (*bytes.fromhex(pal[ch]), 255))
-    im = im.resize((w * SCALE, h * SCALE), Image.NEAREST)
+    im = soften(im).resize((w * SCALE, h * SCALE), Image.NEAREST)   # 검은 외곽선 없이 (soften.py)
     im.quantize(255, method=Image.Quantize.FASTOCTREE).save(Path(sys.argv[1]) / f'{name}.png', optimize=True)
     if len(sys.argv) > 2:
         im.save(Path(sys.argv[2]) / f'{name}.png')

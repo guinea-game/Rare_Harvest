@@ -4,6 +4,7 @@
 계절 꾸밈 (한 장): 봄 꽃 아치 36×40, 여름 파라솔 32×36, 가을 허수아비 · 호박 등불 36×36, 겨울 트리 · 눈사람 36×44.
 모두 8배로 키워 저장.
 """
+from soften import soften
 import sys
 from pathlib import Path
 from PIL import Image
@@ -64,6 +65,8 @@ class Pic:
 
 
 def save(im, name, k=8):
+    if name.startswith('festa_'):
+        im = soften(im)   # 축제 장식: 검은 외곽선 없이
     im.resize((im.width * k, im.height * k), Image.NEAREST).save(out / f'{name}.png', optimize=True)
 
 

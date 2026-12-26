@@ -14,6 +14,8 @@ import seasons
 from seasons import BAYER, rgb
 
 out, here = Path(sys.argv[1]), Path(__file__).parent
+# 테마 (세 번째 인자 또는 --theme 없이 여러 개): isles-scene/isles_<테마>.png (+ _mask) 로 멀리 뜬 섬만 만든다.
+THEMES = sys.argv[3:]
 
 
 def save(g, name, ext='webp', k=4):
@@ -23,6 +25,23 @@ def save(g, name, ext='webp', k=4):
 
 
 # ---------- 하늘 ----------
+if THEMES:
+    from theme_fx import masks, icicles, lanterns
+    ISLE_BOX = {'castle': (32, 24, 146, 188), 'mill': (192, 64, 286, 178), 'home': (334, 92, 426, 176)}
+    for t in THEMES:
+        art = np.array(Image.open(here / f'isles-scene/isles_{t}.png').convert('RGB')).astype(int)
+        land = seasons.Land(art, None)
+        land.ROOF, paper = masks(here / f'isles-scene/isles_{t}_mask.png', art, land.sky)
+        solid = np.where(land.sky, 0, 255)
+        haze = lambda g, c, k: g * (1 - k) + np.array(rgb(c)) * k
+        winter = land.winter()
+        icicles(winter, land.ROOF)
+        for season, g in (('', art), ('_autumn', land.autumn([], [(209, 120, 0), (353, 120, 2)], None)), ('_winter', winter)):
+            for dark, im in (('', haze(g, '#a4d6f8', 0.12)), ('_night', haze(lanterns(land.night(g, ()), paper, land.sky), '#1d2763', 0.14))):
+                for name, (x0, y0, x1, y1) in ISLE_BOX.items():
+                    save(np.dstack([im, solid])[y0:y1, x0:x1], f'isle_{name}_{t}{season}{dark}')
+        print('far isles', t)
+    sys.exit(0)
 day = np.array(Image.open(here / 'sky-scene/sky.png').convert('RGB')).astype(int)
 H, W = day.shape[:2]
 save(day, 'sky')

@@ -5,6 +5,7 @@
 import sys
 from pathlib import Path
 from PIL import Image
+from soften import soften
 
 SCALE = 8
 out = Path(sys.argv[1])
@@ -18,7 +19,7 @@ def save(name, art, pal):
         for x, ch in enumerate(row):
             if ch != '.':
                 im.putpixel((x, y), (*bytes.fromhex(pal[ch]), 255))
-    im.resize((w * SCALE, h * SCALE), Image.NEAREST).save(out / f'{name}.png', optimize=True)
+    soften(im).resize((w * SCALE, h * SCALE), Image.NEAREST).save(out / f'{name}.png', optimize=True)   # 검은 외곽선 없이
     print(name, (w, h))
 
 

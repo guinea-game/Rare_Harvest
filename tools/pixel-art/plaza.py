@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 import seasons
+from soften import soften
 from seasons import Land, rgb
 
 out = Path(sys.argv[1])
@@ -450,5 +451,5 @@ def festa_winter():
 
 
 for name, draw in (('spring', festa_spring), ('summer', festa_summer), ('autumn', festa_autumn), ('winter', festa_winter)):
-    save(draw().outline().image(), f'plaza_festa_{name}', 4)
+    save(soften(draw().outline().image()), f'plaza_festa_{name}', 4)   # 검은 외곽선 없이
 print('plaza →', out)

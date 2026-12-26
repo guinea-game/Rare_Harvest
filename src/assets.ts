@@ -2,7 +2,7 @@ import type { SpriteName } from './game/data'
 import type { DogId, SkinId } from './game/shop'
 import type { MedalId } from './game/medal'
 import type { ThemeId } from './game/theme'
-import { THEMED_FARM, THEMED_ISLES as THEMED_ISLES_GEN, THEMED_PLAZA } from './themeAssets'
+import { THEMED_FAR, THEMED_FARM, THEMED_ISLES as THEMED_ISLES_GEN, THEMED_PLAZA } from './themeAssets'
 
 // 픽셀 그림. tools/pixel-art/build.sh 로 만든다. Metro 는 문자열 그대로의 require 만 알아들어서 하나씩 적는다.
 // expo-image 에는 최근접 확대가 없어 원본 1px 을 8px 로 미리 키운 PNG 다 (작물 24px → 192px).
@@ -688,12 +688,18 @@ export const farmTheme = {
   west: { tiers: farmTiers, barn: { green: require('../assets/pixel/barn.png'), autumn: require('../assets/pixel/barn.png'), winter: require('../assets/pixel/barn_winter.png') }, board: require('../assets/pixel/board.png') },
   hanok: { tiers: hanokTiers, barn: { green: require('../assets/pixel/barn_hanok.png'), autumn: require('../assets/pixel/barn_hanok.png'), winter: require('../assets/pixel/barn_hanok_winter.png') }, board: require('../assets/pixel/board_hanok.png') },
 }
+/** 일본풍 · 중국풍 · 사막 창고 · 게시판 (tools/pixel-art/themed_props.py). */
+const THEMED_FARM_PROPS = {
+  wa: { barn: { green: require('../assets/pixel/barn_wa.png'), autumn: require('../assets/pixel/barn_wa.png'), winter: require('../assets/pixel/barn_wa_winter.png') }, board: require('../assets/pixel/board_wa.png') },
+  chinese: { barn: { green: require('../assets/pixel/barn_chinese.png'), autumn: require('../assets/pixel/barn_chinese.png'), winter: require('../assets/pixel/barn_chinese_winter.png') }, board: require('../assets/pixel/board_chinese.png') },
+  desert: { barn: { green: require('../assets/pixel/barn_desert.png'), autumn: require('../assets/pixel/barn_desert.png'), winter: require('../assets/pixel/barn_desert_winter.png') }, board: require('../assets/pixel/board_desert.png') },
+}
 /** 테마의 농장 집 · 창고 · 게시판. 일본풍 · 중국풍 · 사막은 집만 다시 그렸고 (themeAssets.ts) 창고 · 게시판은 기본. */
 export const themeArt = (t: string | undefined) => {
   const k = t ?? 'west'
   if (k in farmTheme) return farmTheme[k as keyof typeof farmTheme]
   const tiers = (THEMED_FARM as Partial<Record<string, typeof farmTiers[number][]>>)[k]
-  return tiers ? { ...farmTheme.west, tiers } : farmTheme.west
+  return tiers ? { ...farmTheme.west, ...THEMED_FARM_PROPS[k as keyof typeof THEMED_FARM_PROPS], tiers } : farmTheme.west
 }
 /** 작위 단계 → 농장 집 단계. */
 export const estateOf = (rank: number) => (rank >= 6 ? 3 : rank >= 4 ? 2 : rank >= 2 ? 1 : 0)
@@ -741,6 +747,8 @@ export const isleArt = {
     winter: { day: require('../assets/pixel/isle_home_winter.webp'), night: require('../assets/pixel/isle_home_winter_night.webp') },
   },
 }
+/** 테마의 먼 섬 셋 (풍차 대신 그림에 그린 물레방아라 날개가 없다). */
+export const farIsleArt = (theme: ThemeId) => (THEMED_FAR as Partial<Record<ThemeId, typeof isleArt>>)[theme] ?? isleArt
 /** 풍차 날개 (90도를 여덟 장에 나눠서 이어진다). */
 const sail = { frames: 8, fps: 5, w: 60, h: 60 }
 /** 테마 풍차섬의 물레방아 바퀴 60×60px, 8장 (축 = 섬 그림 (240, 74)). */

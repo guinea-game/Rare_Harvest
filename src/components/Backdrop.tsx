@@ -2,7 +2,8 @@ import { Image } from 'expo-image'
 import { useContext } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
-import { bridgeIn, deck, isleArt, sails, sky, type Island, type Scene } from '../assets'
+import { bridgeIn, deck, farIsleArt, isleArt, sails, sky, type Island, type Scene } from '../assets'
+import { useIsleLook } from './IsleLook'
 import { BG_H, BG_W, PX, SIDE_W, SKY_UP, snap } from '../theme'
 import { PixelStrip } from './PixelStrip'
 import { SeenIsles } from './seen'
@@ -69,10 +70,11 @@ function FarIsle({ id, x, y, ms, scene, time }: (typeof FAR)[Island][number] & {
   const t = useLoop(ms, !useReducedMotion())
   const bob = useAnimatedStyle(() => ({ transform: [{ translateY: snap(Math.sin(t.value * Math.PI * 2) * 2 * PX) }] }))
   const [w, h] = SIZE[id]
+  const { theme } = useIsleLook()
   return (
     <Animated.View style={[{ position: 'absolute', left: x * PX, top: y * PX, width: w * PX, height: h * PX }, bob]}>
-      <Image source={isleArt[id][scene][time]} contentFit="fill" style={StyleSheet.absoluteFill} />
-      {id === 'mill' && <PixelStrip {...sails[time]} loop style={[{ position: 'absolute' }, SAILS]} />}
+      <Image source={farIsleArt(theme)[id][scene][time]} contentFit="fill" style={StyleSheet.absoluteFill} />
+      {id === 'mill' && theme === 'west' && <PixelStrip {...sails[time]} loop style={[{ position: 'absolute' }, SAILS]} />}
     </Animated.View>
   )
 }
