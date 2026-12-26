@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio'
 import { bgmSound, bgmWinter } from '../assets'
+import { subscribeAdShowing } from '../ads'
 import { VOLUME_STEPS, useSound } from '../game/sound'
 
 /* 지금 계절이 겨울인지: 게임 화면이 알려 주고, 배경음이 따른다. */
@@ -42,6 +43,8 @@ export default function Bgm() {
     apply(player, music, volume)
   }, [player, music, volume, cold])
   useEffect(() => () => player.pause(), [player])
+  // 광고가 떠 있는 동안은 멈췄다가, 닫히면 설정대로 다시.
+  useEffect(() => subscribeAdShowing((on) => (on ? player.pause() : apply(player, music, volume))), [player, music, volume])
 
   return null
 }

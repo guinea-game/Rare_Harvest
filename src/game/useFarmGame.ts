@@ -141,6 +141,7 @@ import { CHAPTERS, chapterNow } from './story'
 import { personName } from './people'
 import { ASK_POINTS, HELLO_POINTS, MAIL_CHANCE, MAIL_MAX, makeMail, pickSender } from './mail'
 import { ATTEND_REWARDS, canAttend, nextAttendDay, rewardText, todayKey, type Reward } from './attendance'
+import { AD_GEMS, AD_STAMINA, adsLeft, countAd, type AdPlace } from './adRewards'
 import { MULE_LOAD, dueMedals, isTribute, medalOf, tributeReward, type Load } from './medal'
 
 
@@ -2624,6 +2625,27 @@ export function useFarmGame() {
   /* ---------- 출석 ---------- */
 
   const attendable = canAttend(extras.attendance, today)
+  /** 보상형 광고: 오늘 이 자리에서 더 볼 수 있는 횟수. */
+  const adLeft = (place: AdPlace) => (place === 'attend' && extras.attendance.last !== today ? 0 : adsLeft(extras.ads, place, today))
+  /** 광고를 끝까지 본 뒤 보상 (횟수를 센다). */
+  const adReward = (place: AdPlace) => {
+    const now = todayKey()
+    setToday(now)
+    if (adsLeft(extras.ads, place, now) <= 0) return
+    setExtras((x) => ({ ...x, ads: countAd(x.ads, place, now) }))
+    if (place === 'stamina') {
+      setStamina((s) => Math.min(MAX_STAMINA, s + AD_STAMINA))
+      flash(`기력이 ${AD_STAMINA} 찼어요!`, { color: '#4f8a2a' })
+    } else if (place === 'gems') {
+      setDiamonds((d) => d + AD_GEMS)
+      flash(`다이아 ${AD_GEMS}개를 받았어요!`, { color: '#3a8ac8' })
+    } else if (place === 'attend' && extras.attendance.last === now) {
+      const r = ATTEND_REWARDS[extras.attendance.day - 1]
+      grant(r)
+      flash(`출석 보상을 한 번 더 받았어요! ${rewardText(r)}`, { color: '#8a5ac0' })
+    }
+    addLog({ day, who: '광고', text: `광고 보상: ${place === 'stamina' ? `기력 +${AD_STAMINA}` : place === 'gems' ? `다이아 ${AD_GEMS}개` : '출석 보상 한 번 더'}`, kind: 'system' })
+  }
   const attend = () => {
     const now = todayKey()
     setToday(now)
@@ -2638,6 +2660,8 @@ export function useFarmGame() {
   }
 
   return {
+    adLeft,
+    adReward,
     butcher,
     festival,
     fest,

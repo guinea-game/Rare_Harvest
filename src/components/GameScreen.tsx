@@ -10,6 +10,8 @@ import * as SplashScreen from 'expo-splash-screen'
 import Animated from 'react-native-reanimated'
 import { type FolkId, estateOf, icons, isleLook, isleSeasons, lookOf, sceneOf, type Island } from '../assets'
 import { IsleLookProvider } from './IsleLook'
+import { AdButton, StaminaAdModal } from './AdButton'
+import { initAds } from '../ads'
 import { pondFull } from '../game/fishery'
 import { isRipe } from '../game/orchard'
 import { MAX_STAMINA, CROPS, TOOLS, fieldOf, gradeId, type CropId, type SpriteName } from '../game/data'
@@ -165,6 +167,11 @@ export default function GameScreen() {
   const { orchard, fishery, ranch, mine, mill, castle, village, market } = g.extras
   /** 왕궁 작위 단계 (0 평민 ~ 6 공작): 보이는 혜택이 단계마다 열린다. */
   const rank = rankOf(castle.favor)
+  const [staminaAd, setStaminaAd] = useState(false)
+  // 보상형 광고 SDK 는 처음 한 번 미리 켜 둔다 (광고를 미리 불러 놓는다).
+  useEffect(() => {
+    initAds()
+  }, [])
   const isleCtx = useMemo(() => ({ theme: g.extras.theme, look, tier: estateOf(rank) }), [g.extras.theme, look, rank])
   // 세이브를 초기화하면 다리도 사라지므로 농장으로 돌아온다.
   // 처음엔 농장섬만 보이고, 레벨이 오르면 섬마다 팻말 · 다리 · 지도가 하나씩 생긴다.
@@ -581,7 +588,7 @@ export default function GameScreen() {
         {/* HUD · 툴바 · 팝업 */}
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
           <View style={[styles.header, { top: edges.top + 5, left: edges.left, right: edges.right }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
-            <Header name={g.extras.profile?.name} rank={rank} skin={g.extras.skin} unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} onSettings={() => setTab('settings')} goldRef={goldRef} onAttend={() => setAttendOpen(true)} attendable={g.attendable} />
+            <Header name={g.extras.profile?.name} rank={rank} skin={g.extras.skin} unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} onSettings={() => setTab('settings')} goldRef={goldRef} onAttend={() => setAttendOpen(true)} attendable={g.attendable} onEnergy={() => setStaminaAd(true)} />
           </View>
           <View style={{ position: 'absolute', top: edges.top + unit + 14, left: edges.left, flexDirection: 'row', gap: 6 }} pointerEvents="none">
             <Calendar season={g.season} dayOfSeason={g.dayOfSeason} rain={g.rain} weather={g.weather} />
@@ -835,7 +842,8 @@ export default function GameScreen() {
           {started && !g.extras.profile && <ProfileSetup onDone={g.setProfile} />}
           {friend && <FriendModal key={friend.id} g={g} id={friend.id} line={friend.line} onClose={() => setFriend(null)} />}
           {storyOpen && <StoryModal g={g} onClose={() => setStoryOpen(false)} />}
-          {attendOpen && <AttendanceModal attendance={g.extras.attendance} date={g.today} onAttend={g.attend} onClose={() => setAttendOpen(false)} />}
+          {attendOpen && <AttendanceModal attendance={g.extras.attendance} date={g.today} onAttend={g.attend} onClose={() => setAttendOpen(false)} extra={<AdButton g={g} place="attend" />} />}
+          {staminaAd && <StaminaAdModal g={g} onClose={() => setStaminaAd(false)} />}
           {letterOpen && <MailModal g={g} onClose={() => setLetterOpen(false)} />}
           {g.ceremony !== null && <RankCeremony rank={g.ceremony} skin={g.extras.skin} onClose={g.endCeremony} />}
           {monsterAsk && <TameModal g={g} m={monsterAsk} onClose={() => setMonsterAsk(null)} />}

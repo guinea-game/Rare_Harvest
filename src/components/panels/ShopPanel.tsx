@@ -11,6 +11,7 @@ import T from '../T'
 import Trim from '../Trim'
 import { Panel, PanelTabs } from './Panels'
 import { ThemePreview, ThemeShot, themeShots } from '../ThemePreview'
+import { AdButton } from '../AdButton'
 import { THEMES, THEME_IDS, THEME_PRICE, type ThemeId } from '../../game/theme'
 
 type ShopTab = 'seeds' | 'decos' | 'animals' | 'skins' | 'themes' | 'islands'
@@ -224,6 +225,9 @@ function Themes({ g }: { g: FarmGame }) {
   const [open, setOpen] = useState<ThemeId | null>(null)
   return (
     <View style={styles.grid}>
+      <Card wide art={<Icon name="gem" size={40} />} name="다이아 모으기" lines={['광고를 보면 다이아를 받아요 (하루 3번)']}>
+        <AdButton g={g} place="gems" />
+      </Card>
       {THEME_IDS.filter((t) => THEMES[t].ready).map((t) => (
         <Card key={t} wide art={<ThemeShot shot={themeShots(t)[0]} width={152} />} name={THEMES[t].name} lines={[]}>
           <Pressable onPress={() => setOpen(t)} accessibilityRole="button" accessibilityLabel={`${THEMES[t].name} 미리보기`} style={styles.preview}>

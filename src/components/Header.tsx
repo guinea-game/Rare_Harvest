@@ -14,6 +14,8 @@ import Trim from './Trim'
 const chipText = { color: '#fff6da', textShadowColor: '#503427', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 }
 
 type Props = {
+  /** 기력 바를 눌렀을 때 (광고 보고 기력 채우기). */
+  onEnergy?: () => void
   skin: SkinId
   unit: number
   level: number
@@ -37,7 +39,7 @@ type Props = {
   attendable?: boolean
 }
 
-export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina, gold, diamonds, fame, onProfile, onSettings, goldRef, rank = 0, onAttend, attendable }: Props) {
+export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina, gold, diamonds, fame, onProfile, onSettings, goldRef, rank = 0, onAttend, attendable, onEnergy }: Props) {
   const gender = useGender()
   return (
     <View style={styles.row} pointerEvents="box-none">
@@ -55,7 +57,7 @@ export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina,
             {rank >= 1 && <Sprite name={`rank_${Math.min(6, rank) as 1 | 2 | 3 | 4 | 5 | 6}`} size={18} />}
             <T bold style={[chipText, styles.title]} numberOfLines={1}>{name || '희귀작물 키우기'}</T>
           </View>
-          <View style={styles.energy} accessibilityLabel={`기력 ${stamina} / ${MAX_STAMINA}`}>
+          <Pressable onPress={onEnergy} disabled={!onEnergy} style={styles.energy} accessibilityRole={onEnergy ? 'button' : undefined} accessibilityLabel={`기력 ${stamina} / ${MAX_STAMINA}${onEnergy ? ', 눌러서 기력 채우기' : ''}`}>
             <View style={[styles.energyFill, { width: `${Math.min(1, stamina / MAX_STAMINA) * 100}%` }]}>
               <View style={styles.energyShine} />
             </View>
@@ -68,7 +70,7 @@ export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina,
             <T bold style={styles.energyText}>
               기력 {stamina} / {MAX_STAMINA}
             </T>
-          </View>
+          </Pressable>
           <View style={styles.xpTrack}>
             <View style={[styles.xpFill, { width: `${Math.min(100, (levelXp / levelXpNeed) * 100)}%` }]} />
           </View>

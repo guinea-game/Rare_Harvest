@@ -1,7 +1,7 @@
 // 매일 출석 창.
 
 import { Image } from 'expo-image'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { icons } from '../assets'
 import { ATTEND_REWARDS, canAttend, nextAttendDay, rewardText, type Attendance, type Reward } from '../game/attendance'
@@ -15,7 +15,7 @@ function RewardIcon({ r, size = 18 }: { r: Reward; size?: number }) {
 }
 
 /** 출석: 7칸 도장판. 받으면 오늘 칸에 도장이 찍힌다. */
-export function AttendanceModal({ attendance, date, onAttend, onClose }: { attendance: Attendance; date: string; onAttend: () => number | null; onClose: () => void }) {
+export function AttendanceModal({ attendance, date, onAttend, onClose, extra }: { attendance: Attendance; date: string; onAttend: () => number | null; onClose: () => void; /** 받은 뒤 아래에 (광고 보고 한 번 더). */ extra?: ReactNode }) {
   const open = canAttend(attendance, date)
   const today = open ? nextAttendDay(attendance, date) : attendance.day
   // 오늘 받기 전에는 어제까지 이어 온 칸이 찍혀 있다.
@@ -46,6 +46,7 @@ export function AttendanceModal({ attendance, date, onAttend, onClose }: { atten
       ) : !open ? (
         <T bold style={{ fontSize: 13, color: colors.muted }}>오늘은 벌써 받았어요. 내일 또 와요!</T>
       ) : null}
+      {(got !== null || !open) && extra}
       <View style={{ alignSelf: 'stretch' }}>
         <YellowButton
           label={open && got === null ? `${today}일째 보상 받기` : '닫기'}

@@ -1,0 +1,148 @@
+// 보상형 광고: Unity LevelPlay (비딩 미디에이션). 앱 키 · 광고 단위 ID 는 platform.ironsrc.com 에서 받는다.
+// 키가 아직 없으면 (TODO) SDK 를 건드리지 않고, 광고는 "불러올 수 없음" 으로 끝난다.
+import { AppState, Platform } from 'react-native'
+import { LevelPlay, LevelPlayInitRequest, LevelPlayPrivacySettings, LevelPlayRewardedAd } from 'unity-levelplay-mediation'
+
+export type AdResult = 'earned' | 'dismissed' | 'failed'
+
+/** platform.ironsrc.com 의 앱 키 · 보상형 광고 단위 ID (Android · iOS 따로). */
+const APP_KEY = Platform.select({ ios: 'TODO_IOS_APP_KEY', default: 'TODO_ANDROID_APP_KEY' })!
+const REWARDED_UNIT = Platform.select({ ios: 'TODO_IOS_REWARDED_UNIT', default: 'TODO_ANDROID_REWARDED_UNIT' })!
+const READY = !APP_KEY.startsWith('TODO') && !REWARDED_UNIT.startsWith('TODO')
+
+/** 버튼을 누른 뒤 광고가 준비되기를 기다리는 시간. */
+const LOAD_TIMEOUT_MS = 12000
+/** 불러오기에 실패하면 (대개 "채울 광고 없음") 이 간격으로 다시 불러 둔다. */
+const RETRY_MS = [5000, 15000, 30000, 60000]
+
+let adsRemoved = false
+/** 광고 제거를 샀으면 광고 없이 바로 보상. */
+export function setAdsRemoved(removed: boolean) {
+  adsRemoved = removed
+}
+
+let ad: LevelPlayRewardedAd | null = null
+let initPromise: Promise<boolean> | null = null
+let initOk = false
+let loading = false
+let failures = 0
+let retry: ReturnType<typeof setTimeout> | null = null
+let showing = false
+let earned = false
+let waitReady: ((ready: boolean) => void) | null = null
+let onClosed: ((r: AdResult) => void) | null = null
+
+/** 광고가 떠 있는 동안 배경음 · 게임을 멈추려고 듣는다. */
+const listeners = new Set<(showing: boolean) => void>()
+export function subscribeAdShowing(f: (showing: boolean) => void) {
+  listeners.add(f)
+  return () => {
+    listeners.delete(f)
+  }
+}
+const setShowing = (v: boolean) => {
+  showing = v
+  listeners.forEach((f) => f(v))
+}
+
+function load() {
+  if (!initOk || !ad || loading) return
+  if (retry) clearTimeout(retry)
+  retry = null
+  loading = true
+  ad.loadAd()
+}
+
+export function initAds(): Promise<boolean> {
+  if (!READY) return Promise.resolve(false)
+  if (initPromise) return initPromise
+  ad = new LevelPlayRewardedAd(REWARDED_UNIT)
+  ad.setListener({
+    onAdLoaded: () => {
+      loading = false
+      failures = 0
+      waitReady?.(true)
+    },
+    onAdLoadFailed: () => {
+      loading = false
+      failures += 1
+      retry = setTimeout(load, RETRY_MS[Math.min(failures, RETRY_MS.length) - 1])
+    },
+    onAdDisplayed: () => {},
+    onAdRewarded: () => {
+      earned = true
+    },
+    onAdClosed: () => {
+      setShowing(false)
+      const done = onClosed
+      onClosed = null
+      done?.(earned ? 'earned' : 'dismissed')
+      load()
+    },
+    onAdDisplayFailed: () => {
+      setShowing(false)
+      const done = onClosed
+      onClosed = null
+      done?.(earned ? 'earned' : 'failed')
+      load()
+    },
+  })
+  initPromise = Promise.all([LevelPlayPrivacySettings.setCOPPA(false), LevelPlayPrivacySettings.setCCPA(false)])
+    .catch(() => null)
+    .then(
+      () =>
+        new Promise<boolean>((resolve) => {
+          LevelPlay.init(LevelPlayInitRequest.builder(APP_KEY).build(), { onInitSuccess: () => resolve(true), onInitFailed: () => resolve(false) })
+        }),
+    )
+    .catch(() => false)
+  initPromise.then((ok) => {
+    initOk = ok
+    if (!ok) return
+    load()
+    // 오래 백그라운드에 있다 돌아오면 미리 불러 둔 광고가 만료됐을 수 있다.
+    AppState.addEventListener('change', (s) => {
+      if (s === 'active' && !showing) ad?.isAdReady().then((r) => !r && load())
+    })
+  })
+  return initPromise
+}
+
+async function ready(timeout: number): Promise<boolean> {
+  if (!ad) return false
+  if (await ad.isAdReady()) return true
+  load()
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => finish(false), timeout)
+    const finish = (r: boolean) => {
+      clearTimeout(timer)
+      waitReady = null
+      resolve(r)
+    }
+    waitReady = finish
+  })
+}
+
+/** 보상형 광고 한 편. earned: 끝까지 봐서 보상, dismissed: 중간에 닫음, failed: 불러오지 못함. */
+export async function showRewardedAd(): Promise<AdResult> {
+  if (adsRemoved) return 'earned'
+  if (showing || !READY) return 'failed'
+  showing = true                       // 두 번 눌러도 광고가 겹쳐 뜨지 않게 먼저 잡는다
+  if (!(await initAds()) || !(await ready(LOAD_TIMEOUT_MS))) {
+    showing = false
+    return 'failed'
+  }
+  earned = false
+  return new Promise<AdResult>((resolve) => {
+    onClosed = resolve
+    setShowing(true)
+    ad!.showAd()
+  })
+}
+
+/** 개발용: LevelPlay 테스트 화면 (가짜 광고로 연동 확인). */
+export function launchAdTestSuite() {
+  initAds().then((ok) => {
+    if (ok) LevelPlay.launchTestSuite()
+  })
+}
