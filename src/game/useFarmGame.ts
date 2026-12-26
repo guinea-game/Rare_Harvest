@@ -1,3 +1,4 @@
+import { THEMES, type ThemeId } from './theme'
 import { FESTIVALS, HARVEST_BONUS, HARVEST_MUL, NOTICE_DAYS, SNOW_GIFT_MUL, SNOW_TROPHY_GIFTS, festivalOn, nextFestival, placeOf, prizeOf, trophyName, yearOf, type FestivalState, type Trophy } from './festival'
 import { homeOf, met, newlyMet } from './crowd'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -2432,6 +2433,12 @@ export function useFarmGame() {
     setExtras((x) => ({ ...x, monsters: Object.fromEntries(MONSTER_IDS.map((m) => [m, { ...x.monsters[m], wild: !x.monsters[m].tamed && level >= MONSTER_LEVEL[m] }])) as typeof x.monsters }))
   }
   /** 개발자: 몬스터 하나를 바로 길들인다 (오늘부터 일한다). */
+  /** 농장 테마 바꾸기 (지금은 개발자 메뉴에서만). */
+  const setTheme = (t: ThemeId) => {
+    if (!THEMES[t].ready) return flash(`${THEMES[t].name} 테마는 아직 준비 중이에요.`)
+    setExtras((x) => ({ ...x, theme: t }))
+    flash(`농장 테마: ${THEMES[t].name}`)
+  }
   const devTame = (m: MonsterId) => {
     if (!__DEV__) return
     setExtras((x) => ({ ...x, monsters: { ...x.monsters, [m]: { ...x.monsters[m], hearts: TAME_HEARTS, tamed: true, wild: false, fed: day } } }))
@@ -2757,6 +2764,7 @@ export function useFarmGame() {
     devRankUp,
     devMonsters,
     devTame,
+    setTheme,
     openMine,
     hitRock,
     sellOre,

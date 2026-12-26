@@ -115,13 +115,17 @@ export function Butterflies() {
 }
 
 /** 집 단계마다 굴뚝 꼭대기 (섬 그림 기준 가운데 x, 꼭대기 y). 대저택(3)은 굴뚝이 없다. */
-const CHIMNEYS: [number, number][][] = [[[242, 27]], [[241, 14]], [[203, 10], [245, 10]], []]
+const CHIMNEYS: Record<string, [number, number][][]> = {
+  west: [[[242, 27]], [[241, 14]], [[203, 10], [245, 10]], []],
+  // 한옥은 굴뚝이 집 옆 땅에서 낮게 선다 (farm-scene/main.js 의 chimney()).
+  hanok: [[[257, 66]], [[271, 64]], [[261, 61], [144, 74]], [[140, 71], [306, 71]]],
+}
 
 /** 섬 위: 굴뚝 연기, 폭포. 나비는 밭보다 위에 따로 그린다 (GameScreen). tier: 집 단계 (estateOf). */
-export function GroundLife({ tier = 0 }: { tier?: number }) {
+export function GroundLife({ tier = 0, theme }: { tier?: number; theme?: string }) {
   return (
     <View style={{ position: 'absolute' }}>
-      {CHIMNEYS[tier].map(([x, y], i) => (
+      {(CHIMNEYS[theme ?? 'west'] ?? CHIMNEYS.west)[tier].map(([x, y], i) => (
         <PixelStrip key={i} {...loops.smoke} loop phase={i * 0.4} style={{ position: 'absolute', left: (x - 8) * PX, top: (y - 38) * PX }} />
       ))}
       <PixelStrip {...loops.waterfall} loop style={{ position: 'absolute', left: 73 * PX, top: 197 * PX }} />

@@ -1,3 +1,4 @@
+import { THEMES, THEME_IDS } from '../../game/theme'
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { MONSTERS, MONSTER_IDS } from '../../game/monsters'
 import Constants from 'expo-constants'
@@ -291,6 +292,14 @@ function SettingsPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
             {MONSTER_IDS.map((m) => (
               <YellowButton key={m} label={g.extras.monsters[m].tamed ? `${MONSTERS[m].name} (길들임)` : `${MONSTERS[m].name} 길들이기`} onPress={() => g.devTame(m)} />
             ))}
+            <T style={{ fontSize: 11, color: '#5a4a8a' }}>농장 테마 (지금: {THEMES[g.extras.theme ?? 'west'].name})</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {THEME_IDS.map((t) => (
+                <Pressable key={t} onPress={() => g.setTheme(t)} accessibilityRole="button" style={[styles.devChip, !THEMES[t].ready && { opacity: 0.45 }]}>
+                  <T bold style={{ fontSize: 11, color: '#3a2a6a' }}>{THEMES[t].name}{THEMES[t].ready ? '' : ' (준비 중)'}</T>
+                </Pressable>
+              ))}
+            </View>
             <T style={{ fontSize: 11, color: '#5a4a8a' }}>오늘 날씨 바꾸기</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {([null, 'rain', ...SPECIALS] as const).map((k) => (

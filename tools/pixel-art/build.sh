@@ -33,4 +33,6 @@ python islands.py ../../assets/pixel "$work"
 python skies.py ../../assets/pixel
 python islefolk.py ../../assets/pixel
 python breeze.py ../../assets/pixel ../../src/components/grassSpots.ts
+python hanok_tiers.py ../../assets/pixel
+python hanok_props.py ../../assets/pixel
 echo "미리보기: $work/contact.png, $work/tiles.png"

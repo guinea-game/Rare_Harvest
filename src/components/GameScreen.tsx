@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { AppState, BackHandler, StyleSheet, View, type GestureResponderEvent, type HostInstance } from 'react-native'
 import * as SplashScreen from 'expo-splash-screen'
 import Animated from 'react-native-reanimated'
-import { type FolkId, castleScenes, estateOf, farmTiers, marketScenes, villageScenes, icons, fisheryScenes, millScenes, mineScenes, orchardScenes, plazaScenes, ranchScenes, sceneOf, type Island } from '../assets'
+import { type FolkId, castleScenes, estateOf, themeArt, marketScenes, villageScenes, icons, fisheryScenes, millScenes, mineScenes, orchardScenes, plazaScenes, ranchScenes, sceneOf, type Island } from '../assets'
 import { pondFull } from '../game/fishery'
 import { isRipe } from '../game/orchard'
 import { MAX_STAMINA, CROPS, TOOLS, fieldOf, gradeId, type CropId, type SpriteName } from '../game/data'
@@ -406,7 +406,7 @@ export default function GameScreen() {
       <View style={styles.root}>
         <View style={{ width: w, height: h, transform: [{ scale }] }}>
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
-            <Farmyard rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} onReady={() => setSceneReady(true)} />
+            <Farmyard theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} onReady={() => setSceneReady(true)} />
             {signs}
             <Weather rain={g.rain} special={g.weather} season={g.season} w={w} h={h} cx={cx} cy={cy} island="farm" />
           </View>
@@ -493,7 +493,7 @@ export default function GameScreen() {
         ) : (
         <>
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <Farmyard rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onHouse={() => setHomeOpen(true)} onLetter={castle.letter || g.extras.mail.length ? () => setLetterOpen(true) : undefined} letterRoyal={Boolean(castle.letter)} letterCount={g.extras.mail.filter((m) => !m.read).length + (castle.letter ? 1 : 0)} />
+          <Farmyard theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onHouse={() => setHomeOpen(true)} onLetter={castle.letter || g.extras.mail.length ? () => setLetterOpen(true) : undefined} letterRoyal={Boolean(castle.letter)} letterCount={g.extras.mail.filter((m) => !m.read).length + (castle.letter ? 1 : 0)} />
         </View>
 
         {/* 밭 */}
@@ -875,7 +875,7 @@ export default function GameScreen() {
             />
           )}
 
-          <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} scene={scene} island={here} pan={pan.style} night={{ farm: farmTiers[estateOf(rank)], orchard: orchardScenes, plaza: plazaScenes, ranch: ranchScenes, fishery: fisheryScenes, mine: mineScenes, mill: millScenes, castle: castleScenes, village: villageScenes, market: marketScenes }[here][scene].night} cx={cx} cy={cy} open={here === 'orchard' ? { left: ranch.open } : here === 'plaza' ? { right: fishery.open } : here === 'fishery' ? { right: mine.open } : here === 'mine' ? { right: mill.open } : undefined} />
+          <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} scene={scene} island={here} pan={pan.style} night={{ farm: themeArt(g.extras.theme).tiers[estateOf(rank)], orchard: orchardScenes, plaza: plazaScenes, ranch: ranchScenes, fishery: fisheryScenes, mine: mineScenes, mill: millScenes, castle: castleScenes, village: villageScenes, market: marketScenes }[here][scene].night} cx={cx} cy={cy} open={here === 'orchard' ? { left: ranch.open } : here === 'plaza' ? { right: fishery.open } : here === 'fishery' ? { right: mine.open } : here === 'mine' ? { right: mill.open } : undefined} />
           {fireworks && nightShow && (
             <View style={[StyleSheet.absoluteFill, { zIndex: 61 }]} pointerEvents="none">
               <Fireworks w={w} h={h} />

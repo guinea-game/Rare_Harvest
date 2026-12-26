@@ -14,7 +14,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated'
-import { estateOf, farmTiers, barnImages, boardImage, bridgeImages, dogStrips, farmerWalks, farmerWalksF, loops, type Scene } from '../assets'
+import { estateOf, themeArt, barnImages, boardImage, bridgeImages, dogStrips, farmerWalks, farmerWalksF, loops, type Scene } from '../assets'
 import type { SpriteName } from '../game/data'
 import type { DecoId, DogId, SkinId } from '../game/shop'
 import { GroundLife, SkyLife } from './Ambience'
@@ -211,10 +211,10 @@ const BOARD_X = 142
 const BOARD_UP = 100
 
 /** 지붕에 '소문', 종이 세 장에 들어온 의뢰 작물을 조그맣게 붙인 게시판. */
-function Board({ crops, style }: { crops: SpriteName[]; style: StyleProp<ViewStyle> }) {
+function Board({ crops, style, source = boardImage }: { crops: SpriteName[]; style: StyleProp<ViewStyle>; source?: number }) {
   return (
     <View style={style} pointerEvents="none">
-      <Image source={boardImage} contentFit="fill" style={StyleSheet.absoluteFill} />
+      <Image source={source} contentFit="fill" style={StyleSheet.absoluteFill} />
       <T bold style={styles.boardTitle}>소문</T>
       {crops.slice(0, 3).map((name, i) => (
         <Sprite key={i} name={name} size={16} style={{ position: 'absolute', left: (3 + i * 9) * PX, top: 11 * PX }} />
@@ -232,10 +232,10 @@ const BARN_X = 284
 const BARN_UP = 84
 
 /** 문 위 널판에 '창고'를 쓴 헛간. */
-function Barn({ scene, style }: { scene: Scene; style: StyleProp<ViewStyle> }) {
+function Barn({ scene, style, source }: { scene: Scene; style: StyleProp<ViewStyle>; source?: number }) {
   return (
     <View style={style} pointerEvents="none">
-      <Image source={barnImages[scene]} contentFit="fill" style={StyleSheet.absoluteFill} />
+      <Image source={source ?? barnImages[scene]} contentFit="fill" style={StyleSheet.absoluteFill} />
       <T bold style={styles.barnTitle}>창고</T>
     </View>
   )
@@ -267,9 +267,10 @@ const DECO_AT = [
 ]
 
 /** (cx, cy): 밭 한가운데. 배경은 여기에 맞춰 놓이고 남는 가장자리는 잘린다. */
-type Props = { /** 편지함 봉투: 왕실 편지가 있는지, 안 읽은 편지 수. */ letterRoyal?: boolean; letterCount?: number; rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 광장으로 가는 오른쪽 다리가 보이는지. */ plaza: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 집을 눌렀을 때 (훈장 진열장). */ onHouse?: () => void; /** 왕궁 작위 단계: 오를수록 집이 큰 집 · 저택 · 대저택으로 바뀐다 (배경 그림 자체가 바뀜). */ rank?: number; /** 집 앞에 온 왕실 편지를 눌렀을 때 (편지가 있을 때만). */ onLetter?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void }
+type Props = { /** 편지함 봉투: 왕실 편지가 있는지, 안 읽은 편지 수. */ letterRoyal?: boolean; letterCount?: number; rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 광장으로 가는 오른쪽 다리가 보이는지. */ plaza: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 집을 눌렀을 때 (훈장 진열장). */ onHouse?: () => void; /** 왕궁 작위 단계: 오를수록 집이 큰 집 · 저택 · 대저택으로 바뀐다 (배경 그림 자체가 바뀜). */ rank?: number; /** 집 앞에 온 왕실 편지를 눌렀을 때 (편지가 있을 때만). */ onLetter?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void; /** 농장 테마 (집 · 마당 · 창고 · 게시판 그림). */ theme?: string }
 
-export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, letterRoyal = true, letterCount = 0, onLetter }: Props) {
+export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, letterRoyal = true, letterCount = 0, onLetter, theme }: Props) {
+  const art = themeArt(theme)
   const [boardDown, setBoardDown] = useState(false)
   const [barnDown, setBarnDown] = useState(false)
   const barn = { position: 'absolute', left: cx + BARN_X - BARN_W / 2, top: cy - BARN_UP - BARN_H, width: BARN_W, height: BARN_H } as const
@@ -285,17 +286,17 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
       <Backdrop onLoad={() => onLoad('back')} island="farm" scene={scene} cx={cx} cy={cy} />
       <View style={frame} pointerEvents="none">
         <SkyLife rain={rain} />
-        <Image source={farmTiers[estateOf(rank)][scene].front} onLoad={() => onLoad('front')} contentFit="fill" style={StyleSheet.absoluteFill} />
+        <Image source={art.tiers[estateOf(rank)][scene].front} onLoad={() => onLoad('front')} contentFit="fill" style={StyleSheet.absoluteFill} />
         <Breeze island="farm" scene={scene} rain={rain} />
         {/* 왼쪽은 과수원섬, 오른쪽은 광장섬. 덧댄 하늘까지 뒤집어 가며 이어 붙인다. */}
         {bridge && SPANS.map((k) => <Image key={k} source={bridgeImages[scene]} contentFit="fill" style={[styles.bridge, { left: -k * 47 * PX }, k % 2 === 1 && styles.flip]} />)}
         {plaza && SPANS.map((k) => (
           <Image key={k} source={bridgeImages[scene]} contentFit="fill" style={[styles.bridge, { left: (432 + k * 47) * PX }, k % 2 === 0 && styles.flip]} />
         ))}
-        <GroundLife tier={estateOf(rank)} />
+        <GroundLife tier={estateOf(rank)} theme={theme} />
       </View>
-      <Barn scene={scene} style={[barn, barnDown && { transform: [{ translateY: 2 }] }]} />
-      <Board crops={boardCrops} style={[board, boardDown && { transform: [{ translateY: 2 }] }]} />
+      <Barn scene={scene} source={art.barn[scene]} style={[barn, barnDown && { transform: [{ translateY: 2 }] }]} />
+      <Board crops={boardCrops} source={art.board} style={[board, boardDown && { transform: [{ translateY: 2 }] }]} />
       {decoSlots.map((id, i) => id && <Sprite key={i} name={id} style={{ position: 'absolute', left: cx + DECO_AT[i][0] - 24, top: cy + DECO_AT[i][1] - 48 }} />)}
       {CHICKENS.slice(0, chickens).map((c) => (
         <Critter key={c.phase} {...c} cx={cx} cy={cy} />

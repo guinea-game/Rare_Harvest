@@ -634,6 +634,35 @@ export const farmTiers = [
     winter: { front: require('../assets/pixel/farm_front_t3_winter.webp'), night: require('../assets/pixel/farm_night_t3_winter.webp') },
   },
 ] as const
+/** 한옥 테마 농장 집: 0 초가삼간 · 1 일자 기와집 · 2 안채 · 사랑채 · 행랑채 · 3 팔작지붕 대갓집 (tools/pixel-art/hanok_tiers.py). */
+const hanokTiers = [
+  {
+    green: { front: require('../assets/pixel/farm_front_hanok_t0.webp'), night: require('../assets/pixel/farm_night_hanok_t0.webp') },
+    autumn: { front: require('../assets/pixel/farm_front_hanok_t0_autumn.webp'), night: require('../assets/pixel/farm_night_hanok_t0_autumn.webp') },
+    winter: { front: require('../assets/pixel/farm_front_hanok_t0_winter.webp'), night: require('../assets/pixel/farm_night_hanok_t0_winter.webp') },
+  },
+  {
+    green: { front: require('../assets/pixel/farm_front_hanok_t1.webp'), night: require('../assets/pixel/farm_night_hanok_t1.webp') },
+    autumn: { front: require('../assets/pixel/farm_front_hanok_t1_autumn.webp'), night: require('../assets/pixel/farm_night_hanok_t1_autumn.webp') },
+    winter: { front: require('../assets/pixel/farm_front_hanok_t1_winter.webp'), night: require('../assets/pixel/farm_night_hanok_t1_winter.webp') },
+  },
+  {
+    green: { front: require('../assets/pixel/farm_front_hanok_t2.webp'), night: require('../assets/pixel/farm_night_hanok_t2.webp') },
+    autumn: { front: require('../assets/pixel/farm_front_hanok_t2_autumn.webp'), night: require('../assets/pixel/farm_night_hanok_t2_autumn.webp') },
+    winter: { front: require('../assets/pixel/farm_front_hanok_t2_winter.webp'), night: require('../assets/pixel/farm_night_hanok_t2_winter.webp') },
+  },
+  {
+    green: { front: require('../assets/pixel/farm_front_hanok_t3.webp'), night: require('../assets/pixel/farm_night_hanok_t3.webp') },
+    autumn: { front: require('../assets/pixel/farm_front_hanok_t3_autumn.webp'), night: require('../assets/pixel/farm_night_hanok_t3_autumn.webp') },
+    winter: { front: require('../assets/pixel/farm_front_hanok_t3_winter.webp'), night: require('../assets/pixel/farm_night_hanok_t3_winter.webp') },
+  },
+] as const
+/** 테마마다 농장 집 네 단계 · 창고 · 게시판. 준비 안 된 테마는 기본(서양)을 쓴다. */
+export const farmTheme = {
+  west: { tiers: farmTiers, barn: { green: require('../assets/pixel/barn.png'), autumn: require('../assets/pixel/barn.png'), winter: require('../assets/pixel/barn_winter.png') }, board: require('../assets/pixel/board.png') },
+  hanok: { tiers: hanokTiers, barn: { green: require('../assets/pixel/barn_hanok.png'), autumn: require('../assets/pixel/barn_hanok.png'), winter: require('../assets/pixel/barn_hanok_winter.png') }, board: require('../assets/pixel/board_hanok.png') },
+}
+export const themeArt = (t: string | undefined) => farmTheme[(t ?? 'west') as keyof typeof farmTheme] ?? farmTheme.west
 /** 작위 단계 → 농장 집 단계. */
 export const estateOf = (rank: number) => (rank >= 6 ? 3 : rank >= 4 ? 2 : rank >= 2 ? 1 : 0)
 /** 작위 수여식 무대: 왕좌의 방 320×180px. */
