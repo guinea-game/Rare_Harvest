@@ -20,7 +20,7 @@ FEMALE = {'lady', 'queen', 'marta', 'mira', 'lily', 'elsa', 'hanna', 'pipi'}
 ROYAL = {'king', 'queen', 'prince'}
 SHEETS = [f'folk_{n}' for n in ('knight', 'mage', 'merchant', 'lady', 'child', 'bard', 'smith', 'guard',
                                  'fisher', 'miner', 'foreman', 'marta', 'shepherd', 'otto', 'mira', 'luca', 'lily', 'elsa', 'kong', 'pipi', 'ahmad', 'hanna', 'ben')]
-SHEETS += [f'pal_{n}' for n in ('cook', 'alchemist', 'king', 'queen', 'prince')] + ['castle_guard']
+SHEETS += [f'pal_{n}' for n in ('cook', 'alchemist', 'king', 'queen', 'prince')]   # 근위병은 guards.py 가 테마마다 새로 그린다
 hexc = lambda s: tuple(int(s[i:i + 2], 16) for i in (1, 3, 5))
 
 # 테마마다: 옷감 (어두움 → 밝음 세 단) 여럿, 바지 · 치마 바탕, 머리 장식 (남 · 여), 금빛.

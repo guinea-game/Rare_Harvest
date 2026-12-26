@@ -67,9 +67,51 @@ def guard(step):
     return p.outline(skip)
 
 
-strip = Image.new('RGBA', (FW * 4, FH))
-for f in range(4):
-    for (x, yy), c in guard(f).g.items():
-        strip.putpixel((f * FW + x, yy), rgb(c) + (255,))
-strip.resize((FW * 4 * 8, FH * 8), Image.NEAREST).save(out / 'castle_guard.png', optimize=True)
-print('castle guard →', out)
+# 테마 근위병: 얼굴을 드러낸 병사. 옷 (몸 · 그늘 · 띠), 바지, 모자 (줄마다 글자, 맨 아랫줄이 이마), 모자 색.
+LOOKS = {
+    'hanok': dict(coat='#2a3a6a', shade='#1c284c', belt='#c83838', leg='#e4dcd0',            # 철릭 · 전립 · 붉은 상모
+                  hat=['.......RR.......', '......KKKK......', '......KKKK......', '..KKKKKKKKKKKK..'], hc={'K': '#24222a', 'R': '#d84040'}),
+    'wa': dict(coat='#2c3448', shade='#1c2232', belt='#8a2a2a', leg='#3a3a46',               # 남색 갑옷 · 진가사
+               hat=['.......KK.......', '.....KKKKKK.....', '...KKKKKKKKKK...', '..kkkkkkkkkkkk..'], hc={'K': '#3a3a44', 'k': '#24242c'}),
+    'chinese': dict(coat='#b8302c', shade='#8a2020', belt='#e0b040', leg='#2a2a36',          # 붉은 옷 · 술 달린 모자
+                    hat=['.......RR.......', '......RKKR......', '.....KKKKKK.....', '....KKKKKKKK....'], hc={'K': '#24222a', 'R': '#d84040'}),
+    'desert': dict(coat='#e8dcc0', shade='#c8b898', belt='#3a8ac8', leg='#d8c8a4',           # 흰 로브 · 터번
+                   hat=['......TTTT......', '.....TTtTTT.....', '.....TtTTTt.....', '.....TTTTTT.....'], hc={'T': '#f0ece0', 't': '#d0c4a8'}),
+}
+
+
+def soldier(step, L):
+    p = Pic()
+    lift = 1 if step in (1, 3) else 0
+    y = 2 - lift
+    leg = L['leg']
+    if step in (0, 2):
+        p.r(5, y + 16, 2, 5, leg); p.r(8, y + 16, 2, 5, leg); p.r(5, y + 20, 2, 1, BOOT); p.r(8, y + 20, 2, 1, BOOT)
+    elif step == 1:
+        p.r(4, y + 16, 2, 5, leg); p.r(9, y + 16, 2, 4, leg); p.r(3, y + 20, 3, 1, BOOT); p.r(9, y + 19, 2, 1, BOOT)
+    else:
+        p.r(5, y + 16, 2, 4, leg); p.r(9, y + 16, 2, 5, leg); p.r(5, y + 19, 2, 1, BOOT); p.r(9, y + 20, 3, 1, BOOT)
+    p.r(4, y + 9, 8, 7, L['coat']); p.r(10, y + 10, 2, 6, L['shade']); p.r(4, y + 14, 8, 1, L['belt'])
+    p.r(3, y + 10, 1, 5, L['shade']); p.r(3, y + 15, 1, 1, SKIN)
+    p.r(12, y + 10, 1, 4, L['shade']); p.r(12, y + 13, 1, 1, SKIN)
+    p.r(5, y + 4, 6, 5, SKIN); p.r(5, y + 8, 6, 1, '#eaa87e')              # 얼굴
+    p.r(9, y + 5, 1, 2, '#3a1e26'); p.r(5, y + 4, 2, 3, '#3a2a24')          # 눈 · 옆머리
+    for j, row in enumerate(L['hat']):
+        for i, ch in enumerate(row):
+            if ch != '.':
+                p.r(i, y + 4 - len(L['hat']) + j + 1, 1, 1, L['hc'][ch])
+    shaft = 13
+    for j in range(3, y + 20):
+        p.g[shaft, j] = WOOD
+    p.r(shaft, 0, 1, 3, STEEL_L); p.g[shaft, 2] = STEEL
+    skip = {(shaft + 1, j) for j in range(FH)} | {(shaft - 1, j) for j in range(0, y + 3)}
+    return p.outline(skip)
+
+
+for name, draw in [('castle_guard', guard)] + [(f'castle_guard_{t}', lambda f, L=L: soldier(f, L)) for t, L in LOOKS.items()]:
+    strip = Image.new('RGBA', (FW * 4, FH))
+    for f in range(4):
+        for (x, yy), c in draw(f).g.items():
+            strip.putpixel((f * FW + x, yy), rgb(c) + (255,))
+    strip.resize((FW * 4 * 8, FH * 8), Image.NEAREST).save(out / f'{name}.png', optimize=True)
+print('castle guards →', out)
