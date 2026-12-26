@@ -63,7 +63,7 @@ export default function TitleScreen({ cy, info, onStart }: { cy: number; info?: 
           ))}
         </View>
         <Trim corner={2} lip={6} trim={PX * 2} trimColor="#d9964e" style={styles.sign}>
-          <Logo>레어작물 팜</Logo>
+          <Logo>레어작물 키우기</Logo>
         </Trim>
       </Animated.View>
       <View style={[styles.center, { top: cy + 78 }]}>
