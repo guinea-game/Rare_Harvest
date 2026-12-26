@@ -94,14 +94,59 @@ SKINS = {
 }
 
 
+# 테마 옷 (한옥 · 일본풍 · 중국풍 · 사막, 테마마다 둘). 넷째 칸: 여자 그림의 (모자 일곱 줄, 바꿀 색) — 없으면 남자와 같다.
+SKINS.update({
+    'hanbok': (
+        ['......kkkk......', '.....kKKKKk.....', '.....kKKKKk.....', '.....kKKKKk.....', '..kkkkKKKKkkkk..', 'kKKKKKKKKKKKKKk.', '.kkkkkkkkkkkkk..'],
+        {'K': '#2a2630', 'b': '#fff8ec', 'w': '#fff8ec', 'g': '#d04848', 'B': '#e4dcec', 'o': '#4a3a3a', 'h': '#3a2a2a'}, None,
+        (['................', '................', '................', '................', '................', '.....kkkkk......', '....khhhhhkRk...'],
+         {'R': '#d04848', 'b': '#e8607a', 'w': '#fff0a8', 'g': '#d04848', 'o': '#fff0f4', 'h': '#3a2a2a'}),
+    ),
+    'seonbi': (
+        ['................', '................', '.....kkkkkk.....', '....kKKKKKKk....', '....kKKKKKKk....', '...kKKKKKKKKk...', '...kkkkkkkkkk...'],
+        {'K': '#2a2630', 'b': '#dce8f0', 'w': '#ffffff', 'g': '#3a4a8a', 'B': '#c8d4e0', 'o': '#2a2a30', 'h': '#3a2a2a'}, None,
+    ),
+    'yukata': (
+        ['................', '................', '................', '................', '.......kk.......', '......khhk......', '....kkkkkkk.....'],
+        {'b': '#3a4a9a', 'w': '#f4f0e8', 'g': '#e8a838', 'B': '#3a4a9a', 'o': '#b07850', 'h': '#2a2228'}, None,
+        (['................', '................', '................', '......kkkk......', '.....khhhhkp....', '....khhhhhhk....', '...khhhhhhhhk...'],
+         {'p': '#ff8aa8', 'b': '#e87aa0', 'w': '#fff4f8', 'g': '#ffd35e', 'o': '#b07850', 'h': '#2a2228'}),
+    ),
+    'kasa': (
+        ['.......kk.......', '......kyyk......', '.....kyyyyk.....', '....kyYyyYyk....', '...kyyyyyyyyk...', '.kkyyyyyyyyyykk.', 'kYYYYYYYYYYYYYYk'],
+        {'y': '#e8c870', 'Y': '#c09a48', 'b': '#6a7a5a', 'w': '#f0e8d0', 'g': '#8a5a30', 'B': '#4a5a3a', 'o': '#b07850'}, None,
+    ),
+    'silk': (
+        ['................', '................', '................', '.......kk.......', '.....kkRRkk.....', '....kKKKKKKk....', '...kKKKKKKKKk...'],
+        {'K': '#2a2630', 'R': '#d03030', 'b': '#2a6ab0', 'w': '#2a6ab0', 'g': '#ffd35e', 'B': '#2a2a3a', 'o': '#2a2a30', 'h': '#2a2228'}, None,
+        (['................', '................', '................', '................', '..kkk.....kkk...', '.khhhk...khhhk..', '..kkk.....kkk...'],
+         {'b': '#d03040', 'w': '#d03040', 'g': '#ffd35e', 'o': '#2a2a30', 'h': '#2a2228'}),
+    ),
+    'kungfu': (
+        ['................', '................', '................', '................', '................', '...kkkkkkkkk.k..', '...kRRRRRRRRRkRk'],
+        {'R': '#e03838', 'b': '#2a2a30', 'w': '#ffffff', 'g': '#ffffff', 'B': '#2a2a30', 'o': '#e8e0d8', 'h': '#2a2228'}, None,
+    ),
+    'nomad': (
+        ['................', '................', '.....kkkkkk.....', '....kTTtTTTk....', '...kTTTTtTTTk...', '...kTtTTTTTtk...', '...kkkkkkkkkk...'],
+        {'T': '#f4f0e4', 't': '#d8ccb0', 'b': '#e8dcc0', 'w': '#ffffff', 'g': '#c84848', 'B': '#e8dcc0', 'o': '#8a5a30'}, None,
+        (['................', '................', '.....kkkkkk.....', '....kTTtTTTk....', '...kTTTTtTTTk...', '..kTTtTTTTTtTk..', '..kTkkkkkkkkTk..'],
+         {'T': '#3a8ac8', 't': '#2a6aa0', 'b': '#3a8ac8', 'w': '#ffffff', 'g': '#ffd35e', 'o': '#8a5a30'}),
+    ),
+    'merchant': (
+        ['................', '................', '......kkkk......', '.....kRRRRk.....', '.....kRRRRkk....', '.....kRRRRkyk...', '....kkkkkkk.....'],
+        {'R': '#c83838', 'y': '#ffd35e', 'b': '#6a3a8a', 'w': '#fff4e0', 'g': '#ffd35e', 'B': '#e8dcc0', 'o': '#c83838'}, None,
+    ),
+})
+
+
 def frame(top, pal, body, legs, dip=0, lean=0):
     t = [('.' * lean + r)[:16] for r in top]
     rows = ['.' * 16] * (1 + dip) + t + BODY[body] + LEGS[legs][dip:]
     return paint(rows, pal, 16, 22)
 
 
-sheet = Image.new('RGBA', (1240, 1010), hexc('#a6d656'))
-for i, (name, (hat, colors, face)) in enumerate(SKINS.items()):
+sheet = Image.new('RGBA', (1240, 1700), hexc('#a6d656'))
+for i, (name, (hat, colors, face, *_f)) in enumerate(SKINS.items()):
     assert len(hat) == 7 and all(len(r) == 16 for r in hat + (face or FACE)), name
     pal, top = {**PAL, **colors}, hat + (face or FACE)
     up = lambda f: np.vstack([f[1:], np.zeros((1, 16, 4), np.uint8)])  # 발을 디딜 때 1px 떠오른다
@@ -141,7 +186,9 @@ def frame_f(top, pal, body, legs, dip=0, lean=0):
     return paint(rows, pal, 16, 22)
 
 
-for i, (name, (hat, colors, face)) in enumerate(SKINS.items()):
+for i, (name, (hat, colors, face, *fem)) in enumerate(SKINS.items()):
+    if fem:
+        hat, colors = fem[0]
     pal = {**PAL, **colors}
     pal.setdefault('H', darker(pal['h']))
     top = hat + (face or FACE_F)
@@ -150,7 +197,7 @@ for i, (name, (hat, colors, face)) in enumerate(SKINS.items()):
     walk = [frame_f(top, pal, 'a', 'stand'), up(frame_f(top, pal, 'b', 'left')), frame_f(top, pal, 'a', 'stand'), up(frame_f(top, pal, 'c', 'right')), frame_f(top, pal, 'd', 'stand', 1, 1), frame_f(top, pal, 'd', 'stand', 3, 2)]
     strip = save(np.hstack(walk), f'farmer_walk_f_{name}')
     card(walk[0], f'skin_f_{name}', 4, 1)
-    sheet.alpha_composite(strip.resize((48 * 6, 11 * 6), Image.NEAREST), ((i % 4) * 300 + 10, 860 + (i // 4) * 50))
+    sheet.alpha_composite(strip.resize((48 * 6, 11 * 6), Image.NEAREST), ((i % 4) * 300 + 10, 1420 + (i // 4) * 50))
 
 # ---------- 강아지 ----------
 BASE = {'k': '#4a2a2c', 'd': '#e0a05a', 'D': '#b87838', 'c': '#fff0d8', 'p': '#ff8a9c'}
