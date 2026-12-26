@@ -55,7 +55,7 @@ export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina,
               <T bold style={styles.levelText}>Lv.{level}</T>
             </View>
             {rank >= 1 && <Sprite name={`rank_${Math.min(6, rank) as 1 | 2 | 3 | 4 | 5 | 6}`} size={18} />}
-            <T bold style={[chipText, styles.title]} numberOfLines={1}>{name || '희귀작물 키우기'}</T>
+            <T bold style={[chipText, styles.title]} numberOfLines={1}>{name || '레어작물 팜'}</T>
           </View>
           <Pressable onPress={onEnergy} disabled={!onEnergy} style={styles.energy} accessibilityRole={onEnergy ? 'button' : undefined} accessibilityLabel={`기력 ${stamina} / ${MAX_STAMINA}${onEnergy ? ', 눌러서 기력 채우기' : ''}`}>
             <View style={[styles.energyFill, { width: `${Math.min(1, stamina / MAX_STAMINA) * 100}%` }]}>
