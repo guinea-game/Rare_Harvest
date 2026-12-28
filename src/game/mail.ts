@@ -51,14 +51,14 @@ export function makeMail(id: number, from: PersonId, friend: Friend | undefined,
   const roll = rnd()
   if (goods.length && (kind === 'gift' || roll < 0.3)) {
     const w = pick(f.likes.filter(mailable).length ? f.likes.filter(mailable) : goods)
-    // 친할수록 선물이 넉넉하다 (♥0 1~2개 … ♥5 3~5개).
-    const gift = { ...w, n: 1 + t + Math.floor(rnd() * 2) } as Need
+    // 친하면 선물이 조금 넉넉하다 (♥0~2 1~2개 · ♥3 이상 2~3개).
+    const gift = { ...w, n: 1 + (t >= 2 ? 1 : 0) + Math.floor(rnd() * 2) } as Need
     return { id, from, kind: 'gift', text: write(`${rnd() < 0.35 ? `${pick(PERSONAL[from])} ` : ''}${pick(book.gift[t])}`), gift }
   }
   if (goods.length && roll < 0.6) {
     const w = pick(goods)
     const need = { ...w, n: 1 + Math.floor(rnd() * 3) } as Need
-    const gold = Math.max(50, Math.round((priceOf(w) * need.n * 2.5) / 10) * 10)
+    const gold = Math.max(20, Math.round((priceOf(w) * need.n * 1.5) / 10) * 10)
     return { id, from, kind: 'ask', text: write(pick(book.ask[t]).replace('{thing}', `${nameOf(need)} ${need.n}개`)), need, gold, daysLeft: ASK_DAYS }
   }
   // 안부: 절반은 그 사람 자기 이야기, 절반은 사이에 맞는 안부. 가끔 계절 한 줄이 앞에 붙는다.
