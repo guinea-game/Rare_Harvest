@@ -533,7 +533,7 @@ export default function GameScreen() {
         ) : (
         <>
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <Farmyard theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onHouse={() => setHomeOpen(true)} onLetter={castle.letter || g.extras.mail.length ? () => setLetterOpen(true) : undefined} letterRoyal={Boolean(castle.letter)} letterCount={g.extras.mail.filter((m) => !m.read).length + (castle.letter ? 1 : 0)} />
+          <Farmyard theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onHouse={() => setHomeOpen(true)} onLetter={() => setLetterOpen(true)} letterRoyal={Boolean(castle.letter)} letterCount={g.extras.mail.filter((m) => !m.read).length + (castle.letter ? 1 : 0)} />
         </View>
 
         {/* 밭 */}

@@ -3,13 +3,13 @@
 import { Image } from 'expo-image'
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated'
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated'
 import { farmerWalks, farmerWalksF, honorArt, royalWalks, throneHall, type Island } from '../assets'
 import { useStage } from '../useStage'
 import { useGender } from '../game/look'
 import { RANKS, RANK_CARPET, RANK_DUKE, type Letter } from '../game/castle'
 import type { SkinId } from '../game/shop'
-import { PX, colors, snap } from '../theme'
+import { PX, colors } from '../theme'
 import { Modal } from './Orchard'
 import { YellowButton } from './panels/Panels'
 import { ROUTES } from './routes'
@@ -155,27 +155,6 @@ export function LetterModal({ letter, onRead, onClose }: { letter: Letter; onRea
 }
 
 /** 집 앞에서 살랑이는 편지 봉투. */
-export function LetterIcon({ x, y, onPress, royal = true, count = 0 }: { x: number; y: number; onPress: () => void; /** 왕실 편지가 있으면 왕실 봉투, 아니면 이웃 편지 봉투. */ royal?: boolean; /** 안 읽은 편지 수. */ count?: number }) {
-  const t = useSharedValue(0)
-  const reduce = useReducedMotion()
-  useEffect(() => {
-    if (!reduce) t.value = withRepeat(withSequence(withTiming(1, { duration: 500 }), withTiming(0, { duration: 500 })), -1, false)
-  }, [reduce, t])
-  const bob = useAnimatedStyle(() => ({ transform: [{ translateY: -snap(t.value * 2 * PX) }] }))
-  return (
-    <Pressable onPress={onPress} hitSlop={10} accessibilityRole="button" accessibilityLabel={`편지함${count ? `, 새 편지 ${count}통` : ''}`} style={{ position: 'absolute', left: x - 8 * PX, top: y - 12 * PX, width: 16 * PX, height: 12 * PX }}>
-      <Animated.View style={bob}>
-        <Sprite name={royal ? 'royal_letter' : 'mail_letter'} size={16 * PX} style={{ width: 16 * PX, height: 12 * PX }} />
-      </Animated.View>
-      {count > 0 && (
-        <View style={styles.mailCount} pointerEvents="none">
-          <T bold style={{ fontSize: 10, lineHeight: 12, color: '#ffffff' }}>{count}</T>
-        </View>
-      )}
-    </Pressable>
-  )
-}
-
 /** 후작부터: 섬 입구에 깔린 레드카펫 (섬 길의 첫 갈림목 앞). */
 export function RedCarpet({ island, cx, cy }: { island: Island; cx: number; cy: number }) {
   const [x, y] = ROUTES[island].nodes[0]
@@ -228,7 +207,6 @@ const styles = StyleSheet.create({
   scroll: { position: 'absolute', alignItems: 'center', gap: 2, padding: 8, backgroundColor: 'rgba(255,249,233,0.96)', borderWidth: 3, borderColor: '#8a5a2a' },
   speech: { fontSize: 13, lineHeight: 19, color: '#6b5a3e', textAlign: 'center' },
   line: { fontSize: 11, color: colors.muted },
-  mailCount: { position: 'absolute', right: -8, top: -8, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#e8503c', borderWidth: 1, borderColor: '#ffffff' },
   bubble: { position: 'absolute', width: 100, alignItems: 'center', paddingHorizontal: 4, paddingVertical: 2, backgroundColor: '#fff9e9', borderWidth: 2, borderColor: '#4a2a2c' },
   bubbleText: { fontSize: 10, color: '#4a2a2c' },
 })

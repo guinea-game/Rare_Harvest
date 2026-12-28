@@ -25,7 +25,6 @@ import { NewsDot } from './Signpost'
 import Sprite, { Icon } from './Sprite'
 import T from './T'
 import { useLoop } from './useLoop'
-import { LetterIcon } from './Honors'
 import { ROUTES, type Route } from './routes'
 
 /** 걷기 · 일하기 프레임을 넘기는 시계 한 바퀴. */
@@ -255,6 +254,29 @@ export function IsleBarn({ cx, cy, x, bottom, scene, onPress }: { cx: number; cy
   )
 }
 
+/** 우체통: 집 왼쪽 마당 (섬 그림 기준 가운데 x, 밑동 y). 15×22px 띠 세 칸: 빈 통 · 편지 · 왕실 편지. */
+const MAILBOX = { x: 128, bottom: 98, w: 15 * PX, h: 22 * PX, src: require('../../assets/pixel/mailbox.png') }
+
+/** 깃발이 오르면 편지가 왔다는 뜻. 안 읽은 편지가 있으면 빨간 숫자. */
+function Mailbox({ cx, cy, state, count, onPress }: { cx: number; cy: number; state: 0 | 1 | 2; count: number; onPress: () => void }) {
+  const [down, setDown] = useState(false)
+  const box = { position: 'absolute', left: cx + (MAILBOX.x - 240) * PX - MAILBOX.w / 2, top: cy + (MAILBOX.bottom - 135) * PX - MAILBOX.h, width: MAILBOX.w, height: MAILBOX.h } as const
+  return (
+    <>
+      <View style={[box, { overflow: 'hidden' }, down && { transform: [{ translateY: 2 }] }]} pointerEvents="none">
+        <Image source={MAILBOX.src} contentFit="fill" style={{ width: MAILBOX.w * 3, height: MAILBOX.h, marginLeft: -state * MAILBOX.w }} />
+      </View>
+      <Pressable onPress={onPress} onPressIn={() => setDown(true)} onPressOut={() => setDown(false)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`우체통${count ? `, 새 편지 ${count}통` : ''}`} style={[box, styles.top]}>
+        {count > 0 && (
+          <View style={styles.mailCount} pointerEvents="none">
+            <T bold style={{ fontSize: 10, lineHeight: 12, color: '#ffffff' }}>{count}</T>
+          </View>
+        )}
+      </Pressable>
+    </>
+  )
+}
+
 /** 출렁다리 마디. 0 이 섬에 닿은 것, 뒤로 갈수록 바깥. */
 const SPANS = [0, 1, 2, 3, 4]
 
@@ -269,9 +291,9 @@ const DECO_AT = [
 ]
 
 /** (cx, cy): 밭 한가운데. 배경은 여기에 맞춰 놓이고 남는 가장자리는 잘린다. */
-type Props = { /** 편지함 봉투: 왕실 편지가 있는지, 안 읽은 편지 수. */ letterRoyal?: boolean; letterCount?: number; rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 광장으로 가는 오른쪽 다리가 보이는지. */ plaza: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 집을 눌렀을 때 (훈장 진열장). */ onHouse?: () => void; /** 왕궁 작위 단계: 오를수록 집이 큰 집 · 저택 · 대저택으로 바뀐다 (배경 그림 자체가 바뀜). */ rank?: number; /** 집 앞에 온 왕실 편지를 눌렀을 때 (편지가 있을 때만). */ onLetter?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void; /** 농장 테마 (집 · 마당 · 창고 · 게시판 그림). */ theme?: string }
+type Props = { /** 우체통: 왕실 편지가 있는지, 안 읽은 편지 수. */ letterRoyal?: boolean; letterCount?: number; rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 광장으로 가는 오른쪽 다리가 보이는지. */ plaza: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 집을 눌렀을 때 (훈장 진열장). */ onHouse?: () => void; /** 왕궁 작위 단계: 오를수록 집이 큰 집 · 저택 · 대저택으로 바뀐다 (배경 그림 자체가 바뀜). */ rank?: number; /** 우체통을 눌렀을 때 (편지함 창). */ onLetter?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void; /** 농장 테마 (집 · 마당 · 창고 · 게시판 그림). */ theme?: string }
 
-export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, letterRoyal = true, letterCount = 0, onLetter, theme }: Props) {
+export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, letterRoyal = false, letterCount = 0, onLetter, theme }: Props) {
   const art = themeArt(theme)
   const { look } = useIsleLook()
   const [boardDown, setBoardDown] = useState(false)
@@ -318,8 +340,7 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
         style={[board, styles.top]}
       />
       {onHouse && <Pressable onPress={onHouse} accessibilityRole="button" accessibilityLabel="우리 집 (훈장 진열장)" style={{ position: 'absolute', left: cx + HOUSE[0], top: cy + HOUSE[1], width: HOUSE[2], height: HOUSE[3], zIndex: 1000 }} />}
-      {/* 편지함 봉투는 집 위에 떠 있어서, 집(훈장 진열장) 누르는 자리보다 나중에 그려야 눌린다. */}
-      {onLetter && <View style={[StyleSheet.absoluteFill, styles.top]} pointerEvents="box-none"><LetterIcon x={cx + (238 - 240) * PX} y={cy + (80 - 135) * PX} onPress={onLetter} royal={letterRoyal} count={letterCount} /></View>}
+      {onLetter && <Mailbox cx={cx} cy={cy} state={letterRoyal ? 2 : letterCount ? 1 : 0} count={letterCount} onPress={onLetter} />}
       {onBag && (
         <Pressable
           onPress={onBag}
@@ -338,6 +359,7 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
 const styles = StyleSheet.create({
   /** 농부 · 동물보다 늘 위 (누르는 자리). */
   top: { zIndex: 1000 },
+  mailCount: { position: 'absolute', right: -8, top: -8, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#e8503c', borderWidth: 1, borderColor: '#ffffff' },
   flip: { transform: [{ scaleX: -1 }] },
   bridge: { position: 'absolute', top: 92 * PX, width: 48 * PX, height: 36 * PX },
   boardTitle: { position: 'absolute', left: 0, right: 0, top: 1, textAlign: 'center', fontSize: 11, lineHeight: 15, color: '#fff6da', textShadowColor: '#503427', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
