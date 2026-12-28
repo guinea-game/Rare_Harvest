@@ -105,7 +105,7 @@ import { MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, MONSTER_LEVEL, SLIME_W
 import { RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
-import { FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, HOT_LUCK, HOT_MAGIC, fishPull, hotSpot, rodFish, rodWindow, type FishId, type SpotId, type FisheryState } from './fishery'
+import { FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, BAITS, HOT_LUCK, HOT_MAGIC, fishPull, type BaitId, hotSpot, rodFish, rodWindow, type FishId, type SpotId, type FisheryState } from './fishery'
 import { GROW_DAYS, MEATS, goodCount, growLeft, isGrown, meatOf, meatYield, penName, type MeatId, ANIMALS, GOODS, GOOD_IDS, HAY_PER_WHEAT, HAY_PRICE, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, loveBoost, newPen, nightPen, type AnimalId, type RanchState } from './ranch'
 import { FRUITS, ORCHARD_LEVEL, ORCHARD_PRICE, PICK_COST, PRUNE_AGE, TREE_DAYS, TREE_PRICE, FRUIT_IDS, FRUIT_LEVEL, DIG_COST, needsDig, bearing, canPrune, fruitsAt, treeExpansion, fruitLeft, fruitOrderDays, growTree, isRipe, ripen, type FruitId, type OrchardState, type Tree } from './orchard'
 import {
@@ -2143,15 +2143,23 @@ export function useFarmGame() {
     return true
   }
   /** 호수에 새 그림자 하나: 무엇이 될지 정한다. hot: 물때 좋은 자리에 생긴 그림자 (좋은 등급 1.5배, 판타지 물고기 더). */
-  const rollShadow = (hot: boolean): FishShadow => {
+  const rollShadow = (hot: boolean, bait?: BaitId): FishShadow => {
     const rod = tool2('rod')
-    const fish = rodFish(season, Math.random, (weather === 'fog' ? FOG_MAGIC : 0) + (hot ? HOT_MAGIC : 0))
-    return { fish, grade: rollGrade(fish, harvests, extras.grown[fish] ?? 0, undefined, (weather === 'rainbow' ? RAINBOW_BOOST : 1) * (rod.luck ?? 1) * (hot ? HOT_LUCK : 1), level) }
+    const b = bait ? BAITS[bait] : null
+    const fish = rodFish(season, Math.random, (weather === 'fog' ? FOG_MAGIC : 0) + (hot ? HOT_MAGIC : 0) + (b?.magic ?? 0), b?.rare ?? 1)
+    return { fish, grade: rollGrade(fish, harvests, extras.grown[fish] ?? 0, undefined, (weather === 'rainbow' ? RAINBOW_BOOST : 1) * (rod.luck ?? 1) * (hot ? HOT_LUCK : 1) * (b?.luck ?? 1), level) }
   }
   /** 낚싯대 던지기: 기력을 쓰고 (무료 던지기가 있으면 그것부터), 다가올 그림자 (target) 를 무는 것으로 정한다. 못 던지면 null. */
-  const castRod = (spot: SpotId, target: FishShadow): RodBite | null => {
+  const castRod = (spot: SpotId, shadow: FishShadow): RodBite | null => {
     if (!extras.fishery.open) return null
     const rod = tool2('rod')
+    // 미끼를 끼웠으면 하나 쓰고, 미끼 냄새에 더 좋은 물고기가 끼어든다 (그림자보다 좋으면 그 녀석이 문다).
+    const bait = extras.fishery.baitOn && (extras.fishery.baits?.[extras.fishery.baitOn] ?? 0) > 0 ? extras.fishery.baitOn : null
+    let target = shadow
+    if (bait) {
+      const alt = rollShadow(spot === hotSpot(day), bait)
+      if (gradeRank(alt.grade) > gradeRank(shadow.grade) || FISH[alt.fish].weight < FISH[shadow.fish].weight) target = alt
+    }
     const free = extras.fishery.rodFree ?? 0
     if (free > 0) setFishery({ rodFree: free - 1 })
     else {
@@ -2161,9 +2169,26 @@ export function useFarmGame() {
       }
       setStamina((v) => v - rod.cost)
     }
+    if (bait) {
+      const left = (extras.fishery.baits?.[bait] ?? 0) - 1
+      setFishery({ baits: { ...extras.fishery.baits, [bait]: left }, baitOn: left > 0 ? bait : null })
+      if (left <= 0) flash(`${BAITS[bait].name}를 다 썼어요.`)
+    }
     const rank = gradeRank(target.grade)
     return { ...target, window: rodWindow(rank) + (rod.window ?? 0), pull: fishPull(rank) * (FISH[target.fish].power ?? 1), reel: 1 + (rod.power ?? 0), hot: spot === hotSpot(day) }
   }
+  /** 미끼 사기 (한 묶음). */
+  const buyBait = (id: BaitId) => {
+    const b = BAITS[id]
+    if (!pay({ gold: b.price })) return false
+    setFishery({ baits: { ...extras.fishery.baits, [id]: (extras.fishery.baits?.[id] ?? 0) + b.pack }, baitOn: extras.fishery.baitOn ?? id })
+    sfx('buy')
+    flash(`${b.name} ${b.pack}개를 샀어요!`)
+    return true
+  }
+  /** 끼울 미끼 고르기 (null: 미끼 없이). */
+  const pickBait = (id: BaitId | null) => setFishery({ baitOn: id })
+
   /** 찌가 가라앉았을 때 당겼다: 물고기를 거둔다 (고급 이상은 발견 연출). */
   const landFish = (b: RodBite) => {
     sfx('pop')
@@ -2881,6 +2906,8 @@ export function useFarmGame() {
     openFishery,
     castRod,
     rollShadow,
+    buyBait,
+    pickBait,
     landFish,
     openRanch,
     buyAnimal,

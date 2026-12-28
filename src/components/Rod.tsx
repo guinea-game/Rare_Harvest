@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { cancelAnimation, Easing, interpolateColor, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
 import { gradeRank } from '../game/data'
-import { SPOT_IDS, hotSpot, shadowSize, struggleMs, type FishId, type SpotId } from '../game/fishery'
+import { BAITS, BAIT_IDS, SPOT_IDS, hotSpot, shadowSize, struggleMs, type BaitId, type FishId, type SpotId } from '../game/fishery'
 import { ROD_FLOAT, type FarmGame, type FishShadow, type RodBite } from '../game/useFarmGame'
 import { sfx } from '../sfx'
 import { PX, snap } from '../theme'
@@ -46,6 +46,8 @@ const TIPS: [number, number][] = [[-15, -11], [-4, -14]]
 const LAKE = { x: 247, y: 154, rx: 122, ry: 36 }
 const inLake = (x: number, y: number, k = 1) => ((x - LAKE.x) / (LAKE.rx * k)) ** 2 + ((y - LAKE.y) / (LAKE.ry * k)) ** 2 <= 1
 const onDock = (x: number, y: number) => x > 226 && x < 280 && y > 96 && y < 170
+/** 미끼 칸 자리 (호수 아래 왼쪽 물가, 섬 그림 기준). */
+const BAIT_AT: [number, number] = [150, 196]
 /** 찌가 닿는 거리 (발에서). 더 멀리 누르면 그 낚시터의 기본 자리에 던진다. */
 const REACH = 80
 /** 호수의 그림자 수 · 다시 나타나기까지 (ms). */
@@ -455,6 +457,7 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
           <Pressable onPressIn={press} onPressOut={release} accessibilityRole="button" accessibilityLabel={phase === 'fight' ? '꾹 눌러 감기' : phase === 'bite' ? '지금 챔질' : '낚싯줄 당기기'} style={[StyleSheet.absoluteFill, { zIndex: 2000 }]} />
         </>
       )}
+      {!fishing && <BaitPicker g={g} left={sx(BAIT_AT[0])} top={sy(BAIT_AT[1])} />}
       <View pointerEvents="none" style={{ position: 'absolute', left: hx - 60, top: hy - 40, width: 120, height: 24, alignItems: 'center', zIndex: 1000 }}>
         {floats.map((f) => (
           <FloatText key={f.id} f={f} />
@@ -573,6 +576,23 @@ function Shadow({ shade, home, cx, cy, ctls }: { shade: Shade; home?: [number, n
   )
 }
 
+/** 끼운 미끼: 누를 때마다 가진 미끼 중 다음 것으로 (미끼 없이 → 지렁이 → 반짝이 → 마법). */
+function BaitPicker({ g, left, top }: { g: FarmGame; left: number; top: number }) {
+  const { baits, baitOn } = g.extras.fishery
+  const owned = BAIT_IDS.filter((id) => (baits?.[id] ?? 0) > 0)
+  const on = baitOn && (baits?.[baitOn] ?? 0) > 0 ? baitOn : null
+  const cycle = () => {
+    const order: (BaitId | null)[] = [null, ...owned]
+    g.pickBait(order[(order.indexOf(on) + 1) % order.length])
+  }
+  return (
+    <Pressable onPress={cycle} hitSlop={6} accessibilityRole="button" accessibilityLabel={on ? `미끼: ${BAITS[on].name} ${baits?.[on]}개, 눌러서 바꾸기` : '미끼 없음, 눌러서 바꾸기'} style={[styles.bait, { left, top, zIndex: 1000 }]}>
+      {on ? <Sprite name={BAITS[on].sprite} size={20} /> : <T bold style={{ fontSize: 10, color: '#ffffff' }}>미끼</T>}
+      <T bold style={{ fontSize: 11, color: '#ffffff' }}>{on ? `${baits?.[on]}` : owned.length ? '없음' : '상점'}</T>
+    </Pressable>
+  )
+}
+
 /** 찌가 떨어진 자리 · 입질 · 챔질에 퍼지는 도트 물결 한 번 (입질은 작게: 앞 세 칸만). */
 function Ripple({ x, y, big }: { x: number; y: number; big: boolean }) {
   const [f, setF] = useState(0)
@@ -604,6 +624,7 @@ function LineDot({ i, from, to, color }: { i: number; from: { x: number; y: numb
 
 const styles = StyleSheet.create({
   bang: { position: 'absolute', width: 24, height: 24, backgroundColor: '#ffffff', borderWidth: PX, borderColor: '#4a2a2c', alignItems: 'center', justifyContent: 'center', zIndex: 1500 },
+  bait: { position: 'absolute', height: 28, paddingHorizontal: 5, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(58,32,34,0.88)', borderWidth: PX, borderColor: '#2a1618' },
   hint: { position: 'absolute', left: 0, right: 0, top: (GAUGE.h + 1) * PX, textAlign: 'center', fontSize: 13, textShadowColor: '#2a1810', textShadowOffset: { width: 1, height: 1 }, textShadowRadius: 0 },
   note: { position: 'absolute', width: 180, alignItems: 'center', paddingVertical: 4, backgroundColor: 'rgba(58,32,34,0.9)', borderWidth: PX, borderColor: '#2a1618', zIndex: 1500 },
 })

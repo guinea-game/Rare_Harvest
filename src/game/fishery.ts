@@ -123,8 +123,18 @@ export type FishRareId = keyof typeof FISH_RARES
 export const FISHERY_LEVEL = 20
 export const FISHERY_PRICE = 2000
 
-/** rodFree: 광고로 받은 기력 없이 던지기 남은 수. pond · traps · bait · lastBait: 옛 그물 · 통발 저장 (쓰지 않음). */
-export type FisheryState = { open: boolean; rodFree?: number; pond?: unknown; traps?: unknown[]; bait?: Record<string, number>; lastBait?: unknown[] }
+/** 미끼: 상점에서 사서 어장에서 끼운다. 던질 때마다 하나씩 쓴다. luck: 좋은 등급 배수, magic: 판타지 물고기가 물 확률 (더하기), rare: 드문 어종이 물 배수. */
+export type BaitId = 'worm' | 'shiny' | 'magic'
+export const BAIT_IDS: BaitId[] = ['worm', 'shiny', 'magic']
+export const BAITS: Record<BaitId, { name: string; sprite: 'bait_worm' | 'bait_shiny' | 'bait_magic'; price: number; pack: number; luck: number; magic: number; rare: number; note: string }> = {
+  worm: { name: '지렁이 미끼', sprite: 'bait_worm', price: 30, pack: 10, luck: 1.3, magic: 0, rare: 1.3, note: '좋은 등급 +30%' },
+  shiny: { name: '반짝이 미끼', sprite: 'bait_shiny', price: 120, pack: 10, luck: 1.8, magic: 0.02, rare: 2, note: '좋은 등급 +80%, 드문 어종 2배' },
+  magic: { name: '마법 미끼', sprite: 'bait_magic', price: 400, pack: 5, luck: 2.5, magic: 0.12, rare: 3, note: '좋은 등급 2.5배, 판타지 물고기 잘 문다' },
+}
+
+/** rodFree: 광고로 받은 기력 없이 던지기 남은 수. baits: 가진 미끼 수, baitOn: 끼운 미끼.
+ * pond · traps · bait · lastBait: 옛 그물 · 통발 저장 (쓰지 않음). */
+export type FisheryState = { open: boolean; rodFree?: number; baits?: Partial<Record<BaitId, number>>; baitOn?: BaitId | null; pond?: unknown; traps?: unknown[]; bait?: Record<string, number>; lastBait?: unknown[] }
 export const emptyFishery = (): FisheryState => ({ open: false })
 
 /* ---------- 낚싯대 ---------- */
@@ -135,13 +145,14 @@ export const ROD_WAIT: [number, number] = [1000, 4000]
 export const rodWindow = (rank: number) => Math.max(380, 760 - rank * 55)
 
 /** 낚싯대에 무는 물고기: 어종마다 잘 무는 정도가 다르고, 제철이면 더 잘 문다. 아주 가끔 판타지 물고기 (안개 낀 날 더). */
-export function rodFish(season: string, rnd: () => number = Math.random, magicBonus = 0): FishId {
+export function rodFish(season: string, rnd: () => number = Math.random, magicBonus = 0, rareMul = 1): FishId {
   if (rnd() < 0.04 + magicBonus) {
     const w = MAGIC.map((f) => FISH[f].weight)
     return pickWeighted(MAGIC, w, rnd)
   }
   // 제철이면 세 배, 철 지난 물고기는 반만, 철을 안 타는 건 그대로.
-  const w = PLAIN.map((f) => FISH[f].weight * (FISH[f].season === season ? 3 : FISH[f].season ? 0.5 : 1))
+  // rareMul: 드문 어종 (잘 안 무는 것) 이 더 잘 문다 (좋은 미끼).
+  const w = PLAIN.map((f) => FISH[f].weight * (FISH[f].season === season ? 3 : FISH[f].season ? 0.5 : 1) * (FISH[f].weight < 10 ? rareMul : 1))
   return pickWeighted(PLAIN, w, rnd)
 }
 function pickWeighted<T>(items: T[], weights: number[], rnd: () => number): T {

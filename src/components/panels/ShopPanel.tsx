@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, View, type HostInstance } from 'react-native'
 import { CROPS, lockedLeftovers, type SpriteName } from '../../game/data'
 import { CHICKEN, CHICKEN_MAX, DECOS, DECO_SLOTS, DOGS, EGG_DAYS, EGG_PRICE, SKINS, dogSprite, seasonOf, seedPrice, skinSprite, type Price } from '../../game/shop'
 import { HAY_PER_WHEAT, HAY_PRICE } from '../../game/ranch'
+import { BAITS, BAIT_IDS } from '../../game/fishery'
+import { ISLE_TOOLS, isleTierLines, isleToolName, isleToolSprite } from '../../game/tools'
 import type { FarmGame } from '../../game/useFarmGame'
 import { colors } from '../../theme'
 import { GoldCounter } from '../Header'
@@ -21,7 +23,7 @@ const SHOP_TABS: { id: ShopTab; label: string }[] = [
   { id: 'animals', label: '동물' },
   { id: 'skins', label: '옷' },
   { id: 'themes', label: '테마' },
-  { id: 'islands', label: '건초' },
+  { id: 'islands', label: '섬 물건' },
 ]
 
 /** 값이 적힌 사기 버튼. 모자라면 흐리게 보이지만, 누르면 얼마가 필요한지 알려 준다. */
@@ -155,13 +157,29 @@ function Animals({ g }: { g: FarmGame }) {
 }
 
 /** 이미 가진 것: 쓰고 있으면 표시만, 아니면 고르는 버튼. */
-/** 목장 건초. 다리를 놓은 섬 것만 판다. (어장 치어는 어장 그물에서 바로 산다.) */
+/** 섬 물건: 어장 낚싯대 강화 · 미끼, 목장 건초. 다리를 놓은 섬 것만 판다. */
 function IslandGoods({ g }: { g: FarmGame }) {
-  const { ranch } = g.extras
-  if (!ranch.open) return <T style={styles.empty}>목장섬으로 다리를 놓으면 건초를 팔아요.</T>
+  const { ranch, fishery } = g.extras
+  if (!ranch.open && !fishery.open) return <T style={styles.empty}>어장섬이나 목장섬으로 다리를 놓으면 낚싯대 · 미끼 · 건초를 팔아요.</T>
+  const lv = g.extras.isleTools?.rod ?? 0
+  const next = ISLE_TOOLS.rod.tiers[lv + 1]
   return (
     <View style={{ gap: 10 }}>
       <View style={styles.grid}>
+        {fishery.open && (
+          <Card art={art(isleToolSprite('rod', next ? lv + 1 : lv))} name={isleToolName('rod', next ? lv + 1 : lv)} lines={isleTierLines('rod', next ? lv + 1 : lv)}>
+            {next ? <BuyButton name={isleToolName('rod', lv + 1)} price={{ gold: g.toolPrice(next.price) }} g={g} onPress={() => g.upgradeIsleTool('rod')} /> : <T bold style={styles.done}>최고 낚싯대예요</T>}
+          </Card>
+        )}
+        {fishery.open &&
+          BAIT_IDS.map((id) => {
+            const b = BAITS[id]
+            return (
+              <Card key={id} art={art(b.sprite)} name={`${b.name} ${b.pack}개`} lines={[b.note, `가진 것 ${fishery.baits?.[id] ?? 0}개`]}>
+                <BuyButton name={b.name} price={{ gold: b.price }} g={g} onPress={() => g.buyBait(id)} />
+              </Card>
+            )
+          })}
         {ranch.open && (
           <Card art={art('hay')} name="건초 10개" lines={[`하루 한 마리에 하나`, `가진 것 ${ranch.hay}개`]}>
             <BuyButton name="건초" price={{ gold: HAY_PRICE * 10 }} g={g} onPress={() => g.buyHay(10)} />
