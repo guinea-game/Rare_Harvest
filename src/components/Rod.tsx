@@ -1,5 +1,5 @@
-// 어장 낚싯대: 연못가 낚시터 셋 (부두 · 갈대 물가 · 바위 물가). 날마다 한 곳은 물때가 좋다 (물방울이 보글보글).
-// 낚시터를 누르면 농부가 걸어가 서고, 머리 위 "던지기" 를 누르면 찌를 던진다.
+// 어장 낚싯대: 호수를 누르면 농부가 가장 가까운 낚시터 (부두 · 갈대 물가 · 바위 물가) 로 뛰어가 누른 곳에 찌를 던진다.
+// 날마다 한 곳은 물때가 좋다 (그 앞 물에 물방울이 보글보글, 글자는 없다).
 // 1) 기다림: 찌가 톡톡 입질로 속인다 (이때 당기면 놓친다). 2) 챔질: 찌가 "퐁!" 가라앉으면 바로 누른다.
 // 3) 줄다리기: 걸린 물고기가 이리저리 끌고 다닌다. 시간 안에 연타해서 끌어올린다. 4) 물고기가 물 밖으로 튀어 올라 손에 들어온다.
 // 기력은 던질 때 쓴다 (광고로 받은 무료 던지기가 있으면 그것부터). 낚싯대 등급이 오르면 챔질 틈이 길고 연타가 덜 든다.
@@ -9,13 +9,12 @@ import * as Haptics from 'expo-haptics'
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
-import { ROD_WAIT, SPOT_IDS, SPOT_NAME, fightMs, hotSpot, type FishId, type SpotId } from '../game/fishery'
+import { ROD_WAIT, SPOT_IDS, fightMs, hotSpot, type FishId, type SpotId } from '../game/fishery'
 import { gradeRank } from '../game/data'
-import { isleTool, isleToolSprite } from '../game/tools'
 import { ROD_FLOAT, type FarmGame, type RodBite } from '../game/useFarmGame'
 import { sfx } from '../sfx'
 import { PX, snap } from '../theme'
-import { holdFarmer, useFarmerRest, walkTo, type Face } from './farmerGoal'
+import { holdFarmer, walkTo, type Face } from './farmerGoal'
 import { FloatText } from './PlotTile'
 import Sprite from './Sprite'
 import T from './T'
@@ -25,13 +24,13 @@ const rodSheet = require('../../assets/pixel/rod.png')
 const bobberSheet = require('../../assets/pixel/bobber.png')
 
 /**
- * 낚시터 (섬 그림 기준): 농부 발 · 바라볼 쪽 · 찌가 떨어지는 물 · 다 끌어오면 찌가 오는 물가 · 팻말 자리.
+ * 낚시터 (섬 그림 기준): 농부 발 · 바라볼 쪽 · 찌가 떨어지는 기본 물 · 다 끌어오면 찌가 오는 물가.
  * 발 자리는 routes.ts 의 어장 길 갈림목과 같다 (그래야 걸어서 닿는다).
  */
-const SPOTS: Record<SpotId, { feet: [number, number]; face: Face; bob: [number, number]; near: [number, number]; sign: [number, number] }> = {
-  dock: { feet: [248, 128], face: 'left', bob: [196, 128], near: [226, 130], sign: [262, 112] },
-  west: { feet: [126, 132], face: 'right', bob: [166, 136], near: [140, 134], sign: [100, 144] },
-  east: { feet: [374, 146], face: 'left', bob: [336, 150], near: [356, 148], sign: [398, 162] },
+const SPOTS: Record<SpotId, { feet: [number, number]; face: Face; bob: [number, number]; near: [number, number] }> = {
+  dock: { feet: [248, 128], face: 'left', bob: [196, 128], near: [226, 130] },
+  west: { feet: [126, 132], face: 'right', bob: [166, 136], near: [140, 134] },
+  east: { feet: [374, 146], face: 'left', bob: [336, 150], near: [356, 148] },
 }
 /** 손 (발에서) · 낚싯대 끝 (손에서, 왼쪽을 볼 때: 내민 자세 · 치켜든 자세). 오른쪽을 보면 가로를 뒤집는다. */
 const HAND: [number, number] = [-5, -10]
@@ -39,17 +38,30 @@ const TIPS: [number, number][] = [[-15, -11], [-4, -14]]
 
 type Phase = 'idle' | 'cast' | 'wait' | 'bite' | 'fight' | 'land' | 'miss'
 
+/** 호수: 섬 그림 기준 타원 (부두 포함). */
+const LAKE = { x: 247, y: 154, rx: 122, ry: 36 }
+const inLake = (x: number, y: number) => ((x - LAKE.x) / LAKE.rx) ** 2 + ((y - LAKE.y) / LAKE.ry) ** 2 <= 1
+/** 찌가 닿는 거리 (발에서). 더 멀리 누르면 그 낚시터의 기본 자리에 던진다. */
+const REACH = 80
+
+let onLake: ((x: number, y: number) => void) | null = null
+/** 어장에서 땅을 눌렀을 때: 호수면 낚시하러 가고 true. */
+export function fishTap(x: number, y: number) {
+  if (!onLake || !inLake(x, y)) return false
+  onLake(x, y)
+  return true
+}
+
 const buzz = (f: () => Promise<void>) => {
   f().catch(() => {})
 }
 
 export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
-  const rest = useFarmerRest()
   const hot = hotSpot(g.day)
-  const tool = isleTool(g.extras.isleTools, 'rod')
-  const free = g.extras.fishery.rodFree ?? 0
   const [phase, setPhase] = useState<Phase>('idle')
   const [spot, setSpot] = useState<SpotId>('dock')
+  /** 찌가 떨어질 물 (누른 곳). */
+  const [aim, setAim] = useState<[number, number]>(SPOTS.dock.bob)
   const [note, setNote] = useState<string | null>(null)
   const [ripple, setRipple] = useState({ n: 0, big: true })
   const [taps, setTaps] = useState({ got: 0, need: 1 })
@@ -80,8 +92,6 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
     [],
   )
 
-  /** 농부가 서 있는 낚시터 (없으면 null). */
-  const standing = rest ? SPOT_IDS.find((id) => Math.abs(SPOTS[id].feet[0] - rest.x) <= 2 && Math.abs(SPOTS[id].feet[1] - rest.y) <= 2) ?? null : null
 
   const sx = (x: number) => cx + (x - 240) * PX
   const sy = (y: number) => cy + (y - 135) * PX
@@ -118,12 +128,13 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
     later(end, 1300)
   }
 
-  const cast = (at: SpotId) => {
+  const cast = (at: SpotId, to: [number, number]) => {
     const b = g.castRod(at)
     if (!b) return
     stop()
     bite.current = b
     setSpot(at)
+    setAim(to)
     setNote(null)
     go('cast')
     fly.value = 0
@@ -211,6 +222,22 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
     }
   }
 
+  // 호수를 누르면: 누른 곳에서 가장 가까운 낚시터로 뛰어가 누른 곳에 던진다 (낚는 중이면 무시).
+  useEffect(() => {
+    onLake = (x, y) => {
+      if (now.current !== 'idle') return
+      const id = SPOT_IDS.reduce((b, k) => (Math.hypot(SPOTS[k].bob[0] - x, SPOTS[k].bob[1] - y) < Math.hypot(SPOTS[b].bob[0] - x, SPOTS[b].bob[1] - y) ? k : b))
+      const p = SPOTS[id]
+      // 발 쪽 물가가 아니라 바라보는 쪽 물에만 던진다.
+      const ahead = (x - p.feet[0]) * (p.face === 'left' ? -1 : 1) > 8
+      const to: [number, number] = ahead && Math.hypot(x - p.feet[0], y - p.feet[1]) <= REACH ? [Math.round(x), Math.round(y)] : p.bob
+      walkTo(p.feet[0], p.feet[1], { face: p.face, onArrive: () => cast(id, to) })
+    }
+    return () => {
+      onLake = null
+    }
+  })
+
   const s = SPOTS[spot]
   const dir = s.face === 'left' ? 1 : -1
   const bent = phase === 'cast' || phase === 'fight' || phase === 'land'
@@ -219,8 +246,8 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
   const tip = TIPS[bent ? 1 : 0]
   const tx = sx(s.feet[0] + (HAND[0] + tip[0]) * dir)
   const ty = sy(s.feet[1] + HAND[1] + tip[1])
-  const wx = sx(s.bob[0])
-  const wy = sy(s.bob[1])
+  const wx = sx(aim[0])
+  const wy = sy(aim[1])
   const nx = sx(s.near[0])
   const ny = sy(s.near[1])
   const sinking = phase === 'bite' || phase === 'fight'
@@ -260,22 +287,6 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
     <>
       {/* 물때 좋은 낚시터: 물방울이 보글보글. */}
       <Bubbles x={sx(SPOTS[hot].bob[0])} y={sy(SPOTS[hot].bob[1])} />
-      {!fishing &&
-        SPOT_IDS.map((id) => {
-          const p = SPOTS[id]
-          const here = standing === id
-          return (
-            <Pressable key={id} onPress={() => walkTo(p.feet[0], p.feet[1], p.face)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`낚시터 ${SPOT_NAME[id]}${id === hot ? ', 오늘 물때 좋음' : ''}`} style={[styles.sign, { left: sx(p.sign[0]) - 30, top: sy(p.sign[1]) - 14, zIndex: 1000 }, here && { opacity: 0 }]}>
-              <Sprite name={isleToolSprite('rod', g.extras.isleTools.rod ?? 0)} size={18} />
-              <T bold numberOfLines={1} style={[styles.signText, id === hot && { color: '#ffe27a' }]}>{id === hot ? '물때!' : SPOT_NAME[id]}</T>
-            </Pressable>
-          )
-        })}
-      {!fishing && standing && (
-        <Pressable onPress={() => cast(standing)} hitSlop={8} accessibilityRole="button" accessibilityLabel={free ? `낚싯대 던지기, 무료 ${free}번 남음` : `낚싯대 던지기, 기력 ${tool.cost}`} style={[styles.cast, { left: sx(SPOTS[standing].feet[0]) - 52, top: sy(SPOTS[standing].feet[1]) - fh - 30, zIndex: 1000 }]}>
-          <T bold numberOfLines={1} style={{ fontSize: 12, color: '#ffffff' }}>{free ? `던지기 · 무료 ${free}` : `던지기 · 기력 ${tool.cost}`}</T>
-        </Pressable>
-      )}
       {fishing && (
         <>
           <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: dir > 0 ? hx - 16 * PX : hx - PX, top: hy - 14 * PX, width: 18 * PX, height: 16 * PX, overflow: 'hidden', zIndex: 1100 }, rodShake]}>
@@ -358,9 +369,6 @@ function Bubble({ t, x, y, phase }: { t: ReturnType<typeof useLoop>; x: number; 
 }
 
 const styles = StyleSheet.create({
-  sign: { position: 'absolute', width: 60, height: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 6, backgroundColor: 'rgba(44,106,148,0.85)' },
-  signText: { fontSize: 10, color: '#ffffff' },
-  cast: { position: 'absolute', width: 104, height: 24, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2c6a94', borderWidth: 1, borderColor: '#ffffff' },
   line: { position: 'absolute', height: 1, backgroundColor: 'rgba(255,255,255,0.85)', transformOrigin: 'left center' },
   taut: { height: 2, backgroundColor: '#ffffff' },
   ripple: { position: 'absolute', width: 20 * PX, height: 6 * PX, borderRadius: 10 * PX, borderWidth: PX, borderColor: 'rgba(255,255,255,0.8)', zIndex: 120 },
