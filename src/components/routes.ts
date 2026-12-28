@@ -21,6 +21,19 @@ const RING: Route = {
   ],
 }
 
+/** 농장섬: 위쪽 가운데는 집 (테마 집은 담장이 밭 바로 위까지 내려온다) 이라 지나가지 않고, 양옆 풀밭만 걷는다.
+ * 테마 장식 (장승 · 토리이 · 홍등 · 천막) 은 비켜 서고, 왼쪽 장식 앞(94, 132)에는 장식보다 앞에 선다. */
+const FARM: Route = {
+  nodes: [
+    [66, 118], [60, 150], [72, 178], [94, 132],
+    [406, 106], [414, 118], [420, 150], [408, 178],
+  ],
+  edges: [
+    [0, 1], [1, 2], [0, 3], [3, 1],
+    [4, 5], [5, 6], [6, 7],
+  ],
+}
+
 /** 가운데 마당이 넓은 섬 (광산 · 풍차섬): 바위 · 기계 사이 빈 땅을 누빈다. */
 const YARD: Route = {
   nodes: [
@@ -34,7 +47,7 @@ const YARD: Route = {
 }
 
 export const ROUTES: Record<Island, Route> = {
-  farm: RING,
+  farm: FARM,
   orchard: RING,
   ranch: RING,
   fishery: RING,
