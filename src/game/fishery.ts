@@ -76,9 +76,12 @@ export function rodFish(season: string, rnd: () => number = Math.random, magicBo
   const rest = plain.filter((f) => f !== ripe)
   return rest[Math.floor(rnd() * rest.length)]
 }
-/** 걸린 뒤 줄다리기: 끌어올리는 데 필요한 연타 수와 버틸 시간 (ms). 좋은 등급일수록 힘이 세다. */
-export const fightTaps = (rank: number) => 4 + Math.min(10, rank)
-export const fightMs = (rank: number) => 2600 + Math.min(10, rank) * 180
+/** 걸린 물고기의 힘: 퍼덕일 때 장력이 오르는 빠르기 · 놓쳤을 때 도망가는 빠르기 (좋은 등급일수록 세다). */
+export const fishPull = (rank: number) => 0.7 + Math.min(10, rank) * 0.08
+/** 퍼덕이는 시간 (ms): 좋은 등급일수록 오래. */
+export const struggleMs = (rank: number): [number, number] => [500, 800 + Math.min(10, rank) * 150]
+/** 물고기 그림자 크기 칸 (0 작음 ~ 4 아주 큼): 일반 · 고급 · 최상급 · 희귀 · 전설 이상 (gradeRank 기준). */
+export const shadowSize = (rank: number) => (rank <= 0 ? 0 : rank <= 2 ? 1 : rank <= 7 ? 2 : rank <= 9 ? 3 : 4)
 
 /** 낚시터: 부두 · 왼쪽 물가 · 오른쪽 물가. 날마다 한 곳이 물때가 좋다 (좋은 등급 1.5배, 판타지 물고기 조금 더, 빨리 문다). */
 export type SpotId = 'dock' | 'west' | 'east'

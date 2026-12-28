@@ -313,7 +313,7 @@ export function IsleBarn({ cx, cy, x, bottom, scene, onPress }: { cx: number; cy
 }
 
 /** 우체통: 집 왼쪽 마당 (섬 그림 기준 가운데 x, 밑동 y). 15×22px 띠 세 칸: 빈 통 · 편지 · 왕실 편지. */
-const MAILBOX = { x: 128, bottom: 98, w: 15 * PX, h: 22 * PX, src: require('../../assets/pixel/mailbox.png') }
+const MAILBOX = { x: 128, bottom: 98, w: 15 * PX, h: 22 * PX, src: require('../../assets/pixel/mailbox.png'), badge: require('../../assets/pixel/badge.png') }
 
 /** 깃발이 오르면 편지가 왔다는 뜻. 안 읽은 편지가 있으면 빨간 숫자. */
 function Mailbox({ cx, cy, state, count, onPress }: { cx: number; cy: number; state: 0 | 1 | 2; count: number; onPress: () => void }) {
@@ -327,6 +327,7 @@ function Mailbox({ cx, cy, state, count, onPress }: { cx: number; cy: number; st
       <Pressable onPress={onPress} onPressIn={() => setDown(true)} onPressOut={() => setDown(false)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`우체통${count ? `, 새 편지 ${count}통` : ''}`} style={[box, styles.top]}>
         {count > 0 && (
           <View style={styles.mailCount} pointerEvents="none">
+            <Image source={MAILBOX.badge} contentFit="fill" style={StyleSheet.absoluteFill} />
             <T bold style={{ fontSize: 10, lineHeight: 12, color: '#ffffff' }}>{count}</T>
           </View>
         )}
@@ -417,7 +418,7 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
 const styles = StyleSheet.create({
   /** 농부 · 동물보다 늘 위 (누르는 자리). */
   top: { zIndex: 1000 },
-  mailCount: { position: 'absolute', right: -8, top: -8, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: '#e8503c', borderWidth: 1, borderColor: '#ffffff' },
+  mailCount: { position: 'absolute', right: -10, top: -10, width: 11 * PX, height: 11 * PX, alignItems: 'center', justifyContent: 'center' },
   flip: { transform: [{ scaleX: -1 }] },
   bridge: { position: 'absolute', top: 92 * PX, width: 48 * PX, height: 36 * PX },
   boardTitle: { position: 'absolute', left: 0, right: 0, top: 1, textAlign: 'center', fontSize: 11, lineHeight: 15, color: '#fff6da', textShadowColor: '#503427', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },

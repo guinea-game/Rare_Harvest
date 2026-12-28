@@ -1,31 +1,35 @@
-// 어장 낚싯대: 호수를 누르면 농부가 가장 가까운 낚시터 (부두 · 갈대 물가 · 바위 물가) 에 서서 누른 곳에 찌를 던진다.
-// 날마다 한 곳은 물때가 좋다 (그 앞 물에 물방울이 보글보글, 글자는 없다).
-// 1) 기다림: 찌가 톡톡 입질로 속인다 (이때 당기면 놓친다). 2) 챔질: 찌가 "퐁!" 가라앉으면 바로 누른다.
-// 3) 줄다리기: 걸린 물고기가 이리저리 끌고 다닌다. 시간 안에 연타해서 끌어올린다. 4) 물고기가 물 밖으로 튀어 올라 손에 들어온다.
-// 기력은 던질 때 쓴다 (광고로 받은 무료 던지기가 있으면 그것부터). 낚싯대 등급이 오르면 챔질 틈이 길고 연타가 덜 든다.
+// 어장 낚싯대.
+// 호수에 물고기 그림자가 헤엄친다 (클수록 좋은 등급, 물때 좋은 자리 근처엔 늘 한 마리). 호수를 누르면 농부가 가장 가까운 낚시터
+// (부두 · 갈대 물가 · 바위 물가) 에 서서 누른 곳에 찌를 던지고, 찌에서 가장 가까운 그림자가 다가온다.
+// 1) 입질: 찌가 톡톡 속인다 (이때 누르면 놓친다). 2) 챔질: 찌가 "퐁!" 가라앉으면 바로 누른다.
+// 3) 감기: 꾹 누르고 있으면 줄을 감는다. 물고기가 퍼덕일 때 계속 감으면 장력이 올라 줄이 끊어진다 → 그땐 손을 뗀다.
+//    손을 떼면 장력은 풀리지만 물고기가 조금 도망간다. 다 감으면 물고기가 물 밖으로 튀어 올라 손에 들어온다.
+// 기력은 던질 때 쓴다 (광고로 받은 무료 던지기가 있으면 그것부터). 낚싯대 등급이 오르면 챔질 틈이 길고 감는 힘이 세다.
 
 import { Image } from 'expo-image'
 import * as Haptics from 'expo-haptics'
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
-import { ROD_WAIT, SPOT_IDS, fightMs, hotSpot, type FishId, type SpotId } from '../game/fishery'
+import Animated, { cancelAnimation, Easing, interpolateColor, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
 import { gradeRank } from '../game/data'
-import { ROD_FLOAT, type FarmGame, type RodBite } from '../game/useFarmGame'
+import { SPOT_IDS, hotSpot, shadowSize, struggleMs, type FishId, type SpotId } from '../game/fishery'
+import { ROD_FLOAT, type FarmGame, type FishShadow, type RodBite } from '../game/useFarmGame'
 import { sfx } from '../sfx'
 import { PX, snap } from '../theme'
 import { holdFarmer, placeFarmer, type Face } from './farmerGoal'
 import { FloatText } from './PlotTile'
 import Sprite from './Sprite'
 import T from './T'
-import { useLoop } from './useLoop'
 
 const rodSheet = require('../../assets/pixel/rod.png')
 const bobberSheet = require('../../assets/pixel/bobber.png')
+/** 도트 그림: 물고기 그림자 다섯 크기 (칸 24×9) · 물결 다섯 칸 (칸 26×10). tools/pixel-art/fishfx.py */
+const shadowSheet = require('../../assets/pixel/fish_shadow.png')
+const rippleSheet = require('../../assets/pixel/ripple.png')
 
 /**
- * 낚시터 (섬 그림 기준): 농부 발 · 바라볼 쪽 · 찌가 떨어지는 기본 물 · 다 끌어오면 찌가 오는 물가.
- * 발 자리는 routes.ts 의 어장 길 갈림목과 같다 (그래야 걸어서 닿는다).
+ * 낚시터 (섬 그림 기준): 농부 발 · 바라볼 쪽 · 찌가 떨어지는 기본 물 · 다 감으면 찌가 오는 물가.
+ * 발 자리는 routes.ts 의 어장 길 갈림목과 같다.
  */
 const SPOTS: Record<SpotId, { feet: [number, number]; face: Face; bob: [number, number]; near: [number, number] }> = {
   dock: { feet: [248, 128], face: 'left', bob: [196, 128], near: [226, 130] },
@@ -36,62 +40,84 @@ const SPOTS: Record<SpotId, { feet: [number, number]; face: Face; bob: [number, 
 const HAND: [number, number] = [-5, -10]
 const TIPS: [number, number][] = [[-15, -11], [-4, -14]]
 
-type Phase = 'idle' | 'cast' | 'wait' | 'bite' | 'fight' | 'land' | 'miss'
-
-/** 호수: 섬 그림 기준 타원 (부두 포함). */
+/** 호수: 섬 그림 기준 타원 (부두 포함). 그림자는 조금 안쪽에서만 헤엄치고 부두 밑은 피한다. */
 const LAKE = { x: 247, y: 154, rx: 122, ry: 36 }
-const inLake = (x: number, y: number) => ((x - LAKE.x) / LAKE.rx) ** 2 + ((y - LAKE.y) / LAKE.ry) ** 2 <= 1
+const inLake = (x: number, y: number, k = 1) => ((x - LAKE.x) / (LAKE.rx * k)) ** 2 + ((y - LAKE.y) / (LAKE.ry * k)) ** 2 <= 1
+const onDock = (x: number, y: number) => x > 226 && x < 280 && y > 96 && y < 170
 /** 찌가 닿는 거리 (발에서). 더 멀리 누르면 그 낚시터의 기본 자리에 던진다. */
 const REACH = 80
+/** 호수의 그림자 수 · 다시 나타나기까지 (ms). */
+const SHADOWS = 4
+const RESPAWN_MS = 2500
+
+const rand = (a: number, b: number) => a + Math.random() * (b - a)
+/** 호수 안 아무 데 (around 가 있으면 그 둘레 r 안). */
+function lakePoint(around?: [number, number], r = 40): [number, number] {
+  for (let k = 0; k < 30; k++) {
+    const [x, y] = around ? [around[0] + rand(-r, r), around[1] + rand(-r / 2, r / 2)] : [rand(LAKE.x - LAKE.rx, LAKE.x + LAKE.rx), rand(LAKE.y - LAKE.ry, LAKE.y + LAKE.ry)]
+    if (inLake(x, y, 0.82) && !onDock(x, y)) return [Math.round(x), Math.round(y)]
+  }
+  return [LAKE.x - 60, LAKE.y]
+}
 
 let onLake: ((x: number, y: number) => void) | null = null
-/** 어장에서 땅을 눌렀을 때: 호수면 낚시하러 가고 true. */
+/** 어장에서 땅을 눌렀을 때: 호수면 낚시하고 true. */
 export function fishTap(x: number, y: number) {
   if (!onLake || !inLake(x, y)) return false
   onLake(x, y)
   return true
 }
 
+type Phase = 'idle' | 'cast' | 'wait' | 'bite' | 'fight' | 'land' | 'miss'
+type Shade = FishShadow & { id: number; hot: boolean; start: [number, number] }
+type ShadeCtl = { pos: () => [number, number]; attract: (x: number, y: number, ms: number, then: () => void) => void; hide: () => void; flee: () => void }
+
+let shadeSeq = 0
 const buzz = (f: () => Promise<void>) => {
   f().catch(() => {})
 }
 
 export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
   const hot = hotSpot(g.day)
+  const spawn = (isHot: boolean): Shade => ({ id: ++shadeSeq, hot: isHot, start: isHot ? lakePoint(SPOTS[hot].bob, 30) : lakePoint(), ...g.rollShadow(isHot) })
+  const [shades, setShades] = useState<Shade[]>(() => Array.from({ length: SHADOWS }, (_, i) => spawn(i === 0)))
+  const ctls = useRef(new Map<number, ShadeCtl>())
   const [phase, setPhase] = useState<Phase>('idle')
   const [spot, setSpot] = useState<SpotId>('dock')
   /** 찌가 떨어질 물 (누른 곳). */
   const [aim, setAim] = useState<[number, number]>(SPOTS.dock.bob)
   const [note, setNote] = useState<string | null>(null)
   const [ripple, setRipple] = useState({ n: 0, big: true })
-  const [taps, setTaps] = useState({ got: 0, need: 1 })
+  const [struggle, setStruggle] = useState(false)
   /** 낚아 올린 물고기 (튀어 오르는 그림). */
   const [caught, setCaught] = useState<FishId | null>(null)
   const now = useRef<Phase>('idle')
   const bite = useRef<RodBite | null>(null)
-  const got = useRef(0)
+  /** 찌로 다가오는 · 걸린 그림자. */
+  const hooked = useRef<Shade | null>(null)
+  const holding = useRef(false)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const loop = useRef<ReturnType<typeof setInterval> | undefined>(undefined)
   /** 찌가 날아가는 정도: 0 낚싯대 끝 ~ 1 물. */
   const fly = useSharedValue(1)
   /** 떠 있는 찌의 살랑임 · 입질 (아래로 몇 px). */
   const bob = useSharedValue(0)
   const dip = useSharedValue(0)
-  /** 줄다리기: 물고기가 끄는 쪽 (가로 px) · 끌어온 정도 (0 ~ 1) · 손이 떨리는 정도. */
+  /** 감기: 물고기가 끄는 쪽 (가로 px) · 감은 정도 (0 ~ 1) · 장력 (0 ~ 1) · 손이 떨리는 정도. */
   const drag = useSharedValue(0)
   const reel = useSharedValue(0)
+  const tension = useSharedValue(0)
   const shake = useSharedValue(0)
-  /** 줄다리기 남은 시간 (1 ~ 0). */
-  const clock = useSharedValue(1)
   /** 낚아 올린 물고기가 튀어 오르는 정도 (0 물 ~ 1 손). */
   const jump = useSharedValue(0)
   useEffect(
     () => () => {
       timers.current.forEach(clearTimeout)
+      clearInterval(loop.current)
       holdFarmer(false)
     },
     [],
   )
-
 
   const sx = (x: number) => cx + (x - 240) * PX
   const sy = (y: number) => cy + (y - 135) * PX
@@ -106,33 +132,50 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
   const stop = () => {
     timers.current.forEach(clearTimeout)
     timers.current = []
+    clearInterval(loop.current)
+    loop.current = undefined
   }
   const splash = (big: boolean) => setRipple((r) => ({ n: r.n + 1, big }))
+  /** 걸렸던 그림자를 호수에서 빼고, 잠시 뒤 새 그림자를 띄운다. */
+  const retire = (s: Shade | null) => {
+    if (!s) return
+    hooked.current = null
+    setShades((all) => all.filter((x) => x.id !== s.id))
+    setTimeout(() => setShades((all) => [...all, spawn(s.hot)]), RESPAWN_MS)
+  }
   const end = () => {
     setNote(null)
+    setStruggle(false)
     cancelAnimation(drag)
     drag.value = 0
     reel.value = 0
+    tension.value = 0
     go('idle')
   }
   const miss = (text: string) => {
     stop()
+    holding.current = false
+    const s = hooked.current
+    if (s) {
+      ctls.current.get(s.id)?.flee()
+      later(() => retire(s), 900)
+    }
     setNote(text)
     go('miss')
     cancelAnimation(bob)
     cancelAnimation(drag)
-    cancelAnimation(clock)
     dip.value = 0
     fly.value = withTiming(0, { duration: 350 })
     buzz(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error))
     later(end, 1300)
   }
 
-  const cast = (at: SpotId, to: [number, number]) => {
-    const b = g.castRod(at)
+  const cast = (at: SpotId, to: [number, number], target: Shade) => {
+    const b = g.castRod(at, target)
     if (!b) return
     stop()
     bite.current = b
+    hooked.current = target
     setSpot(at)
     setAim(to)
     setNote(null)
@@ -140,6 +183,7 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
     fly.value = 0
     jump.value = 0
     reel.value = 0
+    tension.value = 0
     fly.value = withTiming(1, { duration: 480, easing: Easing.out(Easing.quad) })
     later(() => {
       sfx('splash')
@@ -147,54 +191,99 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
       buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
       go('wait')
       bob.value = withRepeat(withSequence(withTiming(1, { duration: 700 }), withTiming(0, { duration: 700 })), -1)
-      // 물때 좋은 낚시터에선 빨리 문다.
-      const wait = (ROD_WAIT[0] + Math.random() * (ROD_WAIT[1] - ROD_WAIT[0]) + 800) * (b.hot ? 0.6 : 1)
-      // 입질: 진짜로 물기 전에 0 ~ 3번 톡톡 건드려 본다.
-      const nibbles = Math.floor(Math.random() * 4)
-      for (let k = 0; k < nibbles; k++) {
+      // 그림자가 찌 쪽으로 헤엄쳐 온다 (멀면 오래, 물때 좋은 낚시터면 빨리).
+      const ctl = ctls.current.get(target.id)
+      const [px, py] = ctl?.pos() ?? to
+      const ms = Math.min(5000, Math.max(700, Math.hypot(px - to[0], py - to[1]) * 55)) * (b.hot ? 0.6 : 1)
+      const arrive = () => {
+        if (now.current !== 'wait') return
+        // 입질: 진짜로 물기 전에 0 ~ 3번 톡톡 건드려 본다.
+        const wait = rand(600, 2200)
+        const nibbles = Math.floor(Math.random() * 4)
+        for (let k = 0; k < nibbles; k++) {
+          later(() => {
+            if (now.current !== 'wait') return
+            dip.value = withSequence(withTiming(2, { duration: 60 }), withTiming(0, { duration: 140 }))
+            splash(false)
+            buzz(() => Haptics.selectionAsync())
+          }, (wait * (k + 1)) / (nibbles + 1.3))
+        }
         later(() => {
-          if (now.current !== 'wait') return
-          dip.value = withSequence(withTiming(2, { duration: 60 }), withTiming(0, { duration: 140 }))
-          splash(false)
-          buzz(() => Haptics.selectionAsync())
-        }, (wait * (k + 1)) / (nibbles + 1.3))
+          // 퐁! 찌가 쑥 가라앉았다. 지금 챔질해야 한다.
+          go('bite')
+          sfx('hit')
+          splash(true)
+          ctls.current.get(target.id)?.hide()
+          buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
+          later(() => now.current === 'bite' && miss('놓쳤어요… 챔질이 늦었어요'), b.window)
+        }, wait)
       }
-      later(() => {
-        // 퐁! 찌가 쑥 가라앉았다. 지금 챔질해야 한다.
-        go('bite')
-        sfx('hit')
-        splash(true)
-        buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
-        later(() => now.current === 'bite' && miss('놓쳤어요… 챔질이 늦었어요'), b.window)
-      }, wait)
+      if (ctl) ctl.attract(to[0], to[1], ms, arrive)
+      else later(arrive, ms)
     }, 480)
+  }
+
+  /** 물고기가 퍼덕이면 찌가 크게 끌려다니고, 잠잠하면 살짝. */
+  const thrash = (big: boolean, rank: number) => {
+    const w = big ? 8 + Math.min(10, rank) : 3
+    const ms = big ? 200 : 600
+    drag.value = withRepeat(withSequence(withTiming(-w, { duration: ms, easing: Easing.inOut(Easing.quad) }), withTiming(w * 0.7, { duration: ms, easing: Easing.inOut(Easing.quad) })), -1, true)
   }
 
   const fight = (b: RodBite) => {
     stop()
-    const rank = gradeRank(b.grade)
-    const ms = fightMs(rank)
-    got.current = 0
-    setTaps({ got: 0, need: b.taps })
     go('fight')
     cancelAnimation(bob)
     bob.value = 0
     dip.value = 0
-    // 물고기가 좌우로 끌고 다닌다 (좋은 물고기일수록 크게).
-    const w = 6 + Math.min(10, rank)
-    drag.value = withRepeat(withSequence(withTiming(-w, { duration: 380, easing: Easing.inOut(Easing.quad) }), withTiming(w * 0.7, { duration: 420, easing: Easing.inOut(Easing.quad) })), -1, true)
-    clock.value = 1
-    clock.value = withTiming(0, { duration: ms, easing: Easing.linear })
+    const rank = gradeRank(b.grade)
+    const [smin, smax] = struggleMs(rank)
+    let p = 0.2
+    let t = 0
+    let wild = false
+    let left = rand(700, 1400)
+    let tick = 0
+    setStruggle(false)
+    thrash(false, rank)
     buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
-    later(() => now.current === 'fight' && miss('줄이 끊어졌어요! 물고기가 도망갔어요'), ms)
+    loop.current = setInterval(() => {
+      const dt = 0.033
+      tick++
+      left -= 33
+      if (left <= 0) {
+        wild = !wild
+        left = wild ? rand(smin, smax) : rand(800, 1800)
+        setStruggle(wild)
+        thrash(wild, rank)
+        if (wild) buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
+      }
+      if (holding.current) {
+        // 감는 중: 잠잠하면 쑥쑥, 퍼덕이면 조금만 감기고 장력이 확 오른다.
+        p += (wild ? 0.07 : 0.2) * b.reel * dt
+        t += ((wild ? 0.85 * b.pull : 0.2) / b.reel) * dt
+        if (tick % 5 === 0) buzz(() => Haptics.impactAsync(wild ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light))
+        if (tick % 4 === 0) shake.value = withSequence(withTiming(1, { duration: 40 }), withTiming(-1, { duration: 40 }), withTiming(0, { duration: 40 }))
+      } else {
+        // 손을 떼면: 장력이 풀리고, 물고기는 조금 (퍼덕이면 많이) 도망간다.
+        t = Math.max(0, t - 0.8 * dt)
+        p -= (wild ? 0.12 * b.pull : 0.02) * dt
+      }
+      reel.value = Math.max(0, Math.min(1, p))
+      tension.value = Math.min(1, t)
+      if (t >= 1) miss('줄이 끊어졌어요! 퍼덕일 땐 손을 떼요')
+      else if (p >= 1) land(b)
+      else if (p <= 0) miss('물고기가 도망갔어요')
+    }, 33)
   }
 
   const land = (b: RodBite) => {
     stop()
+    holding.current = false
     setCaught(b.fish)
+    setStruggle(false)
+    retire(hooked.current)
     go('land')
     cancelAnimation(drag)
-    cancelAnimation(clock)
     sfx('splash')
     splash(true)
     buzz(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
@@ -206,32 +295,36 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
     later(end, 1300)
   }
 
-  const pull = () => {
+  const press = () => {
     const p = now.current
     const b = bite.current
     if (p === 'wait') return miss('너무 일찍 당겼어요!')
     if (!b) return
-    if (p === 'bite') return fight(b)
-    if (p === 'fight') {
-      got.current += 1
-      setTaps({ got: got.current, need: b.taps })
-      reel.value = withTiming(Math.min(1, got.current / b.taps), { duration: 120 })
-      shake.value = withSequence(withTiming(1, { duration: 40 }), withTiming(-1, { duration: 40 }), withTiming(0, { duration: 40 }))
-      buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
-      if (got.current >= b.taps) land(b)
+    if (p === 'bite') {
+      holding.current = true
+      return fight(b)
     }
+    if (p === 'fight') holding.current = true
+  }
+  const release = () => {
+    holding.current = false
   }
 
-  // 호수를 누르면: 누른 곳에서 가장 가까운 낚시터에 서서 누른 곳에 던진다 (낚는 중이면 무시).
+  // 호수를 누르면: 누른 곳에서 가장 가까운 낚시터에 서서 누른 곳에 던진다. 찌에서 가장 가까운 그림자가 다가온다.
   useEffect(() => {
     onLake = (x, y) => {
-      if (now.current !== 'idle') return
+      if (now.current !== 'idle' || !shades.length) return
       const id = SPOT_IDS.reduce((b, k) => (Math.hypot(SPOTS[k].bob[0] - x, SPOTS[k].bob[1] - y) < Math.hypot(SPOTS[b].bob[0] - x, SPOTS[b].bob[1] - y) ? k : b))
       const p = SPOTS[id]
       // 발 쪽 물가가 아니라 바라보는 쪽 물에만 던진다.
       const ahead = (x - p.feet[0]) * (p.face === 'left' ? -1 : 1) > 8
       const to: [number, number] = ahead && Math.hypot(x - p.feet[0], y - p.feet[1]) <= REACH ? [Math.round(x), Math.round(y)] : p.bob
-      placeFarmer(p.feet[0], p.feet[1], { face: p.face, onArrive: () => cast(id, to) })
+      const dist = (s: Shade) => {
+        const [sx0, sy0] = ctls.current.get(s.id)?.pos() ?? s.start
+        return Math.hypot(sx0 - to[0], sy0 - to[1])
+      }
+      const target = shades.reduce((b, s) => (dist(s) < dist(b) ? s : b))
+      placeFarmer(p.feet[0], p.feet[1], { face: p.face, onArrive: () => cast(id, to, target) })
     }
     return () => {
       onLake = null
@@ -251,7 +344,7 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
   const nx = sx(s.near[0])
   const ny = sy(s.near[1])
   const sinking = phase === 'bite' || phase === 'fight'
-  // 찌 자리: 낚싯대 끝에서 물까지 포물선, 물 위에선 살랑 · 입질, 줄다리기에선 끌려다니며 물가 쪽으로 다가온다.
+  // 찌 자리: 낚싯대 끝에서 물까지 포물선, 물 위에선 살랑 · 입질, 감기에선 끌려다니며 물가 쪽으로 다가온다.
   const at = () => {
     'worklet'
     const u = fly.value
@@ -264,14 +357,19 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
     const [x, y] = at()
     return { transform: [{ translateX: snap(x - 2.5 * PX) }, { translateY: snap(y - 4 * PX) }] }
   })
-  const lineStyle = useAnimatedStyle(() => {
-    const [x, y0] = at()
-    const y = y0 - 4 * PX
-    const sx0 = tx + shake.value * PX
-    return { left: sx0, width: Math.hypot(x - sx0, y - ty), transform: [{ rotate: `${Math.atan2(y - ty, x - sx0)}rad` }] }
-  })
+  // 낚싯줄 끝 (찌 꼭대기) 과 장력 색 (팽팽할수록 노랑 → 빨강).
+  const lineEnd = () => {
+    'worklet'
+    const [x, y] = at()
+    return { x, y: y - 4 * PX }
+  }
+  const lineColor = () => {
+    'worklet'
+    return interpolateColor(tension.value, [0, 0.6, 1], ['#ffffff', '#ffe27a', '#ff4a3a'])
+  }
   const rodShake = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value * PX }, { scaleX: dir }] }))
-  const timeBar = useAnimatedStyle(() => ({ width: `${clock.value * 100}%`, backgroundColor: clock.value < 0.3 ? '#e8503c' : '#ffd23a' }))
+  const reelBar = useAnimatedStyle(() => ({ width: `${reel.value * 100}%` }))
+  const tensionBar = useAnimatedStyle(() => ({ width: `${tension.value * 100}%`, backgroundColor: interpolateColor(tension.value, [0, 0.55, 0.85], ['#5cd06a', '#ffd23a', '#ff4a3a']) }))
   // 낚아 올린 물고기: 물가에서 손까지 크게 튀어 오른다.
   const fishFly = useAnimatedStyle(() => {
     const u = jump.value
@@ -285,14 +383,15 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
   const fh = 22 * PX
   return (
     <>
-      {/* 물때 좋은 낚시터: 물방울이 보글보글. */}
-      <Bubbles x={sx(SPOTS[hot].bob[0])} y={sy(SPOTS[hot].bob[1])} />
+      {shades.map((sh) => (
+        <Shadow key={sh.id} shade={sh} home={sh.hot ? SPOTS[hot].bob : undefined} cx={cx} cy={cy} ctls={ctls} />
+      ))}
       {fishing && (
         <>
           <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: dir > 0 ? hx - 16 * PX : hx - PX, top: hy - 14 * PX, width: 18 * PX, height: 16 * PX, overflow: 'hidden', zIndex: 1100 }, rodShake]}>
             <Image source={rodSheet} contentFit="fill" style={{ width: 36 * PX, height: 16 * PX, marginLeft: bent ? -18 * PX : 0 }} />
           </Animated.View>
-          {phase !== 'land' && <Animated.View pointerEvents="none" style={[styles.line, phase === 'fight' && styles.taut, { top: ty, zIndex: 1100 }, lineStyle]} />}
+          {phase !== 'land' && Array.from({ length: LINE_DOTS }, (_, i) => <LineDot key={i} i={i} from={{ x: tx, y: ty }} to={lineEnd} color={lineColor} />)}
           {phase !== 'land' && (
             <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: 5 * PX, height: 6 * PX, overflow: 'hidden', zIndex: 130 }, bobber]}>
               <Image source={bobberSheet} contentFit="fill" style={{ width: 10 * PX, height: 6 * PX, marginLeft: sinking ? -5 * PX : 0 }} />
@@ -310,13 +409,19 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
             </View>
           )}
           {phase === 'fight' && (
-            <View pointerEvents="none" style={[styles.fight, { left: sx(s.feet[0]) - 50, top: sy(s.feet[1]) - fh - 44 }]}>
-              <T bold style={{ fontSize: 12, color: '#ffffff' }}>연타! {taps.got}/{taps.need}</T>
-              <View style={styles.bar}>
-                <View style={[styles.fill, { width: `${(taps.got / taps.need) * 100}%` }]} />
+            <View pointerEvents="none" style={[styles.fight, { left: sx(s.feet[0]) - 60, top: sy(s.feet[1]) - fh - 52 }]}>
+              <T bold style={{ fontSize: 12, color: struggle ? '#ff7a6a' : '#ffffff' }}>{struggle ? '퍼덕퍼덕! 손 떼요' : '꾹 눌러 감기'}</T>
+              <View style={styles.row}>
+                <T style={styles.label}>감기</T>
+                <View style={styles.bar}>
+                  <Animated.View style={[styles.fill, reelBar]} />
+                </View>
               </View>
-              <View style={styles.timeTrack}>
-                <Animated.View style={[styles.time, timeBar]} />
+              <View style={styles.row}>
+                <T style={styles.label}>장력</T>
+                <View style={styles.bar}>
+                  <Animated.View style={[{ height: '100%' }, tensionBar]} />
+                </View>
               </View>
             </View>
           )}
@@ -325,8 +430,8 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
               <T bold style={{ fontSize: 12, color: '#ffffff' }}>{note}</T>
             </View>
           )}
-          {/* 낚는 동안은 화면 어디를 눌러도 당긴다 (땅을 눌러도 농부가 떠나지 않는다). */}
-          <Pressable onPressIn={pull} accessibilityRole="button" accessibilityLabel={phase === 'fight' ? '끌어올리기' : phase === 'bite' ? '지금 챔질' : '낚싯줄 당기기'} style={[StyleSheet.absoluteFill, { zIndex: 2000 }]} />
+          {/* 낚는 동안은 화면 어디든: 누르면 챔질, 꾹 누르면 감기, 떼면 멈춤. */}
+          <Pressable onPressIn={press} onPressOut={release} accessibilityRole="button" accessibilityLabel={phase === 'fight' ? '꾹 눌러 감기' : phase === 'bite' ? '지금 챔질' : '낚싯줄 당기기'} style={[StyleSheet.absoluteFill, { zIndex: 2000 }]} />
         </>
       )}
       <View pointerEvents="none" style={{ position: 'absolute', left: hx - 60, top: hy - 40, width: 120, height: 24, alignItems: 'center', zIndex: 1000 }}>
@@ -338,46 +443,112 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
   )
 }
 
-/** 찌가 떨어진 자리 · 입질 · 챔질에 퍼지는 물결 한 번 (입질은 작게). */
-function Ripple({ x, y, big }: { x: number; y: number; big: boolean }) {
-  const t = useSharedValue(0)
+/**
+ * 물고기 그림자: 호수를 느긋하게 헤엄친다 (home 이 있으면 그 둘레만). 낚싯대가 부르면 찌로 다가오고, 물면 사라지고, 놓치면 달아난다.
+ * 클수록 좋은 등급.
+ */
+function Shadow({ shade, home, cx, cy, ctls }: { shade: Shade; home?: [number, number]; cx: number; cy: number; ctls: { current: Map<number, ShadeCtl> } }) {
+  const x = useSharedValue(shade.start[0])
+  const y = useSharedValue(shade.start[1])
+  const op = useSharedValue(0)
+  const flip = useSharedValue(0)
+  /** 크기 칸: 좋은 등급일수록 큰 칸 (0 ~ 4). */
+  const size = shadowSize(gradeRank(shade.grade))
+  const w = 24
+  const h = 9
+  const hx = home?.[0]
+  const hy = home?.[1]
   useEffect(() => {
-    t.value = withTiming(1, { duration: big ? 750 : 450, easing: Easing.out(Easing.quad) })
-  }, [t, big])
-  const k = big ? 1.8 : 0.8
-  const s = useAnimatedStyle(() => ({ opacity: 1 - t.value, transform: [{ scaleX: 0.4 + t.value * k }, { scaleY: 0.4 + t.value * k }] }))
-  return <Animated.View pointerEvents="none" style={[styles.ripple, { left: x - 10 * PX, top: y - 3 * PX }, s]} />
-}
-
-/** 물때 좋은 곳의 물방울: 세 알이 번갈아 떠올라 톡 터진다. */
-function Bubbles({ x, y }: { x: number; y: number }) {
-  const t = useLoop(1800, !useReducedMotion())
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let free = true
+    const center: [number, number] | undefined = hx !== undefined && hy !== undefined ? [hx, hy] : undefined
+    op.value = withTiming(1, { duration: 900 })
+    const swim = (tx: number, ty: number, ms: number, then: () => void) => {
+      flip.value = tx < x.value ? 1 : 0
+      x.value = withTiming(tx, { duration: ms, easing: Easing.inOut(Easing.quad) })
+      y.value = withTiming(ty, { duration: ms, easing: Easing.inOut(Easing.quad) })
+      timer = setTimeout(then, ms)
+    }
+    const wander = () => {
+      if (!free) return
+      const [tx, ty] = lakePoint(center ?? [x.value, y.value], center ? 28 : 55)
+      swim(tx, ty, Math.max(900, Math.hypot(tx - x.value, ty - y.value) * 90), () => {
+        timer = setTimeout(wander, rand(400, 2200))
+      })
+    }
+    wander()
+    const map = ctls.current
+    map.set(shade.id, {
+      pos: () => [x.value, y.value],
+      attract: (tx, ty, ms, then) => {
+        free = false
+        clearTimeout(timer)
+        swim(tx + (tx < x.value ? 4 : -4), ty + 2, ms, then)
+      },
+      hide: () => {
+        free = false
+        clearTimeout(timer)
+        op.value = withTiming(0, { duration: 150 })
+      },
+      flee: () => {
+        free = false
+        clearTimeout(timer)
+        op.value = withTiming(0, { duration: 900 })
+        const [tx, ty] = lakePoint()
+        swim(tx, ty, 900, () => {})
+      },
+    })
+    return () => {
+      clearTimeout(timer)
+      map.delete(shade.id)
+    }
+  }, [shade.id, hx, hy, ctls, x, y, op, flip])
+  const style = useAnimatedStyle(() => ({
+    opacity: op.value * 0.5,
+    transform: [{ translateX: snap(cx + (x.value - 240) * PX - (w * PX) / 2) }, { translateY: snap(cy + (y.value - 135) * PX - (h * PX) / 2) }, { scaleX: flip.value ? -1 : 1 }],
+  }))
   return (
-    <>
-      {[[-6, 0], [4, -2], [0, 3]].map(([dx, dy], i) => (
-        <Bubble key={i} t={t} x={x + dx * PX} y={y + dy * PX} phase={i / 3} />
-      ))}
-    </>
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: w * PX, height: h * PX, overflow: 'hidden', zIndex: 110 }, style]}>
+      <Image source={shadowSheet} contentFit="fill" style={{ width: w * 5 * PX, height: h * PX, marginLeft: -size * w * PX }} />
+    </Animated.View>
   )
 }
-function Bubble({ t, x, y, phase }: { t: ReturnType<typeof useLoop>; x: number; y: number; phase: number }) {
+
+/** 찌가 떨어진 자리 · 입질 · 챔질에 퍼지는 도트 물결 한 번 (입질은 작게: 앞 세 칸만). */
+function Ripple({ x, y, big }: { x: number; y: number; big: boolean }) {
+  const [f, setF] = useState(0)
+  const last = big ? 5 : 3
+  useEffect(() => {
+    const t = setInterval(() => setF((k) => k + 1), 110)
+    return () => clearInterval(t)
+  }, [])
+  if (f >= last) return null
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: snap(x - 13 * PX), top: snap(y - 5 * PX), width: 26 * PX, height: 10 * PX, overflow: 'hidden', zIndex: 120 }}>
+      <Image source={rippleSheet} contentFit="fill" style={{ width: 26 * 5 * PX, height: 10 * PX, marginLeft: -f * 26 * PX }} />
+    </View>
+  )
+}
+
+/** 낚싯줄: 낚싯대 끝에서 찌까지 1px 도트를 촘촘히 찍는다 (매끈한 사선 대신). */
+const LINE_DOTS = 48
+function LineDot({ i, from, to, color }: { i: number; from: { x: number; y: number }; to: () => { x: number; y: number }; color: () => string }) {
   const s = useAnimatedStyle(() => {
-    const u = (t.value + phase) % 1
-    return { opacity: u < 0.8 ? 1 : 0, transform: [{ translateY: -Math.round(u * 4) * PX }, { scale: 0.6 + u * 0.6 }] }
+    const e = to()
+    const u = i / (LINE_DOTS - 1)
+    // 살짝 처진 줄 (가운데가 아래로).
+    const sag = Math.sin(u * Math.PI) * 3 * PX
+    return { backgroundColor: color(), transform: [{ translateX: snap(from.x + (e.x - from.x) * u) }, { translateY: snap(from.y + (e.y - from.y) * u + sag) }] }
   })
-  return <Animated.View pointerEvents="none" style={[styles.bubble, { left: x - 2 * PX, top: y - 2 * PX }, s]} />
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: PX / 2 + 0.5, height: PX / 2 + 0.5, zIndex: 1100 }, s]} />
 }
 
 const styles = StyleSheet.create({
-  line: { position: 'absolute', height: 1, backgroundColor: 'rgba(255,255,255,0.85)', transformOrigin: 'left center' },
-  taut: { height: 2, backgroundColor: '#ffffff' },
-  ripple: { position: 'absolute', width: 20 * PX, height: 6 * PX, borderRadius: 10 * PX, borderWidth: PX, borderColor: 'rgba(255,255,255,0.8)', zIndex: 120 },
-  bubble: { position: 'absolute', width: 4 * PX, height: 4 * PX, borderRadius: 2 * PX, borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)', backgroundColor: 'rgba(200,240,255,0.35)', zIndex: 120 },
-  bang: { position: 'absolute', width: 26, height: 26, borderRadius: 13, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center', zIndex: 1500 },
-  fight: { position: 'absolute', width: 100, padding: 4, gap: 3, borderRadius: 6, alignItems: 'center', backgroundColor: 'rgba(58,32,34,0.88)', zIndex: 1500 },
-  bar: { alignSelf: 'stretch', height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
+  bang: { position: 'absolute', width: 24, height: 24, backgroundColor: '#ffffff', borderWidth: PX, borderColor: '#4a2a2c', alignItems: 'center', justifyContent: 'center', zIndex: 1500 },
+  fight: { position: 'absolute', width: 120, padding: 5, gap: 4, alignItems: 'center', backgroundColor: 'rgba(58,32,34,0.9)', borderWidth: PX, borderColor: '#2a1618', zIndex: 1500 },
+  row: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 4 },
+  label: { width: 24, fontSize: 10, color: '#ffffff' },
+  bar: { flex: 1, height: 8, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
   fill: { height: '100%', backgroundColor: '#5cc8f0' },
-  timeTrack: { alignSelf: 'stretch', height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.2)', overflow: 'hidden' },
-  time: { height: '100%' },
-  note: { position: 'absolute', width: 180, alignItems: 'center', paddingVertical: 4, borderRadius: 6, backgroundColor: 'rgba(58,32,34,0.85)', zIndex: 1500 },
+  note: { position: 'absolute', width: 180, alignItems: 'center', paddingVertical: 4, backgroundColor: 'rgba(58,32,34,0.9)', borderWidth: PX, borderColor: '#2a1618', zIndex: 1500 },
 })

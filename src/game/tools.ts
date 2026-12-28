@@ -48,7 +48,7 @@ export type IsleTools = Record<IsleToolId, number>
 export const ISLE_TOOL_IDS: IsleToolId[] = ['pick', 'rod', 'basket', 'pail']
 export const startIsleTools = (): IsleTools => ({ pick: 0, rod: 0, basket: 0, pail: 0 })
 /** cost: 그 일에 드는 기력. bonus: 하나 더 얻을 확률. sub: 곁일(묘목 심기)에 드는 기력.
- * 낚싯대만: window 챔질 여유 (ms 더), power 줄다리기 연타 덜 (번), luck 좋은 등급 배수. */
+ * 낚싯대만: window 챔질 여유 (ms 더), power 감는 힘 (감기 빠르기 · 장력 덜 오름, 배수 더하기), luck 좋은 등급 배수. */
 type IsleTier = { cost: number; price: number; bonus?: number; sub?: number; window?: number; power?: number; luck?: number }
 export const ISLE_TOOLS: Record<IsleToolId, { label: string; isle: 'mine' | 'fishery' | 'orchard' | 'ranch'; sprite: 'pick' | 'rod_tool' | 'basket' | 'pail'; work: string; more: string; side?: string; tiers: IsleTier[] }> = {
   pick: {
@@ -59,9 +59,9 @@ export const ISLE_TOOLS: Record<IsleToolId, { label: string; isle: 'mine' | 'fis
     label: '낚싯대', isle: 'fishery', sprite: 'rod_tool', work: '던지기', more: '한 마리 더',
     tiers: [
       { cost: 4, price: 0 },
-      { cost: 3, price: 800, window: 90, power: 1, luck: 1.15 },
-      { cost: 3, price: 2500, window: 180, power: 2, luck: 1.3, bonus: 0.1 },
-      { cost: 2, price: 6000, window: 280, power: 3, luck: 1.5, bonus: 0.2 },
+      { cost: 3, price: 800, window: 90, power: 0.15, luck: 1.15 },
+      { cost: 3, price: 2500, window: 180, power: 0.3, luck: 1.3, bonus: 0.1 },
+      { cost: 2, price: 6000, window: 280, power: 0.45, luck: 1.5, bonus: 0.2 },
     ],
   },
   basket: {
@@ -81,7 +81,7 @@ export function isleTierLines(t: IsleToolId, level: number) {
   const { work, more, side } = ISLE_TOOLS[t]
   if (t === 'rod') {
     const { window, power, luck } = ISLE_TOOLS.rod.tiers[level]
-    return [`${work} 기력 ${cost}`, ...(window ? [`챔질 여유 +${(window / 1000).toFixed(2)}초`] : []), ...(power ? [`줄다리기 연타 -${power}`] : []), ...(luck ? [`좋은 등급 +${Math.round((luck - 1) * 100)}%`] : []), ...(bonus ? [`${more} ${bonus * 100}%`] : [])]
+    return [`${work} 기력 ${cost}`, ...(window ? [`챔질 여유 +${(window / 1000).toFixed(2)}초`] : []), ...(power ? [`감는 힘 +${Math.round(power * 100)}%`] : []), ...(luck ? [`좋은 등급 +${Math.round((luck - 1) * 100)}%`] : []), ...(bonus ? [`${more} ${bonus * 100}%`] : [])]
   }
   return [`${work} 기력 ${cost}`, ...(side && sub !== undefined ? [`${side} 기력 ${sub}`] : []), ...(bonus ? [`${more} ${bonus * 100}%`] : [])]
 }

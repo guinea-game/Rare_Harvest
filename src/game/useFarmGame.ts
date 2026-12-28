@@ -105,7 +105,7 @@ import { MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, MONSTER_LEVEL, SLIME_W
 import { RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
-import { FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, HOT_LUCK, HOT_MAGIC, fightTaps, hotSpot, rodFish, rodWindow, type FishId, type SpotId, type FisheryState } from './fishery'
+import { FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, HOT_LUCK, HOT_MAGIC, fishPull, hotSpot, rodFish, rodWindow, type FishId, type SpotId, type FisheryState } from './fishery'
 import { GROW_DAYS, MEATS, goodCount, growLeft, isGrown, meatOf, meatYield, penName, type MeatId, ANIMALS, GOODS, GOOD_IDS, HAY_PER_WHEAT, HAY_PRICE, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, loveBoost, newPen, nightPen, type AnimalId, type RanchState } from './ranch'
 import { FRUITS, ORCHARD_LEVEL, ORCHARD_PRICE, PICK_COST, PRUNE_AGE, TREE_DAYS, TREE_PRICE, FRUIT_IDS, FRUIT_LEVEL, DIG_COST, needsDig, bearing, canPrune, fruitsAt, treeExpansion, fruitLeft, fruitOrderDays, growTree, isRipe, ripen, type FruitId, type OrchardState, type Tree } from './orchard'
 import {
@@ -180,7 +180,9 @@ export const DECREE_FLOAT = 440
 /** 어장 낚싯대 찌 자리의 글자 번호. */
 export const ROD_FLOAT = 480
 /** 낚싯대에 문 것: 던질 때 정해 두고, 제때 당기면 낚는다. */
-export type RodBite = { fish: FishId; grade: Grade; /** 챔질 여유 (ms) · 줄다리기 연타 수 · 물때 좋은 낚시터인지. */ window: number; taps: number; hot: boolean }
+/** 호수의 물고기 그림자 하나 (헤엄칠 때부터 무엇인지 정해 둔다). */
+export type FishShadow = { fish: FishId; grade: Grade }
+export type RodBite = FishShadow & { /** 챔질 여유 (ms) · 물고기 힘 · 감는 힘 (배수) · 물때 좋은 낚시터인지. */ window: number; pull: number; reel: number; hot: boolean }
 
 export type Float = { id: number; idx: number; text: string; rare?: boolean; fx?: EffectName }
 
@@ -2140,8 +2142,14 @@ export function useFarmGame() {
     addLog({ day, who: '농사 일지', text: `어장섬으로 다리를 놓았다! (-${FISHERY_PRICE}G)`, kind: 'system' })
     return true
   }
-  /** 낚싯대 던지기: 기력을 쓰고, 무엇이 물지 미리 정한다 (못 던지면 null). 제때 당기면 landFish. */
-  const castRod = (spot: SpotId): RodBite | null => {
+  /** 호수에 새 그림자 하나: 무엇이 될지 정한다. hot: 물때 좋은 자리에 생긴 그림자 (좋은 등급 1.5배, 판타지 물고기 더). */
+  const rollShadow = (hot: boolean): FishShadow => {
+    const rod = tool2('rod')
+    const fish = rodFish(season, Math.random, (weather === 'fog' ? FOG_MAGIC : 0) + (hot ? HOT_MAGIC : 0))
+    return { fish, grade: rollGrade(fish, harvests, extras.grown[fish] ?? 0, undefined, (weather === 'rainbow' ? RAINBOW_BOOST : 1) * (rod.luck ?? 1) * (hot ? HOT_LUCK : 1), level) }
+  }
+  /** 낚싯대 던지기: 기력을 쓰고 (무료 던지기가 있으면 그것부터), 다가올 그림자 (target) 를 무는 것으로 정한다. 못 던지면 null. */
+  const castRod = (spot: SpotId, target: FishShadow): RodBite | null => {
     if (!extras.fishery.open) return null
     const rod = tool2('rod')
     const free = extras.fishery.rodFree ?? 0
@@ -2153,12 +2161,8 @@ export function useFarmGame() {
       }
       setStamina((v) => v - rod.cost)
     }
-    // 물때 좋은 낚시터: 좋은 등급 1.5배, 판타지 물고기 조금 더.
-    const hot = spot === hotSpot(day)
-    const fish = rodFish(season, Math.random, (weather === 'fog' ? FOG_MAGIC : 0) + (hot ? HOT_MAGIC : 0))
-    const grade = rollGrade(fish, harvests, extras.grown[fish] ?? 0, undefined, (weather === 'rainbow' ? RAINBOW_BOOST : 1) * (rod.luck ?? 1) * (hot ? HOT_LUCK : 1), level)
-    const rank = gradeRank(grade)
-    return { fish, grade, window: rodWindow(rank) + (rod.window ?? 0), taps: Math.max(3, fightTaps(rank) - (rod.power ?? 0)), hot }
+    const rank = gradeRank(target.grade)
+    return { ...target, window: rodWindow(rank) + (rod.window ?? 0), pull: fishPull(rank), reel: 1 + (rod.power ?? 0), hot: spot === hotSpot(day) }
   }
   /** 찌가 가라앉았을 때 당겼다: 물고기를 거둔다 (고급 이상은 발견 연출). */
   const landFish = (b: RodBite) => {
@@ -2876,6 +2880,7 @@ export function useFarmGame() {
     pickTree,
     openFishery,
     castRod,
+    rollShadow,
     landFish,
     openRanch,
     buyAnimal,
