@@ -2,6 +2,8 @@ import { useEffect, useState, type RefObject } from 'react'
 import { StyleSheet, View, type HostInstance } from 'react-native'
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated'
 import { loops } from '../assets'
+import { GRADES, RARES, gradeRank, type RareId } from '../game/data'
+import Sprite from './Sprite'
 import type { Show } from '../game/useFarmGame'
 import { PX, snap } from '../theme'
 import { Effect, PixelStrip } from './PixelStrip'
@@ -86,6 +88,74 @@ function Sparkle({ i, t, w, h, color }: { i: number; t: ReturnType<typeof useSha
   return <Animated.View style={[{ position: 'absolute', width: s, height: s, backgroundColor: color }, a]} />
 }
 
+/**
+ * 희귀 작물 발견 (전설 이상): 화면이 살짝 어두워지고 등급 색 빛살이 도는 가운데, 작물이 아래에서 떠올라 커지며 이름이 뜬다.
+ * 신화 이상은 더 오래 머물고 (3초), 빛 고리가 맥박치며 반짝이가 작물 둘레를 돈다.
+ */
+const RAYS = 12
+function RareSpotlight({ id, w, h }: { id: RareId; w: number; h: number }) {
+  const r = RARES[id]
+  const color = GRADES[r.grade].color
+  const grand = gradeRank(r.grade) >= gradeRank(5)
+  const total = grand ? 3000 : 2200
+  const t = useSharedValue(0)
+  useEffect(() => {
+    t.value = withTiming(1, { duration: total, easing: Easing.linear })
+  }, [t, total])
+  const cx = w / 2, cy = h * 0.42
+  const size = Math.min(w, h) * (grand ? 0.26 : 0.22)
+  // 0~0.18 떠오름 · 그 뒤 머묾 · 0.85~1 사라짐
+  const fade = (v: number) => {
+    'worklet'
+    return v < 0.08 ? v / 0.08 : v > 0.85 ? Math.max(0, (1 - v) / 0.15) : 1
+  }
+  const dim = useAnimatedStyle(() => ({ opacity: fade(t.value) * (grand ? 0.55 : 0.4) }))
+  const rays = useAnimatedStyle(() => ({ opacity: fade(t.value) * 0.55, transform: [{ rotate: `${t.value * (grand ? 140 : 90)}deg` }, { scale: 0.6 + Math.min(1, t.value / 0.2) * 0.6 }] }))
+  const item = useAnimatedStyle(() => {
+    const up = Math.min(1, t.value / 0.18)
+    const ease = 1 - (1 - up) ** 3
+    const bob = Math.sin(t.value * Math.PI * 6) * 4
+    const pop = up >= 1 && t.value < 0.26 ? 1 + Math.sin(((t.value - 0.18) / 0.08) * Math.PI) * 0.12 : 1
+    return {
+      opacity: fade(t.value),
+      transform: [{ translateY: snap((1 - ease) * h * 0.35 + bob) }, { scale: (0.4 + ease * 0.6) * pop }, { rotate: `${up < 1 ? (1 - up) * -20 : Math.sin(t.value * 18) * 2}deg` }],
+    }
+  })
+  const ring = useAnimatedStyle(() => ({ opacity: grand ? fade(t.value) * (0.5 + 0.4 * Math.sin(t.value * Math.PI * 10)) : 0, transform: [{ scale: 1 + 0.12 * Math.sin(t.value * Math.PI * 10) }] }))
+  const label = useAnimatedStyle(() => ({ opacity: t.value < 0.2 ? 0 : fade(t.value), transform: [{ translateY: snap(t.value < 0.28 ? (0.28 - t.value) * 120 : 0) }] }))
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#0a0818' }, dim]} />
+      <Animated.View style={[{ position: 'absolute', left: cx - size * 2, top: cy - size * 2, width: size * 4, height: size * 4, alignItems: 'center', justifyContent: 'center' }, rays]}>
+        {Array.from({ length: RAYS }, (_, i) => (
+          <View key={i} style={{ position: 'absolute', width: size * 0.22, height: size * 4, backgroundColor: i % 2 ? color : '#fff6d0', opacity: i % 2 ? 0.55 : 0.3, transform: [{ rotate: `${(i * 180) / RAYS}deg` }] }} />
+        ))}
+      </Animated.View>
+      <Animated.View style={[{ position: 'absolute', left: cx - size * 0.85, top: cy - size * 0.85, width: size * 1.7, height: size * 1.7, borderRadius: size, borderWidth: 4 * PX, borderColor: color }, ring]} />
+      <Animated.View style={[{ position: 'absolute', left: cx - size / 2, top: cy - size / 2, width: size, height: size }, item]}>
+        <Sprite name={id} size={size} />
+      </Animated.View>
+      {grand && Array.from({ length: 10 }, (_, i) => <Orbit key={i} i={i} t={t} cx={cx} cy={cy} r={size * 0.95} color={i % 2 ? color : '#ffffff'} />)}
+      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: cy + size * 0.75, alignItems: 'center' }, label]}>
+        <Trim corner={2} lip={4} style={{ backgroundColor: '#fff8e6', paddingHorizontal: 16, paddingVertical: 6, alignItems: 'center' }}>
+          <T bold style={{ fontSize: 13, color }}>{GRADES[r.grade].label}</T>
+          <T bold style={{ fontSize: 19, color: '#3a2416' }}>{r.name}</T>
+        </Trim>
+      </Animated.View>
+    </View>
+  )
+}
+/** 신화 이상: 작물 둘레를 도는 반짝이. */
+function Orbit({ i, t, cx, cy, r, color }: { i: number; t: ReturnType<typeof useSharedValue<number>>; cx: number; cy: number; r: number; color: string }) {
+  const s = (i % 3 === 0 ? 4 : 3) * PX
+  const a = useAnimatedStyle(() => {
+    const ang = (i / 10) * Math.PI * 2 + t.value * Math.PI * 3
+    const on = t.value > 0.18 && t.value < 0.9
+    return { opacity: on ? (Math.floor(t.value * 30 + i) % 2 ? 1 : 0.5) : 0, transform: [{ translateX: snap(cx + Math.cos(ang) * r - s / 2) }, { translateY: snap(cy + Math.sin(ang) * r * 0.85 - s / 2) }] }
+  })
+  return <Animated.View style={[{ position: 'absolute', width: s, height: s, backgroundColor: color }, a]} />
+}
+
 /** 메뉴 창보다도 위에서 도는 화면 연출. */
 export function Shows({ shows, w, h, cx, cy, scale, goldRef }: { shows: Show[]; w: number; h: number; cx: number; cy: number; scale: number; goldRef: RefObject<HostInstance | null> }) {
   const reduce = useReducedMotion()
@@ -93,7 +163,13 @@ export function Shows({ shows, w, h, cx, cy, scale, goldRef }: { shows: Show[]; 
     <View style={[StyleSheet.absoluteFill, { zIndex: 55 }]} pointerEvents="none">
       {shows.map((s) => {
         if (s.kind === 'coins') return reduce ? null : <CoinFlight key={s.id} w={w} h={h} scale={scale} goldRef={goldRef} />
-        if (s.kind === 'glory') return reduce ? null : <Glory key={s.id} w={w} h={h} color={s.color ?? '#ffd23a'} />
+        if (s.kind === 'glory')
+          return reduce ? null : (
+            <View key={s.id} style={StyleSheet.absoluteFill}>
+              {s.rare && <RareSpotlight id={s.rare} w={w} h={h} />}
+              <Glory w={w} h={h} color={s.color ?? '#ffd23a'} />
+            </View>
+          )
         if (s.kind === 'levelUp')
           return (
             <View key={s.id} style={StyleSheet.absoluteFill}>

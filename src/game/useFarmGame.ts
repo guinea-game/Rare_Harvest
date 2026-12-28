@@ -1,4 +1,5 @@
 import { THEMES, THEME_PRICE, type ThemeId } from './theme'
+import { sfx, type Sfx } from '../sfx'
 import { FESTIVALS, HARVEST_BONUS, HARVEST_MUL, NOTICE_DAYS, SNOW_GIFT_MUL, SNOW_TROPHY_GIFTS, festivalOn, nextFestival, placeOf, prizeOf, trophyName, yearOf, type FestivalState, type Trophy } from './festival'
 import { homeOf, met, newlyMet } from './crowd'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -146,9 +147,11 @@ import { MULE_LOAD, dueMedals, isTribute, medalOf, tributeReward, type Load } fr
 
 
 /** 화면 전체 연출. levelUp: 레벨 업, coins: 돈이 들어옴, shake: 최고 등급 수확. */
-export type Show = { id: number; kind: 'levelUp' | 'coins' | 'shake' | 'glory'; level?: number; color?: string }
+export type Show = { id: number; kind: 'levelUp' | 'coins' | 'shake' | 'glory'; level?: number; color?: string; /** glory: 가운데 떠오를 희귀 작물. */ rare?: RareId }
 
 /** 등급별 수확 효과 (0 일반 … 7 태초). */
+/** 밭일 · 발견 연출마다 효과음 (희귀는 등급이 높을수록 길고 화려한 소리). */
+const FX_SFX: Partial<Record<EffectName, Sfx>> = { till: 'till', sow: 'sow', sprinkle: 'water', harvest: 'pop', unearth: 'dig', burst: 'rare1', beamRare: 'rare2', beamLegend: 'rare3', beamMythic: 'rare4', beamCelestial: 'rare5', beamPrimordial: 'rare5', gem: 'gem' }
 const HARVEST_FX: Record<Grade, EffectName> = { 0: 'harvest', 1: 'burst', 2: 'burst', 3: 'beamRare', 4: 'beamLegend', 5: 'beamMythic', 6: 'beamCelestial', 7: 'beamPrimordial', 8: 'burst', 9: 'beamRare', 10: 'beamLegend', 11: 'beamCelestial', 12: 'beamPrimordial', 13: 'beamRare', 14: 'beamRare', 15: 'beamRare', 16: 'beamRare' }
 /** 처음 찾은 작물의 발견 창은 밭의 빛이 보인 뒤에 연다. */
 const DISCOVERY_DELAY = 900
@@ -386,14 +389,22 @@ export function useFarmGame() {
 
   const float = (idx: number, text: string, fx?: EffectName, rare?: boolean) => {
     const id = ++uid.current
+    const s = fx && FX_SFX[fx]
+    if (s) sfx(s)
     setFloats((f) => [...f, { id, idx, text, rare, fx }])
     later(() => setFloats((f) => f.filter((x) => x.id !== id)), 1400)
   }
 
-  const show = (kind: Show['kind'], level?: number, color?: string) => {
+  /** 희귀 작물 연출이 떠 있는 동안 (그동안 나온 다른 희귀 작물은 번쩍임만). */
+  const spotlightUntil = useRef(0)
+  const show = (kind: Show['kind'], level?: number, color?: string, rareId?: RareId) => {
     const id = ++uid.current
-    setShows((s) => [...s, { id, kind, level, color }])
-    later(() => setShows((s) => s.filter((x) => x.id !== id)), 1600)
+    const rare = rareId && Date.now() >= spotlightUntil.current ? rareId : undefined
+    setShows((s) => [...s, { id, kind, level, color, rare }])
+    // 희귀 작물 연출은 등급이 높을수록 오래 머문다 (신화 이상 3초).
+    const hold = rare ? (gradeRank(RARES[rare].grade) >= gradeRank(5) ? 3000 : 2200) : 1600
+    if (rare) spotlightUntil.current = Date.now() + hold
+    later(() => setShows((s) => s.filter((x) => x.id !== id)), hold)
   }
 
   /** 돈이 들어오는 모든 곳: 동전이 재산 칸으로 날아간다. */
@@ -401,7 +412,10 @@ export function useFarmGame() {
   const earnedToday = useRef(0)
   const earn = (amount: number) => {
     setGold((g) => g + amount)
-    if (amount > 0) earnedToday.current += amount
+    if (amount > 0) {
+      earnedToday.current += amount
+      sfx('coin')
+    }
     show('coins')
   }
 
@@ -464,7 +478,10 @@ export function useFarmGame() {
   /** 출석 보상 주기. */
   const grant = (r: Reward) => {
     if (r.gold) earn(r.gold)
-    if (r.diamonds) setDiamonds((d) => d + r.diamonds!)
+    if (r.diamonds) {
+      setDiamonds((d) => d + r.diamonds!)
+      sfx('gem')
+    }
   }
   const gainXp = (amount: number) => {
     const before = levelFromXp(xp)
@@ -473,6 +490,7 @@ export function useFarmGame() {
     if (after > before) {
       addLog({ day, who: '농사 일지', text: `레벨 업! Lv.${after}`, kind: 'system' })
       show('levelUp', after)
+      sfx('levelup')
       later(() => setLevelAsk(after), 1600)
       if (before < WIDE_FIELD_LEVEL && after >= WIDE_FIELD_LEVEL) {
         addLog({ day, who: '농사 일지', text: '밭터가 넓어졌다! (7칸씩 4줄)', kind: 'system' })
@@ -566,7 +584,7 @@ export function useFarmGame() {
     float(idx, `${r.name}!`, HARVEST_FX[r.grade], true)
     if (r.grade === 7) show('shake')
     // 전설 이상: 화면이 번쩍이고 등급 색 반짝이가 흩어진다.
-    if (gradeRank(r.grade) >= gradeRank(4)) later(() => show('glory', undefined, GRADES[r.grade].color), 250)
+    if (gradeRank(r.grade) >= gradeRank(4)) later(() => show('glory', undefined, GRADES[r.grade].color, id), 250)
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
     if (!found[id]) later(() => setDiscovery(id), DISCOVERY_DELAY)
     else flash(`${label} · ${r.name} 발견! (명성 +${r.fame + bonusFame})`, { grade: r.grade, icon: id, key: `found:${id}`, add: r.fame + bonusFame, merge: (n, sum) => `${label} · ${r.name} ${n}개 발견! (명성 +${sum})` })
@@ -919,6 +937,7 @@ export function useFarmGame() {
 
   const sleep = () => {
     setSleepHint(false)
+    sfx('night')
     wateredToday.current.clear()
     const sky = rollWeather(SEASONS[Math.floor(day / 28) % 4], rain)
     const tomorrowRain = sky.rain
@@ -1331,10 +1350,12 @@ export function useFarmGame() {
   /** 값을 치른다. 모자라면 알려 주고 false. */
   const pay = ({ gold: g = 0, diamonds: d = 0 }: Price) => {
     if (gold < g) {
+      sfx('error')
       flash(`골드가 부족해요. (${g}G 필요, 보유 ${gold}G)`)
       return false
     }
     if (diamonds < d) {
+      sfx('error')
       flash(`다이아가 부족해요. (${d}개 필요, 보유 ${diamonds}개)`)
       return false
     }
@@ -1346,6 +1367,7 @@ export function useFarmGame() {
 
   const buySeed = (crop: CropId) => {
     if (!lockedLeftovers(unlocked, unlockStage).includes(crop) || !pay({ gold: seedPrice(crop) })) return
+    sfx('buy')
     setUnlocked((u) => (u.includes(crop) ? u : [...u, crop]))
     addLog({ day, who: '상점', text: `${CROPS[crop].name} 씨앗을 샀다. (-${seedPrice(crop)}G)`, kind: 'system' })
     flash(`이제 ${CROPS[crop].name} 씨앗을 심을 수 있어요!`, { icon: crop, color: '#5d9a3a' })
@@ -1366,6 +1388,7 @@ export function useFarmGame() {
   const buyDeco = (id: DecoId, slot: number) => {
     const deco = DECOS.find((d) => d.id === id)
     if (!deco || !pay(deco.price)) return
+    sfx('buy')
     settleDeco(id, slot, false)
     addLog({ day, who: '상점', text: `장식을 샀다: ${deco.name}`, kind: 'system' })
     if (slot < 0) flash('놓을 자리가 없어 보관했어요.')
@@ -1386,6 +1409,7 @@ export function useFarmGame() {
 
   const buyChicken = () => {
     if (extras.chickens.length >= CHICKEN_MAX || !pay(CHICKEN)) return
+    sfx('buy')
     setExtras((x) => ({ ...x, chickens: [...x.chickens, 0] }))
     addLog({ day, who: '상점', text: '닭 한 마리를 데려왔다.', kind: 'system' })
     flash('닭이 마당에 왔어요!', { icon: 'chick', color: '#b87a2a' })
@@ -1394,6 +1418,7 @@ export function useFarmGame() {
   const buyDog = (id: DogId) => {
     const dog = DOGS.find((d) => d.id === id)
     if (!dog || extras.dogs.includes(id) || !pay(dog.price)) return
+    sfx('buy')
     setExtras((x) => ({ ...x, dog: true, dogs: [...x.dogs, id], dogNow: id }))
     addLog({ day, who: '상점', text: `강아지를 데려왔다: ${dog.name}`, kind: 'system' })
     flash(`새 식구가 왔어요! (${dog.name})`, { icon: dogSprite(id), color: '#b87a2a' })
@@ -1407,6 +1432,7 @@ export function useFarmGame() {
   const buySkin = (id: SkinId) => {
     const skin = SKINS.find((k) => k.id === id)
     if (!skin || skin.rank || skin.theme || extras.skins.includes(id) || !pay(skin.price)) return
+    sfx('buy')
     setExtras((x) => ({ ...x, skins: [...x.skins, id], skin: id }))
     addLog({ day, who: '상점', text: `옷을 샀다: ${skin.name}`, kind: 'system' })
     flash(`새 옷으로 갈아입었어요! (${skin.name})`, { icon: skinSprite(id, extras.profile?.gender), color: '#8a5ac0' })
@@ -1429,6 +1455,7 @@ export function useFarmGame() {
     const lv = extras.tools[t] + 1
     const tier = TOOL_TIERS[t][lv]
     if (!tier || !pay({ gold: toolPrice(tier.price) })) return
+    sfx('buy')
     setExtras((x) => ({ ...x, tools: { ...x.tools, [t]: lv } }))
     addLog({ day, who: '도구상점', text: `${toolName(t, lv)}${t === 'sickle' ? '으로' : '로'} 강화했다. (-${toolPrice(tier.price)}G)`, kind: 'system' })
     flash(`${toolName(t, lv)} 완성!`, { icon: toolSprite(t, lv), color: '#5a86c8' })
@@ -1439,6 +1466,7 @@ export function useFarmGame() {
     const lv = (extras.isleTools?.[t] ?? 0) + 1
     const tier = ISLE_TOOLS[t].tiers[lv]
     if (!tier || !extras[ISLE_TOOLS[t].isle].open || !pay({ gold: toolPrice(tier.price) })) return
+    sfx('buy')
     setExtras((x) => ({ ...x, isleTools: { ...x.isleTools, [t]: lv } }))
     addLog({ day, who: '도구상점', text: `${isleToolName(t, lv)}(으)로 강화했다. (-${toolPrice(tier.price)}G)`, kind: 'system' })
     flash(`${isleToolName(t, lv)} 완성!`, { icon: isleToolSprite(t, lv), color: '#5a86c8' })
@@ -1640,13 +1668,15 @@ export function useFarmGame() {
     const hit = rock.hit + 1
     if (hit < ROCK_HP[rock.kind]) {
       setMine({ rocks: rocks.map((r, i) => (i === slot ? { ...rock, hit } : r)) })
-      float(ROCK_FLOAT + slot, '쩡!', 'till')
+      sfx('hit')
+      float(ROCK_FLOAT + slot, '쩡!')
       return haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
     }
     const ore: OreId | null = rock.kind === 'stone' ? (Math.random() < STONE_COPPER ? 'copper' : null) : rock.kind
     const [lo, hi] = rock.kind === 'stone' ? [1, 1] : ORE_YIELD[rock.kind]
     const n = ore ? randInt(lo, hi) + (extra('pick') ? 1 : 0) : 0
     const gem = Math.random() < (rock.kind === 'gem' ? GEM_DIAMOND : MINE_DIAMOND)
+    sfx('break')
     setMine({ rocks: rocks.map((r, i) => (i === slot ? null : r)), ores: ore ? { ...ores, [ore]: ores[ore] + n } : ores })
     gainXp(XP.harvest)
     if (gem) {
@@ -2176,6 +2206,7 @@ export function useFarmGame() {
     const base = pondCount(p, season)
     const n = base + (extra('net') ? Math.ceil(base * 0.1) : 0)
     if (!free) setStamina(0)   // free: 광고 보고 기력 없이 걷기
+    sfx('net')
     setFishery({ pond: null })
     const by: Partial<Record<FishId, Grade[]>> = {}
     for (let i = 0; i < n; i++) {
@@ -2308,6 +2339,7 @@ export function useFarmGame() {
       return
     }
     if (!p.petted) {
+      sfx('pet')
       setRanch({ pens: pens.map((x, i) => (i === slot ? { ...p, petted: true, love: Math.min(LOVE_MAX, p.love + 1) } : x)) })
       float(PEN_FLOAT + slot, p.love + 1 >= LOVE_MAX ? '♥ 최고예요!' : '♥')
       return haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
@@ -2361,6 +2393,7 @@ export function useFarmGame() {
     // 불꽃놀이 날은 두 번 굴려 더 좋은 쪽 (대박이 잘 나온다).
     const w = festivalOn(day) === 'fireworks' ? [rollWish(), rollWish()].sort((a, b) => wishRank(b) - wishRank(a))[0] : rollWish()
     // 연달아 빌어 같은 결과가 나오면 작물 알림처럼 하나로 모아 보여 준다 (×횟수, 합계).
+    sfx(w.kind === 'gold' && w.jackpot ? 'jackpot' : w.kind === 'diamond' ? 'gem' : 'splash')
     if (w.kind === 'none') setWishMiss(true)
     if (w.kind === 'none') return flash(`퐁당! 소원이 이루어지길… (-${cost}G)`, { color: '#3a8ac8', key: 'wish:none', add: cost, merge: (n, sum) => `퐁당! 퐁당! ×${n} 소원이 이루어지길… (-${sum}G)` })
     if (w.kind === 'gold') {
@@ -2480,6 +2513,7 @@ export function useFarmGame() {
   /** 상점: 테마를 다이아몬드로 사고 바로 입힌다. */
   const buyTheme = (t: ThemeId) => {
     if (!THEMES[t].ready || extras.themes.includes(t) || !pay(THEME_PRICE)) return
+    sfx('jackpot')
     const outfits = SKINS.filter((k) => k.theme === t).map((k) => k.id)
     setExtras((x) => ({ ...x, themes: [...x.themes, t], theme: t, skins: [...x.skins, ...outfits.filter((o) => !x.skins.includes(o))] }))
     addLog({ day, who: '상점', text: `테마를 샀다: ${THEMES[t].name} (옷 ${outfits.length}벌과 함께)`, kind: 'system' })
@@ -2689,6 +2723,7 @@ export function useFarmGame() {
     setToday(now)
     if (adsLeft(extras.ads, place, now) <= 0) return
     const total = extras.adTotal + 1
+    sfx('reward')
     setExtras((x) => ({ ...x, ads: countAd(x.ads, place, now), adTotal: x.adTotal + 1 }))
     // 광고 마일리지: 10편마다 장식 하나.
     if (total % AD_MILEAGE === 0) {

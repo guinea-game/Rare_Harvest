@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { sfx } from '../sfx'
 import { Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native'
 import { CROPS, DRAG_UNLOCK_LEVEL, dragSlotCost, type TOOLS, type CropId, type SpriteName, type Tool } from '../game/data'
 import { DIG_COST, FRUITS, PICK_COST, PRUNE_COST, TREE_PRICE, fruitsAt, type FruitId } from '../game/orchard'
@@ -44,7 +45,10 @@ export function BadgeButton({
 }) {
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        sfx('click')
+        onPress()
+      }}
       accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => [styles.badge, pressed && { transform: [{ scale: 0.95 }] }]}
@@ -122,7 +126,10 @@ type Slot = { id: string; label: string; cost: number; sprite?: SpriteName; pric
 function ToolButton({ t, on, onPress, width, ripe }: { t: Slot; on: boolean; onPress: () => void; width?: number; ripe?: boolean }) {
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        sfx('click')
+        onPress()
+      }}
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       accessibilityLabel={`${t.label}, ${[t.price ? `${t.price}G` : '', t.cost ? `기력 ${t.cost}` : ''].filter(Boolean).join(' · ')}${ripe ? ', 제철' : ''}`}

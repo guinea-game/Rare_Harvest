@@ -1,4 +1,5 @@
 import { Breeze, Sway } from './Breeze'
+import { sfx } from '../sfx'
 import { Crowd } from './IsleFolk'
 import type { PersonId } from '../game/friends'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -380,8 +381,15 @@ export function Orchard({ g, scene, cx, cy, disabled, tool, onBag, onExpand, loc
 }
 
 export function Modal({ maxWidth, onClose, children }: { maxWidth: number; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    sfx('open')
+  }, [])
+  const close = () => {
+    sfx('close')
+    onClose()
+  }
   return (
-    <Dim style={styles.backdrop} onClose={onClose}>
+    <Dim style={styles.backdrop} onClose={close}>
       <PopIn style={{ width: '100%', maxWidth, maxHeight: '100%' }}>
         <View accessibilityViewIsModal style={{ maxHeight: '100%' }}>
           <Trim corner={2} lip={4} style={styles.modal}>

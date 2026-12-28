@@ -1,4 +1,5 @@
 import { THEMES, THEME_IDS } from '../../game/theme'
+import { sfx } from '../../sfx'
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { MONSTERS, MONSTER_IDS } from '../../game/monsters'
 import Constants from 'expo-constants'
@@ -149,7 +150,10 @@ function Stat({ k, v }: { k: string; v: string }) {
 export function YellowButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        sfx('click')
+        onPress()
+      }}
       accessibilityRole="button"
       style={styles.buttonWrap}
     >
@@ -247,9 +251,10 @@ function FarmerPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
   )
 }
 
-/** 배경음 켜기 · 끄기와 다섯 칸 볼륨. */
+/** 배경음 · 효과음 켜기 · 끄기와 다섯 칸 볼륨 (둘이 같이 쓴다). */
 function SoundSettings() {
-  const { music, volume } = useSound()
+  const { music, sfx: effects, volume } = useSound()
+  const any = music || effects
   return (
     <View style={styles.soundBox}>
       <View style={styles.soundRow}>
@@ -258,17 +263,23 @@ function SoundSettings() {
           <T bold style={{ fontSize: 13, color: music ? '#ffffff' : '#7a6446' }}>{music ? '켜짐' : '꺼짐'}</T>
         </Pressable>
       </View>
-      <View style={[styles.soundRow, !music && { opacity: 0.45 }]}>
+      <View style={styles.soundRow}>
+        <T bold style={styles.soundLabel}>효과음</T>
+        <Pressable onPress={() => setSound({ sfx: !effects })} accessibilityRole="switch" accessibilityState={{ checked: effects }} accessibilityLabel="효과음" style={[styles.toggle, effects && styles.toggleOn]}>
+          <T bold style={{ fontSize: 13, color: effects ? '#ffffff' : '#7a6446' }}>{effects ? '켜짐' : '꺼짐'}</T>
+        </Pressable>
+      </View>
+      <View style={[styles.soundRow, !any && { opacity: 0.45 }]}>
         <T bold style={styles.soundLabel}>크기</T>
-        <Pressable onPress={() => setSound({ volume: Math.max(1, volume - 1) })} disabled={!music} hitSlop={8} accessibilityRole="button" accessibilityLabel="작게" style={styles.step}>
+        <Pressable onPress={() => setSound({ volume: Math.max(1, volume - 1) })} disabled={!any} hitSlop={8} accessibilityRole="button" accessibilityLabel="작게" style={styles.step}>
           <T bold style={styles.stepText}>−</T>
         </Pressable>
-        <View style={{ flexDirection: 'row', gap: 3 }} accessibilityRole="adjustable" accessibilityLabel="배경음 크기" accessibilityValue={{ min: 1, max: VOLUME_STEPS, now: volume }}>
+        <View style={{ flexDirection: 'row', gap: 3 }} accessibilityRole="adjustable" accessibilityLabel="소리 크기" accessibilityValue={{ min: 1, max: VOLUME_STEPS, now: volume }}>
           {Array.from({ length: VOLUME_STEPS }, (_, i) => (
-            <Pressable key={i} onPress={() => setSound({ volume: i + 1 })} disabled={!music} hitSlop={4} style={[styles.bar, { height: 10 + i * 3 }, i < volume && styles.barOn]} />
+            <Pressable key={i} onPress={() => setSound({ volume: i + 1 })} disabled={!any} hitSlop={4} style={[styles.bar, { height: 10 + i * 3 }, i < volume && styles.barOn]} />
           ))}
         </View>
-        <Pressable onPress={() => setSound({ volume: Math.min(VOLUME_STEPS, volume + 1) })} disabled={!music} hitSlop={8} accessibilityRole="button" accessibilityLabel="크게" style={styles.step}>
+        <Pressable onPress={() => setSound({ volume: Math.min(VOLUME_STEPS, volume + 1) })} disabled={!any} hitSlop={8} accessibilityRole="button" accessibilityLabel="크게" style={styles.step}>
           <T bold style={styles.stepText}>+</T>
         </Pressable>
       </View>
