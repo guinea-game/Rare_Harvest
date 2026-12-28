@@ -24,14 +24,15 @@ const PODS = `
 
 module.exports = function withLevelPlay(config) {
   config = withDangerousMod(config, ['ios', (c) => {
-    // RN 0.88 에서 없어진 옛 브리지 API (RCTUIManager addUIBlock) 를 쓰는 배너 · 네이티브 광고 뷰 매니저는 iOS 에서 컴파일이 안 된다.
-    // 우리는 보상형 광고만 쓰므로 그 셋을 pod 에서 뺀다 (새 아키텍처용 뷰 클래스는 그대로).
+    // RN 0.88 에서 없어진 옛 브리지 API (RCTBridge · RCTUIManager addUIBlock) 를 쓰는 네이티브 광고 (뷰 · 매니저 · 스타일 전부) 와
+    // 배너 뷰 매니저는 iOS 에서 컴파일이 안 된다. 우리는 보상형 광고만 쓰므로 pod 에서 뺀다.
+    // 뷰 클래스는 React Native 가 이름으로 찾아서 (NSClassFromString) 빠져도 링크 에러가 나지 않는다.
     const specDir = path.join(c.modRequest.projectRoot, 'node_modules', 'unity-levelplay-mediation')
     for (const name of fs.existsSync(specDir) ? fs.readdirSync(specDir).filter((n) => n.endsWith('.podspec')) : []) {
       const spec = path.join(specDir, name)
       const text = fs.readFileSync(spec, 'utf8')
       if (!text.includes('exclude_files')) {
-        fs.writeFileSync(spec, text.replace(/(\s*s\.source_files\s*=.*\n)/, `$1  s.exclude_files = ['ios/LevelPlayNativeAdViewManager.mm', 'ios/LevelPlayNativeAdViewManagerTemplate.mm', 'ios/LevelPlayBannerAdViewManager.mm']\n`))
+        fs.writeFileSync(spec, text.replace(/(\s*s\.source_files\s*=.*\n)/, `$1  s.exclude_files = ['ios/LevelPlayNativeAd*.mm', 'ios/LevelPlayBannerAdViewManager.mm']\n`))
       }
     }
     const file = path.join(c.modRequest.platformProjectRoot, 'Podfile')
