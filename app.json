@@ -255,7 +255,8 @@
       "package": "com.rareharvest.app",
       "adaptiveIcon": {
         "backgroundColor": "#7cc4f6",
-        "foregroundImage": "./assets/android-icon-foreground.png"
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png"
       },
       "predictiveBackGestureEnabled": false,
       "versionCode": 12,
