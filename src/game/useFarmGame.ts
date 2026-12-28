@@ -141,7 +141,7 @@ import { CHAPTERS, chapterNow } from './story'
 import { personName } from './people'
 import { ASK_POINTS, HELLO_POINTS, MAIL_CHANCE, MAIL_MAX, makeMail, pickSender } from './mail'
 import { ATTEND_REWARDS, canAttend, nextAttendDay, rewardText, todayKey, type Reward } from './attendance'
-import { AD_GEMS, AD_STAMINA, adsLeft, countAd, type AdPlace } from './adRewards'
+import { AD_GEMS, AD_STAMINA, adsLeft, countAd, rollGift, type AdPlace } from './adRewards'
 import { MULE_LOAD, dueMedals, isTribute, medalOf, tributeReward, type Load } from './medal'
 
 
@@ -368,7 +368,15 @@ export function useFarmGame() {
   const [sleepHint, setSleepHint] = useState(false)
   /** 오늘 물을 준 칸: 드래그로 여러 칸을 한 번에 주면 밭 상태가 아직 안 바뀌어 있어서 따로 센다. 잠들면 비운다. */
   const wateredToday = useRef(new Set<number>())
-  const tired = () => flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
+  /** 기력이 떨어졌을 때: 그날 처음이면 광고로 채우기 창을 띄운다 (값이 바뀌면 화면이 연다). */
+  const [tiredAsk, setTiredAsk] = useState(0)
+  const tiredDay = useRef(-1)
+  const tired = () => {
+    if (tiredDay.current !== day) {
+      tiredDay.current = day
+      setTiredAsk((n) => n + 1)
+    } else flash('기력이 부족해요. 기력 바를 누르면 광고를 보고 채울 수 있어요.')
+  }
 
   const float = (idx: number, text: string, fx?: EffectName, rare?: boolean) => {
     const id = ++uid.current
@@ -527,6 +535,12 @@ export function useFarmGame() {
     setUnlockStage((n) => n + 1)
     setToolRaw(crop)
     addLog({ day, who: '농사 일지', text: `${CROPS[crop].name} 씨앗을 얻었다!`, kind: 'system' })
+  }
+
+  /** 전설 이상을 거뒀을 때: 광고 보고 같은 것 한 개 더 (화면 아래에 뜬다). */
+  const [bonusAsk, setBonusAsk] = useState<{ crop: ProduceId; grade: Exclude<Grade, 0> } | null>(null)
+  const askBonus = (crop: ProduceId, grade: Grade) => {
+    if (grade !== 0 && gradeRank(grade) >= gradeRank(4)) later(() => setBonusAsk({ crop, grade }), 900)
   }
 
   /** bonusFame: 같은 순간에 함께 나온 다른 발견의 명성. */
@@ -801,6 +815,7 @@ export function useFarmGame() {
         haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
       } else {
         discover(gradeId(crop, grade), idx)
+        askBonus(crop, grade)
       }
       // 칸마다 수확 횟수를 세서 5번째마다 돌/뿌리, 4번째마다 반반 확률로 황폐화.
       const cycles = (plot.cycles ?? 0) + 1
@@ -1493,7 +1508,7 @@ export function useFarmGame() {
       return false
     }
     if (stamina < plantCost) {
-      flash('기력이 부족합니다. 오늘은 잠자리에 드세요.')
+      tired()
       return false
     }
     if (!pay({ gold: treePrice })) return false
@@ -1537,6 +1552,7 @@ export function useFarmGame() {
       return haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
     }
     discover(gradeId(t.fruit, grade), TREE_FLOAT + slot)
+    askBonus(t.fruit, grade)
   }
 
   /** 가지치기: 자라는 동안 한 번. 열매가 더 많이 열리고 좋은 등급이 더 잘 나온다. */
@@ -1582,6 +1598,7 @@ export function useFarmGame() {
       addLog({ day, who: '발견', text: `${GRADES[gr].label} · ${RARES[id].name} 발견!`, kind: 'rare' })
     }
     discover(gradeId(crop, best), idx, bonus)
+    askBonus(crop, best)
   }
 
   /* ---------- 어장섬 ---------- */
@@ -2626,7 +2643,8 @@ export function useFarmGame() {
 
   const attendable = canAttend(extras.attendance, today)
   /** 보상형 광고: 오늘 이 자리에서 더 볼 수 있는 횟수. */
-  const adLeft = (place: AdPlace) => (place === 'attend' && extras.attendance.last !== today ? 0 : adsLeft(extras.ads, place, today))
+  const adLeft = (place: AdPlace) =>
+    (place === 'attend' && extras.attendance.last !== today) || (place === 'gift' && extras.giftDay >= day) || (place === 'harvest' && !bonusAsk) ? 0 : adsLeft(extras.ads, place, today)
   /** 광고를 끝까지 본 뒤 보상 (횟수를 센다). */
   const adReward = (place: AdPlace) => {
     const now = todayKey()
@@ -2639,12 +2657,26 @@ export function useFarmGame() {
     } else if (place === 'gems') {
       setDiamonds((d) => d + AD_GEMS)
       flash(`다이아 ${AD_GEMS}개를 받았어요!`, { color: '#3a8ac8' })
+    } else if (place === 'harvest' && bonusAsk) {
+      const { crop, grade } = bonusAsk
+      const id = gradeId(crop, grade)
+      setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], [grade]: (inv[crop][grade] ?? 0) + 1 } }))
+      setFound((f) => ({ ...f, [id]: f[id] + 1 }))
+      setBonusAsk(null)
+      flash(`${GRADES[grade].label} · ${RARES[id].name}을(를) 하나 더 받았어요!`, { grade, icon: id })
+    } else if (place === 'gift' && extras.giftDay < day) {
+      const g = rollGift(level)
+      setExtras((x) => ({ ...x, giftDay: day }))
+      if (g.kind === 'gold') setGold((v) => v + g.n)
+      else if (g.kind === 'gems') setDiamonds((d) => d + g.n)
+      else setStamina((s) => Math.min(MAX_STAMINA, s + g.n))
+      flash(`선물 상자: ${g.kind === 'gold' ? `${g.n}G` : g.kind === 'gems' ? `다이아 ${g.n}개` : `기력 +${g.n}`}!`, { color: '#c8463a' })
     } else if (place === 'attend' && extras.attendance.last === now) {
       const r = ATTEND_REWARDS[extras.attendance.day - 1]
       grant(r)
       flash(`출석 보상을 한 번 더 받았어요! ${rewardText(r)}`, { color: '#8a5ac0' })
     }
-    addLog({ day, who: '광고', text: `광고 보상: ${place === 'stamina' ? `기력 +${AD_STAMINA}` : place === 'gems' ? `다이아 ${AD_GEMS}개` : '출석 보상 한 번 더'}`, kind: 'system' })
+    addLog({ day, who: '광고', text: `광고 보상: ${{ stamina: `기력 +${AD_STAMINA}`, gems: `다이아 ${AD_GEMS}개`, attend: '출석 보상 한 번 더', harvest: '희귀 작물 한 개 더', gift: '아침 선물 상자' }[place]}`, kind: 'system' })
   }
   const attend = () => {
     const now = todayKey()
@@ -2662,6 +2694,10 @@ export function useFarmGame() {
   return {
     adLeft,
     adReward,
+    tiredAsk,
+    bonusAsk,
+    dismissBonus: () => setBonusAsk(null),
+    giftReady: extras.giftDay < day,
     butcher,
     festival,
     fest,

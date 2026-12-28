@@ -569,6 +569,7 @@ export const sprites: Record<SpriteName, number> = {
 /** 작은 아이콘 (원본 12 · 16px, 달만 24px). */
 export const icons = {
   attend: require('../assets/pixel/icon_attend.png'),
+  adgift: require('../assets/pixel/icon_adgift.png'),
   coin: require('../assets/pixel/icon_coin.png'),
   drag: require('../assets/pixel/icon_drag.png'),
   drop: require('../assets/pixel/icon_drop.png'),

@@ -10,7 +10,7 @@ import * as SplashScreen from 'expo-splash-screen'
 import Animated from 'react-native-reanimated'
 import { type FolkId, estateOf, icons, isleLook, isleSeasons, lookOf, sceneOf, type Island } from '../assets'
 import { IsleLookProvider } from './IsleLook'
-import { AdButton, StaminaAdModal } from './AdButton'
+import { AdButton, AdHubModal, BonusBanner, StaminaAdModal } from './AdButton'
 import { initAds } from '../ads'
 import { pondFull } from '../game/fishery'
 import { isRipe } from '../game/orchard'
@@ -168,6 +168,21 @@ export default function GameScreen() {
   /** 왕궁 작위 단계 (0 평민 ~ 6 공작): 보이는 혜택이 단계마다 열린다. */
   const rank = rankOf(castle.favor)
   const [staminaAd, setStaminaAd] = useState(false)
+  const [adHub, setAdHub] = useState(false)
+  // 그날 처음 기력이 떨어지면 바로 광고로 채우기 창 (본 적 없는 tiredAsk 가 있으면 연다).
+  const [tiredSeen, setTiredSeen] = useState(0)
+  const staminaOpen = staminaAd || g.tiredAsk > tiredSeen
+  const closeStamina = () => {
+    setStaminaAd(false)
+    setTiredSeen(g.tiredAsk)
+  }
+  // 한 개 더 띄움은 15초 뒤 저절로 닫힌다.
+  const dismissBonus = g.dismissBonus
+  useEffect(() => {
+    if (!g.bonusAsk) return
+    const t = setTimeout(dismissBonus, 15000)
+    return () => clearTimeout(t)
+  }, [g.bonusAsk]) // eslint-disable-line react-hooks/exhaustive-deps
   // 보상형 광고 SDK 는 처음 한 번 미리 켜 둔다 (광고를 미리 불러 놓는다).
   useEffect(() => {
     initAds()
@@ -622,6 +637,9 @@ export default function GameScreen() {
             >
               <Image source={icons[g.extras.viewLock ? 'lock' : 'lock_open']} contentFit="fill" style={{ width: unit * 0.5, height: unit * 0.5 }} />
             </BadgeButton>
+            <BadgeButton label="광고 선물" onPress={() => setAdHub(true)} unit={unit} bg="#fff0c8" dot={g.giftReady}>
+              <Image source={icons.adgift} contentFit="fill" style={{ width: unit * 0.55, height: unit * 0.55 }} />
+            </BadgeButton>
             {seen.plaza && (
               <BadgeButton label="지도" onPress={() => setMapOpen(true)} unit={unit} bg="#f6e6c0">
                 <Sprite name="map" />
@@ -843,7 +861,9 @@ export default function GameScreen() {
           {friend && <FriendModal key={friend.id} g={g} id={friend.id} line={friend.line} onClose={() => setFriend(null)} />}
           {storyOpen && <StoryModal g={g} onClose={() => setStoryOpen(false)} />}
           {attendOpen && <AttendanceModal attendance={g.extras.attendance} date={g.today} onAttend={g.attend} onClose={() => setAttendOpen(false)} extra={<AdButton g={g} place="attend" />} />}
-          {staminaAd && <StaminaAdModal g={g} onClose={() => setStaminaAd(false)} />}
+          {staminaOpen && <StaminaAdModal g={g} onClose={closeStamina} />}
+          {adHub && <AdHubModal g={g} onClose={() => setAdHub(false)} />}
+          <BonusBanner g={g} />
           {letterOpen && <MailModal g={g} onClose={() => setLetterOpen(false)} />}
           {g.ceremony !== null && <RankCeremony rank={g.ceremony} skin={g.extras.skin} onClose={g.endCeremony} />}
           {monsterAsk && <TameModal g={g} m={monsterAsk} onClose={() => setMonsterAsk(null)} />}

@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { showRewardedAd } from '../ads'
 import { AD_PLACES, type AdPlace } from '../game/adRewards'
+import { GRADES, RARES, gradeId } from '../game/data'
+import Sprite from './Sprite'
 import type { FarmGame } from '../game/useFarmGame'
 import { Modal } from './Orchard'
 import T from './T'
@@ -26,7 +28,7 @@ export function AdButton({ g, place, onDone }: { g: FarmGame; place: AdPlace; /*
     <View style={styles.wrap}>
       <Pressable onPress={watch} disabled={busy || left <= 0} accessibilityRole="button" accessibilityLabel={`광고 보고 ${AD_PLACES[place].label}`} style={[styles.btn, (busy || left <= 0) && styles.off]}>
         <T bold style={styles.text}>{left <= 0 ? '오늘은 다 봤어요' : busy ? '광고 불러오는 중…' : `▶ 광고 보고 ${AD_PLACES[place].label}`}</T>
-        {left > 0 && !busy && <T style={styles.left}>오늘 {left}번 남음</T>}
+        {left > 0 && left !== Infinity && !busy && <T style={styles.left}>오늘 {left}번 남음</T>}
       </Pressable>
       {note && <T style={styles.note}>{note}</T>}
     </View>
@@ -38,13 +40,57 @@ export function StaminaAdModal({ g, onClose }: { g: FarmGame; onClose: () => voi
   return (
     <Modal maxWidth={340} onClose={onClose}>
       <T bold style={{ fontSize: 16, textAlign: 'center' }}>기력 채우기</T>
-      <T style={{ fontSize: 12, lineHeight: 18, textAlign: 'center', marginVertical: 8 }}>짧은 광고를 보면 기력이 채워져요.{'\n'}하루에 두 번까지 볼 수 있어요.</T>
+      <T style={{ fontSize: 12, lineHeight: 18, textAlign: 'center', marginVertical: 8 }}>짧은 광고를 보면 기력이 50 채워져요.{'\n'}몇 번이든 볼 수 있어요.</T>
       <AdButton g={g} place="stamina" onDone={onClose} />
     </Modal>
   )
 }
 
+/** 📺 광고 선물: 지금 볼 수 있는 광고를 한 곳에. */
+export function AdHubModal({ g, onClose }: { g: FarmGame; onClose: () => void }) {
+  const row = (title: string, desc: string, place: AdPlace, off?: string) => (
+    <View style={styles.row}>
+      <T bold style={{ fontSize: 13 }}>{title}</T>
+      <T style={styles.desc}>{desc}</T>
+      {off ? <T style={styles.offText}>{off}</T> : <AdButton g={g} place={place} />}
+    </View>
+  )
+  return (
+    <Modal maxWidth={380} onClose={onClose}>
+      <T bold style={{ fontSize: 16, textAlign: 'center', marginBottom: 6 }}>광고 선물</T>
+      {row('아침 선물 상자', '하루가 넘어갈 때마다 하나. 골드 · 기력 · 가끔 다이아.', 'gift', g.giftReady ? undefined : '오늘 상자는 열었어요. 내일 아침에 또 와요!')}
+      {row('기력 채우기', `기력 +${50}. 몇 번이든 볼 수 있어요.`, 'stamina')}
+      {row('다이아 모으기', '다이아 2개 (하루 3번).', 'gems')}
+      {row('출석 보상 한 번 더', '오늘 출석 보상을 한 번 더 받아요 (하루 1번).', 'attend', g.extras.attendance.last === g.today ? undefined : '먼저 오늘 출석을 받아요.')}
+    </Modal>
+  )
+}
+
+/** 전설 이상을 거둔 순간 화면 아래에 뜬다: 광고 보고 한 개 더. */
+export function BonusBanner({ g }: { g: FarmGame }) {
+  const b = g.bonusAsk
+  if (!b) return null
+  const id = gradeId(b.crop, b.grade)
+  return (
+    <View style={styles.banner} pointerEvents="box-none">
+      <Sprite name={id} size={28} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <T bold style={{ fontSize: 12, color: GRADES[b.grade].color }}>{GRADES[b.grade].label} · {RARES[id].name}!</T>
+        <AdButton g={g} place="harvest" />
+      </View>
+      <Pressable onPress={g.dismissBonus} accessibilityRole="button" accessibilityLabel="닫기" hitSlop={8} style={styles.close}>
+        <T bold style={{ fontSize: 14, color: '#5a4024' }}>✕</T>
+      </Pressable>
+    </View>
+  )
+}
+
 const styles = StyleSheet.create({
+  row: { alignSelf: 'stretch', gap: 3, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#e6d6b0' },
+  desc: { fontSize: 11, color: '#806044' },
+  offText: { fontSize: 11, color: '#a08a68', textAlign: 'center', paddingVertical: 6 },
+  banner: { position: 'absolute', alignSelf: 'center', bottom: 96, width: 300, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, backgroundColor: '#fff8e6', borderWidth: 2, borderColor: '#d6a84a', zIndex: 400 },
+  close: { padding: 4 },
   wrap: { alignSelf: 'stretch', gap: 4 },
   btn: { alignItems: 'center', paddingVertical: 8, paddingHorizontal: 10, backgroundColor: '#3a8a5a', borderWidth: 2, borderColor: '#2a5a3a' },
   off: { backgroundColor: '#a8b0a0', borderColor: '#808878' },
