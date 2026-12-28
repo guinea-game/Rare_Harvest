@@ -2,8 +2,9 @@
 // 호수에 물고기 그림자가 헤엄친다 (클수록 좋은 등급, 물때 좋은 자리 근처엔 늘 한 마리). 호수를 누르면 농부가 가장 가까운 낚시터
 // (부두 · 갈대 물가 · 바위 물가) 에 서서 누른 곳에 찌를 던지고, 찌에서 가장 가까운 그림자가 다가온다.
 // 1) 입질: 찌가 톡톡 속인다 (이때 누르면 놓친다). 2) 챔질: 찌가 "퐁!" 가라앉으면 바로 누른다.
-// 3) 감기: 꾹 누르고 있으면 줄을 감는다. 물고기가 퍼덕일 때 계속 감으면 장력이 올라 줄이 끊어진다 → 그땐 손을 뗀다.
-//    손을 떼면 장력은 풀리지만 물고기가 조금 도망간다. 다 감으면 물고기가 물 밖으로 튀어 올라 손에 들어온다.
+// 3) 감기: 꾹 누르면 장력이 오르고 떼면 내려간다. 장력을 적정 칸 (초록) 에 두고 누르고 있어야 물고기가 끌려온다.
+//    빨간 칸 끝까지 차면 줄이 끊어지고, 너무 헐거운 채로 두면 빠져나간다. 물고기가 퍼덕이면 장력이 확 오른다.
+//    다 끌어오면 물고기가 물 밖으로 튀어 올라 손에 들어온다.
 // 기력은 던질 때 쓴다 (광고로 받은 무료 던지기가 있으면 그것부터). 낚싯대 등급이 오르면 챔질 틈이 길고 감는 힘이 세다.
 
 import { Image } from 'expo-image'
@@ -49,6 +50,8 @@ const REACH = 80
 /** 호수의 그림자 수 · 다시 나타나기까지 (ms). */
 const SHADOWS = 4
 const RESPAWN_MS = 2500
+/** 장력 적정 구간 (이 안에서 감아야 끌려온다, 넘으면 위험, 끝까지 차면 끊어진다). */
+const ZONE = [0.3, 0.75] as const
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 /** 호수 안 아무 데 (around 가 있으면 그 둘레 r 안). */
@@ -89,6 +92,8 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
   const [note, setNote] = useState<string | null>(null)
   const [ripple, setRipple] = useState({ n: 0, big: true })
   const [struggle, setStruggle] = useState(false)
+  /** 장력 구간: 0 헐거움 · 1 적정 · 2 위험. */
+  const [zone, setZone] = useState(1)
   /** 낚아 올린 물고기 (튀어 오르는 그림). */
   const [caught, setCaught] = useState<FishId | null>(null)
   const now = useRef<Phase>('idle')
@@ -238,11 +243,13 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
     dip.value = 0
     const rank = gradeRank(b.grade)
     const [smin, smax] = struggleMs(rank)
-    let p = 0.2
-    let t = 0
+    let p = 0.15
+    let t = 0.35
     let wild = false
     let left = rand(700, 1400)
     let tick = 0
+    let slack = 0
+    let zone = -1
     setStruggle(false)
     thrash(false, rank)
     buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
@@ -257,22 +264,29 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
         thrash(wild, rank)
         if (wild) buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
       }
-      if (holding.current) {
-        // 감는 중: 잠잠하면 쑥쑥, 퍼덕이면 조금만 감기고 장력이 확 오른다.
-        p += (wild ? 0.07 : 0.2) * b.reel * dt
-        t += ((wild ? 0.85 * b.pull : 0.2) / b.reel) * dt
-        if (tick % 5 === 0) buzz(() => Haptics.impactAsync(wild ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light))
-        if (tick % 4 === 0) shake.value = withSequence(withTiming(1, { duration: 40 }), withTiming(-1, { duration: 40 }), withTiming(0, { duration: 40 }))
-      } else {
-        // 손을 떼면: 장력이 풀리고, 물고기는 조금 (퍼덕이면 많이) 도망간다.
-        t = Math.max(0, t - 0.8 * dt)
-        p -= (wild ? 0.12 * b.pull : 0.02) * dt
+      // 장력: 꾹 누르면 오르고, 떼면 내려간다. 물고기가 퍼덕이면 누르지 않아도 확 당긴다.
+      if (holding.current) t += ((0.5 + (wild ? 0.7 * b.pull : 0)) / b.reel) * dt
+      else t -= 0.55 * dt
+      if (wild) t += 0.3 * b.pull * dt
+      t = Math.max(0, t)
+      // 거리: 누르고 있고 장력이 적정 이상이면 끌려온다 (위험 구간은 덜). 손을 떼면 물고기가 조금 (퍼덕이면 많이) 도망간다.
+      if (holding.current && t >= ZONE[0]) p += (t <= ZONE[1] ? 0.2 : 0.1) * b.reel * dt
+      else if (!holding.current) p -= (wild ? 0.06 * b.pull : 0.015) * dt
+      // 줄이 너무 헐거운 채로 오래 두면 빠져나간다.
+      slack = t < 0.12 ? slack + 33 : 0
+      const z = t < ZONE[0] ? 0 : t <= ZONE[1] ? 1 : 2
+      if (z !== zone) {
+        zone = z
+        setZone(z)
       }
+      if (holding.current && tick % 5 === 0) buzz(() => Haptics.impactAsync(z === 2 ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light))
+      if (holding.current && tick % 4 === 0) shake.value = withSequence(withTiming(1, { duration: 40 }), withTiming(-1, { duration: 40 }), withTiming(0, { duration: 40 }))
       reel.value = Math.max(0, Math.min(1, p))
       tension.value = Math.min(1, t)
-      if (t >= 1) miss('줄이 끊어졌어요! 퍼덕일 땐 손을 떼요')
+      if (t >= 1) miss('줄이 끊어졌어요! 빨간 칸에선 손을 떼요')
       else if (p >= 1) land(b)
       else if (p <= 0) miss('물고기가 도망갔어요')
+      else if (slack > 1800) miss('줄이 헐거워서 빠져나갔어요')
     }, 33)
   }
 
@@ -369,7 +383,7 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
   }
   const rodShake = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value * PX }, { scaleX: dir }] }))
   const reelBar = useAnimatedStyle(() => ({ width: `${reel.value * 100}%` }))
-  const tensionBar = useAnimatedStyle(() => ({ width: `${tension.value * 100}%`, backgroundColor: interpolateColor(tension.value, [0, 0.55, 0.85], ['#5cd06a', '#ffd23a', '#ff4a3a']) }))
+  const needle = useAnimatedStyle(() => ({ left: `${tension.value * 100}%` }))
   // 낚아 올린 물고기: 물가에서 손까지 크게 튀어 오른다.
   const fishFly = useAnimatedStyle(() => {
     const u = jump.value
@@ -410,17 +424,21 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
           )}
           {phase === 'fight' && (
             <View pointerEvents="none" style={[styles.fight, { left: sx(s.feet[0]) - 60, top: sy(s.feet[1]) - fh - 52 }]}>
-              <T bold style={{ fontSize: 12, color: struggle ? '#ff7a6a' : '#ffffff' }}>{struggle ? '퍼덕퍼덕! 손 떼요' : '꾹 눌러 감기'}</T>
+              <T bold style={{ fontSize: 12, color: zone === 2 ? '#ff7a6a' : zone === 1 ? '#8ae08a' : '#ffffff' }}>{zone === 2 ? '위험! 손 떼요' : zone === 0 ? '꾹 눌러 감기' : struggle ? '퍼덕퍼덕! 버텨요' : '좋아요! 계속 감기'}</T>
               <View style={styles.row}>
-                <T style={styles.label}>감기</T>
+                <T style={styles.label}>거리</T>
                 <View style={styles.bar}>
                   <Animated.View style={[styles.fill, reelBar]} />
                 </View>
               </View>
               <View style={styles.row}>
                 <T style={styles.label}>장력</T>
-                <View style={styles.bar}>
-                  <Animated.View style={[{ height: '100%' }, tensionBar]} />
+                <View style={[styles.bar, { flexDirection: 'row' }]}>
+                  {/* 헐거움 · 적정 · 위험 칸과 지금 장력 바늘 */}
+                  <View style={{ flex: ZONE[0], backgroundColor: 'rgba(255,255,255,0.18)' }} />
+                  <View style={{ flex: ZONE[1] - ZONE[0], backgroundColor: '#3f9a4a' }} />
+                  <View style={{ flex: 1 - ZONE[1], backgroundColor: '#b8322a' }} />
+                  <Animated.View style={[styles.needle, needle]} />
                 </View>
               </View>
             </View>
@@ -550,5 +568,6 @@ const styles = StyleSheet.create({
   label: { width: 24, fontSize: 10, color: '#ffffff' },
   bar: { flex: 1, height: 8, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
   fill: { height: '100%', backgroundColor: '#5cc8f0' },
+  needle: { position: 'absolute', top: 0, bottom: 0, width: PX, marginLeft: -PX / 2, backgroundColor: '#ffffff' },
   note: { position: 'absolute', width: 180, alignItems: 'center', paddingVertical: 4, backgroundColor: 'rgba(58,32,34,0.9)', borderWidth: PX, borderColor: '#2a1618', zIndex: 1500 },
 })
