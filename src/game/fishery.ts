@@ -1,6 +1,4 @@
-// 어장섬: 통발에 미끼를 넣어 두면 밤이 지나는 동안 물고기가 든다. 광장 오른쪽.
-
-import type { Price } from './shop'
+// 어장섬: 연못가 낚시터에서 낚싯대로 물고기를 낚는다. 광장 오른쪽.
 
 /** 판타지 물고기 둘은 마법 미끼를 넣은 통발에만 든다. */
 export type FishId = 'carp' | 'trout' | 'salmon' | 'smelt' | 'merfish' | 'seadrake'
@@ -55,52 +53,15 @@ export const FISH_RARES = {
 } satisfies Record<string, RareInfo>
 export type FishRareId = keyof typeof FISH_RARES
 
-/* ---------- 양식: 연못 그물 ---------- */
-// 연못에 그물을 치고 치어를 풀어 두면, 묵혀 둘수록 물고기가 빨리 늘어나다 상한에서 멈춘다.
-// 걷을 때는 그날 기력을 전부 쓴다 (기력이 가득일 때만 걷을 수 있다).
-
 export const FISHERY_LEVEL = 20
 export const FISHERY_PRICE = 2000
 
-export type FryId = 'carp' | 'trout' | 'salmon' | 'smelt' | 'magic'
-/** 치어: 풀면 그 물고기가 자란다. 마법 치어는 비늘 물고기 · 바다뱀 새끼가 섞여 자란다. */
-export const FRY: Record<FryId, { name: string; price: Price; fish: FishId | null }> = {
-  carp: { name: '붕어 치어', price: { gold: 40 }, fish: 'carp' },
-  trout: { name: '송어 치어', price: { gold: 60 }, fish: 'trout' },
-  salmon: { name: '연어 치어', price: { gold: 80 }, fish: 'salmon' },
-  smelt: { name: '빙어 치어', price: { gold: 30 }, fish: 'smelt' },
-  magic: { name: '마법 치어', price: { diamonds: 3 }, fish: null },
-}
-export const FRY_IDS = Object.keys(FRY) as FryId[]
-
-/** 처음 푼 치어 수, 하룻밤마다 불어나는 배수, 그물에 들 수 있는 최대 수. 제철 물고기는 더 잘 불어난다. */
-export const POND_START = 4
-export const POND_GROW = 1.35
-export const POND_CAP = 60
-export const SEASON_GROW = 1.2
-
-/** days: 치어를 푼 뒤 지난 밤. extra: 수달 도깨비가 더 늘려 준 수. */
-export type Pond = { fry: FryId; days: number; extra: number }
-const inSeasonFry = (fry: FryId, season: string) => FRY[fry].fish !== null && FISH[FRY[fry].fish!].season === season
-/** 지금 그물에 든 물고기 수. */
-export const pondCount = (p: Pond, season: string) => Math.min(POND_CAP, Math.round(POND_START * POND_GROW ** p.days * (inSeasonFry(p.fry, season) ? SEASON_GROW : 1)) + p.extra)
-export const pondFull = (p: Pond, season: string) => pondCount(p, season) >= POND_CAP
-
-/** 걷은 물고기 한 마리의 종류. 마법 치어면 판타지 물고기, 안개 낀 날은 가끔 판타지 물고기가 섞인다. */
-export function pondFish(p: Pond, rnd: () => number = Math.random, magicBonus = 0): FishId {
-  const plain = FRY[p.fry].fish
-  if (!plain || rnd() < magicBonus) return MAGIC[Math.floor(rnd() * MAGIC.length)]
-  return plain
-}
-
-/** traps · bait · lastBait: 옛 통발 저장 (쓰지 않음). */
-export type FisheryState = { open: boolean; pond?: Pond | null; traps?: unknown[]; bait?: Record<string, number>; lastBait?: unknown[] }
-export const emptyFishery = (): FisheryState => ({ open: false, pond: null })
+/** rodFree: 광고로 받은 기력 없이 던지기 남은 수. pond · traps · bait · lastBait: 옛 그물 · 통발 저장 (쓰지 않음). */
+export type FisheryState = { open: boolean; rodFree?: number; pond?: unknown; traps?: unknown[]; bait?: Record<string, number>; lastBait?: unknown[] }
+export const emptyFishery = (): FisheryState => ({ open: false })
 
 /* ---------- 낚싯대 ---------- */
 
-/** 한 번 던질 때 드는 기력. */
-export const ROD_COST = 4
 /** 찌가 가라앉기까지 기다리는 시간 (ms). */
 export const ROD_WAIT: [number, number] = [1000, 4000]
 /** 찌가 가라앉은 뒤 당길 수 있는 시간 (ms): 좋은 등급일수록 짧다 (손맛). */
@@ -118,3 +79,11 @@ export function rodFish(season: string, rnd: () => number = Math.random, magicBo
 /** 걸린 뒤 줄다리기: 끌어올리는 데 필요한 연타 수와 버틸 시간 (ms). 좋은 등급일수록 힘이 세다. */
 export const fightTaps = (rank: number) => 4 + Math.min(10, rank)
 export const fightMs = (rank: number) => 2600 + Math.min(10, rank) * 180
+
+/** 낚시터: 부두 · 왼쪽 물가 · 오른쪽 물가. 날마다 한 곳이 물때가 좋다 (좋은 등급 1.5배, 판타지 물고기 조금 더, 빨리 문다). */
+export type SpotId = 'dock' | 'west' | 'east'
+export const SPOT_IDS: SpotId[] = ['dock', 'west', 'east']
+export const SPOT_NAME: Record<SpotId, string> = { dock: '부두', west: '갈대 물가', east: '바위 물가' }
+export const hotSpot = (day: number): SpotId => SPOT_IDS[(day * 7 + 3) % SPOT_IDS.length]
+export const HOT_LUCK = 1.5
+export const HOT_MAGIC = 0.04

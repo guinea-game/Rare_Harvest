@@ -19,12 +19,14 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
  * 섬을 한 손가락으로 끌고 두 손가락으로 확대 · 축소한다. 손을 떼도 그대로 머문다.
  * 화면 위의 점 = (cx, cy) + (x, y) + z × (섬 위의 점 - (cx, cy)).
  */
-export function usePan({ w, h, cx, cy, scale, up = 0 }: { w: number; h: number; cx: number; cy: number; scale: number; /** 위로 더 올려다볼 수 있는 만큼 (성섬의 높은 성). */ up?: number }) {
+export function usePan({ w, h, cx, cy, scale, up = 0, onTap }: { w: number; h: number; cx: number; cy: number; scale: number; /** 위로 더 올려다볼 수 있는 만큼 (성섬의 높은 성). */ up?: number; /** 끌지 않고 톡 누르고 뗐을 때: 누른 섬 위의 점 (설계 단위). */ onTap?: (x: number, y: number) => void }) {
   const x = useSharedValue(0)
   const y = useSharedValue(0)
   const z = useSharedValue(1)
   const view = useRef(HOME)
   const down = useRef({ x: 0, y: 0 })
+  /** 이번 손길이 톡 누르기인지 (끌거나 두 손가락이면 아니다) · 누른 때. */
+  const tap = useRef({ ok: false, at: 0 })
   /** 손가락 수가 바뀔 때마다 새로 잡는다. (x, y): 잡은 섬 위의 점 ((cx, cy) 기준). */
   const grab = useRef({ n: 0, x: 0, y: 0, d: 1, z: 1 })
 
@@ -79,8 +81,13 @@ export function usePan({ w, h, cx, cy, scale, up = 0 }: { w: number; h: number; 
       const p = point(e.nativeEvent)
       return Math.hypot(p.x - down.current.x, p.y - down.current.y) > SLOP
     },
-    onResponderGrant: take,
+    onResponderGrant: (e: GestureResponderEvent) => {
+      tap.current = { ok: e.nativeEvent.touches.length <= 1, at: e.nativeEvent.timestamp }
+      take(e)
+    },
     onResponderMove: (e: GestureResponderEvent) => {
+      const p = point(e.nativeEvent)
+      if (e.nativeEvent.touches.length > 1 || Math.hypot(p.x - down.current.x, p.y - down.current.y) > SLOP) tap.current.ok = false
       const f = fingers(e)
       if (f.n !== grab.current.n) return take(e)
       const g = grab.current
@@ -88,7 +95,13 @@ export function usePan({ w, h, cx, cy, scale, up = 0 }: { w: number; h: number; 
       const tidy = f.n > 1 ? (v: number) => v : snap
       show(fit({ x: tidy(f.x - g.x * nz), y: tidy(f.y - g.y * nz), z: nz }))
     },
-    onResponderRelease: settle,
+    onResponderRelease: (e: GestureResponderEvent) => {
+      settle()
+      if (onTap && tap.current.ok && e.nativeEvent.timestamp - tap.current.at < 400) {
+        const q = locate(e.nativeEvent.pageX, e.nativeEvent.pageY)
+        onTap(q.x, q.y)
+      }
+    },
     onResponderTerminate: settle,
   }
   /** 위로 dy 만큼 올려다본 자리로 (성섬에 들어갈 때 성이 보이게). */

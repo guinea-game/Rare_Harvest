@@ -1,6 +1,6 @@
 """섬 도구 4종 × 4단계 (기본 · 구리 · 은 · 금)와 고급 비료. 24px, 8배.  python isletools.py <out dir>
 
-곡괭이(광산) · 뜰채(어장) · 과일 바구니(과수원) · 우유 통(목장). 밭 도구(괭이 · 낫 · 물뿌리개)처럼 단계마다 쇠붙이 색만 바뀌고,
+곡괭이(광산) · 낚싯대(어장) · 과일 바구니(과수원) · 우유 통(목장). 밭 도구(괭이 · 낫 · 물뿌리개)처럼 단계마다 쇠붙이 색만 바뀌고,
 은은 흰 반짝이 하나, 금은 노란 반짝이 둘.
 """
 import math
@@ -79,20 +79,17 @@ def pick(m):
     return p
 
 
-def net(m):
+def rod(m):
+    """낚싯대: 손잡이 (나무) · 대 (쇠붙이) · 릴 · 늘어진 줄과 찌."""
     d, b, l = m
     p = Pic()
-    p.line(20, 22, 13, 14, WOOD[0], 2)
-    p.line(20, 21, 13, 13, WOOD[1], 1)
-    cx, cy, R = 8.5, 8.5, 6.5
-    for a in range(0, 360, 4):
-        x, y = cx + R * math.cos(math.radians(a)), cy + R * math.sin(math.radians(a))
-        p.p(x, y, l if 150 < a < 300 else b)
-    for x in range(3, 15):
-        for y in range(3, 15):
-            if (x - cx) ** 2 + (y - cy) ** 2 < (R - 1.3) ** 2:
-                p.p(x, y, '#a8bccc' if (x + y) % 3 == 0 or (x - y) % 3 == 0 else '#dce8f0')
-    p.p(12, 13, d); p.p(13, 13, d)
+    p.line(5, 20, 19, 4, b, 1)
+    p.line(6, 20, 20, 4, d, 1)
+    p.p(19, 3, l); p.p(20, 3, l)
+    p.line(2, 22, 6, 18, WOOD[0], 2)
+    p.r(7, 15, 3, 3, d); p.p(8, 16, l)
+    p.line(20, 5, 20, 13, '#e8ecf4')
+    p.r(19, 14, 3, 2, '#d8443a'); p.r(19, 16, 3, 1, '#ffffff')
     return p
 
 
@@ -152,7 +149,7 @@ def fert_plus():
     return p.outline().sparkle(3)
 
 
-for name, f in (('pick', pick), ('net_tool', net), ('basket', basket), ('pail', pail)):
+for name, f in (('pick', pick), ('rod_tool', rod), ('basket', basket), ('pail', pail)):
     for t, m in enumerate(METALS):
         f(m).outline().sparkle(t).save(name if t == 0 else f'{name}_{t}')
 fert_plus().save('fert_plus')

@@ -12,7 +12,6 @@ import { type FolkId, estateOf, icons, isleLook, isleSeasons, lookOf, sceneOf, t
 import { IsleLookProvider } from './IsleLook'
 import { AdButton, AdHubModal, BonusBanner, StaminaAdModal } from './AdButton'
 import { initAds } from '../ads'
-import { pondFull } from '../game/fishery'
 import { isRipe } from '../game/orchard'
 import { MAX_STAMINA, CROPS, TOOLS, fieldOf, gradeId, type CropId, type SpriteName } from '../game/data'
 import { toolCost, toolSprite } from '../game/tools'
@@ -26,7 +25,7 @@ import { useStage } from '../useStage'
 import Dim from './Dim'
 import Farmyard from './Farmyard'
 import { EventChip, EventGuest, GoldenButterfly, MerchantModal } from './Events'
-import { AnimalModal, ButcherModal, FryModal, PullModal, NameModal, FISHERY_BRIDGE, Fishery, LostSheep, MINE_BRIDGE, Mine, RANCH_BRIDGE, Ranch } from './Islands'
+import { AnimalModal, ButcherModal, NameModal, FISHERY_BRIDGE, Fishery, LostSheep, MINE_BRIDGE, Mine, RANCH_BRIDGE, Ranch } from './Islands'
 import { BridgeModal, Orchard, TreeExpandModal, type OrchardTool } from './Orchard'
 import { Shows, useShake } from './Shows'
 import TitleScreen from './TitleScreen'
@@ -64,6 +63,7 @@ import { BookModal, HouseModal, PalModal, VILLAGE_BRIDGE, Village, type VillageO
 import { HireModal, MARKET_BRIDGE, Market, RegularModal, ShelfModal, type MarketOpen } from './Market'
 import { Butterflies } from './Ambience'
 import { Critters } from './Critters'
+import { walkTo } from './farmerGoal'
 import { backdropFrame } from './Backdrop'
 import { medalOf } from '../game/medal'
 import { AudienceModal, HomeModal, LoadModal, MuleRun, MuleStall, type TributeResult } from './Tribute'
@@ -99,7 +99,8 @@ export default function GameScreen() {
   const cy = snap(Math.min(Math.max(h * 0.5 + 24, h - BG_H / 2), h - edges.bottom - TOOLBAR_H - 4 - FIELD_UP))
   const [place, setPlace] = useState<Island>('farm')
   /** 성섬에서는 높은 성을 올려다볼 수 있게 위로 더 끌 수 있다. */
-  const pan = usePan({ w, h, cx, cy, scale, up: place === 'castle' ? CASTLE_UP : 0 })
+  // 빈 땅을 톡 누르면 농부가 그쪽으로 걸어간다 (섬 그림 좌표로 바꿔 넘긴다).
+  const pan = usePan({ w, h, cx, cy, scale, up: place === 'castle' ? CASTLE_UP : 0, onTap: (x, y) => walkTo(240 + (x - cx) / PX, 135 + (y - cy) / PX) })
   const { cols, rows } = fieldOf(g.level)
   const fieldW = TILE_W * cols + GAP * (cols - 1)
   const fieldH = TILE_H * rows + GAP * (rows - 1)
@@ -208,7 +209,7 @@ export default function GameScreen() {
   const reachable = { ranch: orchard.open && ranch.open, orchard: orchard.open, farm: true, plaza: seen.plaza, fishery: fishery.open, mine: fishery.open && mine.open, mill: fishery.open && mine.open && mill.open, castle: castle.open, village: village.open, market: seen.plaza && market.open }
   const here = reachable[place] ? place : 'farm'
   /** 어장 · 목장 창: 다리 놓기, 또는 미끼를 넣을 통발 / 동물을 들일 우리 번호. */
-  const [fishAsk, setFishAsk] = useState<'bridge' | 'pond' | null>(null)
+  const [fishAsk, setFishAsk] = useState<'bridge' | null>(null)
   const [ranchAsk, setRanchAsk] = useState<'bridge' | number | null>(null)
   /** 도축 창 (우리 번호). */
   const [butcherAsk, setButcherAsk] = useState<number | null>(null)
@@ -476,7 +477,7 @@ export default function GameScreen() {
             <FestivalBanner g={g} x={cx} y={cy + (34 - 135) * PX} onPress={() => setFestOpen(true)} />
             <Signpost label="농장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 40} onPress={() => go('farm')} />
             {/* 어장으로 가는 오른쪽 다리 앞. 다리를 놓기 전에는 낡은 팻말. */}
-            {seen.fishery && <Signpost label="어장" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!fishery.open} dot={!!fishery.pond && pondFull(fishery.pond, g.season)} onPress={() => (fishery.open ? go('fishery') : setFishAsk('bridge'))} />}
+            {seen.fishery && <Signpost label="어장" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!fishery.open} onPress={() => (fishery.open ? go('fishery') : setFishAsk('bridge'))} />}
             {/* 시장섬: 광장 앞 왼쪽. */}
             {seen.market && <Signpost label="시장섬" left x={Math.max(cx - 280, edges.left + 26)} y={cy + 100} old={!market.open} dot={marketNews} onPress={() => (market.open ? go('market') : setMarketAsk(true))} />}
           </>
@@ -489,7 +490,7 @@ export default function GameScreen() {
           </>
         ) : here === 'fishery' ? (
           <>
-            <Fishery g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onPond={() => setFishAsk('pond')} onBag={() => setTab('bag')} onFriend={(id, line) => setFriend({ id, line })} />
+            <Fishery g={g} scene={scene} cx={cx} cy={cy} disabled={menuOpen} onBag={() => setTab('bag')} onFriend={(id, line) => setFriend({ id, line })} />
             <Signpost label="광장" left x={Math.max(cx - 300, edges.left + 26)} y={cy + 4} onPress={() => go('plaza')} />
             {/* 광산으로 가는 오른쪽 다리 앞. 다리를 놓기 전에는 낡은 팻말. */}
             {seen.mine && <Signpost label="광산" x={Math.min(cx + 300, w - edges.right - unit - 36)} y={cy + 4} old={!mine.open} onPress={() => (mine.open ? go('mine') : setMineAsk(true))} />}
@@ -736,7 +737,7 @@ export default function GameScreen() {
               here={here}
               open={reachable}
               seen={seen}
-              dots={{ farm: g.readyCount > 0, orchard: orchard.trees.some((t) => t && isRipe(t)), fishery: !!fishery.pond && pondFull(fishery.pond, g.season), ranch: ranch.pens.some((p) => p?.ready), mill: millDone, castle: castleReady, village: villageNews, market: marketNews }}
+              dots={{ farm: g.readyCount > 0, orchard: orchard.trees.some((t) => t && isRipe(t)), fishery: false, ranch: ranch.pens.some((p) => p?.ready), mill: millDone, castle: castleReady, village: villageNews, market: marketNews }}
               onGo={(to) => {
                 setMapOpen(false)
                 go(to)
@@ -903,7 +904,6 @@ export default function GameScreen() {
               }}
             />
           )}
-          {fishAsk === 'pond' && (fishery.pond ? <PullModal g={g} onClose={() => setFishAsk(null)} /> : <FryModal g={g} onClose={() => setFishAsk(null)} />)}
           {butcherAsk !== null && <ButcherModal g={g} slot={butcherAsk} onClose={() => setButcherAsk(null)} />}
           {nameAsk !== null && <NameModal g={g} slot={nameAsk} onClose={() => setNameAsk(null)} />}
           {typeof ranchAsk === 'number' && <AnimalModal g={g} onClose={() => setRanchAsk(null)} onPick={(a) => g.buyAnimal(ranchAsk, a) && setRanchAsk(null)} />}

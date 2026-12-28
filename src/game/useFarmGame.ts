@@ -105,7 +105,7 @@ import { MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, MONSTER_LEVEL, SLIME_W
 import { RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
-import { FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, FRY, POND_CAP, ROD_COST, pondCount, pondFish, rodFish, type FishId, type FryId, type FisheryState } from './fishery'
+import { FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, HOT_LUCK, HOT_MAGIC, fightTaps, hotSpot, rodFish, rodWindow, type FishId, type SpotId, type FisheryState } from './fishery'
 import { GROW_DAYS, MEATS, goodCount, growLeft, isGrown, meatOf, meatYield, penName, type MeatId, ANIMALS, GOODS, GOOD_IDS, HAY_PER_WHEAT, HAY_PRICE, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, loveBoost, newPen, nightPen, type AnimalId, type RanchState } from './ranch'
 import { FRUITS, ORCHARD_LEVEL, ORCHARD_PRICE, PICK_COST, PRUNE_AGE, TREE_DAYS, TREE_PRICE, FRUIT_IDS, FRUIT_LEVEL, DIG_COST, needsDig, bearing, canPrune, fruitsAt, treeExpansion, fruitLeft, fruitOrderDays, growTree, isRipe, ripen, type FruitId, type OrchardState, type Tree } from './orchard'
 import {
@@ -180,7 +180,7 @@ export const DECREE_FLOAT = 440
 /** 어장 낚싯대 찌 자리의 글자 번호. */
 export const ROD_FLOAT = 480
 /** 낚싯대에 문 것: 던질 때 정해 두고, 제때 당기면 낚는다. */
-export type RodBite = { fish: FishId; grade: Grade }
+export type RodBite = { fish: FishId; grade: Grade; /** 챔질 여유 (ms) · 줄다리기 연타 수 · 물때 좋은 낚시터인지. */ window: number; taps: number; hot: boolean }
 
 export type Float = { id: number; idx: number; text: string; rare?: boolean; fx?: EffectName }
 
@@ -1176,14 +1176,6 @@ export function useFarmGame() {
       const letter = { ...makeRoyalLetter(RANKS[rankNow].title, daySeason, Math.random), gold: Math.round((20 + Math.random() * 40) * rankNow / 10) * 10, diamonds: Math.random() < 0.1 ? 1 : 0 }
       setExtras((x) => ({ ...x, castle: { ...x.castle, letter, letterDay: next } }))
     }
-    // 연못 그물: 밤마다 물고기가 불어나고, 수달 도깨비가 일하면 더 늘린다.
-    const pond = extras.fishery.pond
-    if (pond) {
-      const before = pondCount(pond, season)
-      const grown = { ...pond, days: pond.days + 1, extra: pond.extra }
-      setFishery({ pond: grown })
-      if (pondCount(grown, season) >= POND_CAP && before < POND_CAP) addLog({ day: next, who: '어장', text: `그물이 물고기로 가득 찼다 (${POND_CAP}마리). 더는 늘지 않는다.`, kind: 'system' })
-    }
     const robbed = extras.event?.kind === 'wolf' ? extras.ranch.pens.findIndex((p) => p?.fed) : -1
     let pens = extras.ranch.pens.map((p, i) => p && nightPen(i === robbed ? { ...p, fed: false } : p))
     const laidGoods = pens.filter((p, i) => p?.ready && !extras.ranch.pens[i]?.ready).length
@@ -1226,7 +1218,6 @@ export function useFarmGame() {
         ? []
         : [
             ...FRUIT_IDS.filter((f) => bearing(trees, f) > 0).map((f) => ({ crop: f, days: (q: number) => fruitOrderDays(q, bearing(trees, f)) })),
-            ...(extras.fishery.pond && FRY[extras.fishery.pond.fry].fish ? [FRY[extras.fishery.pond.fry].fish!].map((f) => ({ crop: f, days: (q: number) => q + 5 })) : []),
             ...GOOD_IDS.filter((gd) => pens.some((p) => p && ANIMALS[p.animal].good === gd)).map((gd) => ({ crop: gd, days: (q: number) => q * 2 + 3 })),
           ]
       if (side.length && Math.random() < side.length / (side.length + known.length)) {
@@ -2149,55 +2140,30 @@ export function useFarmGame() {
     addLog({ day, who: '농사 일지', text: `어장섬으로 다리를 놓았다! (-${FISHERY_PRICE}G)`, kind: 'system' })
     return true
   }
-  /** 연못에 그물을 치고 치어를 푼다 (그물이 비어 있을 때). */
-  const releaseFry = (fry: FryId) => {
-    if (extras.fishery.pond) return false
-    if (!pay(FRY[fry].price)) return false
-    setFishery({ pond: { fry, days: 0, extra: 0 } })
-    addLog({ day, who: '어장', text: `연못에 그물을 치고 ${FRY[fry].name}를 풀었다.`, kind: 'system' })
-    float(TRAP_FLOAT, '퐁당!')
-    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
-    return true
-  }
-  /** 그물을 걷는다: 그날 기력을 전부 쓴다 (기력이 가득일 때만). */
-  const pullNet = (free = false) => {
-    const p = extras.fishery.pond
-    if (!p) return false
-    if (!free && stamina < MAX_STAMINA) {
-      flash(`그물 걷기는 하루 기력을 다 써요. 기력이 가득할 때(${MAX_STAMINA}) 걷을 수 있어요.`)
-      return false
-    }
-    const base = pondCount(p, season)
-    const n = base + (extra('net') ? Math.ceil(base * 0.1) : 0)
-    if (!free) setStamina(0)   // free: 광고 보고 기력 없이 걷기
-    sfx('net')
-    setFishery({ pond: null })
-    const by: Partial<Record<FishId, Grade[]>> = {}
-    for (let i = 0; i < n; i++) {
-      const fish = pondFish(p, Math.random, weather === 'fog' ? FOG_MAGIC : 0)
-      ;(by[fish] ??= []).push(rollGrade(fish, harvests, extras.grown[fish] ?? 0, undefined, 1, level))
-    }
-    for (const f of Object.keys(by) as FishId[]) gather(f, by[f]!, TRAP_FLOAT, FISH[f].name)
-    addLog({ day, who: '어장', text: `그물을 걷어 물고기 ${n}마리를 건졌다. 하루 기력을 다 썼다.`, kind: 'system' })
-    return true
-  }
-
-
   /** 낚싯대 던지기: 기력을 쓰고, 무엇이 물지 미리 정한다 (못 던지면 null). 제때 당기면 landFish. */
-  const castRod = (): RodBite | null => {
+  const castRod = (spot: SpotId): RodBite | null => {
     if (!extras.fishery.open) return null
-    if (stamina < ROD_COST) {
-      tired()
-      return null
+    const rod = tool2('rod')
+    const free = extras.fishery.rodFree ?? 0
+    if (free > 0) setFishery({ rodFree: free - 1 })
+    else {
+      if (stamina < rod.cost) {
+        tired()
+        return null
+      }
+      setStamina((v) => v - rod.cost)
     }
-    setStamina((v) => v - ROD_COST)
-    const fish = rodFish(season, Math.random, weather === 'fog' ? FOG_MAGIC : 0)
-    return { fish, grade: rollGrade(fish, harvests, extras.grown[fish] ?? 0, undefined, weather === 'rainbow' ? RAINBOW_BOOST : 1, level) }
+    // 물때 좋은 낚시터: 좋은 등급 1.5배, 판타지 물고기 조금 더.
+    const hot = spot === hotSpot(day)
+    const fish = rodFish(season, Math.random, (weather === 'fog' ? FOG_MAGIC : 0) + (hot ? HOT_MAGIC : 0))
+    const grade = rollGrade(fish, harvests, extras.grown[fish] ?? 0, undefined, (weather === 'rainbow' ? RAINBOW_BOOST : 1) * (rod.luck ?? 1) * (hot ? HOT_LUCK : 1), level)
+    const rank = gradeRank(grade)
+    return { fish, grade, window: rodWindow(rank) + (rod.window ?? 0), taps: Math.max(3, fightTaps(rank) - (rod.power ?? 0)), hot }
   }
   /** 찌가 가라앉았을 때 당겼다: 물고기를 거둔다 (고급 이상은 발견 연출). */
   const landFish = (b: RodBite) => {
     sfx('pop')
-    gather(b.fish, [b.grade], ROD_FLOAT, FISH[b.fish].name)
+    gather(b.fish, [b.grade, ...(extra('rod') ? [0 as Grade] : [])], ROD_FLOAT, FISH[b.fish].name)
     haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium))
   }
 
@@ -2657,7 +2623,7 @@ export function useFarmGame() {
     (place === 'market' && (!extras.market.open || extras.market.lastSales <= 0 || extras.marketAdDay >= day)) ||
     (place === 'orchard' && !(extras.orchard.open && extras.orchard.trees.some((t) => t && (t.stump || !isRipe(t))))) ||
     (place === 'ranch' && !(extras.ranch.open && extras.ranch.pens.some((p) => p && !isGrown(p)))) ||
-    (place === 'net' && !(extras.fishery.open && extras.fishery.pond)) ||
+    (place === 'rod' && !extras.fishery.open) ||
     (place === 'rocks' && !(extras.mine.open && extras.mine.rocks.some((r) => !r))) ||
     (place === 'mill' && !(extras.mill.open && Object.values(extras.mill.slots).some((b) => b && b.left > 0))) ||
     (place === 'pal' && !(extras.village.open && (['cook', 'alchemist'] as const).some((w) => (extras.village[w].batch?.left ?? 0) > 0))) ||
@@ -2716,8 +2682,9 @@ export function useFarmGame() {
     } else if (place === 'ranch') {
       setRanch({ pens: extras.ranch.pens.map((p) => (p && !isGrown(p) ? { ...p, age: (p.age ?? 0) + 1 } : p)) })
       flash('아기 동물들이 하루만큼 컸어요!', { color: '#4f8a2a' })
-    } else if (place === 'net') {
-      pullNet(true)
+    } else if (place === 'rod') {
+      setFishery({ rodFree: (extras.fishery.rodFree ?? 0) + 5 })
+      flash('기력 없이 낚싯대를 5번 던질 수 있어요!', { color: '#2c6a94' })
     } else if (place === 'rocks') {
       setMine({ rocks: refillRocks(extras.mine.rocks) })
       flash('광산에 새 바위가 굴러 들어왔어요!', { color: '#8a6a48' })
@@ -2770,7 +2737,7 @@ export function useFarmGame() {
       grant(r)
       flash(`출석 보상을 한 번 더 받았어요! ${rewardText(r)}`, { color: '#8a5ac0' })
     }
-    addLog({ day, who: '광고', text: `광고 보상: ${{ stamina: `기력 +${AD_STAMINA}`, gems: `다이아 ${AD_GEMS}개`, attend: '출석 보상 한 번 더', harvest: '희귀 작물 한 개 더', gift: '아침 선물 상자', grow: '밭 하루치 키우기', rewish: '소원 다시 빌기', income: '어제 번 골드 2배', market: '시장 매출 2배', orchard: '과수원 하루치', ranch: '아기 동물 하루치', net: '기력 없이 그물 걷기', rocks: '바위 채우기', mill: '기계 앞당기기', pal: '요리 · 포션 완성', decree: '왕실 의뢰 바꾸기', level: '레벨 업 선물', fest: '축제 상품 한 번 더', auction: '낙찰가 웃돈', weather: '날씨 맑게', crow: '까마귀에게서 되찾기' }[place]}`, kind: 'system' })
+    addLog({ day, who: '광고', text: `광고 보상: ${{ stamina: `기력 +${AD_STAMINA}`, gems: `다이아 ${AD_GEMS}개`, attend: '출석 보상 한 번 더', harvest: '희귀 작물 한 개 더', gift: '아침 선물 상자', grow: '밭 하루치 키우기', rewish: '소원 다시 빌기', income: '어제 번 골드 2배', market: '시장 매출 2배', orchard: '과수원 하루치', ranch: '아기 동물 하루치', rod: '기력 없이 낚싯대 5번', rocks: '바위 채우기', mill: '기계 앞당기기', pal: '요리 · 포션 완성', decree: '왕실 의뢰 바꾸기', level: '레벨 업 선물', fest: '축제 상품 한 번 더', auction: '낙찰가 웃돈', weather: '날씨 맑게', crow: '까마귀에게서 되찾기' }[place]}`, kind: 'system' })
   }
   const attend = () => {
     const now = todayKey()
@@ -2908,8 +2875,6 @@ export function useFarmGame() {
     expandOrchard,
     pickTree,
     openFishery,
-    releaseFry,
-    pullNet: () => pullNet(),
     castRod,
     landFish,
     openRanch,

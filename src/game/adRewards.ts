@@ -2,7 +2,7 @@
 // 출석 한 번 더는 7일째 다이아가 있어 하루 한 번.
 
 export type AdPlace = 'stamina' | 'gems' | 'attend' | 'harvest' | 'gift' | 'grow' | 'rewish' | 'income' | 'market'
-  | 'orchard' | 'ranch' | 'net' | 'rocks' | 'mill' | 'pal' | 'decree' | 'level' | 'fest' | 'auction' | 'weather' | 'crow'
+  | 'orchard' | 'ranch' | 'rod' | 'rocks' | 'mill' | 'pal' | 'decree' | 'level' | 'fest' | 'auction' | 'weather' | 'crow'
 export const AD_PLACES: Record<AdPlace, { cap: number; label: string }> = {
   stamina: { cap: Infinity, label: '기력 +50' },
   gems: { cap: 3, label: '다이아 2개' },
@@ -15,7 +15,7 @@ export const AD_PLACES: Record<AdPlace, { cap: number; label: string }> = {
   market: { cap: Infinity, label: '어제 시장 매출 2배' },
   orchard: { cap: Infinity, label: '과수원 하루치 키우기' },
   ranch: { cap: Infinity, label: '아기 동물 하루치 키우기' },
-  net: { cap: Infinity, label: '기력 없이 그물 걷기' },
+  rod: { cap: Infinity, label: '기력 없이 낚싯대 5번 던지기' },
   rocks: { cap: Infinity, label: '바위 새로 채우기' },
   mill: { cap: Infinity, label: '기계 하루치 앞당기기' },
   pal: { cap: Infinity, label: '요리 · 포션 바로 완성' },

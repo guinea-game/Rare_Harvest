@@ -2,6 +2,7 @@ import { Breeze } from './Breeze'
 import { Above } from './Above'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useGender } from '../game/look'
+import { currentGoal, isHeld, setRest, useFarmerGoal } from './farmerGoal'
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, {
@@ -59,6 +60,19 @@ function Heart({ pop, w }: { pop: SharedValue<number>; w: number }) {
 /** 농부가 걷는 빠르기 (설계 단위 / 초). */
 const WALK_SPEED = 34
 
+type Body = { x: SharedValue<number>; y: SharedValue<number>; left: SharedValue<number>; walking: SharedValue<number> }
+/** 한 구간 걷기 (같은 빠르기로 곧게). 다 걸으면 then. 돌려주는 값: 그때를 재는 시계. */
+function stride(b: Body, tx: number, ty: number, then: () => void) {
+  const fx = b.x.value
+  const fy = b.y.value
+  const ms = Math.max(200, ((Math.hypot(tx - fx, ty - fy) * PX) / WALK_SPEED) * 1000)
+  if (tx !== fx) b.left.value = tx < fx ? 1 : 0
+  b.walking.value = 1
+  b.x.value = withTiming(tx, { duration: ms, easing: Easing.linear })
+  b.y.value = withTiming(ty, { duration: ms, easing: Easing.linear })
+  return setTimeout(then, ms)
+}
+
 /** 섬 길(route)을 따라 갈림목마다 쉬며 일하다가, 이어진 길 하나를 골라 걸어가는 농부. */
 export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부', onPress, onLongPress, children }: {
   cx: number
@@ -85,39 +99,111 @@ export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부'
   const y = useSharedValue(route.nodes[0][1])
   const walking = useSharedValue(0)
   const left = useSharedValue(0)
+  const restRef = useRef<(ms?: number) => void>(() => {})
+  const nearestRef = useRef<(px: number, py: number) => number>(() => 0)
+
+  // 농부만 땅을 누른 곳으로 걸어간다 (다른 사람은 sheet 가 있다).
+  const farmer = !sheet
+  const goal = useFarmerGoal()
+  /** 지금 서 있는 갈림목 (갈림목 밖의 자리에 서 있으면 -1) · 방금 떠난 갈림목 · 다음 걸음 시계. */
+  const nav = useRef({ at: 0, prev: -1, timer: undefined as ReturnType<typeof setTimeout> | undefined, seen: currentGoal()?.n ?? 0 })
+  const walk = (tx: number, ty: number, then: () => void) => {
+    nav.current.timer = stride({ x, y, left, walking }, tx, ty, then)
+  }
 
   useEffect(() => {
-    let at = 0
-    let prev = -1
-    let timer: ReturnType<typeof setTimeout> | undefined
+    const n = nav.current
+    n.at = 0
+    n.prev = -1
     x.value = route.nodes[0][0]
     y.value = route.nodes[0][1]
     walking.value = 0
     if (reduce) return
+    const nearest = (px: number, py: number) => route.nodes.reduce((b, [nx, ny], i) => (Math.hypot(nx - px, ny - py) < Math.hypot(route.nodes[b][0] - px, route.nodes[b][1] - py) ? i : b), 0)
     const step = () => {
-      const near = route.edges.flatMap(([a, b]) => (a === at ? [b] : b === at ? [a] : []))
+      // 붙잡혀 있으면 (낚시 중) 제자리에서 기다린다.
+      if (farmer && isHeld()) return rest()
+      // 갈림목 밖에 서 있으면 가까운 갈림목으로 먼저 돌아간다.
+      if (n.at < 0) {
+        const to = nearest(x.value, y.value)
+        if (farmer) setRest(null)
+        return walk(route.nodes[to][0], route.nodes[to][1], () => {
+          n.at = to
+          rest()
+        })
+      }
+      const near = route.edges.flatMap(([a, b]) => (a === n.at ? [b] : b === n.at ? [a] : []))
       // 막다른 곳이 아니면 방금 온 길로는 바로 돌아가지 않는다.
-      const choices = near.length > 1 ? near.filter((n) => n !== prev) : near
+      const choices = near.length > 1 ? near.filter((k) => k !== n.prev) : near
       if (!choices.length) return
       const to = choices[Math.floor(Math.random() * choices.length)]
-      const [fx, fy] = route.nodes[at]
-      const [tx, ty] = route.nodes[to]
-      const ms = Math.max(300, ((Math.hypot(tx - fx, ty - fy) * PX) / WALK_SPEED) * 1000)
-      if (tx !== fx) left.value = tx < fx ? 1 : 0
-      walking.value = 1
-      x.value = withTiming(tx, { duration: ms, easing: Easing.linear })
-      y.value = withTiming(ty, { duration: ms, easing: Easing.linear })
-      prev = at
-      at = to
-      timer = setTimeout(rest, ms)
+      if (farmer) setRest(null)
+      n.prev = n.at
+      walk(route.nodes[to][0], route.nodes[to][1], () => {
+        n.at = to
+        rest()
+      })
     }
-    const rest = () => {
+    const rest = (ms = 1200 + Math.random() * 2800) => {
       walking.value = 0
-      timer = setTimeout(step, 1200 + Math.random() * 2800)
+      if (farmer) setRest({ x: Math.round(x.value), y: Math.round(y.value) })
+      n.timer = setTimeout(step, ms)
     }
+    restRef.current = rest
+    nearestRef.current = nearest
     rest()
-    return () => clearTimeout(timer)
-  }, [route, reduce, x, y, walking, left])
+    return () => clearTimeout(n.timer)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route, reduce, x, y, walking, left, farmer])
+
+  // 땅을 눌렀다: 길(갈림목 사이)을 따라 누른 곳에서 가장 가까운 갈림목까지 걷고, 누른 곳이 그 가까이면 그 자리까지 간다.
+  useEffect(() => {
+    const n = nav.current
+    if (!farmer || reduce || !goal || goal.n === n.seen) return
+    n.seen = goal.n
+    clearTimeout(n.timer)
+    const nearest = nearestRef.current
+    const start = n.at >= 0 ? n.at : nearest(x.value, y.value)
+    const end = nearest(goal.x, goal.y)
+    // 갈림목 사이 가장 짧은 길 (걸음 수).
+    const back = new Map<number, number>([[start, -1]])
+    const queue = [start]
+    while (queue.length) {
+      const a = queue.shift()!
+      if (a === end) break
+      for (const [p, q] of route.edges) {
+        const b = p === a ? q : q === a ? p : -1
+        if (b >= 0 && !back.has(b)) {
+          back.set(b, a)
+          queue.push(b)
+        }
+      }
+    }
+    const path: number[] = []
+    for (let k: number | undefined = back.has(end) ? end : start; k !== undefined && k >= 0; k = back.get(k)) path.unshift(k)
+    const last = path[path.length - 1]
+    const [lx, ly] = route.nodes[last]
+    const close = Math.hypot(goal.x - lx, goal.y - ly) <= 28
+    // 이미 갈림목 밖에 서 있으면 시작 갈림목부터 걷는다.
+    const legs: [number, number, number][] = path.filter((k, i) => !(i === 0 && n.at === k)).map((k) => [route.nodes[k][0], route.nodes[k][1], k])
+    if (close) legs.push([Math.round(goal.x), Math.round(goal.y), -1])
+    setRest(null)
+    const next = (i: number) => {
+      if (i >= legs.length) {
+        if (goal.face) left.value = goal.face === 'left' ? 1 : 0
+        // 도착하면 한동안 그 자리에 머문다.
+        return restRef.current(9000)
+      }
+      const [tx, ty, k] = legs[i]
+      if (n.at >= 0) n.prev = n.at
+      walk(tx, ty, () => {
+        n.at = k
+        next(i + 1)
+      })
+    }
+    next(0)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [goal, farmer, reduce, route, x, y, left])
 
   const move = useAnimatedStyle(() => ({
     // 발 높이가 아래일수록 앞에 그린다 (바위 · 나무 · 다른 사람과 겹칠 때).

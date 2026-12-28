@@ -246,6 +246,9 @@ export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStoc
  */
 export function loadExtras(saved?: Partial<Extras>, harvests = 0, crops: ProduceId[] = []): Extras {
   const x = { ...emptyExtras(), ...saved }
+  // 그물을 없애며 뜰채 → 낚싯대: 옛 뜰채 단계를 낚싯대 단계로 옮긴다.
+  const tools = x.isleTools as Partial<IsleTools> & { net?: number }
+  if (tools.rod === undefined) x.isleTools = { ...startIsleTools(), ...tools, rod: tools.net ?? 0 }
   // 나무 자리가 늘었으면 빈자리를 채운다.
   const { trees } = x.orchard
   // 옛 세이브는 열린 자리 12칸을 그대로 둔다. 자리 수는 trees 길이 (처음 TREE_START 칸에서 한 칸씩 늘어난다).

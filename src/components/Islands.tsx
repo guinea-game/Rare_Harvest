@@ -7,13 +7,11 @@ import { Image } from 'expo-image'
 import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
 import { animalWalks, loops, rockStrips, type Scene } from '../assets'
 import { IsleFront } from './IsleLook'
-import { AdButton } from './AdButton'
-import { FISH, FISHERY_LEVEL, FISHERY_PRICE, FRY, FRY_IDS, POND_CAP, POND_START, pondCount, type FryId } from '../game/fishery'
-import { MAX_STAMINA } from '../game/data'
+import { FISHERY_LEVEL, FISHERY_PRICE } from '../game/fishery'
 import { MINE_LEVEL, MINE_PRICE, ORES, ORE_IDS, ROCK_HP, type Rock } from '../game/mine'
 import { ANIMALS, ANIMAL_IDS, GOODS, GROW_DAYS, HAY_PER_WHEAT, LOVE_MAX, MEATS, RANCH_LEVEL, RANCH_PRICE, growLeft, isGrown, meatOf, meatYield, penName, type AnimalId, type Pen } from '../game/ranch'
 import { NAME_MAX } from '../game/shop'
-import { PEN_FLOAT, ROCK_FLOAT, TRAP_FLOAT, type FarmGame, type Float } from '../game/useFarmGame'
+import { PEN_FLOAT, ROCK_FLOAT, type FarmGame, type Float } from '../game/useFarmGame'
 import { PX, colors, fonts, snap } from '../theme'
 import { SkyLife } from './Ambience'
 import Backdrop, { backdropFrame } from './Backdrop'
@@ -29,7 +27,7 @@ import { useLoop } from './useLoop'
 import { PondLight } from './Pond'
 import { Rod } from './Rod'
 
-export const FISHERY_BRIDGE: Bridge = { sprite: 'fishery', name: '어장섬', note: '연못에 그물을 치고 치어를 풀어 두면 묵힐수록 물고기가 불어나요. 걷는 날은 하루 기력을 다 써요.', need: FISHERY_LEVEL, price: FISHERY_PRICE }
+export const FISHERY_BRIDGE: Bridge = { sprite: 'fishery', name: '어장섬', note: '연못가 낚시터에서 낚싯대를 던져 물고기를 낚아요. 날마다 물때가 좋은 낚시터가 바뀌어요.', need: FISHERY_LEVEL, price: FISHERY_PRICE }
 export const MINE_BRIDGE: Bridge = { sprite: 'mine', name: '광산섬', note: '바위를 두드려 깨면 광석이 나와요. 깨진 자리엔 아침마다 새 바위가 솟아요. 광석은 창고에서 팔 수 있어요.', need: MINE_LEVEL, price: MINE_PRICE }
 export const RANCH_BRIDGE: Bridge = { sprite: 'ranch', name: '목장섬', note: '동물에게 하루 한 번 건초를 주면 다음 날 아침 우유 · 양털 같은 산물을 내놓아요.', need: RANCH_LEVEL, price: RANCH_PRICE }
 
@@ -37,70 +35,6 @@ export const RANCH_BRIDGE: Bridge = { sprite: 'ranch', name: '목장섬', note: 
 const at = (cx: number, cy: number, x: number, y: number) => ({ left: cx + (x - 240) * PX, top: cy + (y - 135) * PX })
 
 /* ---------- 어장 ---------- */
-
-/** 연못 그물: 물 위에 뜬 부표 줄 (섬 그림 기준 타원, 가운데 부두는 비운다). */
-const NET_C: [number, number] = [245, 160]
-const NET_R: [number, number] = [86, 24]
-const BUOYS = Array.from({ length: 30 }, (_, i) => {
-  const a = (i / 30) * Math.PI * 2
-  return [Math.round(NET_C[0] + Math.cos(a) * NET_R[0]), Math.round(NET_C[1] + Math.sin(a) * NET_R[1])] as const
-}).filter(([x, y]) => !(Math.abs(x - 240) < 16 && y < 172))
-const TAG_AT: [number, number] = [304, 168]
-
-/** 그물 부표: 물결 따라 살짝 오르내린다. */
-function Buoy({ x, y, i, cx, cy }: { x: number; y: number; i: number; cx: number; cy: number }) {
-  const t = useLoop(2400, !useReducedMotion())
-  const bob = useAnimatedStyle(() => ({ transform: [{ translateY: ((t.value + i * 0.13) % 1) < 0.5 ? 0 : PX }] }))
-  const p = at(cx, cy, x, y)
-  return <Animated.View pointerEvents="none" style={[styles.buoy, { left: p.left - PX, top: p.top - PX, backgroundColor: i % 2 ? '#f4f0e8' : '#d8463e' }, bob]} />
-}
-
-/** 그물 안에서 물고기가 튀는 물결 (많을수록 자주). */
-function Ripples({ n, cx, cy }: { n: number; cx: number; cy: number }) {
-  const spots = [[200, 152], [282, 150], [180, 170], [300, 176], [262, 166], [214, 176]].slice(0, Math.min(6, Math.ceil(n / 10)))
-  return (
-    <>
-      {spots.map(([x, y], i) => (
-        <Ripple key={i} {...at(cx, cy, x, y)} i={i} />
-      ))}
-    </>
-  )
-}
-function Ripple({ left, top, i }: { left: number; top: number; i: number }) {
-  const t = useLoop(1800 + i * 230, !useReducedMotion())
-  const a = useAnimatedStyle(() => {
-    const u = (t.value + i * 0.27) % 1
-    return { opacity: u < 0.5 ? 1 - u * 2 : 0, transform: [{ scaleX: 1 + u * 2 }] }
-  })
-  return <Animated.View pointerEvents="none" style={[styles.ripple, { left: left - 6, top: top - 2 }, a]} />
-}
-
-/** 연못 그물 칸: 비어 있으면 치어 풀기, 물고기가 있으면 수와 날. 누르면 창. */
-function PondNet({ g, cx, cy, onPond }: { g: FarmGame; cx: number; cy: number; onPond: () => void }) {
-  const pond = g.extras.fishery.pond
-  const n = pond ? pondCount(pond, g.season) : 0
-  const full = pond && n >= POND_CAP
-  const p = at(cx, cy, ...TAG_AT)
-  const floats = g.floats.filter((f) => f.idx === TRAP_FLOAT)
-  return (
-    <>
-      {pond && BUOYS.map(([x, y], i) => <Buoy key={i} x={x} y={y} i={i} cx={cx} cy={cy} />)}
-      {pond && <Ripples n={n} cx={cx} cy={cy} />}
-      <Pressable onPress={onPond} hitSlop={10} accessibilityRole="button" accessibilityLabel={pond ? `그물, ${FISH_NAME(pond.fry)} ${n}마리, ${pond.days}일째` : '그물 치고 치어 풀기'} style={[styles.pondTag, { left: p.left - 70, top: p.top - 12, zIndex: 1000 }]}>
-        <View style={[styles.tag, { backgroundColor: !pond ? '#2c6a94' : full ? '#c98a1e' : 'rgba(58,32,34,0.85)' }]}>
-          <T bold numberOfLines={1} style={styles.tagText}>
-            {!pond ? '그물 치고 치어 풀기' : `${FISH_NAME(pond.fry)} ${n}/${POND_CAP}마리 · ${pond.days}일째${full ? ' · 가득!' : ''}`}
-          </T>
-        </View>
-        {floats.map((f) => f.fx && <Effect key={`fx${f.id}`} name={f.fx} x={70} y={12} />)}
-        {floats.map((f) => (
-          <FloatText key={f.id} f={f} />
-        ))}
-      </Pressable>
-    </>
-  )
-}
-const FISH_NAME = (fry: FryId) => (FRY[fry].fish ? FISH[FRY[fry].fish!].name : '판타지 물고기')
 
 /** 사건: 물 위로 뛰어오르는 황금 물고기. */
 function Goldfish({ cx, cy, onPress }: { cx: number; cy: number; onPress: () => void }) {
@@ -119,10 +53,8 @@ function Goldfish({ cx, cy, onPress }: { cx: number; cy: number; onPress: () => 
   )
 }
 
-export function Fishery({ g, scene, cx, cy, disabled, onBag, onPond, onFriend }: { onFriend: (id: PersonId, line: string) => void; g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; /** 창고 건물을 눌렀을 때. */ onBag: () => void; /** 그물 칸을 눌렀을 때 (치어 풀기 · 걷기 창). */ onPond: () => void }) {
+export function Fishery({ g, scene, cx, cy, disabled, onBag, onFriend }: { onFriend: (id: PersonId, line: string) => void; g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; /** 창고 건물을 눌렀을 때. */ onBag: () => void }) {
   const frame = backdropFrame(cx, cy)
-  /** 낚싯대를 던진 동안은 걷는 농부 대신 부두에 선 농부를 그린다. */
-  const [fishing, setFishing] = useState(false)
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents={disabled ? 'none' : 'box-none'}>
       <Backdrop island="fishery" scene={scene} cx={cx} cy={cy} open={{ right: g.extras.mine.open }} />
@@ -135,66 +67,10 @@ export function Fishery({ g, scene, cx, cy, disabled, onBag, onPond, onFriend }:
       <IsleBarn cx={cx} cy={cy} x={225} bottom={88} scene={scene} onPress={onBag} />
       <Fisher g={g} cx={cx} cy={cy} onFriend={onFriend} />
       <Crowd island="fishery" g={g} cx={cx} cy={cy} onFriend={onFriend} />
-      {!fishing && <Walker cx={cx} cy={cy} route={ROUTES.fishery} skin={g.extras.skin} />}
-      <PondNet g={g} cx={cx} cy={cy} onPond={onPond} />
-      <Rod g={g} cx={cx} cy={cy} onActive={setFishing} />
+      <Walker cx={cx} cy={cy} route={ROUTES.fishery} skin={g.extras.skin} />
+      <Rod g={g} cx={cx} cy={cy} />
       {g.extras.event?.kind === 'goldfish' && <View style={[StyleSheet.absoluteFill, { zIndex: 1000 }]} pointerEvents="box-none"><Goldfish cx={cx} cy={cy} onPress={g.catchGoldfish} /></View>}
     </View>
-  )
-}
-
-/** 빈 연못에 풀 치어 고르기. */
-export function FryModal({ g, onClose }: { g: FarmGame; onClose: () => void }) {
-  return (
-    <Modal maxWidth={560} onClose={onClose}>
-      <T bold style={{ fontSize: 17, color: '#5a4024' }}>어떤 치어를 풀까요?</T>
-      <View style={{ flexDirection: 'row', gap: 6, alignSelf: 'stretch' }}>
-        {FRY_IDS.map((id) => {
-          const f = FRY[id]
-          const ripe = f.fish && FISH[f.fish].season === g.season
-          return (
-            <View key={id} style={styles.card}>
-              <Sprite name={f.fish ?? 'merfish'} />
-              <T bold style={{ fontSize: 12 }}>{f.name}</T>
-              <T style={[styles.line, ripe && { color: '#4f8a2a' }]}>{ripe ? '제철! 더 잘 불어나요' : f.fish ? `${FISH[f.fish].season} 제철` : '비늘 물고기 · 바다뱀'}</T>
-              <View style={{ alignSelf: 'stretch', marginTop: 4 }}>
-                <YellowButton label={f.price.gold ? `${f.price.gold}G` : `💎${f.price.diamonds}`} onPress={() => g.releaseFry(id) && onClose()} />
-              </View>
-            </View>
-          )
-        })}
-      </View>
-      <T style={styles.note}>
-        치어 {POND_START}마리를 풀면 밤마다 불어나 묵힐수록 빨리 늘어요 (최대 {POND_CAP}마리). 그물을 걷는 날은 하루 기력을 다 써요.
-      </T>
-    </Modal>
-  )
-}
-
-/** 그물 걷기: 하루 기력을 다 쓰니 한 번 더 묻는다. */
-export function PullModal({ g, onClose }: { g: FarmGame; onClose: () => void }) {
-  const pond = g.extras.fishery.pond
-  if (!pond) return null
-  const n = pondCount(pond, g.season)
-  const ready = g.stamina >= MAX_STAMINA
-  return (
-    <Modal maxWidth={360} onClose={onClose}>
-      <Sprite name={FRY[pond.fry].fish ?? 'merfish'} size={56} />
-      <T bold style={{ fontSize: 17, color: '#5a4024' }}>{FISH_NAME(pond.fry)} {n}마리 · {pond.days}일째</T>
-      <T style={styles.note}>
-        {n >= POND_CAP ? '그물이 가득 찼어요. 더는 늘지 않아요.' : `하룻밤 더 묵히면 ${Math.min(POND_CAP, pondCount({ ...pond, days: pond.days + 1 }, g.season))}마리쯤 돼요.`} 그물을 걷으면 오늘 기력을 전부 써요.
-        {ready ? '' : ` 기력이 가득할 때(${MAX_STAMINA})만 걷을 수 있어요.`}
-      </T>
-      <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch' }}>
-        <View style={{ flex: 1 }}>
-          <YellowButton label="그물 걷기" onPress={() => g.pullNet() && onClose()} />
-          {g.stamina < MAX_STAMINA && <AdButton g={g} place="net" onDone={onClose} />}
-        </View>
-        <View style={{ flex: 1 }}>
-          <YellowButton label="더 묵히기" onPress={onClose} />
-        </View>
-      </View>
-    </Modal>
   )
 }
 

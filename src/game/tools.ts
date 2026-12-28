@@ -42,21 +42,27 @@ export function tierLines(t: ToolId, level: number) {
 
 /* ---------- 섬 도구 ---------- */
 
-/** 광산 곡괭이 · 어장 뜰채 · 과수원 바구니 · 목장 우유 통. 밭 도구처럼 구리 → 은 → 금. 그 섬을 연 뒤에 살 수 있다. */
-export type IsleToolId = 'pick' | 'net' | 'basket' | 'pail'
+/** 광산 곡괭이 · 어장 낚싯대 · 과수원 바구니 · 목장 우유 통. 밭 도구처럼 구리 → 은 → 금. 그 섬을 연 뒤에 살 수 있다. */
+export type IsleToolId = 'pick' | 'rod' | 'basket' | 'pail'
 export type IsleTools = Record<IsleToolId, number>
-export const ISLE_TOOL_IDS: IsleToolId[] = ['pick', 'net', 'basket', 'pail']
-export const startIsleTools = (): IsleTools => ({ pick: 0, net: 0, basket: 0, pail: 0 })
-/** cost: 그 일에 드는 기력. bonus: 하나 더 얻을 확률. sub: 곁일(묘목 심기 · 미끼 넣기)에 드는 기력. */
-type IsleTier = { cost: number; price: number; bonus?: number; sub?: number }
-export const ISLE_TOOLS: Record<IsleToolId, { label: string; isle: 'mine' | 'fishery' | 'orchard' | 'ranch'; sprite: 'pick' | 'net_tool' | 'basket' | 'pail'; work: string; more: string; side?: string; tiers: IsleTier[] }> = {
+export const ISLE_TOOL_IDS: IsleToolId[] = ['pick', 'rod', 'basket', 'pail']
+export const startIsleTools = (): IsleTools => ({ pick: 0, rod: 0, basket: 0, pail: 0 })
+/** cost: 그 일에 드는 기력. bonus: 하나 더 얻을 확률. sub: 곁일(묘목 심기)에 드는 기력.
+ * 낚싯대만: window 챔질 여유 (ms 더), power 줄다리기 연타 덜 (번), luck 좋은 등급 배수. */
+type IsleTier = { cost: number; price: number; bonus?: number; sub?: number; window?: number; power?: number; luck?: number }
+export const ISLE_TOOLS: Record<IsleToolId, { label: string; isle: 'mine' | 'fishery' | 'orchard' | 'ranch'; sprite: 'pick' | 'rod_tool' | 'basket' | 'pail'; work: string; more: string; side?: string; tiers: IsleTier[] }> = {
   pick: {
     label: '곡괭이', isle: 'mine', sprite: 'pick', work: '바위 깨기', more: '광석 하나 더',
     tiers: [{ cost: 3, price: 0 }, { cost: 2, price: 600 }, { cost: 2, price: 1800, bonus: 0.15 }, { cost: 1, price: 4000, bonus: 0.3 }],
   },
-  net: {
-    label: '뜰채', isle: 'fishery', sprite: 'net_tool', work: '그물 걷기', more: '물고기 10% 더 건질 확률',
-    tiers: [{ cost: 2, price: 0, sub: 1 }, { cost: 1, price: 500, sub: 0 }, { cost: 1, price: 1500, bonus: 0.15, sub: 0 }, { cost: 1, price: 3500, bonus: 0.3, sub: 0 }],
+  rod: {
+    label: '낚싯대', isle: 'fishery', sprite: 'rod_tool', work: '던지기', more: '한 마리 더',
+    tiers: [
+      { cost: 4, price: 0 },
+      { cost: 3, price: 800, window: 90, power: 1, luck: 1.15 },
+      { cost: 3, price: 2500, window: 180, power: 2, luck: 1.3, bonus: 0.1 },
+      { cost: 2, price: 6000, window: 280, power: 3, luck: 1.5, bonus: 0.2 },
+    ],
   },
   basket: {
     label: '과일 바구니', isle: 'orchard', sprite: 'basket', work: '가지치기', more: '열매 하나 더', side: '묘목 심기',
@@ -73,8 +79,10 @@ export const isleToolSprite = (t: IsleToolId, level: number): SpriteName => (lev
 export function isleTierLines(t: IsleToolId, level: number) {
   const { cost, bonus, sub } = ISLE_TOOLS[t].tiers[level]
   const { work, more, side } = ISLE_TOOLS[t]
-  // 그물 걷기는 늘 하루 기력을 다 쓴다: 뜰채는 더 건질 확률만 오른다.
-  if (t === 'net') return [`${work}: 하루 기력 전부`, ...(bonus ? [`${more} ${bonus * 100}%`] : [])]
+  if (t === 'rod') {
+    const { window, power, luck } = ISLE_TOOLS.rod.tiers[level]
+    return [`${work} 기력 ${cost}`, ...(window ? [`챔질 여유 +${(window / 1000).toFixed(2)}초`] : []), ...(power ? [`줄다리기 연타 -${power}`] : []), ...(luck ? [`좋은 등급 +${Math.round((luck - 1) * 100)}%`] : []), ...(bonus ? [`${more} ${bonus * 100}%`] : [])]
+  }
   return [`${work} 기력 ${cost}`, ...(side && sub !== undefined ? [`${side} 기력 ${sub}`] : []), ...(bonus ? [`${more} ${bonus * 100}%`] : [])]
 }
 

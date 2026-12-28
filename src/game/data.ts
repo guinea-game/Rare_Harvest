@@ -1563,8 +1563,8 @@ export type SpriteName =
   | `decree_${'king' | 'queen' | 'prince'}`
   | `npc_${'king' | 'queen' | 'prince' | 'cook' | 'alchemist'}`
   | `rc_${RecipeId}`
-  | `${'pick' | 'net_tool' | 'basket' | 'pail'}`
-  | `${'pick' | 'net_tool' | 'basket' | 'pail'}_${1 | 2 | 3}`
+  | `${'pick' | 'rod_tool' | 'basket' | 'pail'}`
+  | `${'pick' | 'rod_tool' | 'basket' | 'pail'}_${1 | 2 | 3}`
   | 'fert_plus'
   | `art_${'flour' | 'butter' | 'cheese' | 'bread' | 'pie' | 'jam' | 'yarn'}`
   | `ore_${'copper' | 'iron' | 'gold' | 'gem'}`
