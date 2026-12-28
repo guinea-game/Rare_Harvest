@@ -15,7 +15,7 @@ import { freshLeft, recipeOf, wholesale } from '../../game/companions'
 import { BOOK_STAGES, EGG_PRICE, bookRow, claimable, cropTitle, seasonOf, skinSprite } from '../../game/shop'
 import { DEV_GOLD, DEV_LEVEL, type FarmGame } from '../../game/useFarmGame'
 import { FRUIT_IDS } from '../../game/orchard'
-import { FISH_IDS } from '../../game/fishery'
+import { FISH, FISH_IDS, type FishId } from '../../game/fishery'
 import { GOOD_IDS, MEATS, MEAT_IDS } from '../../game/ranch'
 import type { Island } from '../../assets'
 import { colors } from '../../theme'
@@ -300,6 +300,7 @@ function SettingsPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
             <YellowButton label={g.level >= DEV_LEVEL ? `이미 Lv.${g.level}` : `레벨 ${DEV_LEVEL}로 만들기`} onPress={g.setDevLevel} />
             <YellowButton label="작위 한 단계 올리기 (수여식)" onPress={g.devRankUp} />
             <YellowButton label="몬스터 지금 불러내기" onPress={g.devMonsters} />
+            <YellowButton label="도감 다 채우기" onPress={g.devFillBook} />
             <T style={{ fontSize: 11, color: '#5a4a8a' }}>희귀 발견 시험 (그 등급 작물을 바로 하나)</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {([3, 9, 4, 10, 5, 6, 7, 11, 12] as const).map((gr) => (
@@ -482,7 +483,8 @@ function BagCardView({ c }: { c: BagCard }) {
   )
 }
 
-type BookPick = { selected: RareId | null; onSelect: (id: RareId | null) => void }
+/** 고른 칸: 희귀 등급 (RareId) 또는 일반 등급 작물 (`common:작물`). */
+type BookPick = { selected: string | null; onSelect: (id: string | null) => void }
 
 function BookCell({ id, selected, onSelect }: BookPick & { id: RareId }) {
   const r = RARES[id]
@@ -495,9 +497,35 @@ function BookCell({ id, selected, onSelect }: BookPick & { id: RareId }) {
   )
 }
 
+/** 일반 등급 칸: 한 번이라도 거둔 작물 · 물고기. */
+function CommonCell({ crop, selected, onSelect }: BookPick & { crop: ProduceId }) {
+  const id = `common:${crop}`
+  return (
+    <Pressable onPress={() => onSelect(id)} accessibilityRole="button" accessibilityLabel={`${PRODUCE[crop].name} 설명 보기`} style={[styles.bookCell, selected === id && styles.rareCardActive]}>
+      <GradeTag grade={0} />
+      <Sprite name={crop} style={{ marginVertical: 4 }} />
+      <T bold numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 10, textAlign: 'center' }}>{PRODUCE[crop].name}</T>
+    </Pressable>
+  )
+}
+/** 일반 등급 설명 (장소마다 한 줄). */
+const commonInfo = (crop: ProduceId) => {
+  const name = PRODUCE[crop].name
+  const price = sellPrice(crop, 0)
+  if ((FISH_IDS as ProduceId[]).includes(crop)) {
+    const f = FISH[crop as FishId]
+    const how = f.magic ? '아주 드물게 무는 판타지 물고기.' : f.weight >= 10 ? '호수에서 흔히 낚인다.' : f.weight >= 4 ? '가끔 낚싯대에 걸린다.' : '좀처럼 보기 힘든 녀석이다.'
+    return { from: `어장 낚시${f.season ? ` · 제철 ${f.season}` : ''}`, desc: `${name}. ${how} 큰 그림자일수록 좋은 등급이다. 팔면 ${price}G.` }
+  }
+  if ((FRUIT_IDS as ProduceId[]).includes(crop)) return { from: `과수원 · 제철 ${seasonOf(crop)}`, desc: `과수원 나무에서 딴 ${name}. 가지치기를 해 주면 더 좋은 열매가 열린다. 팔면 ${price}G.` }
+  if ((GOOD_IDS as ProduceId[]).includes(crop)) return { from: '목장 산물', desc: `목장 동물이 내놓은 ${name}. 아껴 주면 더 좋은 것을 준다. 팔면 ${price}G.` }
+  return { from: `농장 밭 · 제철 ${seasonOf(crop)}`, desc: `밭에서 정성껏 키운 ${name}. 제철에 키우면 특별한 녀석이 나오기도 한다. 팔면 ${price}G.` }
+}
+
 /** 작물 하나의 도감 줄: 찾은 것만 + 모은 만큼 받는 보상. 몇 개가 더 있는지는 알려 주지 않는다 (스포 방지). */
 function BookRow({ g, crop, selected, onSelect }: BookPick & { g: FarmGame; crop: ProduceId }) {
   const ids = bookRow(crop).filter((id) => g.found[id] > 0)
+  const common = (g.extras.grown[crop] ?? 0) > 0
   // 히든 품종은 찾은 뒤에만 줄 끝에 붙는다. 'N종 발견'과 보상에는 세지 않는다.
   const hidden = HIDDEN_TIERS.map((t) => gradeId(crop, t.grade)).filter((id) => g.found[id] > 0)
   const claimed = g.extras.bookRewards[crop] ?? 0
@@ -508,7 +536,7 @@ function BookRow({ g, crop, selected, onSelect }: BookPick & { g: FarmGame; crop
       <View style={styles.bookHead}>
         <T bold style={{ fontSize: 14, color: '#5a4024' }}>{PRODUCE[crop].name}</T>
         <T style={{ flex: 1, fontSize: 11, color: colors.muted }}>
-          {ids.length}종 발견 · 제철 {seasonOf(crop)}
+          {ids.length + (common ? 1 : 0)}종 발견{(FISH_IDS as ProduceId[]).includes(crop) && !FISH[crop as FishId].season ? '' : ` · 제철 ${seasonOf(crop)}`}
         </T>
         {ready ? (
           <Pressable onPress={() => g.claimBook(crop)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${PRODUCE[crop].name} 도감 보상 받기`} style={styles.claim}>
@@ -519,6 +547,11 @@ function BookRow({ g, crop, selected, onSelect }: BookPick & { g: FarmGame; crop
         )}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        {common && (
+          <View style={styles.bookSlot}>
+            <CommonCell crop={crop} selected={selected} onSelect={onSelect} />
+          </View>
+        )}
         {[...ids, ...hidden].map((id) => (
           <View key={id} style={styles.bookSlot}>
             <BookCell id={id} selected={selected} onSelect={onSelect} />
@@ -539,7 +572,7 @@ const BOOK_PLACES: { id: BookPlace; label: string; has: (c: ProduceId) => boolea
 ]
 
 function BookPanel({ g, place, onClose, goldRef }: { g: FarmGame; place: Island; onClose: () => void; goldRef: Ref<HostInstance> }) {
-  const [selected, setSelected] = useState<RareId | null>(null)
+  const [selected, setSelected] = useState<string | null>(null)
   const places = BOOK_PLACES.filter((p) => g.produce.some(p.has))
   const [tab, setTab] = useState<BookPlace>(() => places.find((p) => p.id === place)?.id ?? 'farm')
   if (g.bookUnlocked) {
@@ -547,10 +580,16 @@ function BookPanel({ g, place, onClose, goldRef }: { g: FarmGame; place: Island;
     const crops = g.produce.filter(here.has)
     const mana = tab === 'farm' && g.found.mana_mushroom > 0
     const found = [...crops.flatMap(bookRow), ...(mana ? (['mana_mushroom'] as RareId[]) : [])].filter((id) => g.found[id] > 0)
-    const detail = selected && found.includes(selected) ? RARES[selected] : null
+    // 고른 칸의 설명: 희귀 등급이면 도감 글, 일반 등급이면 장소 · 값.
+    const pickCommon = selected?.startsWith('common:') ? (selected.slice(7) as ProduceId) : null
+    const detail = pickCommon
+      ? { grade: 0 as Grade, name: PRODUCE[pickCommon].name, sprite: pickCommon as SpriteName, ...commonInfo(pickCommon) }
+      : selected && found.includes(selected as RareId)
+        ? { ...RARES[selected as RareId], sprite: selected as SpriteName }
+        : null
     return (
       <Panel
-        title="희귀 작물 도감"
+        title="도감"
         icon="book"
         onClose={onClose}
         header={places.length > 1 ? <PanelTabs tabs={places} tab={tab} onChange={setTab} dot={(id) => g.produce.some((c) => BOOK_PLACES.find((p) => p.id === id)!.has(c) && claimable(c, g.found, g.extras.bookRewards[c] ?? 0))} /> : undefined}
@@ -565,7 +604,7 @@ function BookPanel({ g, place, onClose, goldRef }: { g: FarmGame; place: Island;
               {/* 안쪽을 눌러도 배경 클릭으로 처리돼 닫히지 않게 막는다. */}
               <Pressable onPress={() => {}} style={styles.detailCard}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <Sprite name={selected as RareId}  />
+                  <Sprite name={detail.sprite} />
                   <View style={{ flex: 1 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <GradeTag grade={detail.grade} />
@@ -583,12 +622,12 @@ function BookPanel({ g, place, onClose, goldRef }: { g: FarmGame; place: Island;
           )
         }
       >
-        <T style={{ fontSize: 12, color: colors.muted, marginBottom: 10 }}>{here.label}에서 수집한 {found.length}종</T>
+        <T style={{ fontSize: 12, color: colors.muted, marginBottom: 10 }}>{here.label}에서 수집한 {found.length + crops.filter((c) => (g.extras.grown[c] ?? 0) > 0).length}종</T>
         <View style={{ gap: 14 }}>
-          {crops.filter((crop) => bookRow(crop).some((id) => g.found[id] > 0)).map((crop) => (
+          {crops.filter((crop) => (g.extras.grown[crop] ?? 0) > 0 || bookRow(crop).some((id) => g.found[id] > 0)).map((crop) => (
             <BookRow key={crop} g={g} crop={crop} selected={selected} onSelect={setSelected} />
           ))}
-          {found.length === 0 && <T style={{ fontSize: 12, color: colors.muted }}>아직 여기서 찾은 희귀품이 없어요.</T>}
+          {found.length === 0 && !crops.some((c) => (g.extras.grown[c] ?? 0) > 0) && <T style={{ fontSize: 12, color: colors.muted }}>아직 여기서 거둔 게 없어요.</T>}
           {mana && (
             <View style={styles.bookSlot}>
               <BookCell id="mana_mushroom" selected={selected} onSelect={setSelected} />

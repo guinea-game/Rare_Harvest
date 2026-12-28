@@ -119,6 +119,7 @@ import {
   EGG_PRICE,
   SEASON_BOOST,
   SEASON_CROPS,
+  bookRow,
   claimable,
   cropTitle,
   emptyExtras,
@@ -2438,6 +2439,18 @@ export function useFarmGame() {
     setCeremony(r + 1)
   }
   /** 개발용: 그 등급 작물을 바로 하나 찾은 것처럼 (발견 연출 · 한 개 더 광고까지). */
+  /** 개발용: 도감을 다 채운다 (모든 작물 · 과일 · 물고기 · 산물의 모든 등급, 히든 품종, 마나 송이, 일반 등급도 한 번씩 거둔 셈). */
+  const devFillBook = () => {
+    const all = Object.keys(PRODUCE) as ProduceId[]
+    setFound((f) => {
+      const next = { ...f }
+      for (const c of all) for (const id of [...bookRow(c), ...HIDDEN_TIERS.map((t) => gradeId(c, t.grade))] as RareId[]) next[id] = Math.max(1, next[id] ?? 0)
+      next.mana_mushroom = Math.max(1, next.mana_mushroom ?? 0)
+      return next
+    })
+    setExtras((x) => ({ ...x, grown: { ...Object.fromEntries(all.map((c) => [c, Math.max(1, x.grown[c] ?? 0)])) } }))
+    flash('도감을 다 채웠어요!')
+  }
   const devDiscover = (grade: Exclude<Grade, 0>) => {
     if (!__DEV__) return
     const crop: ProduceId = grade >= 8 && grade <= 10 ? 'potato' : grade >= 13 && grade <= 16 ? 'apple' : pick(unlocked)
@@ -2939,6 +2952,7 @@ export function useFarmGame() {
     devRankUp,
     devMonsters,
     devDiscover,
+    devFillBook,
     devTame,
     setTheme,
     buyTheme,
