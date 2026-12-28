@@ -839,10 +839,6 @@ export const marketScenes = {
 /** 길들인 몬스터 걷기 16×24px, 6프레임 (0~3 통통 걷기, 4~5 제자리). */
 export const monsterWalks = {
   slime: require('../assets/pixel/mon_slime.png'),
-  acorn: require('../assets/pixel/mon_acorn.png'),
-  otter: require('../assets/pixel/mon_otter.png'),
-  golem: require('../assets/pixel/mon_golem.png'),
-  fluff: require('../assets/pixel/mon_fluff.png'),
 }
 /** 섬의 작은 움직임 (가로 띠): 물빛 반짝임 · 펄럭이는 깃발 · 흔들리는 등불빛. */
 export const lifeLoops = {
