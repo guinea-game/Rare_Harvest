@@ -1,13 +1,17 @@
 // 보상형 광고 자리. 다이아를 주는 광고만 실제 날짜로 하루 몇 번까지 (테마 판매를 지키려고), 나머지는 무제한.
 // 출석 한 번 더는 7일째 다이아가 있어 하루 한 번.
 
-export type AdPlace = 'stamina' | 'gems' | 'attend' | 'harvest' | 'gift'
+export type AdPlace = 'stamina' | 'gems' | 'attend' | 'harvest' | 'gift' | 'grow' | 'rewish' | 'income' | 'market'
 export const AD_PLACES: Record<AdPlace, { cap: number; label: string }> = {
   stamina: { cap: Infinity, label: '기력 +50' },
   gems: { cap: 3, label: '다이아 2개' },
   attend: { cap: 1, label: '출석 보상 한 번 더' },
   harvest: { cap: Infinity, label: '한 개 더' },
   gift: { cap: Infinity, label: '선물 상자 열기' },
+  grow: { cap: Infinity, label: '밭 전체 하루치 키우기' },
+  rewish: { cap: Infinity, label: '다시 빌기' },
+  income: { cap: Infinity, label: '어제 번 골드 2배' },
+  market: { cap: Infinity, label: '어제 시장 매출 2배' },
 }
 export const AD_STAMINA = 50
 export const AD_GEMS = 2
@@ -28,3 +32,6 @@ export function rollGift(level: number, r = Math.random()): Gift {
   if (r < 0.35) return { kind: 'stamina', n: 40 }
   return { kind: 'gold', n: Math.round((150 + level * 12) * (0.8 + Math.random() * 0.8) / 10) * 10 }
 }
+
+/** 광고 마일리지: 광고를 이만큼 볼 때마다 장식 하나를 선물. */
+export const AD_MILEAGE = 10

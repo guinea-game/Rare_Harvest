@@ -183,6 +183,12 @@ export default function GameScreen() {
     const t = setTimeout(dismissBonus, 15000)
     return () => clearTimeout(t)
   }, [g.bonusAsk]) // eslint-disable-line react-hooks/exhaustive-deps
+  const dismissWish = g.dismissWishMiss
+  useEffect(() => {
+    if (!g.wishMiss) return
+    const t = setTimeout(dismissWish, 12000)
+    return () => clearTimeout(t)
+  }, [g.wishMiss]) // eslint-disable-line react-hooks/exhaustive-deps
   // 보상형 광고 SDK 는 처음 한 번 미리 켜 둔다 (광고를 미리 불러 놓는다).
   useEffect(() => {
     initAds()
@@ -637,7 +643,7 @@ export default function GameScreen() {
             >
               <Image source={icons[g.extras.viewLock ? 'lock' : 'lock_open']} contentFit="fill" style={{ width: unit * 0.5, height: unit * 0.5 }} />
             </BadgeButton>
-            <BadgeButton label="광고 선물" onPress={() => setAdHub(true)} unit={unit} bg="#fff0c8" dot={g.giftReady}>
+            <BadgeButton label="광고 선물" onPress={() => setAdHub(true)} unit={unit} bg="#fff0c8" dot={g.giftReady || g.adLeft('income') > 0}>
               <Image source={icons.adgift} contentFit="fill" style={{ width: unit * 0.55, height: unit * 0.55 }} />
             </BadgeButton>
             {seen.plaza && (

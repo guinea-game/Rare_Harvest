@@ -184,6 +184,13 @@ export type Extras = {
   ads: AdViews
   /** 아침 선물 상자를 마지막으로 연 날 (게임 날짜). 오늘보다 앞이면 상자가 있다. */
   giftDay: number
+  /** 어제 번 골드 (2배 광고용), 그걸 받은 날. */
+  lastIncome: number
+  incomeDay: number
+  /** 시장 매출 2배를 받은 날. */
+  marketAdDay: number
+  /** 지금까지 끝까지 본 보상형 광고 수 (마일리지). */
+  adTotal: number
   /** 농장 편지함 (친해진 사람들이 보낸 편지). */
   mail: Mail[]
   /** 섬 도구 단계 (곡괭이 · 뜰채 · 바구니 · 우유 통), 가진 고급 비료. */
@@ -229,7 +236,7 @@ export type Extras = {
   /** 마지막으로 경매에 참여한 날 (하루 한 번). 옛 세이브엔 없다. */
   auctionDay?: number
 }
-export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), mine: emptyMine(), mill: emptyMill(), castle: emptyCastle(), village: emptyVillage(), market: emptyMarket(), monsters: emptyMonsters(), attendance: emptyAttendance(), meat: emptyMeat(), festival: null, trophies: [], theme: 'west', themes: ['west'], ads: emptyAdViews(), giftDay: 0, mail: [], isleTools: startIsleTools(), fertPlus: 0, profile: null, friends: {}, story: 0, errand: null, ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0, wishCount: 0, wishToday: 0, wishRareDay: 0, wishRareLeft: 0, wishBlessDay: 0, weather: null, viewLock: false, medals: [], tributeDay: 0 })
+export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), mine: emptyMine(), mill: emptyMill(), castle: emptyCastle(), village: emptyVillage(), market: emptyMarket(), monsters: emptyMonsters(), attendance: emptyAttendance(), meat: emptyMeat(), festival: null, trophies: [], theme: 'west', themes: ['west'], ads: emptyAdViews(), giftDay: 0, lastIncome: 0, incomeDay: 0, marketAdDay: 0, adTotal: 0, mail: [], isleTools: startIsleTools(), fertPlus: 0, profile: null, friends: {}, story: 0, errand: null, ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0, wishCount: 0, wishToday: 0, wishRareDay: 0, wishRareLeft: 0, wishBlessDay: 0, weather: null, viewLock: false, medals: [], tributeDay: 0 })
 
 /**
  * 저장된 값에 빠진 항목을 채운다. 종류가 생기기 전에 데려온 강아지는 누렁이다.

@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { showRewardedAd } from '../ads'
-import { AD_PLACES, type AdPlace } from '../game/adRewards'
+import { AD_MILEAGE, AD_PLACES, type AdPlace } from '../game/adRewards'
 import { GRADES, RARES, gradeId } from '../game/data'
 import Sprite from './Sprite'
 import type { FarmGame } from '../game/useFarmGame'
@@ -62,6 +62,14 @@ export function AdHubModal({ g, onClose }: { g: FarmGame; onClose: () => void })
       {row('기력 채우기', `기력 +${50}. 몇 번이든 볼 수 있어요.`, 'stamina')}
       {row('다이아 모으기', '다이아 2개 (하루 3번).', 'gems')}
       {row('출석 보상 한 번 더', '오늘 출석 보상을 한 번 더 받아요 (하루 1번).', 'attend', g.extras.attendance.last === g.today ? undefined : '먼저 오늘 출석을 받아요.')}
+      {row('어제 번 골드 2배', g.extras.lastIncome > 0 ? `어제 번 ${g.extras.lastIncome}G 를 한 번 더 받아요.` : '어제 번 골드를 한 번 더 받아요.', 'income', g.adLeft('income') > 0 ? undefined : '오늘 받을 몫이 없어요. 내일 아침에 또 와요!')}
+      {g.extras.market.open && row('어제 시장 매출 2배', `어제 매출 ${g.extras.market.lastSales}G 만큼 금고에 더 쌓여요.`, 'market', g.adLeft('market') > 0 ? undefined : '오늘 받을 몫이 없어요.')}
+      {row('밭 전체 하루치 키우기', '심어 둔 작물이 모두 하루만큼 자라요.', 'grow', g.adLeft('grow') > 0 ? undefined : '자라는 중인 작물이 없어요.')}
+      <View style={styles.row}>
+        <T bold style={{ fontSize: 13 }}>광고 마일리지 {g.extras.adTotal % AD_MILEAGE} / {AD_MILEAGE}</T>
+        <T style={styles.desc}>광고를 {AD_MILEAGE}편 볼 때마다 농장 장식 하나를 선물해요.</T>
+        <View style={styles.mileTrack}><View style={[styles.mileFill, { width: `${((g.extras.adTotal % AD_MILEAGE) / AD_MILEAGE) * 100}%` }]} /></View>
+      </View>
     </Modal>
   )
 }
@@ -69,6 +77,18 @@ export function AdHubModal({ g, onClose }: { g: FarmGame; onClose: () => void })
 /** 전설 이상을 거둔 순간 화면 아래에 뜬다: 광고 보고 한 개 더. */
 export function BonusBanner({ g }: { g: FarmGame }) {
   const b = g.bonusAsk
+  if (!b && g.wishMiss)
+    return (
+      <View style={styles.banner} pointerEvents="box-none">
+        <View style={{ flex: 1, gap: 2 }}>
+          <T bold style={{ fontSize: 12, color: '#3a8ac8' }}>퐁당… 이번 소원은 꽝이에요.</T>
+          <AdButton g={g} place="rewish" />
+        </View>
+        <Pressable onPress={g.dismissWishMiss} accessibilityRole="button" accessibilityLabel="닫기" hitSlop={8} style={styles.close}>
+          <T bold style={{ fontSize: 14, color: '#5a4024' }}>✕</T>
+        </Pressable>
+      </View>
+    )
   if (!b) return null
   const id = gradeId(b.crop, b.grade)
   return (
@@ -91,6 +111,8 @@ const styles = StyleSheet.create({
   offText: { fontSize: 11, color: '#a08a68', textAlign: 'center', paddingVertical: 6 },
   banner: { position: 'absolute', alignSelf: 'center', bottom: 96, width: 300, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, backgroundColor: '#fff8e6', borderWidth: 2, borderColor: '#d6a84a', zIndex: 400 },
   close: { padding: 4 },
+  mileTrack: { height: 8, backgroundColor: '#e6d6b0', marginTop: 2 },
+  mileFill: { height: 8, backgroundColor: '#8a5ac0' },
   wrap: { alignSelf: 'stretch', gap: 4 },
   btn: { alignItems: 'center', paddingVertical: 8, paddingHorizontal: 10, backgroundColor: '#3a8a5a', borderWidth: 2, borderColor: '#2a5a3a' },
   off: { backgroundColor: '#a8b0a0', borderColor: '#808878' },

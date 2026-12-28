@@ -141,7 +141,7 @@ import { CHAPTERS, chapterNow } from './story'
 import { personName } from './people'
 import { ASK_POINTS, HELLO_POINTS, MAIL_CHANCE, MAIL_MAX, makeMail, pickSender } from './mail'
 import { ATTEND_REWARDS, canAttend, nextAttendDay, rewardText, todayKey, type Reward } from './attendance'
-import { AD_GEMS, AD_STAMINA, adsLeft, countAd, rollGift, type AdPlace } from './adRewards'
+import { AD_GEMS, AD_MILEAGE, AD_STAMINA, adsLeft, countAd, rollGift, type AdPlace } from './adRewards'
 import { MULE_LOAD, dueMedals, isTribute, medalOf, tributeReward, type Load } from './medal'
 
 
@@ -368,6 +368,8 @@ export function useFarmGame() {
   const [sleepHint, setSleepHint] = useState(false)
   /** 오늘 물을 준 칸: 드래그로 여러 칸을 한 번에 주면 밭 상태가 아직 안 바뀌어 있어서 따로 센다. 잠들면 비운다. */
   const wateredToday = useRef(new Set<number>())
+  /** 소원이 꽝이었을 때 (광고 보고 다시 빌기). */
+  const [wishMiss, setWishMiss] = useState(false)
   /** 기력이 떨어졌을 때: 그날 처음이면 광고로 채우기 창을 띄운다 (값이 바뀌면 화면이 연다). */
   const [tiredAsk, setTiredAsk] = useState(0)
   const tiredDay = useRef(-1)
@@ -391,8 +393,11 @@ export function useFarmGame() {
   }
 
   /** 돈이 들어오는 모든 곳: 동전이 재산 칸으로 날아간다. */
+  /** 오늘 번 골드 (밤에 extras.lastIncome 으로 넘겨 아침에 2배 광고). */
+  const earnedToday = useRef(0)
   const earn = (amount: number) => {
     setGold((g) => g + amount)
+    if (amount > 0) earnedToday.current += amount
     show('coins')
   }
 
@@ -967,6 +972,10 @@ export function useFarmGame() {
       if (x.crop && x.watered && x.growth < CROPS[x.crop].days) later(() => float(i, '', 'grow'), GROW_DELAY + i * 50)
     })
     setDay(next)
+    const income = earnedToday.current
+    earnedToday.current = 0
+    setExtras((x) => ({ ...x, lastIncome: income }))
+    setWishMiss(false)
     // 밤새 기력은 가득 차고, 소원으로 넘치게 쌓인 기력은 사라진다.
     setStamina(MAX_STAMINA)
     setRain(tomorrowRain)
@@ -2328,9 +2337,10 @@ export function useFarmGame() {
   /** 오늘 던진 동전 수. 쌓인 동전과 소원 값은 하루가 지나면 처음부터. */
   const wishToday = extras.wishDay === day ? extras.wishToday : 0
   const coins = coinStage(wishToday)
-  const wish = () => {
-    // 여름 불꽃놀이 날은 첫 동전이 공짜.
-    const cost = festivalOn(day) === 'fireworks' && wishToday === 0 ? 0 : wishCost(wishToday)
+  const wish = (free = false) => {
+    setWishMiss(false)
+    // 여름 불꽃놀이 날은 첫 동전이 공짜. free: 광고 보고 다시 빌기.
+    const cost = free || (festivalOn(day) === 'fireworks' && wishToday === 0) ? 0 : wishCost(wishToday)
     if (cost && !pay({ gold: cost })) return
     const count = wishToday + 1
     setExtras((x) => ({ ...x, wishDay: day, wishToday: (x.wishDay === day ? x.wishToday : 0) + 1, wishCount: x.wishCount + 1 }))
@@ -2342,6 +2352,7 @@ export function useFarmGame() {
     // 불꽃놀이 날은 두 번 굴려 더 좋은 쪽 (대박이 잘 나온다).
     const w = festivalOn(day) === 'fireworks' ? [rollWish(), rollWish()].sort((a, b) => wishRank(b) - wishRank(a))[0] : rollWish()
     // 연달아 빌어 같은 결과가 나오면 작물 알림처럼 하나로 모아 보여 준다 (×횟수, 합계).
+    if (w.kind === 'none') setWishMiss(true)
     if (w.kind === 'none') return flash(`퐁당! 소원이 이루어지길… (-${cost}G)`, { color: '#3a8ac8', key: 'wish:none', add: cost, merge: (n, sum) => `퐁당! 퐁당! ×${n} 소원이 이루어지길… (-${sum}G)` })
     if (w.kind === 'gold') {
       earn(w.n)
@@ -2644,13 +2655,26 @@ export function useFarmGame() {
   const attendable = canAttend(extras.attendance, today)
   /** 보상형 광고: 오늘 이 자리에서 더 볼 수 있는 횟수. */
   const adLeft = (place: AdPlace) =>
-    (place === 'attend' && extras.attendance.last !== today) || (place === 'gift' && extras.giftDay >= day) || (place === 'harvest' && !bonusAsk) ? 0 : adsLeft(extras.ads, place, today)
+    (place === 'attend' && extras.attendance.last !== today) || (place === 'gift' && extras.giftDay >= day) || (place === 'harvest' && !bonusAsk) ||
+    (place === 'grow' && !plots.some((p) => p.crop && p.growth < CROPS[p.crop].days)) ||
+    (place === 'rewish' && !wishMiss) ||
+    (place === 'income' && (extras.lastIncome <= 0 || extras.incomeDay >= day)) ||
+    (place === 'market' && (!extras.market.open || extras.market.lastSales <= 0 || extras.marketAdDay >= day))
+      ? 0
+      : adsLeft(extras.ads, place, today)
   /** 광고를 끝까지 본 뒤 보상 (횟수를 센다). */
   const adReward = (place: AdPlace) => {
     const now = todayKey()
     setToday(now)
     if (adsLeft(extras.ads, place, now) <= 0) return
-    setExtras((x) => ({ ...x, ads: countAd(x.ads, place, now) }))
+    const total = extras.adTotal + 1
+    setExtras((x) => ({ ...x, ads: countAd(x.ads, place, now), adTotal: x.adTotal + 1 }))
+    // 광고 마일리지: 10편마다 장식 하나.
+    if (total % AD_MILEAGE === 0) {
+      const d = pick(DECOS)
+      setExtras((x) => ({ ...x, decoStock: { ...x.decoStock, [d.id]: (x.decoStock[d.id] ?? 0) + 1 } }))
+      later(() => flash(`광고 마일리지 ${total}편! 선물로 ${d.name} 장식을 받았어요.`, { color: '#8a5ac0' }), 1200)
+    }
     if (place === 'stamina') {
       setStamina((s) => Math.min(MAX_STAMINA, s + AD_STAMINA))
       flash(`기력이 ${AD_STAMINA} 찼어요!`, { color: '#4f8a2a' })
@@ -2664,6 +2688,20 @@ export function useFarmGame() {
       setFound((f) => ({ ...f, [id]: f[id] + 1 }))
       setBonusAsk(null)
       flash(`${GRADES[grade].label} · ${RARES[id].name}을(를) 하나 더 받았어요!`, { grade, icon: id })
+    } else if (place === 'grow') {
+      setPlots((ps) => ps.map((p) => (p.crop && p.growth < CROPS[p.crop].days ? { ...p, growth: p.growth + 1 } : p)))
+      flash('밭의 작물이 하루만큼 쑥 자랐어요!', { color: '#4f8a2a' })
+    } else if (place === 'rewish' && wishMiss) {
+      wish(true)
+    } else if (place === 'income' && extras.lastIncome > 0 && extras.incomeDay < day) {
+      const n = extras.lastIncome
+      setExtras((x) => ({ ...x, incomeDay: day }))
+      earn(n)
+      flash(`어제 번 만큼 한 번 더! +${n}G`, { color: '#c98a1e' })
+    } else if (place === 'market' && extras.market.lastSales > 0 && extras.marketAdDay < day) {
+      const n = extras.market.lastSales
+      setExtras((x) => ({ ...x, marketAdDay: day, market: { ...x.market, cash: x.market.cash + n } }))
+      flash(`시장 금고에 어제 매출만큼 더 쌓였어요! +${n}G`, { color: '#c98a1e' })
     } else if (place === 'gift' && extras.giftDay < day) {
       const g = rollGift(level)
       setExtras((x) => ({ ...x, giftDay: day }))
@@ -2676,7 +2714,7 @@ export function useFarmGame() {
       grant(r)
       flash(`출석 보상을 한 번 더 받았어요! ${rewardText(r)}`, { color: '#8a5ac0' })
     }
-    addLog({ day, who: '광고', text: `광고 보상: ${{ stamina: `기력 +${AD_STAMINA}`, gems: `다이아 ${AD_GEMS}개`, attend: '출석 보상 한 번 더', harvest: '희귀 작물 한 개 더', gift: '아침 선물 상자' }[place]}`, kind: 'system' })
+    addLog({ day, who: '광고', text: `광고 보상: ${{ stamina: `기력 +${AD_STAMINA}`, gems: `다이아 ${AD_GEMS}개`, attend: '출석 보상 한 번 더', harvest: '희귀 작물 한 개 더', gift: '아침 선물 상자', grow: '밭 하루치 키우기', rewish: '소원 다시 빌기', income: '어제 번 골드 2배', market: '시장 매출 2배' }[place]}`, kind: 'system' })
   }
   const attend = () => {
     const now = todayKey()
@@ -2698,6 +2736,8 @@ export function useFarmGame() {
     bonusAsk,
     dismissBonus: () => setBonusAsk(null),
     giftReady: extras.giftDay < day,
+    wishMiss,
+    dismissWishMiss: () => setWishMiss(false),
     butcher,
     festival,
     fest,
@@ -2832,7 +2872,7 @@ export function useFarmGame() {
     wishBurst,
     wishAura,
     wishPrice: festivalOn(day) === 'fireworks' && wishToday === 0 ? 0 : wishCost(wishToday),
-    wish,
+    wish: () => wish(),
     weather,
     setDevWeather,
     devRankUp,
