@@ -370,6 +370,10 @@ export function useFarmGame() {
   const wateredToday = useRef(new Set<number>())
   /** 소원이 꽝이었을 때 (광고 보고 다시 빌기). */
   const [wishMiss, setWishMiss] = useState(false)
+  /** 그 순간 광고: 레벨 업 선물 (레벨), 축제 상품 한 번 더 (골드), 낙찰가 50% 더 (골드). */
+  const [levelAsk, setLevelAsk] = useState(0)
+  const [festAsk, setFestAsk] = useState(0)
+  const [auctionAsk, setAuctionAsk] = useState(0)
   /** 기력이 떨어졌을 때: 그날 처음이면 광고로 채우기 창을 띄운다 (값이 바뀌면 화면이 연다). */
   const [tiredAsk, setTiredAsk] = useState(0)
   const tiredDay = useRef(-1)
@@ -431,6 +435,7 @@ export function useFarmGame() {
     setInventory((inv) => ({ ...inv, [id]: { ...inv[id], [grade]: inv[id][grade] - 1 } }))
     setExtras((x) => ({ ...x, festival: { ...fest, entry: { id, grade, place } } }))
     earn(prize.gold)
+    if (prize.gold > 0) setFestAsk(prize.gold)
     gainFame(prize.fame)
     if (place) award({ festival: 'flower', year: yearOf(day), place: place as 1 | 2 | 3 })
     addLog({ day, who: '광장', text: `꽃 축제 품평회에 ${produceName(id, grade)}을(를) 냈다. ${place ? `${place}등!` : '참가상.'} +${prize.gold}G · 명성 +${prize.fame}`, kind: 'system' })
@@ -450,6 +455,7 @@ export function useFarmGame() {
     if (all) gainFame(HARVEST_BONUS.fame)
     setExtras((x) => ({ ...x, festival: { ...fest, baskets, bonus: all || fest.bonus } }))
     addLog({ day, who: '광장', text: `수확제 바구니에 ${itemName(b)} ${b.n}개를 채웠다. +${gold}G`, kind: 'system' })
+    if (gold > 0) setFestAsk(gold)
     if (all) award({ festival: 'harvest', year: yearOf(day), place: 1 })
     flash(all ? `바구니를 다 채웠어요! +${gold + HARVEST_BONUS.gold}G · 명성 +${HARVEST_BONUS.fame}` : `바구니 하나 채움! +${gold}G`, { color: '#c8463a' })
   }
@@ -467,6 +473,7 @@ export function useFarmGame() {
     if (after > before) {
       addLog({ day, who: '농사 일지', text: `레벨 업! Lv.${after}`, kind: 'system' })
       show('levelUp', after)
+      later(() => setLevelAsk(after), 1600)
       if (before < WIDE_FIELD_LEVEL && after >= WIDE_FIELD_LEVEL) {
         addLog({ day, who: '농사 일지', text: '밭터가 넓어졌다! (7칸씩 4줄)', kind: 'system' })
         flash('밭터가 넓어졌어요! 새 칸을 개간해 보세요.')
@@ -941,6 +948,7 @@ export function useFarmGame() {
     // 경비병과 친하면 까마귀를 쫓아 준다.
     const stolen = prey.length && Math.random() >= perk('guard') ? pick(prey) : null
     const stolenCrop = stolen === null ? null : field[stolen].crop
+    setExtras((x) => ({ ...x, crowLost: stolenCrop }))
     if (stolen !== null) field[stolen] = { ...field[stolen], crop: null, growth: 0, watered: false, harvested: true, rich: undefined }
     // 폭풍: 다 자란 작물 몇 개가 쓰러진다. 울타리 장식이 있으면 하나만.
     let bentN = 0
@@ -1457,6 +1465,7 @@ export function useFarmGame() {
     setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], [grade]: inv[crop][grade] - 1 } }))
     earn(price)
     addLog({ day, who: '경매장', text: `${produceName(crop, grade)} 낙찰! +${price}G (${bidder})`, kind: 'system' })
+    setAuctionAsk(Math.round(price * 0.5))
     return true
   }
 
@@ -2157,16 +2166,16 @@ export function useFarmGame() {
     return true
   }
   /** 그물을 걷는다: 그날 기력을 전부 쓴다 (기력이 가득일 때만). */
-  const pullNet = () => {
+  const pullNet = (free = false) => {
     const p = extras.fishery.pond
     if (!p) return false
-    if (stamina < MAX_STAMINA) {
+    if (!free && stamina < MAX_STAMINA) {
       flash(`그물 걷기는 하루 기력을 다 써요. 기력이 가득할 때(${MAX_STAMINA}) 걷을 수 있어요.`)
       return false
     }
     const base = pondCount(p, season)
     const n = base + (extra('net') ? Math.ceil(base * 0.1) : 0)
-    setStamina(0)
+    if (!free) setStamina(0)   // free: 광고 보고 기력 없이 걷기
     setFishery({ pond: null })
     const by: Partial<Record<FishId, Grade[]>> = {}
     for (let i = 0; i < n; i++) {
@@ -2659,7 +2668,19 @@ export function useFarmGame() {
     (place === 'grow' && !plots.some((p) => p.crop && p.growth < CROPS[p.crop].days)) ||
     (place === 'rewish' && !wishMiss) ||
     (place === 'income' && (extras.lastIncome <= 0 || extras.incomeDay >= day)) ||
-    (place === 'market' && (!extras.market.open || extras.market.lastSales <= 0 || extras.marketAdDay >= day))
+    (place === 'market' && (!extras.market.open || extras.market.lastSales <= 0 || extras.marketAdDay >= day)) ||
+    (place === 'orchard' && !(extras.orchard.open && extras.orchard.trees.some((t) => t && (t.stump || !isRipe(t))))) ||
+    (place === 'ranch' && !(extras.ranch.open && extras.ranch.pens.some((p) => p && !isGrown(p)))) ||
+    (place === 'net' && !(extras.fishery.open && extras.fishery.pond)) ||
+    (place === 'rocks' && !(extras.mine.open && extras.mine.rocks.some((r) => !r))) ||
+    (place === 'mill' && !(extras.mill.open && Object.values(extras.mill.slots).some((b) => b && b.left > 0))) ||
+    (place === 'pal' && !(extras.village.open && (['cook', 'alchemist'] as const).some((w) => (extras.village[w].batch?.left ?? 0) > 0))) ||
+    (place === 'decree' && !(extras.castle.open && extras.castle.decrees.some((d) => d))) ||
+    (place === 'level' && !levelAsk) ||
+    (place === 'fest' && !festAsk) ||
+    (place === 'auction' && !auctionAsk) ||
+    (place === 'weather' && !(rain || (extras.weather && extras.weather !== 'rainbow'))) ||
+    (place === 'crow' && !extras.crowLost)
       ? 0
       : adsLeft(extras.ads, place, today)
   /** 광고를 끝까지 본 뒤 보상 (횟수를 센다). */
@@ -2702,6 +2723,54 @@ export function useFarmGame() {
       const n = extras.market.lastSales
       setExtras((x) => ({ ...x, marketAdDay: day, market: { ...x.market, cash: x.market.cash + n } }))
       flash(`시장 금고에 어제 매출만큼 더 쌓였어요! +${n}G`, { color: '#c98a1e' })
+    } else if (place === 'orchard') {
+      setOrchard({ trees: extras.orchard.trees.map((t) => (!t ? t : t.stump ? { fruit: t.fruit, age: 0 } : growTree(t))) })
+      flash('과수원 나무가 하루만큼 자라고, 밑동엔 새 묘목이 섰어요!', { color: '#4f8a2a' })
+    } else if (place === 'ranch') {
+      setRanch({ pens: extras.ranch.pens.map((p) => (p && !isGrown(p) ? { ...p, age: (p.age ?? 0) + 1 } : p)) })
+      flash('아기 동물들이 하루만큼 컸어요!', { color: '#4f8a2a' })
+    } else if (place === 'net') {
+      pullNet(true)
+    } else if (place === 'rocks') {
+      setMine({ rocks: refillRocks(extras.mine.rocks) })
+      flash('광산에 새 바위가 굴러 들어왔어요!', { color: '#8a6a48' })
+    } else if (place === 'mill') {
+      setExtras((x) => ({ ...x, mill: { ...x.mill, slots: Object.fromEntries(Object.entries(x.mill.slots).map(([m, b]) => [m, b && { ...b, left: Math.max(0, b.left - 1) }])) } }))
+      flash('풍차섬 기계가 하루만큼 앞당겨 돌았어요!', { color: '#8a6a48' })
+    } else if (place === 'pal') {
+      for (const w of ['cook', 'alchemist'] as const) {
+        const b = extras.village[w].batch
+        if (b && b.left > 0) setPal(w, { batch: { ...b, left: 0 } })
+      }
+      flash('요리 · 포션이 다 됐어요! 마을에서 받아 가세요.', { color: '#8a5ac0' })
+    } else if (place === 'decree') {
+      const pools = decreePools()
+      setCastle({ decrees: extras.castle.decrees.map((d) => (d ? (makeDecree(++uid.current, pools) ?? d) : d)) })
+      flash('왕실 의뢰가 새로 바뀌었어요!', { color: '#c8463a' })
+    } else if (place === 'level' && levelAsk) {
+      const n = levelAsk * 50
+      setLevelAsk(0)
+      earn(n)
+      flash(`레벨 업 선물! +${n}G`, { color: '#c98a1e' })
+    } else if (place === 'fest' && festAsk) {
+      const n = festAsk
+      setFestAsk(0)
+      earn(n)
+      flash(`축제 상품을 한 번 더! +${n}G`, { color: '#c8463a' })
+    } else if (place === 'auction' && auctionAsk) {
+      const n = auctionAsk
+      setAuctionAsk(0)
+      earn(n)
+      flash(`낙찰가에 웃돈이 붙었어요! +${n}G`, { color: '#c98a1e' })
+    } else if (place === 'weather') {
+      setRain(false)
+      setExtras((x) => ({ ...x, weather: null }))
+      flash('구름이 걷히고 하늘이 맑게 개었어요!', { color: '#3a8ac8' })
+    } else if (place === 'crow' && extras.crowLost) {
+      const crop = extras.crowLost
+      setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], 0: inv[crop][0] + 2 } }))
+      setExtras((x) => ({ ...x, crowLost: null }))
+      flash(`까마귀 둥지에서 ${PRODUCE[crop].name} 2개를 되찾았어요!`, { icon: crop })
     } else if (place === 'gift' && extras.giftDay < day) {
       const g = rollGift(level)
       setExtras((x) => ({ ...x, giftDay: day }))
@@ -2714,7 +2783,7 @@ export function useFarmGame() {
       grant(r)
       flash(`출석 보상을 한 번 더 받았어요! ${rewardText(r)}`, { color: '#8a5ac0' })
     }
-    addLog({ day, who: '광고', text: `광고 보상: ${{ stamina: `기력 +${AD_STAMINA}`, gems: `다이아 ${AD_GEMS}개`, attend: '출석 보상 한 번 더', harvest: '희귀 작물 한 개 더', gift: '아침 선물 상자', grow: '밭 하루치 키우기', rewish: '소원 다시 빌기', income: '어제 번 골드 2배', market: '시장 매출 2배' }[place]}`, kind: 'system' })
+    addLog({ day, who: '광고', text: `광고 보상: ${{ stamina: `기력 +${AD_STAMINA}`, gems: `다이아 ${AD_GEMS}개`, attend: '출석 보상 한 번 더', harvest: '희귀 작물 한 개 더', gift: '아침 선물 상자', grow: '밭 하루치 키우기', rewish: '소원 다시 빌기', income: '어제 번 골드 2배', market: '시장 매출 2배', orchard: '과수원 하루치', ranch: '아기 동물 하루치', net: '기력 없이 그물 걷기', rocks: '바위 채우기', mill: '기계 앞당기기', pal: '요리 · 포션 완성', decree: '왕실 의뢰 바꾸기', level: '레벨 업 선물', fest: '축제 상품 한 번 더', auction: '낙찰가 웃돈', weather: '날씨 맑게', crow: '까마귀에게서 되찾기' }[place]}`, kind: 'system' })
   }
   const attend = () => {
     const now = todayKey()
@@ -2738,6 +2807,14 @@ export function useFarmGame() {
     giftReady: extras.giftDay < day,
     wishMiss,
     dismissWishMiss: () => setWishMiss(false),
+    levelAsk,
+    festAsk,
+    auctionAsk,
+    dismissMoment: () => {
+      setLevelAsk(0)
+      setFestAsk(0)
+      setAuctionAsk(0)
+    },
     butcher,
     festival,
     fest,
@@ -2847,7 +2924,7 @@ export function useFarmGame() {
     pickTree,
     openFishery,
     releaseFry,
-    pullNet,
+    pullNet: () => pullNet(),
     openRanch,
     buyAnimal,
     buyHay,

@@ -7,6 +7,7 @@ import { Image } from 'expo-image'
 import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
 import { animalWalks, loops, rockStrips, type Scene } from '../assets'
 import { IsleFront } from './IsleLook'
+import { AdButton } from './AdButton'
 import { FISH, FISHERY_LEVEL, FISHERY_PRICE, FRY, FRY_IDS, POND_CAP, POND_START, pondCount, type FryId } from '../game/fishery'
 import { MAX_STAMINA } from '../game/data'
 import { MINE_LEVEL, MINE_PRICE, ORES, ORE_IDS, ROCK_HP, type Rock } from '../game/mine'
@@ -183,6 +184,7 @@ export function PullModal({ g, onClose }: { g: FarmGame; onClose: () => void }) 
       <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch' }}>
         <View style={{ flex: 1 }}>
           <YellowButton label="그물 걷기" onPress={() => g.pullNet() && onClose()} />
+          {g.stamina < MAX_STAMINA && <AdButton g={g} place="net" onDone={onClose} />}
         </View>
         <View style={{ flex: 1 }}>
           <YellowButton label="더 묵히기" onPress={onClose} />

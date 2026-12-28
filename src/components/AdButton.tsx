@@ -46,6 +46,19 @@ export function StaminaAdModal({ g, onClose }: { g: FarmGame; onClose: () => voi
   )
 }
 
+/** 섬마다 붙는 광고 (할 일이 있을 때만 광고 선물 창에 뜬다). */
+const ISLE_ADS: [AdPlace, string, string][] = [
+  ['crow', '까마귀에게서 되찾기', '밤사이 까마귀가 물어 간 작물을 2개로 되찾아요.'],
+  ['weather', '날씨 맑게 개기', '비 · 폭풍 · 안개 · 폭염을 걷어 오늘을 맑게 해요.'],
+  ['orchard', '과수원 하루치 키우기', '나무가 하루만큼 자라고, 밑동 자리엔 새 묘목이 서요.'],
+  ['ranch', '아기 동물 하루치 키우기', '목장의 아기 동물이 모두 하루만큼 커요.'],
+  ['net', '기력 없이 그물 걷기', '어장 그물을 기력을 쓰지 않고 걷어요.'],
+  ['rocks', '바위 새로 채우기', '광산의 빈 자리에 새 바위가 굴러 들어와요.'],
+  ['mill', '기계 하루치 앞당기기', '풍차섬 기계가 모두 하루만큼 앞당겨 돌아요.'],
+  ['pal', '요리 · 포션 바로 완성', '동료 마을에서 만들고 있는 요리 · 포션이 바로 다 돼요.'],
+  ['decree', '왕실 의뢰 바꾸기', '성섬 게시판의 의뢰를 모두 새 의뢰로 바꿔요.'],
+]
+
 /** 📺 광고 선물: 지금 볼 수 있는 광고를 한 곳에. */
 export function AdHubModal({ g, onClose }: { g: FarmGame; onClose: () => void }) {
   const row = (title: string, desc: string, place: AdPlace, off?: string) => (
@@ -65,6 +78,10 @@ export function AdHubModal({ g, onClose }: { g: FarmGame; onClose: () => void })
       {row('어제 번 골드 2배', g.extras.lastIncome > 0 ? `어제 번 ${g.extras.lastIncome}G 를 한 번 더 받아요.` : '어제 번 골드를 한 번 더 받아요.', 'income', g.adLeft('income') > 0 ? undefined : '오늘 받을 몫이 없어요. 내일 아침에 또 와요!')}
       {g.extras.market.open && row('어제 시장 매출 2배', `어제 매출 ${g.extras.market.lastSales}G 만큼 금고에 더 쌓여요.`, 'market', g.adLeft('market') > 0 ? undefined : '오늘 받을 몫이 없어요.')}
       {row('밭 전체 하루치 키우기', '심어 둔 작물이 모두 하루만큼 자라요.', 'grow', g.adLeft('grow') > 0 ? undefined : '자라는 중인 작물이 없어요.')}
+      {/* 섬마다: 할 일이 있을 때만 보인다. */}
+      {ISLE_ADS.filter(([place]) => g.adLeft(place) > 0).map(([place, title, desc]) => (
+        <View key={place}>{row(title, desc, place)}</View>
+      ))}
       <View style={styles.row}>
         <T bold style={{ fontSize: 13 }}>광고 마일리지 {g.extras.adTotal % AD_MILEAGE} / {AD_MILEAGE}</T>
         <T style={styles.desc}>광고를 {AD_MILEAGE}편 볼 때마다 농장 장식 하나를 선물해요.</T>
@@ -77,6 +94,20 @@ export function AdHubModal({ g, onClose }: { g: FarmGame; onClose: () => void })
 /** 전설 이상을 거둔 순간 화면 아래에 뜬다: 광고 보고 한 개 더. */
 export function BonusBanner({ g }: { g: FarmGame }) {
   const b = g.bonusAsk
+  // 레벨 업 · 축제 상품 · 낙찰: 그 순간 한 번 더.
+  const moment: [AdPlace, string] | null = g.levelAsk ? ['level', `Lv.${g.levelAsk} 레벨 업! 선물 ${g.levelAsk * 50}G`] : g.festAsk ? ['fest', `축제 상품 ${g.festAsk}G 를 한 번 더`] : g.auctionAsk ? ['auction', `낙찰 축하! 웃돈 ${g.auctionAsk}G`] : null
+  if (!b && !g.wishMiss && moment)
+    return (
+      <View style={styles.banner} pointerEvents="box-none">
+        <View style={{ flex: 1, gap: 2 }}>
+          <T bold style={{ fontSize: 12, color: '#c8463a' }}>{moment[1]}</T>
+          <AdButton g={g} place={moment[0]} />
+        </View>
+        <Pressable onPress={g.dismissMoment} accessibilityRole="button" accessibilityLabel="닫기" hitSlop={8} style={styles.close}>
+          <T bold style={{ fontSize: 14, color: '#5a4024' }}>✕</T>
+        </Pressable>
+      </View>
+    )
   if (!b && g.wishMiss)
     return (
       <View style={styles.banner} pointerEvents="box-none">

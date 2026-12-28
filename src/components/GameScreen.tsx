@@ -183,6 +183,13 @@ export default function GameScreen() {
     const t = setTimeout(dismissBonus, 15000)
     return () => clearTimeout(t)
   }, [g.bonusAsk]) // eslint-disable-line react-hooks/exhaustive-deps
+  const dismissMoment = g.dismissMoment
+  const momentOn = g.levelAsk || g.festAsk || g.auctionAsk
+  useEffect(() => {
+    if (!momentOn) return
+    const t = setTimeout(dismissMoment, 15000)
+    return () => clearTimeout(t)
+  }, [momentOn]) // eslint-disable-line react-hooks/exhaustive-deps
   const dismissWish = g.dismissWishMiss
   useEffect(() => {
     if (!g.wishMiss) return
@@ -643,7 +650,7 @@ export default function GameScreen() {
             >
               <Image source={icons[g.extras.viewLock ? 'lock' : 'lock_open']} contentFit="fill" style={{ width: unit * 0.5, height: unit * 0.5 }} />
             </BadgeButton>
-            <BadgeButton label="광고 선물" onPress={() => setAdHub(true)} unit={unit} bg="#fff0c8" dot={g.giftReady || g.adLeft('income') > 0}>
+            <BadgeButton label="광고 선물" onPress={() => setAdHub(true)} unit={unit} bg="#fff0c8" dot={g.giftReady || g.adLeft('income') > 0 || g.adLeft('crow') > 0}>
               <Image source={icons.adgift} contentFit="fill" style={{ width: unit * 0.55, height: unit * 0.55 }} />
             </BadgeButton>
             {seen.plaza && (

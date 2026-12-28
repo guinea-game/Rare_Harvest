@@ -2,6 +2,7 @@
 // 출석 한 번 더는 7일째 다이아가 있어 하루 한 번.
 
 export type AdPlace = 'stamina' | 'gems' | 'attend' | 'harvest' | 'gift' | 'grow' | 'rewish' | 'income' | 'market'
+  | 'orchard' | 'ranch' | 'net' | 'rocks' | 'mill' | 'pal' | 'decree' | 'level' | 'fest' | 'auction' | 'weather' | 'crow'
 export const AD_PLACES: Record<AdPlace, { cap: number; label: string }> = {
   stamina: { cap: Infinity, label: '기력 +50' },
   gems: { cap: 3, label: '다이아 2개' },
@@ -12,6 +13,18 @@ export const AD_PLACES: Record<AdPlace, { cap: number; label: string }> = {
   rewish: { cap: Infinity, label: '다시 빌기' },
   income: { cap: Infinity, label: '어제 번 골드 2배' },
   market: { cap: Infinity, label: '어제 시장 매출 2배' },
+  orchard: { cap: Infinity, label: '과수원 하루치 키우기' },
+  ranch: { cap: Infinity, label: '아기 동물 하루치 키우기' },
+  net: { cap: Infinity, label: '기력 없이 그물 걷기' },
+  rocks: { cap: Infinity, label: '바위 새로 채우기' },
+  mill: { cap: Infinity, label: '기계 하루치 앞당기기' },
+  pal: { cap: Infinity, label: '요리 · 포션 바로 완성' },
+  decree: { cap: Infinity, label: '왕실 의뢰 바꾸기' },
+  level: { cap: Infinity, label: '레벨 업 선물 받기' },
+  fest: { cap: Infinity, label: '축제 상품 한 번 더' },
+  auction: { cap: Infinity, label: '낙찰가 50% 더' },
+  weather: { cap: Infinity, label: '날씨 맑게 개기' },
+  crow: { cap: Infinity, label: '까마귀에게서 되찾기' },
 }
 export const AD_STAMINA = 50
 export const AD_GEMS = 2
