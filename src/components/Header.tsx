@@ -57,7 +57,13 @@ export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina,
             {rank >= 1 && <Sprite name={`rank_${Math.min(6, rank) as 1 | 2 | 3 | 4 | 5 | 6}`} size={18} />}
             <T bold style={[chipText, styles.title]} numberOfLines={1}>{name || '레어작물 키우기'}</T>
           </View>
-          <Pressable onPress={onEnergy} disabled={!onEnergy} style={styles.energy} accessibilityRole={onEnergy ? 'button' : undefined} accessibilityLabel={`기력 ${stamina} / ${MAX_STAMINA}${onEnergy ? ', 눌러서 기력 채우기' : ''}`}>
+          {/* 프로필 버튼 안이라 버튼 태그를 겹치지 않게 터치를 직접 받는다 (웹에서 button 안 button 경고). */}
+          <View
+            style={styles.energy}
+            onStartShouldSetResponder={() => !!onEnergy}
+            onResponderRelease={onEnergy}
+            accessibilityLabel={`기력 ${stamina} / ${MAX_STAMINA}${onEnergy ? ', 눌러서 기력 채우기' : ''}`}
+          >
             <View style={[styles.energyFill, { width: `${Math.min(1, stamina / MAX_STAMINA) * 100}%` }]}>
               <View style={styles.energyShine} />
             </View>
@@ -70,7 +76,7 @@ export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina,
             <T bold style={styles.energyText}>
               기력 {stamina} / {MAX_STAMINA}
             </T>
-          </Pressable>
+          </View>
           <View style={styles.xpTrack}>
             <View style={[styles.xpFill, { width: `${Math.min(100, (levelXp / levelXpNeed) * 100)}%` }]} />
           </View>

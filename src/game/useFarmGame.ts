@@ -53,6 +53,8 @@ import {
   type Plot,
   type RareId,
   type Tool,
+  SPOT_MS,
+  spotLevel,
 } from './data'
 import {
   HISTORY_MAX,
@@ -402,7 +404,7 @@ export function useFarmGame() {
     const rare = rareId && Date.now() >= spotlightUntil.current ? rareId : undefined
     setShows((s) => [...s, { id, kind, level, color, rare }])
     // 희귀 작물 연출은 등급이 높을수록 오래 머문다 (신화 이상 3초).
-    const hold = rare ? (gradeRank(RARES[rare].grade) >= gradeRank(5) ? 3000 : 2200) : 1600
+    const hold = rare ? SPOT_MS[spotLevel(RARES[rare].grade)] : 1600
     if (rare) spotlightUntil.current = Date.now() + hold
     later(() => setShows((s) => s.filter((x) => x.id !== id)), hold)
   }
@@ -570,7 +572,8 @@ export function useFarmGame() {
   /** 전설 이상을 거뒀을 때: 광고 보고 같은 것 한 개 더 (화면 아래에 뜬다). */
   const [bonusAsk, setBonusAsk] = useState<{ crop: ProduceId; grade: Exclude<Grade, 0> } | null>(null)
   const askBonus = (crop: ProduceId, grade: Grade) => {
-    if (grade !== 0 && gradeRank(grade) >= gradeRank(4)) later(() => setBonusAsk({ crop, grade }), 900)
+    // 발견 연출이 다 끝난 뒤에 띄운다 (이름 패널을 가리지 않게).
+    if (grade !== 0 && gradeRank(grade) >= gradeRank(4)) later(() => setBonusAsk({ crop, grade }), SPOT_MS[spotLevel(grade)] + 400)
   }
 
   /** bonusFame: 같은 순간에 함께 나온 다른 발견의 명성. */
@@ -582,9 +585,11 @@ export function useFarmGame() {
     addLog({ day, who: '발견', text: `${label} · ${r.name} 발견!`, kind: 'rare' })
     if (!bookUnlocked) addLog({ day, who: '농사 일지', text: '희귀 작물 도감이 열렸다!', kind: 'system' })
     float(idx, `${r.name}!`, HARVEST_FX[r.grade], true)
-    if (r.grade === 7) show('shake')
-    // 전설 이상: 화면이 번쩍이고 등급 색 반짝이가 흩어진다.
-    if (gradeRank(r.grade) >= gradeRank(4)) later(() => show('glory', undefined, GRADES[r.grade].color, id), 250)
+    // 희귀 이상: 화면이 번쩍이고, 가운데에 작물이 떠오르는 요란한 연출. 전설부터는 화면이 흔들리고 손에 진동이 여러 번.
+    const lv = spotLevel(r.grade)
+    if (lv >= 2) show('shake')
+    if (lv >= 1) later(() => show('glory', undefined, GRADES[r.grade].color, id), 250)
+    if (lv >= 3) for (let k = 1; k < lv; k++) later(() => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)), 300 + k * 220)
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
     if (!found[id]) later(() => setDiscovery(id), DISCOVERY_DELAY)
     else flash(`${label} · ${r.name} 발견! (명성 +${r.fame + bonusFame})`, { grade: r.grade, icon: id, key: `found:${id}`, add: r.fame + bonusFame, merge: (n, sum) => `${label} · ${r.name} ${n}개 발견! (명성 +${sum})` })
@@ -2498,6 +2503,14 @@ export function useFarmGame() {
     setDiamonds((d) => d + nxt.diamonds)
     setCeremony(r + 1)
   }
+  /** 개발용: 그 등급 작물을 바로 하나 찾은 것처럼 (발견 연출 · 한 개 더 광고까지). */
+  const devDiscover = (grade: Exclude<Grade, 0>) => {
+    if (!__DEV__) return
+    const crop: ProduceId = grade >= 8 && grade <= 10 ? 'potato' : grade >= 13 && grade <= 16 ? 'apple' : pick(unlocked)
+    setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], [grade]: (inv[crop][grade] ?? 0) + 1 } }))
+    discover(gradeId(crop, grade), 0)
+    askBonus(crop, grade)
+  }
   /** 개발용: 몬스터를 지금 섬에 불러낸다 (길들이기 전인 것만). */
   const devMonsters = () => {
     if (!__DEV__) return
@@ -2989,6 +3002,7 @@ export function useFarmGame() {
     setDevWeather,
     devRankUp,
     devMonsters,
+    devDiscover,
     devTame,
     setTheme,
     buyTheme,

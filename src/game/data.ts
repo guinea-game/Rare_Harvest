@@ -130,6 +130,13 @@ export const SELL_GRADES: SellGrade[] = [0, 1, 2]
 export const ALL_GRADES: Grade[] = [0, 1, 8, 2, 13, 14, 15, 16, 3, 9, 4, 10, 5, 6, 7, 11, 12]
 /** 등급의 높낮이 (번호가 아니라 이걸로 비교한다). */
 export const gradeRank = (grade: Grade) => ALL_GRADES.indexOf(grade)
+/** 희귀 발견 연출의 세기: 0 없음 · 1 희귀 · 영웅 · 2 전설 · 환상 · 3 신화 · 4 천계 · 태초 · 럭키 · 히든. */
+export const spotLevel = (grade: Grade) => {
+  const r = gradeRank(grade)
+  return r >= gradeRank(6) ? 4 : r >= gradeRank(5) ? 3 : r >= gradeRank(4) ? 2 : r >= gradeRank(3) ? 1 : 0
+}
+/** 연출 길이 (밀리초). */
+export const SPOT_MS = [0, 2000, 2800, 3600, 4600]
 
 export const GRADES: Record<Grade, { label: string; color: string }> = {
   0: { label: '일반', color: '#8a7a62' },

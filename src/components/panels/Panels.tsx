@@ -300,6 +300,14 @@ function SettingsPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
             <YellowButton label={g.level >= DEV_LEVEL ? `이미 Lv.${g.level}` : `레벨 ${DEV_LEVEL}로 만들기`} onPress={g.setDevLevel} />
             <YellowButton label="작위 한 단계 올리기 (수여식)" onPress={g.devRankUp} />
             <YellowButton label="몬스터 지금 불러내기" onPress={g.devMonsters} />
+            <T style={{ fontSize: 11, color: '#5a4a8a' }}>희귀 발견 시험 (그 등급 작물을 바로 하나)</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {([3, 9, 4, 10, 5, 6, 7, 11, 12] as const).map((gr) => (
+                <Pressable key={gr} onPress={() => g.devDiscover(gr)} accessibilityRole="button" style={styles.devChip}>
+                  <T bold style={{ fontSize: 11, color: GRADES[gr].color }}>{GRADES[gr].label}</T>
+                </Pressable>
+              ))}
+            </View>
             {MONSTER_IDS.map((m) => (
               <YellowButton key={m} label={g.extras.monsters[m].tamed ? `${MONSTERS[m].name} (길들임)` : `${MONSTERS[m].name} 길들이기`} onPress={() => g.devTame(m)} />
             ))}
