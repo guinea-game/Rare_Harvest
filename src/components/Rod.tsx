@@ -51,7 +51,12 @@ const REACH = 80
 const SHADOWS = 4
 const RESPAWN_MS = 2500
 /** 장력 적정 구간 (이 안에서 감아야 끌려온다, 넘으면 위험, 끝까지 차면 끊어진다). */
-const ZONE = [0.3, 0.75] as const
+const ZONE = [0.25, 0.8] as const
+/** 감기 게이지 (도트 그림 128×18, 장력 칸은 가로 5~123 · 세로 7~13) 를 둘 자리: 섬 위 하늘, 가운데. */
+const GAUGE = { w: 128, h: 18, x0: 5, x1: 123, top: 46 }
+const gaugeSheet = require('../../assets/pixel/reel_gauge.png')
+const needleSheet = require('../../assets/pixel/reel_needle.png')
+const hookSheet = require('../../assets/pixel/reel_hook.png')
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 /** 호수 안 아무 데 (around 가 있으면 그 둘레 r 안). */
@@ -237,13 +242,14 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
 
   const fight = (b: RodBite) => {
     stop()
+    setCaught(b.fish)
     go('fight')
     cancelAnimation(bob)
     bob.value = 0
     dip.value = 0
     const rank = gradeRank(b.grade)
     const [smin, smax] = struggleMs(rank)
-    let p = 0.15
+    let p = 0.2
     let t = 0.35
     let wild = false
     let left = rand(700, 1400)
@@ -265,13 +271,13 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
         if (wild) buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
       }
       // 장력: 꾹 누르면 오르고, 떼면 내려간다. 물고기가 퍼덕이면 누르지 않아도 확 당긴다.
-      if (holding.current) t += ((0.5 + (wild ? 0.7 * b.pull : 0)) / b.reel) * dt
-      else t -= 0.55 * dt
-      if (wild) t += 0.3 * b.pull * dt
+      if (holding.current) t += ((0.32 + (wild ? 0.6 * b.pull : 0)) / b.reel) * dt
+      else t -= 0.45 * dt
+      if (wild) t += 0.25 * b.pull * dt
       t = Math.max(0, t)
       // 거리: 누르고 있고 장력이 적정 이상이면 끌려온다 (위험 구간은 덜). 손을 떼면 물고기가 조금 (퍼덕이면 많이) 도망간다.
-      if (holding.current && t >= ZONE[0]) p += (t <= ZONE[1] ? 0.2 : 0.1) * b.reel * dt
-      else if (!holding.current) p -= (wild ? 0.06 * b.pull : 0.015) * dt
+      if (holding.current && t >= ZONE[0]) p += (t <= ZONE[1] ? 0.45 : 0.2) * b.reel * dt
+      else if (!holding.current) p -= (wild ? 0.08 * b.pull : 0.02) * dt
       // 줄이 너무 헐거운 채로 오래 두면 빠져나간다.
       slack = t < 0.12 ? slack + 33 : 0
       const z = t < ZONE[0] ? 0 : t <= ZONE[1] ? 1 : 2
@@ -382,8 +388,9 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
     return interpolateColor(tension.value, [0, 0.6, 1], ['#ffffff', '#ffe27a', '#ff4a3a'])
   }
   const rodShake = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value * PX }, { scaleX: dir }] }))
-  const reelBar = useAnimatedStyle(() => ({ width: `${reel.value * 100}%` }))
-  const needle = useAnimatedStyle(() => ({ left: `${tension.value * 100}%` }))
+  const needle = useAnimatedStyle(() => ({ left: snap((GAUGE.x0 + tension.value * (GAUGE.x1 - GAUGE.x0) - 3.5) * PX) }))
+  // 물고기 아이콘: 오른쪽 (멀리) 에서 왼쪽 낚싯바늘 쪽으로 끌려온다.
+  const fishMark = useAnimatedStyle(() => ({ left: snap((GAUGE.x0 + 6 + (1 - reel.value) * (GAUGE.x1 - GAUGE.x0 - 12)) * PX - 12) }))
   // 낚아 올린 물고기: 물가에서 손까지 크게 튀어 오른다.
   const fishFly = useAnimatedStyle(() => {
     const u = jump.value
@@ -423,24 +430,19 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
             </View>
           )}
           {phase === 'fight' && (
-            <View pointerEvents="none" style={[styles.fight, { left: sx(s.feet[0]) - 60, top: sy(s.feet[1]) - fh - 52 }]}>
-              <T bold style={{ fontSize: 12, color: zone === 2 ? '#ff7a6a' : zone === 1 ? '#8ae08a' : '#ffffff' }}>{zone === 2 ? '위험! 손 떼요' : zone === 0 ? '꾹 눌러 감기' : struggle ? '퍼덕퍼덕! 버텨요' : '좋아요! 계속 감기'}</T>
-              <View style={styles.row}>
-                <T style={styles.label}>거리</T>
-                <View style={styles.bar}>
-                  <Animated.View style={[styles.fill, reelBar]} />
-                </View>
-              </View>
-              <View style={styles.row}>
-                <T style={styles.label}>장력</T>
-                <View style={[styles.bar, { flexDirection: 'row' }]}>
-                  {/* 헐거움 · 적정 · 위험 칸과 지금 장력 바늘 */}
-                  <View style={{ flex: ZONE[0], backgroundColor: 'rgba(255,255,255,0.18)' }} />
-                  <View style={{ flex: ZONE[1] - ZONE[0], backgroundColor: '#3f9a4a' }} />
-                  <View style={{ flex: 1 - ZONE[1], backgroundColor: '#b8322a' }} />
-                  <Animated.View style={[styles.needle, needle]} />
-                </View>
-              </View>
+            // 감기 게이지 하나: 장력 칸 (헐거움 · 적정 · 위험) 위를 바늘이 움직이고, 물고기 아이콘이 왼쪽 낚싯바늘 쪽으로 끌려온다.
+            <View pointerEvents="none" style={{ position: 'absolute', left: snap(sx(240) - (GAUGE.w * PX) / 2), top: sy(GAUGE.top), width: GAUGE.w * PX, height: (GAUGE.h + 12) * PX, zIndex: 1500 }}>
+              <Image source={gaugeSheet} contentFit="fill" style={{ position: 'absolute', left: 0, top: 0, width: GAUGE.w * PX, height: GAUGE.h * PX }} />
+              <Image source={hookSheet} contentFit="fill" style={{ position: 'absolute', left: 0, top: -6 * PX, width: 9 * PX, height: 10 * PX }} />
+              {caught && (
+                <Animated.View style={[{ position: 'absolute', top: -8 * PX, width: 24, height: 24 }, fishMark]}>
+                  <Sprite name={caught} size={24} />
+                </Animated.View>
+              )}
+              <Animated.View style={[{ position: 'absolute', top: 2 * PX, width: 7 * PX, height: 16 * PX }, needle]}>
+                <Image source={needleSheet} contentFit="fill" style={StyleSheet.absoluteFill} />
+              </Animated.View>
+              <T bold style={[styles.hint, { color: zone === 2 ? '#ff7a6a' : zone === 1 ? '#9af09a' : '#ffffff' }]}>{zone === 2 ? '위험! 손 떼요' : zone === 0 ? '꾹 눌러 감기' : struggle ? '퍼덕퍼덕! 버텨요' : '좋아요! 계속 감기'}</T>
             </View>
           )}
           {note && (
@@ -563,11 +565,6 @@ function LineDot({ i, from, to, color }: { i: number; from: { x: number; y: numb
 
 const styles = StyleSheet.create({
   bang: { position: 'absolute', width: 24, height: 24, backgroundColor: '#ffffff', borderWidth: PX, borderColor: '#4a2a2c', alignItems: 'center', justifyContent: 'center', zIndex: 1500 },
-  fight: { position: 'absolute', width: 120, padding: 5, gap: 4, alignItems: 'center', backgroundColor: 'rgba(58,32,34,0.9)', borderWidth: PX, borderColor: '#2a1618', zIndex: 1500 },
-  row: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 4 },
-  label: { width: 24, fontSize: 10, color: '#ffffff' },
-  bar: { flex: 1, height: 8, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
-  fill: { height: '100%', backgroundColor: '#5cc8f0' },
-  needle: { position: 'absolute', top: 0, bottom: 0, width: PX, marginLeft: -PX / 2, backgroundColor: '#ffffff' },
+  hint: { position: 'absolute', left: 0, right: 0, top: (GAUGE.h + 1) * PX, textAlign: 'center', fontSize: 13, textShadowColor: '#2a1810', textShadowOffset: { width: 1, height: 1 }, textShadowRadius: 0 },
   note: { position: 'absolute', width: 180, alignItems: 'center', paddingVertical: 4, backgroundColor: 'rgba(58,32,34,0.9)', borderWidth: PX, borderColor: '#2a1618', zIndex: 1500 },
 })
