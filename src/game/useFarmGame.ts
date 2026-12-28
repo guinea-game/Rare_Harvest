@@ -2162,7 +2162,7 @@ export function useFarmGame() {
       setStamina((v) => v - rod.cost)
     }
     const rank = gradeRank(target.grade)
-    return { ...target, window: rodWindow(rank) + (rod.window ?? 0), pull: fishPull(rank), reel: 1 + (rod.power ?? 0), hot: spot === hotSpot(day) }
+    return { ...target, window: rodWindow(rank) + (rod.window ?? 0), pull: fishPull(rank) * (FISH[target.fish].power ?? 1), reel: 1 + (rod.power ?? 0), hot: spot === hotSpot(day) }
   }
   /** 찌가 가라앉았을 때 당겼다: 물고기를 거둔다 (고급 이상은 발견 연출). */
   const landFish = (b: RodBite) => {

@@ -21,6 +21,7 @@ import { holdFarmer, placeFarmer, type Face } from './farmerGoal'
 import { FloatText } from './PlotTile'
 import Sprite from './Sprite'
 import T from './T'
+import { useLoop } from './useLoop'
 
 const rodSheet = require('../../assets/pixel/rod.png')
 const bobberSheet = require('../../assets/pixel/bobber.png')
@@ -472,6 +473,10 @@ function Shadow({ shade, home, cx, cy, ctls }: { shade: Shade; home?: [number, n
   const y = useSharedValue(shade.start[1])
   const op = useSharedValue(0)
   const flip = useSharedValue(0)
+  /** 물 깊이 (1 수면 가까이 · 0.6 깊이): 그림자 진하기. */
+  const depth = useSharedValue(0.8)
+  /** 꼬리 흔들림 (헤엄칠 때 위아래로 1px). */
+  const wiggle = useLoop(520, true)
   /** 크기 칸: 좋은 등급일수록 큰 칸 (0 ~ 4). */
   const size = shadowSize(gradeRank(shade.grade))
   const w = 24
@@ -489,12 +494,46 @@ function Shadow({ shade, home, cx, cy, ctls }: { shade: Shade; home?: [number, n
       y.value = withTiming(ty, { duration: ms, easing: Easing.inOut(Easing.quad) })
       timer = setTimeout(then, ms)
     }
-    const wander = () => {
+    // 바라보는 방향을 조금씩 틀며 굽은 길로 헤엄친다: 느긋하게 몇 번 꼬리치다가 멈춰 둥둥, 가끔 휙 튀어 나간다.
+    // 호수 가장자리에 닿으면 안쪽으로 돈다. 깊이에 따라 그림자가 진해졌다 옅어졌다 한다.
+    let heading = Math.random() * Math.PI * 2
+    const leg = (dist: number) => {
+      for (let k = 0; k < 6; k++) {
+        const tx = x.value + Math.cos(heading) * dist
+        const ty = y.value + Math.sin(heading) * dist * 0.5
+        const away = center ? Math.hypot(tx - center[0], ty - center[1]) > 30 : false
+        if (inLake(tx, ty, 0.82) && !onDock(tx, ty) && !away) return [tx, ty] as const
+        // 막히면 호수 (또는 제자리) 가운데 쪽으로 돌린다.
+        const [ax, ay] = center ?? [LAKE.x, LAKE.y]
+        heading = Math.atan2((ay - y.value) * 2, ax - x.value) + rand(-0.6, 0.6)
+      }
+      return [x.value, y.value] as const
+    }
+    const glide = (tx: number, ty: number, ms: number, ease: (t: number) => number, then: () => void) => {
+      flip.value = tx < x.value ? 1 : 0
+      x.value = withTiming(tx, { duration: ms, easing: ease })
+      y.value = withTiming(ty, { duration: ms, easing: ease })
+      timer = setTimeout(then, ms)
+    }
+    const wander = (legs = Math.floor(rand(3, 7))) => {
       if (!free) return
-      const [tx, ty] = lakePoint(center ?? [x.value, y.value], center ? 28 : 55)
-      swim(tx, ty, Math.max(900, Math.hypot(tx - x.value, ty - y.value) * 90), () => {
-        timer = setTimeout(wander, rand(400, 2200))
-      })
+      if (legs <= 0) {
+        // 멈춰서 둥둥 (깊이가 살짝 바뀐다).
+        depth.value = withTiming(rand(0.6, 1), { duration: 1400 })
+        timer = setTimeout(() => wander(), rand(600, 2600))
+        return
+      }
+      if (Math.random() < 0.12) {
+        // 휙! 꼬리를 세게 치고 미끄러지듯 멈춘다.
+        heading += rand(-1.2, 1.2)
+        const [tx, ty] = leg(rand(22, 38))
+        return glide(tx, ty, rand(450, 700), Easing.out(Easing.cubic), () => wander(0))
+      }
+      // 느긋한 꼬리치기 한 번: 방향을 조금 틀고 짧게 나아간다.
+      heading += rand(-0.55, 0.55)
+      const d = rand(5, 11)
+      const [tx, ty] = leg(d)
+      glide(tx, ty, d * rand(90, 140), Easing.inOut(Easing.sin), () => wander(legs - 1))
     }
     wander()
     const map = ctls.current
@@ -522,10 +561,10 @@ function Shadow({ shade, home, cx, cy, ctls }: { shade: Shade; home?: [number, n
       clearTimeout(timer)
       map.delete(shade.id)
     }
-  }, [shade.id, hx, hy, ctls, x, y, op, flip])
+  }, [shade.id, hx, hy, ctls, x, y, op, flip, depth])
   const style = useAnimatedStyle(() => ({
-    opacity: op.value * 0.5,
-    transform: [{ translateX: snap(cx + (x.value - 240) * PX - (w * PX) / 2) }, { translateY: snap(cy + (y.value - 135) * PX - (h * PX) / 2) }, { scaleX: flip.value ? -1 : 1 }],
+    opacity: op.value * 0.55 * depth.value,
+    transform: [{ translateX: snap(cx + (x.value - 240) * PX - (w * PX) / 2) }, { translateY: snap(cy + (y.value - 135) * PX - (h * PX) / 2 + (wiggle.value < 0.5 ? 0 : PX)) }, { scaleX: flip.value ? -1 : 1 }],
   }))
   return (
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: w * PX, height: h * PX, overflow: 'hidden', zIndex: 110 }, style]}>

@@ -52,6 +52,7 @@ const T: Partial<Record<Ingredient, Tag[]>> = {
   cherry: ['sweet'], peach: ['sweet'], apple: ['sweet'], mandarin: ['sweet'],
   apricot: ['sweet'], plum: ['sweet'], pear: ['sweet'], persimmon: ['sweet'], lemon: ['sweet'],
   carp: ['sea'], trout: ['sea'], salmon: ['sea'], smelt: ['sea'], merfish: ['sea', 'mystic'], seadrake: ['sea', 'mystic'],
+  goldfish: ['sea'], catfish: ['sea'], eel: ['sea'], puffer: ['sea'], seahorse: ['sea'], jellyfish: ['sea'], octopus: ['sea'], ray: ['sea'], angler: ['sea'], sunfish: ['sea'], shark: ['sea'], mermaid: ['sea', 'mystic'],
   milk: ['dairy'], goatmilk: ['dairy'], wool: ['fiber'], mane: ['fiber', 'mystic'], feather: ['fiber', 'mystic'],
   ore_copper: ['mineral'], ore_iron: ['mineral'], ore_gold: ['mineral'], ore_gem: ['mineral', 'mystic'],
 }
