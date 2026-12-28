@@ -1510,6 +1510,15 @@ export function useFarmGame() {
     setStamina((v) => v - DIG_COST)
     if (grass) setOrchard({ grass: o.grass!.filter((i) => i !== slot) })
     else setOrchard({ trees: o.trees.map((x, i) => (i === slot ? null : x)) })
+    // 밑동을 파내면 농장 돌 · 뿌리처럼 가끔 다이아가 나온다.
+    if (!grass && Math.random() < DIAMOND_CHANCE) {
+      setDiamonds((d) => d + 1)
+      addLog({ day, who: '발견', text: `${FRUITS[t!.fruit].tree} 밑동 아래에서 다이아몬드를 캤다!`, kind: 'rare' })
+      flash('반짝! 다이아몬드를 캤어요!', { icon: 'diamond', color: '#4aa8e0' })
+      haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+      float(TREE_FLOAT + slot, '다이아몬드!', 'gem', true)
+      return true
+    }
     float(TREE_FLOAT + slot, grass ? '땅을 일궜다!' : '밑동을 파냈다!')
     haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
     return true
