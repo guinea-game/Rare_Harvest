@@ -1,6 +1,6 @@
 import { Image } from 'expo-image'
 import { useEffect } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, {
   Easing,
   cancelAnimation,
@@ -94,7 +94,7 @@ function Glow({ color }: { color: string }) {
 }
 
 /** 고급 이상 작물을 처음 찾았을 때만 뜨는 발견 창 — two-column card so it fits a landscape phone without scrolling. */
-export function DiscoveryModal({ id, first, onClose, onRecord }: { id: RareId; first: boolean; onClose: () => void; onRecord: () => void }) {
+export function DiscoveryModal({ id, first, onClose }: { id: RareId; first: boolean; onClose: () => void }) {
   const rare = RARES[id]
   const grade = GRADES[rare.grade].label
   return (
@@ -123,11 +123,10 @@ export function DiscoveryModal({ id, first, onClose, onRecord }: { id: RareId; f
                 <T bold style={{ fontSize: 13 }}>희귀 작물 도감 해금!</T>
               </View>
             )}
-            <View style={styles.fame}>
-              <T style={{ fontSize: 12, color: colors.sageText }}>명성 +{rare.fame} · 소문이 퍼지기 시작합니다</T>
-            </View>
-            <YellowButton label={first ? '첫 작물 기록하기' : '도감에 기록하기'} onPress={onRecord} />
           </View>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" hitSlop={10} style={styles.closeX}>
+            <T bold style={{ fontSize: 16, color: '#5a4024' }}>✕</T>
+          </Pressable>
           </Trim>
         </View>
       </PopIn>
@@ -367,13 +366,13 @@ const styles = StyleSheet.create({
   glowBox: { width: 120, height: 120, marginTop: -20, marginBottom: 10, alignItems: 'center', justifyContent: 'center' },
   // 작물 그림 바로 밑에 붙게 빛 상자 아래 여백만큼 끌어올린다.
   name: { fontSize: 20, textAlign: 'center', marginTop: -18 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 24 },
   // 등급 강조 프레임: 등급 색 바탕에 진한 테두리.
   gradeTag: { paddingHorizontal: 6, paddingVertical: 1, borderWidth: 2, borderColor: '#3a2416' },
   gradeText: { fontSize: 10, color: '#ffffff', letterSpacing: 1, textShadowColor: '#3a2416', textShadowOffset: { width: 1, height: 1 }, textShadowRadius: 0 },
   desc: { fontSize: 13, lineHeight: 20, color: '#6b5a3e' },
   unlock: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#ffe7a3', paddingVertical: 6 },
-  fame: { alignItems: 'center', backgroundColor: colors.sage, paddingVertical: 7 },
+  closeX: { position: 'absolute', top: 6, right: 8, width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   option: {
     flex: 1,
     maxWidth: 160,

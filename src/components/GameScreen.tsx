@@ -914,10 +914,6 @@ export default function GameScreen() {
               id={g.discovery}
               first={g.firstDiscovery}
               onClose={() => g.setDiscovery(null)}
-              onRecord={() => {
-                g.setDiscovery(null)
-                setTab('book')
-              }}
             />
           )}
 
