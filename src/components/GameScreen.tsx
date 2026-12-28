@@ -63,6 +63,7 @@ import type { MonsterId } from '../game/monsters'
 import { BookModal, HouseModal, PalModal, VILLAGE_BRIDGE, Village, type VillageOpen } from './Village'
 import { HireModal, MARKET_BRIDGE, Market, RegularModal, ShelfModal, type MarketOpen } from './Market'
 import { Butterflies } from './Ambience'
+import { Critters } from './Critters'
 import { backdropFrame } from './Backdrop'
 import { medalOf } from '../game/medal'
 import { AudienceModal, HomeModal, LoadModal, MuleRun, MuleStall, type TributeResult } from './Tribute'
@@ -575,12 +576,15 @@ export default function GameScreen() {
           )}
         </View>
 
-        {/* 나비는 밭 위로 날아다닌다 (배경 층에 두면 밭 칸 밑으로 지나간다). */}
+        {/* 나비는 밭 위로 날아다닌다 (배경 층에 두면 밭 칸 밑으로 지나간다). 풀밭 생물도 같은 층. */}
         {!g.rain && scene !== 'winter' && (
           <View style={backdropFrame(cx, cy)} pointerEvents="none">
             <Butterflies />
           </View>
         )}
+        <View style={backdropFrame(cx, cy)} pointerEvents="none">
+          <Critters scene={look} rain={g.rain} />
+        </View>
 
         {/* 팻말과 손님은 드래그 층보다 위에 있어야 눌린다. */}
         <View style={StyleSheet.absoluteFill} pointerEvents={menuOpen ? 'none' : 'box-none'}>
