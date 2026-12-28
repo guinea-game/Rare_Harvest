@@ -1,4 +1,4 @@
-// 농장 편지함 창: 왕실 편지와 친해진 사람들이 보낸 편지 (안부 · 선물 · 부탁).
+// 농장 편지함 창: 왕실 편지와 섬에서 만난 사람들이 보낸 편지 (안부 · 선물 · 부탁).
 
 import { useEffect } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
@@ -26,7 +26,7 @@ function RoyalCard({ letter, onRead }: { letter: Letter; onRead: () => void }) {
     <View style={styles.card}>
       <View style={styles.head}>
         <Sprite name="royal_letter" size={28} style={{ width: 28, height: 21 }} />
-        <T bold style={styles.from}>왕실에서 온 편지</T>
+        <T bold style={styles.from}>{letter.from ? `왕실 편지 · ${letter.from}` : '왕실에서 온 편지'}</T>
       </View>
       <T style={styles.text}>“{letter.text}”</T>
       <View style={styles.row}>
@@ -91,7 +91,7 @@ export function MailModal({ g, onClose }: { g: FarmGame; onClose: () => void }) 
     <Modal maxWidth={400} onClose={onClose}>
       <Sprite name="mail_letter" size={48} style={{ width: 48, height: 36 }} />
       <T bold style={{ fontSize: 17, color: '#5a4024' }}>편지함</T>
-      {!letter && !mail.length && <T style={styles.text}>편지함이 비었어요. 친해진 사람들이 가끔 편지를 보내요.</T>}
+      {!letter && !mail.length && <T style={styles.text}>편지함이 비었어요. 섬에서 만난 사람들이 가끔 편지를 보내요.</T>}
       <View style={{ alignSelf: 'stretch', gap: 8 }}>
         {letter && <RoyalCard letter={letter} onRead={g.readLetter} />}
         {[...mail].reverse().map((m) => (

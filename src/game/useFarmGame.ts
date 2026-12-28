@@ -102,7 +102,7 @@ import {
 } from './companions'
 import { MARKET_LEVEL, MARKET_PRICE, SHELF_MAX, payDay, sellDay, workerOf, type MarketState } from './market'
 import { MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, MONSTER_LEVEL, SLIME_WATER, TAME_HEARTS, UPGRADES, isOn, levelOf, needsSnack, type MonsterId } from './monsters'
-import { LETTERS, RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
+import { RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
 import { FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, FRY, POND_CAP, pondCount, pondFish, type FishId, type FryId, type FisheryState } from './fishery'
@@ -139,9 +139,10 @@ import {
 import type { EffectName, FolkId } from '../assets'
 import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './storage'
 import { FOLK_LEVEL, PLACES, PLAZA_SHOP_LEVEL, REVEAL_LEVEL, isleName } from './world'
-import { CHILD_GIFT_CHANCE, giftPoints, perkOf, heartsOf, newFriend, type PersonId, type Gift } from './friends'
+import { CHILD_GIFT_CHANCE, FRIENDS, giftPoints, perkOf, heartsOf, newFriend, type PersonId, type Gift } from './friends'
 import { CHAPTERS, chapterNow } from './story'
 import { personName } from './people'
+import { LETTER_EVERY, makeRoyalLetter } from './letters'
 import { ASK_POINTS, HELLO_POINTS, MAIL_CHANCE, MAIL_MAX, makeMail, pickSender } from './mail'
 import { ATTEND_REWARDS, canAttend, nextAttendDay, rewardText, todayKey, type Reward } from './attendance'
 import { AD_GEMS, AD_MILEAGE, AD_STAMINA, adsLeft, countAd, rollGift, type AdPlace } from './adRewards'
@@ -1121,13 +1122,21 @@ export function useFarmGame() {
         }
         return [{ ...m, daysLeft }]
       })
-      const from = kept.length < MAIL_MAX && Math.random() < MAIL_CHANCE ? pickSender(extras.friends, Math.random) : null
-      const fresh = from ? makeMail(Math.max(0, ...kept.map((m) => m.id)) + 1, from, itemName, wantPrice, Math.random) : null
+      // 보낼 수 있는 사람: 섬에서 만난 사람 (명성으로 왔고, 사는 섬이 열렸고, 시장 일꾼은 고용했을 때).
+      const isleOpen: Partial<Record<PersonId, boolean>> = {
+        king: extras.castle.open, queen: extras.castle.open, prince: extras.castle.open, gate: extras.castle.open, elsa: extras.castle.open, ahmad: extras.castle.open,
+        fisher: extras.fishery.open, mira: extras.fishery.open, miner: extras.mine.open, foreman: extras.mine.open, kong: extras.mine.open,
+        marta: extras.orchard.open, shepherd: extras.ranch.open, otto: extras.mill.open, hanna: extras.market.open, ben: extras.market.open,
+        toby: extras.market.hires.some((h) => h.id === 'toby'), bram: extras.market.hires.some((h) => h.id === 'bram'), ella: extras.market.hires.some((h) => h.id === 'ella'), finn: extras.market.hires.some((h) => h.id === 'finn'),
+      }
+      const people = (Object.keys(FRIENDS) as PersonId[]).filter((id) => met(id, fame) && isleOpen[id] !== false)
+      const from = kept.length < MAIL_MAX && Math.random() < MAIL_CHANCE ? pickSender(people, extras.friends, Math.random) : null
+      const fresh = from ? makeMail(Math.max(0, ...kept.map((m) => m.id)) + 1, from, extras.friends[from], daySeason, itemName, wantPrice, Math.random) : null
       if (fresh) addLog({ day: next, who: '편지함', text: `${personName(fresh.from)}에게서 편지가 왔다.`, kind: 'system' })
       // 눈 축제 다음 날: 선물 받은 사람들이 답례를 보낸다.
       const gifted = festivalOn(day) === 'snow' && extras.festival?.day === day ? (extras.festival.gifted ?? []) : []
       const base = [...kept, ...(fresh ? [fresh] : [])]
-      const thanks = gifted.map((id, k) => makeMail(Math.max(0, ...base.map((m) => m.id)) + 1 + k, id, itemName, wantPrice, Math.random, 'gift'))
+      const thanks = gifted.map((id, k) => makeMail(Math.max(0, ...base.map((m) => m.id)) + 1 + k, id, extras.friends[id], daySeason, itemName, wantPrice, Math.random, 'gift'))
       if (thanks.length) addLog({ day: next, who: '편지함', text: `눈 축제 답례 편지 ${thanks.length}통이 왔다.`, kind: 'system' })
       setExtras((x) => ({ ...x, mail: [...base, ...thanks] }))
     }
@@ -1157,11 +1166,11 @@ export function useFarmGame() {
         setExtras((x) => ({ ...x, festival: { day: next, baskets } }))
       }
     }
-    // 자작부터: 아침마다 집 앞에 왕실 편지 (작은 선물, 가끔 다이아).
+    // 자작부터: 사흘마다 집 앞에 왕실 편지 (작은 선물, 가끔 다이아).
     const rankNow = rankOf(extras.castle.favor)
-    if (rankNow >= RANK_LETTER && !extras.castle.letter) {
-      const letter = { text: pick(LETTERS), gold: Math.round((20 + Math.random() * 40) * rankNow / 10) * 10, diamonds: Math.random() < 0.1 ? 1 : 0 }
-      setExtras((x) => ({ ...x, castle: { ...x.castle, letter } }))
+    if (rankNow >= RANK_LETTER && !extras.castle.letter && next - (extras.castle.letterDay ?? -LETTER_EVERY) >= LETTER_EVERY) {
+      const letter = { ...makeRoyalLetter(RANKS[rankNow].title, daySeason, Math.random), gold: Math.round((20 + Math.random() * 40) * rankNow / 10) * 10, diamonds: Math.random() < 0.1 ? 1 : 0 }
+      setExtras((x) => ({ ...x, castle: { ...x.castle, letter, letterDay: next } }))
     }
     // 연못 그물: 밤마다 물고기가 불어나고, 수달 도깨비가 일하면 더 늘린다.
     const pond = extras.fishery.pond
