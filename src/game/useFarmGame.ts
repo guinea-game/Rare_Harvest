@@ -105,7 +105,7 @@ import { MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, MONSTER_LEVEL, SLIME_W
 import { RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
-import { FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, FRY, POND_CAP, pondCount, pondFish, type FishId, type FryId, type FisheryState } from './fishery'
+import { FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, FRY, POND_CAP, ROD_COST, pondCount, pondFish, rodFish, type FishId, type FryId, type FisheryState } from './fishery'
 import { GROW_DAYS, MEATS, goodCount, growLeft, isGrown, meatOf, meatYield, penName, type MeatId, ANIMALS, GOODS, GOOD_IDS, HAY_PER_WHEAT, HAY_PRICE, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, loveBoost, newPen, nightPen, type AnimalId, type RanchState } from './ranch'
 import { FRUITS, ORCHARD_LEVEL, ORCHARD_PRICE, PICK_COST, PRUNE_AGE, TREE_DAYS, TREE_PRICE, FRUIT_IDS, FRUIT_LEVEL, DIG_COST, needsDig, bearing, canPrune, fruitsAt, treeExpansion, fruitLeft, fruitOrderDays, growTree, isRipe, ripen, type FruitId, type OrchardState, type Tree } from './orchard'
 import {
@@ -177,6 +177,10 @@ export const ROCK_FLOAT = 400
 /** 풍차섬 기계 · 성섬 의뢰 자리의 떠오르는 글자 번호. */
 export const MILL_FLOAT = 420
 export const DECREE_FLOAT = 440
+/** 어장 낚싯대 찌 자리의 글자 번호. */
+export const ROD_FLOAT = 480
+/** 낚싯대에 문 것: 던질 때 정해 두고, 제때 당기면 낚는다. */
+export type RodBite = { fish: FishId; grade: Grade }
 
 export type Float = { id: number; idx: number; text: string; rare?: boolean; fx?: EffectName }
 
@@ -2179,6 +2183,24 @@ export function useFarmGame() {
   }
 
 
+  /** 낚싯대 던지기: 기력을 쓰고, 무엇이 물지 미리 정한다 (못 던지면 null). 제때 당기면 landFish. */
+  const castRod = (): RodBite | null => {
+    if (!extras.fishery.open) return null
+    if (stamina < ROD_COST) {
+      tired()
+      return null
+    }
+    setStamina((v) => v - ROD_COST)
+    const fish = rodFish(season, Math.random, weather === 'fog' ? FOG_MAGIC : 0)
+    return { fish, grade: rollGrade(fish, harvests, extras.grown[fish] ?? 0, undefined, weather === 'rainbow' ? RAINBOW_BOOST : 1, level) }
+  }
+  /** 찌가 가라앉았을 때 당겼다: 물고기를 거둔다 (고급 이상은 발견 연출). */
+  const landFish = (b: RodBite) => {
+    sfx('pop')
+    gather(b.fish, [b.grade], ROD_FLOAT, FISH[b.fish].name)
+    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium))
+  }
+
   /* ---------- 목장섬 ---------- */
 
   const openRanch = () => {
@@ -2888,6 +2910,8 @@ export function useFarmGame() {
     openFishery,
     releaseFry,
     pullNet: () => pullNet(),
+    castRod,
+    landFish,
     openRanch,
     buyAnimal,
     buyHay,

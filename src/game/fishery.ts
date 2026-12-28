@@ -96,3 +96,22 @@ export function pondFish(p: Pond, rnd: () => number = Math.random, magicBonus = 
 /** traps · bait · lastBait: 옛 통발 저장 (쓰지 않음). */
 export type FisheryState = { open: boolean; pond?: Pond | null; traps?: unknown[]; bait?: Record<string, number>; lastBait?: unknown[] }
 export const emptyFishery = (): FisheryState => ({ open: false, pond: null })
+
+/* ---------- 낚싯대 ---------- */
+
+/** 한 번 던질 때 드는 기력. */
+export const ROD_COST = 4
+/** 찌가 가라앉기까지 기다리는 시간 (ms). */
+export const ROD_WAIT: [number, number] = [1000, 4000]
+/** 찌가 가라앉은 뒤 당길 수 있는 시간 (ms): 좋은 등급일수록 짧다 (손맛). */
+export const rodWindow = (rank: number) => Math.max(380, 760 - rank * 55)
+
+/** 낚싯대에 무는 물고기: 제철 물고기가 가장 잘 물고, 가끔 다른 철 물고기, 아주 가끔 판타지 물고기 (안개 낀 날 더). */
+export function rodFish(season: string, rnd: () => number = Math.random, magicBonus = 0): FishId {
+  if (rnd() < 0.04 + magicBonus) return MAGIC[Math.floor(rnd() * MAGIC.length)]
+  const plain = FISH_IDS.filter((f) => !FISH[f].magic)
+  const ripe = plain.find((f) => FISH[f].season === season)
+  if (ripe && rnd() < 0.6) return ripe
+  const rest = plain.filter((f) => f !== ripe)
+  return rest[Math.floor(rnd() * rest.length)]
+}

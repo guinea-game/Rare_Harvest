@@ -27,6 +27,7 @@ import Sprite from './Sprite'
 import T from './T'
 import { useLoop } from './useLoop'
 import { PondLight } from './Pond'
+import { Rod } from './Rod'
 
 export const FISHERY_BRIDGE: Bridge = { sprite: 'fishery', name: '어장섬', note: '연못에 그물을 치고 치어를 풀어 두면 묵힐수록 물고기가 불어나요. 걷는 날은 하루 기력을 다 써요.', need: FISHERY_LEVEL, price: FISHERY_PRICE }
 export const MINE_BRIDGE: Bridge = { sprite: 'mine', name: '광산섬', note: '바위를 두드려 깨면 광석이 나와요. 깨진 자리엔 아침마다 새 바위가 솟아요. 광석은 창고에서 팔 수 있어요.', need: MINE_LEVEL, price: MINE_PRICE }
@@ -120,6 +121,8 @@ function Goldfish({ cx, cy, onPress }: { cx: number; cy: number; onPress: () => 
 
 export function Fishery({ g, scene, cx, cy, disabled, onBag, onPond, onFriend }: { onFriend: (id: PersonId, line: string) => void; g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; /** 창고 건물을 눌렀을 때. */ onBag: () => void; /** 그물 칸을 눌렀을 때 (치어 풀기 · 걷기 창). */ onPond: () => void }) {
   const frame = backdropFrame(cx, cy)
+  /** 낚싯대를 던진 동안은 걷는 농부 대신 부두에 선 농부를 그린다. */
+  const [fishing, setFishing] = useState(false)
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents={disabled ? 'none' : 'box-none'}>
       <Backdrop island="fishery" scene={scene} cx={cx} cy={cy} open={{ right: g.extras.mine.open }} />
@@ -132,8 +135,9 @@ export function Fishery({ g, scene, cx, cy, disabled, onBag, onPond, onFriend }:
       <IsleBarn cx={cx} cy={cy} x={225} bottom={88} scene={scene} onPress={onBag} />
       <Fisher g={g} cx={cx} cy={cy} onFriend={onFriend} />
       <Crowd island="fishery" g={g} cx={cx} cy={cy} onFriend={onFriend} />
-      <Walker cx={cx} cy={cy} route={ROUTES.fishery} skin={g.extras.skin} />
+      {!fishing && <Walker cx={cx} cy={cy} route={ROUTES.fishery} skin={g.extras.skin} />}
       <PondNet g={g} cx={cx} cy={cy} onPond={onPond} />
+      <Rod g={g} cx={cx} cy={cy} onActive={setFishing} />
       {g.extras.event?.kind === 'goldfish' && <View style={[StyleSheet.absoluteFill, { zIndex: 1000 }]} pointerEvents="box-none"><Goldfish cx={cx} cy={cy} onPress={g.catchGoldfish} /></View>}
     </View>
   )
