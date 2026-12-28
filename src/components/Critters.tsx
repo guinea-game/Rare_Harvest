@@ -1,6 +1,6 @@
 // 농장섬 풀밭의 작은 생물: 계절 · 비 · 노을에 맞춰 나온다 (그림은 tools/pixel-art/critters.py).
-// 봄: 꿀벌 · 메뚜기 · 개구리. 여름: 파란 잠자리 · 메뚜기 · 꿀벌 · 개구리, 해 질 녘엔 반딧불이. 가을: 고추잠자리 · 갈색 메뚜기.
-// 겨울: 산토끼. 비 오는 날: 달팽이 · 개구리만.
+// 한 마리씩만: 봄 꿀벌 · 메뚜기, 여름 파란 잠자리 · 개구리 (해 질 녘엔 반딧불이 셋), 가을 고추잠자리 · 갈색 메뚜기,
+// 겨울 산토끼, 비 오는 날 달팽이.
 // 좌표는 섬 그림(480×270) 기준. 땅에 사는 것은 밭을 비켜 섬 양옆 풀밭과 밭 아래 풀에만 앉는다.
 
 import { Image } from 'expo-image'
@@ -188,10 +188,9 @@ function Firefly({ x: x0, y: y0, ms, phase, glow }: { x: number; y: number; ms: 
 
 // ---------- 자리 (섬 그림 기준) ----------
 const LEFT = [[48, 124], [62, 140], [80, 130], [58, 160], [84, 152], [72, 172]] as const
-const RIGHT = [[386, 112], [402, 128], [390, 146], [412, 140], [396, 166], [420, 178]] as const
 const POND = [[122, 202], [140, 204], [128, 198]] as const
 const SKY = [[140, 120], [200, 108], [300, 116], [352, 140], [118, 162], [260, 150], [384, 170], [180, 184], [330, 188]] as const
-const FLIES = [[60, 140], [92, 168], [402, 132], [420, 170], [150, 200], [330, 200], [240, 104], [300, 196]] as const
+const FLIES = [[92, 168], [402, 132], [300, 196]] as const
 
 function Fireflies() {
   const glow = useDuskGlow()
@@ -200,36 +199,28 @@ function Fireflies() {
 
 export function Critters({ scene, rain }: { scene: Look; rain: boolean }) {
   if (useReducedMotion()) return null
-  if (scene === 'winter')
+  // 계절마다 두 종류, 한 마리씩만 (많으면 정신없다).
+  if (scene === 'winter') return <Jumper sheet={SHEETS.hare} spots={LEFT} start={1} how={HARE} />
+  if (rain) return <Snail from={382} to={420} y={184} ms={90000} phase={0} />
+  if (scene === 'spring')
     return (
       <>
-        <Jumper sheet={SHEETS.hare} spots={LEFT} start={1} how={HARE} />
-        <Jumper sheet={SHEETS.hare} spots={RIGHT} start={3} how={HARE} />
+        <Bee cx={418} cy={150} ms={8200} phase={0} />
+        <Jumper sheet={SHEETS.hopperGreen} spots={LEFT} start={0} how={HOPPER} />
       </>
     )
-  const frog = <Jumper sheet={SHEETS.frog} spots={POND} start={0} how={FROG} />
-  if (rain)
+  if (scene === 'autumn')
     return (
       <>
-        {frog}
-        <Snail from={382} to={420} y={184} ms={90000} phase={0} />
-        <Snail from={54} to={88} y={170} ms={110000} phase={0.4} />
+        <Dragonfly sheet={SHEETS.dragonflyRed} points={SKY} start={0} />
+        <Jumper sheet={SHEETS.hopperBrown} spots={LEFT} start={0} how={HOPPER} />
       </>
     )
-  const autumn = scene === 'autumn'
-  const hopper = autumn ? SHEETS.hopperBrown : SHEETS.hopperGreen
-  const fly = autumn ? SHEETS.dragonflyRed : SHEETS.dragonflyBlue
   return (
     <>
-      <Jumper sheet={hopper} spots={LEFT} start={0} how={HOPPER} />
-      {scene !== 'spring' && <Jumper sheet={hopper} spots={RIGHT} start={2} how={HOPPER} />}
-      {(scene === 'green' || autumn) && <Dragonfly sheet={fly} points={SKY} start={0} />}
-      {(scene === 'green' || autumn) && <Dragonfly sheet={fly} points={SKY} start={5} />}
-      {autumn && <Dragonfly sheet={fly} points={SKY} start={7} />}
-      {(scene === 'spring' || scene === 'green') && <Bee cx={78} cy={160} ms={7000} phase={0} />}
-      {scene === 'spring' && <Bee cx={418} cy={150} ms={8200} phase={0.5} />}
-      {!autumn && frog}
-      {scene === 'green' && <Fireflies />}
+      <Dragonfly sheet={SHEETS.dragonflyBlue} points={SKY} start={0} />
+      <Jumper sheet={SHEETS.frog} spots={POND} start={0} how={FROG} />
+      <Fireflies />
     </>
   )
 }
