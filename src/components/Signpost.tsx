@@ -1,4 +1,3 @@
-import { walkToScreen } from './farmerGoal'
 import { Image } from 'expo-image'
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { signImages } from '../assets'
@@ -17,8 +16,7 @@ export function NewsDot({ style }: { style: StyleProp<ViewStyle> }) {
 export default function Signpost({ label, x, y, left, old, dot, onPress }: { label: string; x: number; y: number; left?: boolean; old?: boolean; dot?: boolean; onPress: () => void }) {
   return (
     <Pressable
-      // 농부가 팻말까지 뛰어간 뒤에 건너간다.
-      onPress={() => walkToScreen(x, y, onPress)}
+      onPress={onPress}
       hitSlop={6}
       accessibilityRole="button"
       accessibilityLabel={`${label} 팻말${old ? ', 다리 없음' : ''}${dot ? ', 새 소식' : ''}`}

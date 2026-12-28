@@ -23,7 +23,7 @@ import { BG_H, CASTLE_UP, PX, colors, snap } from '../theme'
 import { usePan } from '../usePan'
 import { useStage } from '../useStage'
 import Dim from './Dim'
-import Farmyard, { Walker } from './Farmyard'
+import Farmyard from './Farmyard'
 import { EventChip, EventGuest, GoldenButterfly, MerchantModal } from './Events'
 import { AnimalModal, ButcherModal, NameModal, FISHERY_BRIDGE, Fishery, LostSheep, MINE_BRIDGE, Mine, RANCH_BRIDGE, Ranch } from './Islands'
 import { BridgeModal, Orchard, TreeExpandModal, type OrchardTool } from './Orchard'
@@ -63,9 +63,7 @@ import { BookModal, HouseModal, PalModal, VILLAGE_BRIDGE, Village, type VillageO
 import { HireModal, MARKET_BRIDGE, Market, RegularModal, ShelfModal, type MarketOpen } from './Market'
 import { Butterflies } from './Ambience'
 import { Critters } from './Critters'
-import { setFrame, walkTo } from './farmerGoal'
 import { fishTap } from './Rod'
-import { ROUTES } from './routes'
 import { backdropFrame } from './Backdrop'
 import { medalOf } from '../game/medal'
 import { AudienceModal, HomeModal, LoadModal, MuleRun, MuleStall, type TributeResult } from './Tribute'
@@ -101,19 +99,13 @@ export default function GameScreen() {
   const cy = snap(Math.min(Math.max(h * 0.5 + 24, h - BG_H / 2), h - edges.bottom - TOOLBAR_H - 4 - FIELD_UP))
   const [place, setPlace] = useState<Island>('farm')
   /** 성섬에서는 높은 성을 올려다볼 수 있게 위로 더 끌 수 있다. */
-  // 빈 땅을 톡 누르면 농부가 그쪽으로 뛰어간다 (섬 그림 좌표로 바꿔 넘긴다). 어장에서 호수를 누르면 낚시하러 간다.
-  // 밭 일 줄은 버린다 (다른 데로 보냈으니).
+  // 어장에서 호수를 톡 누르면 낚시한다 (섬 그림 좌표로 바꿔 넘긴다).
   const pan = usePan({
     w, h, cx, cy, scale, up: place === 'castle' ? CASTLE_UP : 0,
     onTap: (x, y) => {
-      const ax = 240 + (x - cx) / PX
-      const ay = 135 + (y - cy) / PX
-      jobs.current = []
-      if (place === 'fishery' && fishTap(ax, ay)) return
-      walkTo(ax, ay)
+      if (place === 'fishery') fishTap(240 + (x - cx) / PX, 135 + (y - cy) / PX)
     },
   })
-  useEffect(() => setFrame(cx, cy), [cx, cy])
   const { cols, rows } = fieldOf(g.level)
   const fieldW = TILE_W * cols + GAP * (cols - 1)
   const fieldH = TILE_H * rows + GAP * (rows - 1)
@@ -383,35 +375,6 @@ export default function GameScreen() {
     if (c < 0 || c >= cols || r < 0 || r >= rows || x - c * (TILE_W + GAP) > TILE_W || y - r * (TILE_H + GAP) > TILE_H) return -1
     return r * cols + c
   }
-  /**
-   * 밭 일 줄: 누른 칸마다 농부가 뛰어가서 그 자리에서 일한다 (차례대로). quiet: 쓸어서 고른 칸 (안내를 덜 띄운다).
-   * 칸 하나 = 섬 그림 기준 발 자리 (칸 가운데 아래쪽).
-   */
-  const jobs = useRef<{ i: number; quiet: boolean }[]>([])
-  const plotFeet = (i: number) => {
-    const c = i % cols
-    const r = Math.floor(i / cols)
-    return { x: 240 + (-fieldW / 2 + c * (TILE_W + GAP) + TILE_W / 2) / PX, y: 135 + (-FIELD_UP + r * (TILE_H + GAP) + TILE_H * 0.8) / PX }
-  }
-  const runJobs = () => {
-    const job = jobs.current[0]
-    if (!job) return
-    const p = plotFeet(job.i)
-    walkTo(p.x, p.y, {
-      direct: true,
-      onArrive: () => {
-        if (jobs.current[0] !== job) return
-        jobs.current.shift()
-        actRef.current(job.i, job.quiet)
-        runJobs()
-      },
-    })
-  }
-  const queuePlot = (i: number, quiet: boolean) => {
-    if (jobs.current.some((j) => j.i === i)) return
-    jobs.current.push({ i, quiet })
-    if (jobs.current.length === 1) runJobs()
-  }
   const visited = useRef(new Set<number>())
   /** 이번 드래그에서 실제로 일한 칸 수. 할 일이 없던 칸은 세지 않는다. */
   const worked = useRef(0)
@@ -430,8 +393,7 @@ export default function GameScreen() {
     }
     if (worked.current >= slots) return
     visited.current.add(i)
-    worked.current += 1
-    queuePlot(i, !first)
+    if (actRef.current(i, !first)) worked.current += 1
   }
   /** 첫 칸은 두 번째 손가락(확대)이 오지 않는지 잠깐 보고 일한다. 움직이거나 떼면 바로 일한다. */
   const firstTouch = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null)
@@ -577,7 +539,7 @@ export default function GameScreen() {
         ) : (
         <>
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <Farmyard theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onHouse={() => setHomeOpen(true)} onLetter={() => setLetterOpen(true)} letterRoyal={Boolean(castle.letter)} letterCount={g.extras.mail.filter((m) => !m.read).length + (castle.letter ? 1 : 0)} farmer={false} />
+          <Farmyard theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onHouse={() => setHomeOpen(true)} onLetter={() => setLetterOpen(true)} letterRoyal={Boolean(castle.letter)} letterCount={g.extras.mail.filter((m) => !m.read).length + (castle.letter ? 1 : 0)} />
         </View>
 
         {/* 밭 */}
@@ -618,10 +580,6 @@ export default function GameScreen() {
               accessibilityLabel="드래그 농사 영역"
             />
           )}
-        </View>
-        {/* 농부는 밭 위를 걸어 다니며 일하니 밭보다 위층. 밭 칸이 눌려야 하니 농부는 눌리지 않는다. */}
-        <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <Walker cx={cx} cy={cy} skin={g.extras.skin} route={ROUTES.farm} ghost />
         </View>
 
         {/* 나비는 밭 위로 날아다닌다 (배경 층에 두면 밭 칸 밑으로 지나간다). 풀밭 생물도 같은 층. */}

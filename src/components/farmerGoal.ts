@@ -1,15 +1,11 @@
-// 농부 움직임을 밖에서 부리는 곳: 땅 · 밭 · 호수 · 팻말을 누르면 그쪽으로 뛰어가고 (walkTo), 도착하면 할 일을 한다 (onArrive).
+// 농부를 밖에서 부리는 곳: 낚시터에 바로 세우고 (placeFarmer), 선 뒤에 할 일을 한다 (onArrive).
 // 낚시하는 동안은 제자리에 붙잡아 둔다 (hold). 농부가 멈춰 선 자리 (rest) 도 여기서 알린다. 좌표는 섬 그림(480×270) 기준.
 
 import { useSyncExternalStore } from 'react'
-import { PX } from '../theme'
 
 export type Face = 'left' | 'right'
-/**
- * direct: 길(갈림목) 대신 곧장 간다 (밭 칸처럼 탁 트인 곳). onArrive: 도착하면 할 일.
- * taken: 농부가 이 목표를 받았는지 (농부가 없는 섬이면 아무도 안 받으니 바로 도착한 셈 친다).
- */
-export type Goal = { x: number; y: number; face?: Face; direct?: boolean; onArrive?: () => void; n: number; taken?: boolean }
+/** onArrive: 선 뒤에 할 일. taken: 농부가 받았는지 (농부가 없으면 아무도 안 받으니 그냥 한다). */
+export type Goal = { x: number; y: number; face?: Face; onArrive?: () => void; n: number; taken?: boolean }
 
 let goal: Goal | null = null
 let hold = false
@@ -23,28 +19,16 @@ const subscribe = (f: () => void) => {
   }
 }
 
-/** 농부를 (x, y) 로 뛰어가게 한다. */
-export function walkTo(x: number, y: number, opts: { face?: Face; direct?: boolean; onArrive?: () => void } = {}) {
+/** 농부를 (x, y) 에 바로 세운다 (걷지 않는다). */
+export function placeFarmer(x: number, y: number, opts: { face?: Face; onArrive?: () => void } = {}) {
   const g: Goal = { x, y, ...opts, n: (goal?.n ?? 0) + 1 }
   goal = g
   emit()
-  // 받아 줄 농부가 없으면 (움직임 줄이기 · 농부 없는 섬) 바로 한다.
+  // 받아 줄 농부가 없으면 그냥 한다.
   if (opts.onArrive)
     setTimeout(() => {
       if (!g.taken && goal === g) opts.onArrive?.()
     }, 120)
-}
-
-/** 화면(섬 층) 좌표 → 섬 그림 좌표. 지금 섬의 한가운데 (cx, cy) 는 게임 화면이 알려 준다. */
-let frame = { cx: 0, cy: 0 }
-export const setFrame = (cx: number, cy: number) => {
-  frame = { cx, cy }
-}
-export const toArt = (x: number, y: number) => ({ x: 240 + (x - frame.cx) / PX, y: 135 + (y - frame.cy) / PX })
-/** 화면 좌표의 (x, y) 로 뛰어갔다가 then. */
-export function walkToScreen(x: number, y: number, then: () => void) {
-  const p = toArt(x, y)
-  walkTo(p.x, p.y, { onArrive: then })
 }
 
 /** 붙잡아 두면 농부가 제멋대로 돌아다니지 않는다. */

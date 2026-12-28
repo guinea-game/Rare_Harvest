@@ -1,4 +1,4 @@
-// 어장 낚싯대: 호수를 누르면 농부가 가장 가까운 낚시터 (부두 · 갈대 물가 · 바위 물가) 로 뛰어가 누른 곳에 찌를 던진다.
+// 어장 낚싯대: 호수를 누르면 농부가 가장 가까운 낚시터 (부두 · 갈대 물가 · 바위 물가) 에 서서 누른 곳에 찌를 던진다.
 // 날마다 한 곳은 물때가 좋다 (그 앞 물에 물방울이 보글보글, 글자는 없다).
 // 1) 기다림: 찌가 톡톡 입질로 속인다 (이때 당기면 놓친다). 2) 챔질: 찌가 "퐁!" 가라앉으면 바로 누른다.
 // 3) 줄다리기: 걸린 물고기가 이리저리 끌고 다닌다. 시간 안에 연타해서 끌어올린다. 4) 물고기가 물 밖으로 튀어 올라 손에 들어온다.
@@ -14,7 +14,7 @@ import { gradeRank } from '../game/data'
 import { ROD_FLOAT, type FarmGame, type RodBite } from '../game/useFarmGame'
 import { sfx } from '../sfx'
 import { PX, snap } from '../theme'
-import { holdFarmer, walkTo, type Face } from './farmerGoal'
+import { holdFarmer, placeFarmer, type Face } from './farmerGoal'
 import { FloatText } from './PlotTile'
 import Sprite from './Sprite'
 import T from './T'
@@ -222,7 +222,7 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
     }
   }
 
-  // 호수를 누르면: 누른 곳에서 가장 가까운 낚시터로 뛰어가 누른 곳에 던진다 (낚는 중이면 무시).
+  // 호수를 누르면: 누른 곳에서 가장 가까운 낚시터에 서서 누른 곳에 던진다 (낚는 중이면 무시).
   useEffect(() => {
     onLake = (x, y) => {
       if (now.current !== 'idle') return
@@ -231,7 +231,7 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
       // 발 쪽 물가가 아니라 바라보는 쪽 물에만 던진다.
       const ahead = (x - p.feet[0]) * (p.face === 'left' ? -1 : 1) > 8
       const to: [number, number] = ahead && Math.hypot(x - p.feet[0], y - p.feet[1]) <= REACH ? [Math.round(x), Math.round(y)] : p.bob
-      walkTo(p.feet[0], p.feet[1], { face: p.face, onArrive: () => cast(id, to) })
+      placeFarmer(p.feet[0], p.feet[1], { face: p.face, onArrive: () => cast(id, to) })
     }
     return () => {
       onLake = null

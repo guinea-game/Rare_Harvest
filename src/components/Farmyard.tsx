@@ -6,6 +6,7 @@ import { currentGoal, isHeld, setRest, takeGoal, useFarmerGoal } from './farmerG
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, {
+  cancelAnimation,
   Easing,
   interpolate,
   useAnimatedStyle,
@@ -59,24 +60,31 @@ function Heart({ pop, w }: { pop: SharedValue<number>; w: number }) {
 
 /** 농부가 걷는 빠르기 (설계 단위 / 초). */
 const WALK_SPEED = 34
-/** 누른 곳으로 갈 때는 뛰어간다 (답답하지 않게). */
-const RUN_SPEED = 170
 
 type Body = { x: SharedValue<number>; y: SharedValue<number>; left: SharedValue<number>; walking: SharedValue<number> }
 /** 한 구간 걷기 (같은 빠르기로 곧게). 다 걸으면 then. 돌려주는 값: 그때를 재는 시계. */
-function stride(b: Body, tx: number, ty: number, then: () => void, speed = WALK_SPEED) {
+function stride(b: Body, tx: number, ty: number, then: () => void) {
   const fx = b.x.value
   const fy = b.y.value
-  const ms = Math.max(speed > WALK_SPEED ? 60 : 200, ((Math.hypot(tx - fx, ty - fy) * PX) / speed) * 1000)
+  const ms = Math.max(200, ((Math.hypot(tx - fx, ty - fy) * PX) / WALK_SPEED) * 1000)
   if (tx !== fx) b.left.value = tx < fx ? 1 : 0
   b.walking.value = 1
   b.x.value = withTiming(tx, { duration: ms, easing: Easing.linear })
   b.y.value = withTiming(ty, { duration: ms, easing: Easing.linear })
   return setTimeout(then, ms)
 }
+/** 걷지 않고 그 자리에 바로 세운다. */
+function standAt(b: Body, x: number, y: number, face?: 'left' | 'right') {
+  cancelAnimation(b.x)
+  cancelAnimation(b.y)
+  b.x.value = x
+  b.y.value = y
+  b.walking.value = 0
+  if (face) b.left.value = face === 'left' ? 1 : 0
+}
 
 /** 섬 길(route)을 따라 갈림목마다 쉬며 일하다가, 이어진 길 하나를 골라 걸어가는 농부. */
-export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부', onPress, onLongPress, children, ghost }: {
+export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부', onPress, onLongPress, children }: {
   cx: number
   cy: number
   skin?: SkinId
@@ -91,8 +99,6 @@ export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부'
   onLongPress?: () => void
   /** 함께 움직이는 것 (말풍선 등). */
   children?: ReactNode
-  /** 눌리지 않게 (밭 위를 걷는 농부: 밑의 밭 칸이 눌려야 한다). */
-  ghost?: boolean
 }) {
   const gender = useGender()
   const H = tall * PX
@@ -104,15 +110,14 @@ export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부'
   const walking = useSharedValue(0)
   const left = useSharedValue(0)
   const restRef = useRef<(ms?: number) => void>(() => {})
-  const nearestRef = useRef<(px: number, py: number) => number>(() => 0)
 
-  // 농부만 땅을 누른 곳으로 걸어간다 (다른 사람은 sheet 가 있다).
+  // 농부만 낚시터에 세울 수 있다 (다른 사람은 sheet 가 있다).
   const farmer = !sheet
   const goal = useFarmerGoal()
   /** 지금 서 있는 갈림목 (갈림목 밖의 자리에 서 있으면 -1) · 방금 떠난 갈림목 · 다음 걸음 시계. */
   const nav = useRef({ at: 0, prev: -1, timer: undefined as ReturnType<typeof setTimeout> | undefined, seen: currentGoal()?.n ?? 0 })
-  const walk = (tx: number, ty: number, then: () => void, speed?: number) => {
-    nav.current.timer = stride({ x, y, left, walking }, tx, ty, then, speed)
+  const walk = (tx: number, ty: number, then: () => void) => {
+    nav.current.timer = stride({ x, y, left, walking }, tx, ty, then)
   }
 
   useEffect(() => {
@@ -154,65 +159,23 @@ export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부'
       n.timer = setTimeout(step, ms)
     }
     restRef.current = rest
-    nearestRef.current = nearest
     rest()
     return () => clearTimeout(n.timer)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route, reduce, x, y, walking, left, farmer])
 
-  // 땅을 눌렀다: 길(갈림목 사이)을 따라 누른 곳에서 가장 가까운 갈림목까지 걷고, 누른 곳이 그 가까이면 그 자리까지 간다.
+  // 낚시터에 세우기: 걷지 않고 그 자리에 바로 선다 (바라볼 쪽도 맞춘다). 한동안 그 자리에 머문다.
   useEffect(() => {
     const n = nav.current
     if (!farmer || !goal || goal.n === n.seen) return
     n.seen = goal.n
     takeGoal(goal)
-    // 움직임 줄이기: 걷지 않고 바로 한다.
-    if (reduce) return goal.onArrive?.()
     clearTimeout(n.timer)
-    const nearest = nearestRef.current
-    const start = n.at >= 0 ? n.at : nearest(x.value, y.value)
-    const end = nearest(goal.x, goal.y)
-    // 갈림목 사이 가장 짧은 길 (걸음 수).
-    const back = new Map<number, number>([[start, -1]])
-    const queue = [start]
-    while (queue.length) {
-      const a = queue.shift()!
-      if (a === end) break
-      for (const [p, q] of route.edges) {
-        const b = p === a ? q : q === a ? p : -1
-        if (b >= 0 && !back.has(b)) {
-          back.set(b, a)
-          queue.push(b)
-        }
-      }
-    }
-    const path: number[] = []
-    for (let k: number | undefined = back.has(end) ? end : start; k !== undefined && k >= 0; k = back.get(k)) path.unshift(k)
-    const last = path[path.length - 1]
-    const [lx, ly] = route.nodes[last]
-    const close = Math.hypot(goal.x - lx, goal.y - ly) <= 28
-    // 이미 갈림목 밖에 서 있으면 시작 갈림목부터 걷는다.
-    // direct: 탁 트인 곳 (밭) 은 곧장 간다.
-    const legs: [number, number, number][] = goal.direct ? [] : path.filter((k, i) => !(i === 0 && n.at === k)).map((k) => [route.nodes[k][0], route.nodes[k][1], k])
-    if (close || goal.direct) legs.push([Math.round(goal.x), Math.round(goal.y), -1])
-    setRest(null)
-    const next = (i: number) => {
-      if (i >= legs.length) {
-        if (goal.face) left.value = goal.face === 'left' ? 1 : 0
-        // 도착하면 할 일을 하고, 한동안 그 자리에 머문다.
-        restRef.current(9000)
-        return goal.onArrive?.()
-      }
-      const [tx, ty, k] = legs[i]
-      if (n.at >= 0) n.prev = n.at
-      walk(tx, ty, () => {
-        n.at = k
-        next(i + 1)
-      }, RUN_SPEED)
-    }
-    next(0)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [goal, farmer, reduce, route, x, y, left])
+    standAt({ x, y, left, walking }, goal.x, goal.y, goal.face)
+    n.at = -1
+    restRef.current(9000)
+    goal.onArrive?.()
+  }, [goal, farmer, x, y, left, walking])
 
   const move = useAnimatedStyle(() => ({
     // 발 높이가 아래일수록 앞에 그린다 (바위 · 나무 · 다른 사람과 겹칠 때).
@@ -230,7 +193,7 @@ export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부'
   })
 
   return (
-    <Animated.View pointerEvents={ghost ? 'none' : 'auto'} style={[{ position: 'absolute', left: 0, top: 0, width: FARMER_W, height: H }, move]}>
+    <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: FARMER_W, height: H }, move]}>
       <Pressable
         onPress={() => {
           poke()
@@ -386,9 +349,9 @@ const DECO_AT = [
 ]
 
 /** (cx, cy): 밭 한가운데. 배경은 여기에 맞춰 놓이고 남는 가장자리는 잘린다. */
-type Props = { /** 우체통: 왕실 편지가 있는지, 안 읽은 편지 수. */ letterRoyal?: boolean; letterCount?: number; rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 광장으로 가는 오른쪽 다리가 보이는지. */ plaza: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 집을 눌렀을 때 (훈장 진열장). */ onHouse?: () => void; /** 왕궁 작위 단계: 오를수록 집이 큰 집 · 저택 · 대저택으로 바뀐다 (배경 그림 자체가 바뀜). */ rank?: number; /** 우체통을 눌렀을 때 (편지함 창). */ onLetter?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void; /** 농장 테마 (집 · 마당 · 창고 · 게시판 그림). */ theme?: string; /** 농부를 여기서 그릴지 (게임 중엔 밭보다 위층에 따로 그린다). */ farmer?: boolean }
+type Props = { /** 우체통: 왕실 편지가 있는지, 안 읽은 편지 수. */ letterRoyal?: boolean; letterCount?: number; rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 광장으로 가는 오른쪽 다리가 보이는지. */ plaza: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 집을 눌렀을 때 (훈장 진열장). */ onHouse?: () => void; /** 왕궁 작위 단계: 오를수록 집이 큰 집 · 저택 · 대저택으로 바뀐다 (배경 그림 자체가 바뀜). */ rank?: number; /** 우체통을 눌렀을 때 (편지함 창). */ onLetter?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void; /** 농장 테마 (집 · 마당 · 창고 · 게시판 그림). */ theme?: string }
 
-export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, letterRoyal = false, letterCount = 0, onLetter, theme, farmer = true }: Props) {
+export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, letterRoyal = false, letterCount = 0, onLetter, theme }: Props) {
   const art = themeArt(theme)
   const { look } = useIsleLook()
   const [boardDown, setBoardDown] = useState(false)
@@ -421,7 +384,7 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
       {CHICKENS.slice(0, chickens).map((c) => (
         <Critter key={c.phase} {...c} cx={cx} cy={cy} />
       ))}
-      {farmer && <Walker cx={cx} cy={cy} skin={skin} route={ROUTES.farm} />}
+      <Walker cx={cx} cy={cy} skin={skin} route={ROUTES.farm} />
       {dog && <Critter {...PUPPY} strip={{ ...loops.dog, source: dogStrips[dog] }} cx={cx} cy={cy} />}
       {boardDot && <NewsDot style={{ left: board.left + BOARD_W - 10, top: board.top - 4, zIndex: 1000 }} />}
       {/* 농부나 동물이 앞을 지나가도 게시판이 눌리게 맨 위에 둔다. */}
