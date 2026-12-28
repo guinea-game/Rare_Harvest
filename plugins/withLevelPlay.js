@@ -26,13 +26,24 @@ module.exports = function withLevelPlay(config) {
   config = withDangerousMod(config, ['ios', (c) => {
     // RN 0.88 에서 없어진 옛 브리지 API (RCTBridge · RCTUIManager addUIBlock) 를 쓰는 네이티브 광고 (뷰 · 매니저 · 스타일 전부) 와
     // 배너 뷰 매니저는 iOS 에서 컴파일이 안 된다. 우리는 보상형 광고만 쓰므로 pod 에서 뺀다.
-    // 뷰 클래스는 React Native 가 이름으로 찾아서 (NSClassFromString) 빠져도 링크 에러가 나지 않는다.
+    // 뷰 클래스는 React Native 가 이름으로 찾아서 (NSClassFromString) 빠져도 링크 에러는 나지 않는다.
     const specDir = path.join(c.modRequest.projectRoot, 'node_modules', 'unity-levelplay-mediation')
     for (const name of fs.existsSync(specDir) ? fs.readdirSync(specDir).filter((n) => n.endsWith('.podspec')) : []) {
       const spec = path.join(specDir, name)
       const text = fs.readFileSync(spec, 'utf8')
       if (!text.includes('exclude_files')) {
         fs.writeFileSync(spec, text.replace(/(\s*s\.source_files\s*=.*\n)/, `$1  s.exclude_files = ['ios/LevelPlayNativeAd*.mm', 'ios/LevelPlayBannerAdViewManager.mm']\n`))
+      }
+    }
+    // 단, 새 구조 RN 은 앱을 켤 때 codegen 이 만든 컴포넌트 목록 (RCTThirdPartyComponentsProvider) 에
+    // NSClassFromString(@"LevelPlayNativeAdView") 를 넣는데, 클래스가 빠져 nil 이 되면 그 자리에서 앱이 죽는다.
+    // 배너 · 네이티브 광고 뷰는 쓰지 않으니 컴포넌트 목록에서도 뺀다 (pod install 의 codegen 이 이 package.json 을 읽는다).
+    const pkgFile = path.join(specDir, 'package.json')
+    if (fs.existsSync(pkgFile)) {
+      const pkg = JSON.parse(fs.readFileSync(pkgFile, 'utf8'))
+      if (pkg.codegenConfig?.ios?.componentProvider) {
+        delete pkg.codegenConfig.ios.componentProvider
+        fs.writeFileSync(pkgFile, JSON.stringify(pkg, null, 2) + '\n')
       }
     }
     const file = path.join(c.modRequest.platformProjectRoot, 'Podfile')
