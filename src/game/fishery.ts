@@ -115,3 +115,6 @@ export function rodFish(season: string, rnd: () => number = Math.random, magicBo
   const rest = plain.filter((f) => f !== ripe)
   return rest[Math.floor(rnd() * rest.length)]
 }
+/** 걸린 뒤 줄다리기: 끌어올리는 데 필요한 연타 수와 버틸 시간 (ms). 좋은 등급일수록 힘이 세다. */
+export const fightTaps = (rank: number) => 4 + Math.min(10, rank)
+export const fightMs = (rank: number) => 2600 + Math.min(10, rank) * 180
