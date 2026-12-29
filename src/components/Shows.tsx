@@ -95,7 +95,7 @@ function Sparkle({ i, t, w, h, color }: { i: number; t: ReturnType<typeof useSha
  * 3 신화: + 작물 둘레를 도는 반짝이, 후광 맥박.
  * 4 천계 · 태초 · 럭키 · 히든: + 무지개로 바뀌는 배경, 하늘에서 쏟아지는 반짝이 별, 더 큰 작물 · 글씨.
  */
-const SPOT = {
+export const SPOT = {
   rays: require('../../assets/pixel/spot_rays.png'),
   rays2: require('../../assets/pixel/spot_rays2.png'),
   ring: require('../../assets/pixel/spot_ring.png'),
@@ -186,7 +186,7 @@ function RareSpotlight({ id, w, h }: { id: RareId; w: number; h: number }) {
   )
 }
 /** 도트 테두리 글씨: 진한 색 글씨를 사방 (여덟 방향) 으로 한 칸씩 밀어 깔고 그 위에 본 글씨. */
-function Outlined({ size, color, children }: { size: number; color: string; children: string }) {
+export function Outlined({ size, color, children }: { size: number; color: string; children: string }) {
   const o = Math.max(2, Math.round(size / 14))
   return (
     <View>

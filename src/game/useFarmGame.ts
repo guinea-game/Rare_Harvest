@@ -185,7 +185,8 @@ export const ROD_FLOAT = 480
 export type FishShadow = { fish: FishId; grade: Grade }
 export type RodBite = FishShadow & { /** 챔질 여유 (ms) · 물고기 힘 · 감는 힘 (배수) · 물때 좋은 낚시터인지. */ window: number; pull: number; reel: number; hot: boolean }
 
-export type Float = { id: number; idx: number; text: string; rare?: boolean; fx?: EffectName }
+/** fresh: 처음 거둔 종류 (도감에 새로 오른 일반 등급) — 빛살과 테두리 글씨로 조금 더 크게. */
+export type Float = { id: number; idx: number; text: string; rare?: boolean; fx?: EffectName; fresh?: boolean }
 
 const START_LOG: LogEntry[] = [
   { id: 2, day: 1, who: '', npc: 'hero', mood: 'cold', text: NPCS.hero.lines.cold[0], kind: 'rumor' },
@@ -397,12 +398,12 @@ export function useFarmGame() {
     } else flash('기력이 부족해요. 기력 바를 누르면 광고를 보고 채울 수 있어요.')
   }
 
-  const float = (idx: number, text: string, fx?: EffectName, rare?: boolean) => {
+  const float = (idx: number, text: string, fx?: EffectName, rare?: boolean, fresh?: boolean) => {
     const id = ++uid.current
     const s = fx && FX_SFX[fx]
     if (s) sfx(s)
-    setFloats((f) => [...f, { id, idx, text, rare, fx }])
-    later(() => setFloats((f) => f.filter((x) => x.id !== id)), 1400)
+    setFloats((f) => [...f, { id, idx, text, rare, fx, fresh }])
+    later(() => setFloats((f) => f.filter((x) => x.id !== id)), fresh ? 1800 : 1400)
   }
 
   /** 희귀 작물 연출이 떠 있는 동안 (그동안 나온 다른 희귀 작물은 번쩍임만). */
@@ -548,9 +549,16 @@ export function useFarmGame() {
   /**
    * 작물마다 거둔 횟수를 센다 (과일은 딴 개수). 히든 품종의 수(777 · 3220)의 배수를 넘을 때마다 그 작물의 히든 품종을 하나씩 준다.
    */
-  const countGrown = (crop: ProduceId, n: number, idx: number) => {
+  /** common: 이번에 거둔 것 중 제일 좋은 게 일반 등급 (처음 거둔 종류면 '새 종류!' 를 띄운다. 희귀 이상은 희귀 연출이 대신한다). */
+  const countGrown = (crop: ProduceId, n: number, idx: number, common = false) => {
     const before = extras.grown[crop] ?? 0
     const after = before + n
+    if (before === 0 && common) {
+      later(() => {
+        sfx('reward')
+        float(idx, `새 종류! ${PRODUCE[crop].name}`, undefined, false, true)
+      }, 250)
+    }
     setExtras((x) => ({ ...x, grown: { ...x.grown, [crop]: (x.grown[crop] ?? 0) + n } }))
     for (const t of HIDDEN_TIERS) {
       const times = Math.floor(after / t.at) - Math.floor(before / t.at)
@@ -833,7 +841,7 @@ export function useFarmGame() {
       const floor = plot.star || plot.rich ? 1 : 0
       // 소원 분수 축복을 받고 심은 작물은 희귀 · 전설 · 신화 중 하나 (셋 중 하나 같은 확률).
       const grade = (plot.blessed ? ([3, 4, 5] as const)[Math.floor(Math.random() * 3)] : plot.bent ? floor : Math.max(floor, rollGrade(crop, harvests, extras.grown[crop] ?? 0, undefined, boost * (plot.rich ? FERT_PLUS_BOOST : 1), level))) as Grade
-      countGrown(crop, 1, idx)
+      countGrown(crop, 1, idx, grade === 0)
       // 일반 · 고급 · 최상급은 창고로 (장터에서 판매)
       // 모든 등급이 창고로 간다 (고급 이상은 도감에도 기록).
       // 금 낫은 가끔 일반 작물을 하나 더 거둔다.
@@ -1576,7 +1584,7 @@ export function useFarmGame() {
     setOrchard({ trees: trees.map((x, i) => (i === slot ? next : x)) })
     setHarvests((h) => h + 1)
     gainXp(XP.harvest)
-    countGrown(t.fruit, 1, TREE_FLOAT + slot)
+    countGrown(t.fruit, 1, TREE_FLOAT + slot, grade === 0)
     // 좋은 바구니는 가끔 일반 열매 하나를 더 담는다.
     const more = extra('basket') ? 1 : 0
     setInventory((inv) => {
@@ -1617,7 +1625,7 @@ export function useFarmGame() {
     setHarvests((h) => h + 1)
     gainXp(XP.harvest)
     grades.sort((a, b) => gradeRank(b) - gradeRank(a))
-    countGrown(crop, grades.length, idx)
+    countGrown(crop, grades.length, idx, grades[0] === 0)
     setInventory((inv) => {
       const row = { ...inv[crop] }
       for (const gr of grades) row[gr]++

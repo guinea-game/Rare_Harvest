@@ -10,6 +10,7 @@ import { PX, snap } from '../theme'
 import { Effect, PixelStrip } from './PixelStrip'
 import Sprite, { Icon } from './Sprite'
 import T from './T'
+import { Outlined, SPOT } from './Shows'
 
 /** 타일 원본 36×22px. 일곱 칸이 섬 가운데 빈 잔디에 들어가는 크기. */
 export const TILE_W = 36 * PX
@@ -57,7 +58,34 @@ export function CropSprite({ crop, growth, index }: { crop: CropId; growth: numb
   )
 }
 
+/** 처음 거둔 종류: 작은 도트 빛살이 한 번 터지고, 테두리 글씨 '새 종류! 이름' 이 떠오른다. */
+function FreshText({ f }: { f: Float }) {
+  const p = useSharedValue(0)
+  useEffect(() => {
+    p.value = withTiming(1, { duration: 1700, easing: Easing.linear })
+  }, [p])
+  const burst = useAnimatedStyle(() => ({ opacity: p.value < 0.5 ? 0.9 - p.value * 1.6 : 0 }))
+  const a = useAnimatedStyle(() => {
+    const pop = p.value < 0.12 ? 0.6 + (p.value / 0.12) * 0.5 : 1.1 - Math.min(0.1, (p.value - 0.12) * 0.4)
+    return { opacity: p.value < 0.85 ? 1 : Math.max(0, (1 - p.value) / 0.15), transform: [{ translateY: -snap(10 + 30 * Math.min(1, p.value * 1.4)) }, { scale: pop }] }
+  })
+  return (
+    <>
+      <Animated.View pointerEvents="none" style={[styles.freshBurst, burst]}>
+        <PixelStrip source={SPOT.rays} frames={8} fps={16} w={80} h={80} loop tint="#ffe27a" />
+      </Animated.View>
+      <Animated.View pointerEvents="none" style={[styles.floatWrap, { zIndex: 5 }, a]}>
+        <Outlined size={14} color="#ffe27a">{f.text}</Outlined>
+      </Animated.View>
+    </>
+  )
+}
+
 export function FloatText({ f }: { f: Float }) {
+  if (f.fresh) return <FreshText f={f} />
+  return <PlainFloat f={f} />
+}
+function PlainFloat({ f }: { f: Float }) {
   const p = useSharedValue(0)
   useEffect(() => {
     p.value = withTiming(1, { duration: 1000, easing: Easing.out(Easing.quad) })
@@ -188,6 +216,7 @@ export function PlotFloats({ floats }: { floats: Float[] }) {
 export default memo(PlotTile)
 
 const styles = StyleSheet.create({
+  freshBurst: { position: 'absolute', left: '50%', top: '50%', marginLeft: -80, marginTop: -100, width: 160, height: 160 },
   plot: { width: TILE_W, height: TILE_H },
   pressed: { transform: [{ translateY: -PX }] },
   bent: { transformOrigin: 'bottom', transform: [{ rotate: '24deg' }] },
