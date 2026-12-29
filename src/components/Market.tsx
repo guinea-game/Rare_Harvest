@@ -2,7 +2,7 @@
 
 import { Breeze } from './Breeze'
 import { Crowd } from './IsleFolk'
-import { Above } from './Above'
+import { Above, WorldHost } from './Above'
 import { Bubble, useTalk } from './Talk'
 import { personName } from '../game/people'
 import type { PersonId } from '../game/friends'
@@ -109,6 +109,7 @@ export function Market({ g, scene, cx, cy, disabled, onOpen, gilded, onFriend }:
         </View>
       </Pressable>
       <Walker cx={cx} cy={cy} route={ROUTES.market} skin={g.extras.skin} />
+      <WorldHost />
       <Crowd island="market" g={g} cx={cx} cy={cy} onFriend={onFriend} />
       {m.regular && (
         <Pressable onPress={() => onOpen({ kind: 'regular' })} accessibilityRole="button" accessibilityLabel="단골 손님 주문" style={{ zIndex: 1000, position: 'absolute', left: bench.left - FOLK_W / 2, top: bench.top - FOLK_H, width: FOLK_W, height: FOLK_H }}>

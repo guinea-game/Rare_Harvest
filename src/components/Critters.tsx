@@ -4,13 +4,14 @@
 // 좌표는 섬 그림(480×270) 기준. 땅에 사는 것은 밭을 비켜 섬 양옆 풀밭과 밭 아래 풀에만 앉는다.
 
 import { Image } from 'expo-image'
-import { useEffect } from 'react'
+import { createContext, useContext, useEffect } from 'react'
 import { View } from 'react-native'
 import Animated, { Easing, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withSequence, withTiming, type SharedValue } from 'react-native-reanimated'
 import type { Look } from '../assets'
 import { PX, snap } from '../theme'
 import { useDuskGlow } from './Dusk'
 import { useLoop } from './useLoop'
+import { InWorld } from './Above'
 
 const SHEETS = {
   dragonflyBlue: { src: require('../../assets/pixel/dragonfly_blue.png'), w: 15, h: 7, n: 2 },
@@ -33,18 +34,21 @@ const pickOther = <T,>(a: readonly T[], not: T) => {
 
 /** 띠 그림에서 frame 번째 칸만 보여 준다. 발(아래 가운데)이 (x, y) 에 오고, flip 이면 왼쪽을 본다. */
 function Body({ sheet, x, y, frame, flip, lift }: { sheet: Sheet; x: Num; y: Num; frame: Num; flip?: Num; lift?: Num }) {
+  const { ox, oy } = useContext(Origin)
   const { w, h, n, src } = sheet
   const at = useAnimatedStyle(() => ({
     zIndex: Math.round(y.value),
-    transform: [{ translateX: snap(x.value * PX - (w * PX) / 2) }, { translateY: snap((y.value - h - (lift?.value ?? 0)) * PX) }, { scaleX: flip?.value ? -1 : 1 }],
+    transform: [{ translateX: snap(ox + x.value * PX - (w * PX) / 2) }, { translateY: snap(oy + (y.value - h - (lift?.value ?? 0)) * PX) }, { scaleX: flip?.value ? -1 : 1 }],
   }))
   const strip = useAnimatedStyle(() => ({ transform: [{ translateX: -Math.round(frame.value) * w * PX }] }))
   return (
-    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: w * PX, height: h * PX, overflow: 'hidden' }, at]}>
-      <Animated.View style={[{ width: w * PX * n, height: h * PX }, strip]}>
-        <Image source={src} contentFit="fill" style={{ width: '100%', height: '100%' }} />
+    <InWorld>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: w * PX, height: h * PX, overflow: 'hidden' }, at]}>
+        <Animated.View style={[{ width: w * PX * n, height: h * PX }, strip]}>
+          <Image source={src} contentFit="fill" style={{ width: '100%', height: '100%' }} />
+        </Animated.View>
       </Animated.View>
-    </Animated.View>
+    </InWorld>
   )
 }
 
@@ -168,6 +172,7 @@ function Snail({ from, to, y: y0, ms, phase }: { from: number; to: number; y: nu
 
 /** 반딧불이: 해 질 녘에만 켜진다. 천천히 떠다니며 깜빡인다. */
 function Firefly({ x: x0, y: y0, ms, phase, glow }: { x: number; y: number; ms: number; phase: number; glow: SharedValue<number> }) {
+  const { ox, oy } = useContext(Origin)
   const t = useLoop(ms, true)
   const blink = useLoop(2300 + ms / 10, true)
   const s = useAnimatedStyle(() => {
@@ -175,7 +180,7 @@ function Firefly({ x: x0, y: y0, ms, phase, glow }: { x: number; y: number; ms: 
     const on = Math.max(0, Math.sin((blink.value + phase) * Math.PI * 2))
     return {
       opacity: Math.max(0, glow.value * 1.6 - 0.6) * on,
-      transform: [{ translateX: snap((x0 + Math.sin(p) * 10) * PX) }, { translateY: snap((y0 + Math.sin(p * 2) * 6) * PX) }],
+      transform: [{ translateX: snap(ox + (x0 + Math.sin(p) * 10) * PX) }, { translateY: snap(oy + (y0 + Math.sin(p * 2) * 6) * PX) }],
     }
   })
   return (
@@ -197,8 +202,19 @@ function Fireflies() {
   return FLIES.map(([x, y], i) => <Firefly key={i} x={x} y={y} ms={5200 + i * 700} phase={i * 0.37} glow={glow} />)
 }
 
-export function Critters({ scene, rain }: { scene: Look; rain: boolean }) {
-  if (useReducedMotion()) return null
+/** 섬 그림 (0, 0) 이 화면 어디인지: 월드 층 (섬 전체 좌표) 에 그리니 더해 준다. */
+const Origin = createContext({ ox: 0, oy: 0 })
+
+export function Critters({ scene, rain, ox = 0, oy = 0 }: { scene: Look; rain: boolean; ox?: number; oy?: number }) {
+  const reduce = useReducedMotion()
+  if (reduce) return null
+  return (
+    <Origin.Provider value={{ ox, oy }}>
+      <Kinds scene={scene} rain={rain} />
+    </Origin.Provider>
+  )
+}
+function Kinds({ scene, rain }: { scene: Look; rain: boolean }) {
   // 계절마다 두 종류, 한 마리씩만 (많으면 정신없다).
   if (scene === 'winter') return <Jumper sheet={SHEETS.hare} spots={LEFT} start={1} how={HARE} />
   if (rain) return <Snail from={382} to={420} y={184} ms={90000} phase={0} />

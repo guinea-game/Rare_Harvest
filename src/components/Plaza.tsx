@@ -1,7 +1,7 @@
 import { Breeze } from './Breeze'
 import type { ReactNode } from 'react'
 import { met } from '../game/crowd'
-import { Above } from './Above'
+import { Above, WorldHost } from './Above'
 import { FOLK_LEVEL, PLAZA_SHOP_LEVEL } from '../game/world'
 import { Image } from 'expo-image'
 import { personLine } from '../game/people'
@@ -210,6 +210,7 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
         <Breeze island="plaza" scene={scene} rain={rain} />
       </View>
       <Walker cx={cx} cy={cy} route={ROUTES.plaza} skin={skin} />
+      <WorldHost />
       {BUILDINGS.map((b) => {
         const need = PLAZA_SHOP_LEVEL[b.id]
         const shut = level < need

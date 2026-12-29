@@ -1,5 +1,6 @@
 // 동료 마을섬: 요리사의 주방 · 포션 공방 · 레시피 서재 · 동료 집. 요리사와 연구가가 마을을 걸어 다닌다.
 
+import { WorldHost } from './Above'
 import { Breeze } from './Breeze'
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
@@ -125,6 +126,7 @@ export function Village({ g, scene, cx, cy, disabled, onOpen }: { g: FarmGame; s
         )
       })}
       <Walker cx={cx} cy={cy} route={ROUTES.village} skin={g.extras.skin} />
+      <WorldHost />
       <Pal g={g} who="cook" cx={cx} cy={cy} start={4} onOpen={onOpen} />
       {v.alchemist.here && <Pal g={g} who="alchemist" cx={cx} cy={cy} start={5} onOpen={onOpen} />}
     </View>

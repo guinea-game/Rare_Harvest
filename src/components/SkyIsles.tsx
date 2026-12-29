@@ -1,7 +1,7 @@
 import { Breeze } from './Breeze'
 import { Crowd } from './IsleFolk'
 import { met } from '../game/crowd'
-import { Above } from './Above'
+import { Above, WorldHost } from './Above'
 import { useEffect } from 'react'
 import { GuardRelief } from './Guards'
 import { Bubble, useTalk } from './Talk'
@@ -109,6 +109,7 @@ export function Mill({ g, scene, cx, cy, disabled, onMachine, onFriend }: { onFr
       </View>
       {theme === 'west' ? <PixelStrip {...sails.day} fps={storm ? 12 : 5} loop style={{ position: 'absolute', left: hub.left, top: hub.top }} /> : <PixelStrip {...waterwheel.day} fps={storm ? 10 : 4} loop style={{ position: 'absolute', left: wheel.left, top: wheel.top }} />}
       <Walker cx={cx} cy={cy} route={ROUTES.mill} skin={g.extras.skin} />
+      <WorldHost />
       <Crowd island="mill" g={g} cx={cx} cy={cy} onFriend={onFriend} />
       {MACHINE_IDS.map((m, i) => {
         const p = at(cx, cy, ...MACH_AT[i])
@@ -273,6 +274,7 @@ export function Castle({ g, scene, cx, cy, disabled, onDecree, onFriend }: { g: 
       </View>
       <Gate g={g} cx={cx} cy={cy} onFriend={onFriend} />
       <Walker cx={cx} cy={cy} route={ROUTES.castle} skin={g.extras.skin} />
+      <WorldHost />
       <GuardRelief cx={cx} cy={cy} />
       {/* 왕자는 늘 정원을 돌아다니고, 왕과 여왕은 날마다 각각 20% 확률로 나온다. */}
       {(['king', 'queen', 'prince'] as const).filter((who) => met(who, g.fame) && (who === 'prince' || dayRoll(g.day, who === 'king' ? 1 : 2) < ROYAL_WALK_CHANCE)).map((who, k) => (

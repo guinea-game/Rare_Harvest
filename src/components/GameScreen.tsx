@@ -2,7 +2,7 @@ import { CloudShadows } from './Breeze'
 import { FestivalBanner, FestivalModal, Fireworks } from './Festival'
 import { festivalOn } from '../game/festival'
 import { Crowd } from './IsleFolk'
-import { AboveHost, AboveProvider } from './Above'
+import { AboveHost, AboveProvider, WorldProvider } from './Above'
 import { Image } from 'expo-image'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AppState, BackHandler, StyleSheet, View, type GestureResponderEvent, type HostInstance } from 'react-native'
@@ -19,7 +19,7 @@ import { useFarmGame, type Float } from '../game/useFarmGame'
 import { PLACES, seenIsles } from '../game/world'
 import { loadLastPlace, saveLastPlace } from '../game/lastPlace'
 import { SeenIsles } from './seen'
-import { BG_H, CASTLE_UP, PX, colors, snap } from '../theme'
+import { BG_H, BG_W, CASTLE_UP, PX, colors, snap } from '../theme'
 import { usePan } from '../usePan'
 import { useStage } from '../useStage'
 import Dim from './Dim'
@@ -474,6 +474,7 @@ export default function GameScreen() {
         <SlideIn key={here} from={side * w} skip={!moved}>
         <IsleLookProvider value={isleCtx}>
         <AboveProvider>
+        <WorldProvider>
         {here === 'plaza' ? (
           <>
             <Plaza rain={g.rain} scene={scene} cx={cx} cy={cy} skin={g.extras.skin} onOpen={setTab} level={g.level} onLocked={g.flash} fishery={fishery.open} season={g.season} coins={g.coins} burst={g.wishBurst} aura={g.wishAura} wishPrice={g.wishPrice} onWish={g.wish} weather={g.weather} errand={g.extras.errand} heard={heard} onErrand={() => setErrandOpen(true)} onFriend={(id, line) => setFriend({ id, line })} friends={g.extras.friends} onTell={g.tellLine} castle={castle.open} balloon={seen.castle} rank={rank} rankTitle={RANKS[rank].title} farmerName={g.extras.profile?.name} call={callOf(g.extras.profile)} honor={g.extras.medals.length ? medalOf(g.extras.medals[g.extras.medals.length - 1]).name : undefined} onBalloon={() => (castle.open ? go('castle') : setCastleAsk(true))}  fame={g.festival ? Infinity : g.fame}>
@@ -588,9 +589,8 @@ export default function GameScreen() {
             <Butterflies />
           </View>
         )}
-        <View style={backdropFrame(cx, cy)} pointerEvents="none">
-          <Critters scene={look} rain={g.rain} />
-        </View>
+        {/* 풀밭 생물은 농장 월드 층에서 사람 · 창고와 함께 발 위치로 앞뒤가 정해진다. */}
+        <Critters scene={look} rain={g.rain} ox={cx - BG_W / 2} oy={cy - BG_H / 2} />
 
         {/* 팻말과 손님은 드래그 층보다 위에 있어야 눌린다. */}
         <View style={StyleSheet.absoluteFill} pointerEvents={menuOpen ? 'none' : 'box-none'}>
@@ -608,6 +608,7 @@ export default function GameScreen() {
         <CloudShadows frame={backdropFrame(cx, cy)} rain={g.rain} />
         {/* 말풍선은 모든 층 위. */}
         <AboveHost />
+        </WorldProvider>
         </AboveProvider>
         </IsleLookProvider>
         </SlideIn>

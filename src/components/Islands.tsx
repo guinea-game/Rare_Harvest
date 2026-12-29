@@ -1,4 +1,5 @@
 import { Breeze } from './Breeze'
+import { WorldHost } from './Above'
 import { useEffect, useState } from 'react'
 import { Crowd, Fisher, Miners } from './IsleFolk'
 import type { PersonId } from '../game/friends'
@@ -68,6 +69,7 @@ export function Fishery({ g, scene, cx, cy, disabled, onBag, onFriend }: { onFri
       <Fisher g={g} cx={cx} cy={cy} onFriend={onFriend} />
       <Crowd island="fishery" g={g} cx={cx} cy={cy} onFriend={onFriend} />
       <Walker cx={cx} cy={cy} route={ROUTES.fishery} skin={g.extras.skin} />
+      <WorldHost />
       <Rod g={g} cx={cx} cy={cy} />
       {g.extras.event?.kind === 'goldfish' && <View style={[StyleSheet.absoluteFill, { zIndex: 1000 }]} pointerEvents="box-none"><Goldfish cx={cx} cy={cy} onPress={g.catchGoldfish} /></View>}
     </View>
@@ -133,6 +135,7 @@ export function Mine({ g, scene, cx, cy, disabled, onBag, onFriend }: { onFriend
       <Miners g={g} cx={cx} cy={cy} onFriend={onFriend} />
       <Crowd island="mine" g={g} cx={cx} cy={cy} onFriend={onFriend} />
       <Walker cx={cx} cy={cy} route={ROUTES.mine} skin={g.extras.skin} />
+      <WorldHost />
       {rocks.map((rock, i) => {
         const p = at(cx, cy, ...ROCK_AT[i])
         return (
@@ -262,6 +265,7 @@ export function Ranch({ g, scene, cx, cy, disabled, onBag, onBuy, onPen, onFrien
       </View>
       <IsleBarn cx={cx} cy={cy} x={285} bottom={88} scene={scene} onPress={onBag} />
       <Crowd island="ranch" g={g} cx={cx} cy={cy} onFriend={onFriend} />
+      <WorldHost />
       <Pressable onPress={g.feed} hitSlop={8} accessibilityRole="button" accessibilityLabel={`여물통, 건초 ${hay}개`} style={[styles.trough, { left: trough.left - 70, top: trough.top - 26 }]}>
         <View style={[styles.tag, { backgroundColor: hungry ? '#b8902a' : 'rgba(58,32,34,0.85)' }]}>
           <Sprite name="hay" size={16} />

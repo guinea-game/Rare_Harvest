@@ -1,8 +1,8 @@
 import { Breeze } from './Breeze'
-import { Above } from './Above'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useGender } from '../game/look'
 import { currentGoal, isHeld, setRest, takeGoal, useFarmerGoal } from './farmerGoal'
+import { Above, InWorld, WorldHost } from './Above'
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, {
@@ -193,6 +193,8 @@ export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부'
   })
 
   return (
+    // 월드 층에서 창고 · 나무 · 바위와 발 위치로 앞뒤가 정해진다 (zIndex 는 move 에서).
+    <InWorld>
     <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: FARMER_W, height: H }, move]}>
       <Pressable
         onPress={() => {
@@ -217,6 +219,7 @@ export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부'
       {/* 말풍선은 섬 맨 위 층에 그려 무엇에도 가리지 않게 한다. */}
       <Above style={[{ width: FARMER_W, height: H }, move]}>{children}</Above>
     </Animated.View>
+    </InWorld>
   )
 }
 
@@ -248,7 +251,7 @@ function Critter({ strip, label, from, to, up, ms, phase, cx, cy }: Beat & { cx:
     return { transform: [{ translateX: -(idle ? 2 + tick : tick) * w }] }
   })
   return (
-    <Animated.View style={[{ position: 'absolute', left: snap(cx - w / 2), top: cy - up - h, width: w, height: h }, move]}>
+    <Animated.View style={[{ position: 'absolute', left: snap(cx - w / 2), top: cy - up - h, width: w, height: h, zIndex: Math.round(135 - up / PX) }, move]}>
       <Pressable onPress={poke} hitSlop={10} accessibilityLabel={label} style={StyleSheet.absoluteFill}>
         <View style={styles.shadow} />
         <Animated.View style={[{ width: w, height: h, overflow: 'hidden' }, face]}>
@@ -303,7 +306,7 @@ function Barn({ scene, style, source }: { scene: Scene; style: StyleProp<ViewSty
 export function IsleBarn({ cx, cy, x, bottom, scene, onPress }: { cx: number; cy: number; x: number; bottom: number; scene: Scene; onPress: () => void }) {
   const [down, setDown] = useState(false)
   const { theme } = useIsleLook()
-  const box = { position: 'absolute', left: cx + (x - 240) * PX - BARN_W / 2, top: cy + (bottom - 135) * PX - BARN_H, width: BARN_W, height: BARN_H } as const
+  const box = { position: 'absolute', left: cx + (x - 240) * PX - BARN_W / 2, top: cy + (bottom - 135) * PX - BARN_H, width: BARN_W, height: BARN_H, zIndex: bottom } as const
   return (
     <>
       <Barn scene={scene} source={themeArt(theme).barn[scene]} style={[box, down && { transform: [{ translateY: 2 }] }]} />
@@ -321,7 +324,7 @@ function Mailbox({ cx, cy, state, count, onPress }: { cx: number; cy: number; st
   const box = { position: 'absolute', left: cx + (MAILBOX.x - 240) * PX - MAILBOX.w / 2, top: cy + (MAILBOX.bottom - 135) * PX - MAILBOX.h, width: MAILBOX.w, height: MAILBOX.h } as const
   return (
     <>
-      <View style={[box, { overflow: 'hidden' }, down && { transform: [{ translateY: 2 }] }]} pointerEvents="none">
+      <View style={[box, { overflow: 'hidden', zIndex: MAILBOX.bottom }, down && { transform: [{ translateY: 2 }] }]} pointerEvents="none">
         <Image source={MAILBOX.src} contentFit="fill" style={{ width: MAILBOX.w * 3, height: MAILBOX.h, marginLeft: -state * MAILBOX.w }} />
       </View>
       <Pressable onPress={onPress} onPressIn={() => setDown(true)} onPressOut={() => setDown(false)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`우체통${count ? `, 새 편지 ${count}통` : ''}`} style={[box, styles.top]}>
@@ -357,8 +360,9 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
   const { look } = useIsleLook()
   const [boardDown, setBoardDown] = useState(false)
   const [barnDown, setBarnDown] = useState(false)
-  const barn = { position: 'absolute', left: cx + BARN_X - BARN_W / 2, top: cy - BARN_UP - BARN_H, width: BARN_W, height: BARN_H } as const
-  const board = { position: 'absolute', left: cx + BOARD_X - BOARD_W / 2, top: cy - BOARD_UP - BOARD_H, width: BOARD_W, height: BOARD_H } as const
+  // 밑동 y (섬 그림 기준) 를 zIndex 로: 사람이 창고 · 게시판 뒤로 지나가면 가려진다.
+  const barn = { position: 'absolute', left: cx + BARN_X - BARN_W / 2, top: cy - BARN_UP - BARN_H, width: BARN_W, height: BARN_H, zIndex: Math.round(135 - BARN_UP / PX) } as const
+  const board = { position: 'absolute', left: cx + BOARD_X - BOARD_W / 2, top: cy - BOARD_UP - BOARD_H, width: BOARD_W, height: BOARD_H, zIndex: Math.round(135 - BOARD_UP / PX) } as const
   const loaded = useRef(new Set<string>())
   const onLoad = (layer: string) => {
     loaded.current.add(layer)
@@ -381,11 +385,12 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
       </View>
       <Barn scene={scene} source={art.barn[scene]} style={[barn, barnDown && { transform: [{ translateY: 2 }] }]} />
       <Board crops={boardCrops} source={art.board} style={[board, boardDown && { transform: [{ translateY: 2 }] }]} />
-      {decoSlots.map((id, i) => id && <Sprite key={i} name={id} style={{ position: 'absolute', left: cx + DECO_AT[i][0] - 24, top: cy + DECO_AT[i][1] - 48 }} />)}
+      {decoSlots.map((id, i) => id && <Sprite key={i} name={id} style={{ position: 'absolute', left: cx + DECO_AT[i][0] - 24, top: cy + DECO_AT[i][1] - 48, zIndex: Math.round(135 + DECO_AT[i][1] / PX) }} />)}
       {CHICKENS.slice(0, chickens).map((c) => (
         <Critter key={c.phase} {...c} cx={cx} cy={cy} />
       ))}
       <Walker cx={cx} cy={cy} skin={skin} route={ROUTES.farm} />
+      <WorldHost />
       {dog && <Critter {...PUPPY} strip={{ ...loops.dog, source: dogStrips[dog] }} cx={cx} cy={cy} />}
       {boardDot && <NewsDot style={{ left: board.left + BOARD_W - 10, top: board.top - 4, zIndex: 1000 }} />}
       {/* 농부나 동물이 앞을 지나가도 게시판이 눌리게 맨 위에 둔다. */}

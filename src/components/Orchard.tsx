@@ -1,4 +1,5 @@
 import { Breeze, Sway } from './Breeze'
+import { WorldHost } from './Above'
 import { sfx } from '../sfx'
 import { Crowd } from './IsleFolk'
 import type { PersonId } from '../game/friends'
@@ -335,9 +336,6 @@ export function Orchard({ g, scene, cx, cy, disabled, tool, onBag, onExpand, loc
         <Breeze island="orchard" scene={scene} rain={g.rain} />
         {!g.rain && scene !== 'winter' && <Butterflies />}
       </View>
-      <IsleBarn cx={cx} cy={cy} x={202} bottom={80} scene={scene} onPress={onBag} />
-      <Walker cx={cx} cy={cy} route={ROUTES.orchard} skin={g.extras.skin} />
-      <Crowd island="orchard" g={g} cx={cx} cy={cy} onFriend={onFriend} />
       {/*
         나무 층. 드래그 농사가 열려 있으면 나무를 누른 터치를 이 층이 먼저 가로채(capture) 쓸고 지나간 나무에 지금 도구를 쓴다.
         나무가 아닌 곳(다음 자리 늘리기 · 빈 땅)은 가로채지 않아서 그대로 누르거나 섬을 끌 수 있다.
@@ -352,12 +350,17 @@ export function Orchard({ g, scene, cx, cy, disabled, tool, onBag, onExpand, loc
         onResponderGrant={onDragStart}
         onResponderMove={onDragMove}
       >
-      {/* 뒷줄부터 그려서 앞줄 나무가 뒷줄을 가린다. */}
+      {/* 창고 · 사람도 나무와 같은 층에서 밑동 (발) y 로 앞뒤가 정해진다: 나무 앞을 지나가면 사람이 앞에, 뒤로 지나가면 나무에 가려진다. */}
+      <IsleBarn cx={cx} cy={cy} x={202} bottom={80} scene={scene} onPress={onBag} />
+      <Walker cx={cx} cy={cy} route={ROUTES.orchard} skin={g.extras.skin} />
+      <Crowd island="orchard" g={g} cx={cx} cy={cy} onFriend={onFriend} />
+      <WorldHost />
+      {/* 나무마다 zIndex = 밑동 y (앞줄 나무가 뒷줄을 가린다). */}
       {g.extras.orchard.trees
         .map((tree, i) => ({ tree, i }))
         .sort((a, b) => slotAt(a.i)[1] - slotAt(b.i)[1])
         .map(({ tree, i }) => (
-          <View key={i} style={{ position: 'absolute', left: cx + slotAt(i)[0] - TREE_W / 2, top: cy + slotAt(i)[1] - FOOT }} pointerEvents="box-none">
+          <View key={i} style={{ position: 'absolute', left: cx + slotAt(i)[0] - TREE_W / 2, top: cy + slotAt(i)[1] - FOOT, zIndex: Math.round(135 + slotAt(i)[1] / PX) }} pointerEvents="box-none">
             <TreeSlot tree={tree} grass={g.extras.orchard.grass?.includes(i)} index={i} season={g.season} floats={g.floats.filter((f) => f.idx === TREE_FLOAT + i)} onPress={() => press(i)} />
           </View>
         ))}
