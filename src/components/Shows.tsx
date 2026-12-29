@@ -191,9 +191,10 @@ function Outlined({ size, color, children }: { size: number; color: string; chil
   return (
     <View>
       {[[-o, 0], [o, 0], [0, -o], [0, o], [-o, -o], [o, -o], [-o, o], [o, o], [o, o * 2]].map(([dx, dy], i) => (
-        <T key={i} bold style={{ position: 'absolute', left: dx, top: dy, fontSize: size, color: INK }}>{children}</T>
+        // 본 글씨와 같은 폭 (left · right 를 같이 밀어서) 으로 한 줄에 깔아야 줄바꿈이 어긋나지 않는다.
+        <T key={i} bold numberOfLines={1} style={{ position: 'absolute', left: dx, right: -dx, top: dy, fontSize: size, color: INK, textAlign: 'center' }}>{children}</T>
       ))}
-      <T bold style={{ fontSize: size, color }}>{children}</T>
+      <T bold numberOfLines={1} style={{ fontSize: size, color, textAlign: 'center' }}>{children}</T>
     </View>
   )
 }
