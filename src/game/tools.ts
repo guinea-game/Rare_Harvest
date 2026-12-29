@@ -58,10 +58,10 @@ export const ISLE_TOOLS: Record<IsleToolId, { label: string; isle: 'mine' | 'fis
   rod: {
     label: '낚싯대', isle: 'fishery', sprite: 'rod_tool', work: '던지기', more: '한 마리 더',
     tiers: [
-      { cost: 4, price: 0 },
-      { cost: 3, price: 800, window: 90, power: 0.15, luck: 1.15 },
-      { cost: 3, price: 2500, window: 180, power: 0.3, luck: 1.3, bonus: 0.1 },
-      { cost: 2, price: 6000, window: 280, power: 0.45, luck: 1.5, bonus: 0.2 },
+      { cost: 6, price: 0 },
+      { cost: 5, price: 800, window: 90, power: 0.15, luck: 1.15 },
+      { cost: 4, price: 2500, window: 180, power: 0.3, luck: 1.3, bonus: 0.1 },
+      { cost: 3, price: 6000, window: 280, power: 0.45, luck: 1.5, bonus: 0.2 },
     ],
   },
   basket: {

@@ -6,30 +6,31 @@ export type FishId =
   | 'goldfish' | 'catfish' | 'eel' | 'puffer' | 'seahorse' | 'jellyfish' | 'octopus' | 'ray' | 'angler' | 'sunfish' | 'shark' | 'mermaid'
 
 /**
+ * price: 한 마리 값 (낚싯대 한 번에 한 마리라 밭 작물과 기력당 벌이가 비슷하게 맞췄다).
  * season: 제철 (그 철엔 세 배 잘 문다, 다른 철엔 반만). 빈 칸이면 철을 안 탄다.
  * weight: 얼마나 잘 무는지 (흔함 10 · 가끔 4 · 드묾 1.5). power: 걸렸을 때 힘 (큰 놈일수록 세다).
  */
 type Info = { name: string; price: number; season: string; weight: number; power?: number; ripe: FishRareId; top: FishRareId; rare: FishRareId; legend: FishRareId; magic?: boolean }
 const F = (name: string, price: number, season: string, weight: number, ids: [FishRareId, FishRareId, FishRareId, FishRareId], o: { power?: number; magic?: boolean } = {}): Info => ({ name, price, season, weight, ripe: ids[0], top: ids[1], rare: ids[2], legend: ids[3], ...o })
 export const FISH: Record<FishId, Info> = {
-  carp: F('붕어', 12, '봄', 10, ['carp_ripe', 'carp_top', 'sakura_carp', 'dragon_carp']),
-  trout: F('송어', 16, '여름', 10, ['trout_ripe', 'trout_top', 'falls_trout', 'moon_trout']),
-  salmon: F('연어', 18, '가을', 10, ['salmon_ripe', 'salmon_top', 'maple_salmon', 'gold_salmon']),
-  smelt: F('빙어', 10, '겨울', 10, ['smelt_ripe', 'smelt_top', 'aurora_smelt', 'star_smelt']),
-  goldfish: F('금붕어', 14, '봄', 10, ['goldfish_ripe', 'goldfish_top', 'veil_goldfish', 'phoenix_goldfish']),
-  catfish: F('메기', 20, '여름', 10, ['catfish_ripe', 'catfish_top', 'thunder_catfish', 'king_catfish'], { power: 1.15 }),
-  eel: F('장어', 26, '가을', 10, ['eel_ripe', 'eel_top', 'spark_eel', 'dragon_eel'], { power: 1.1 }),
-  puffer: F('복어', 24, '겨울', 10, ['puffer_ripe', 'puffer_top', 'balloon_puffer', 'moon_puffer']),
-  seahorse: F('해마', 28, '봄', 4, ['seahorse_ripe', 'seahorse_top', 'coral_seahorse', 'sea_knight']),
-  jellyfish: F('해파리', 22, '여름', 4, ['jellyfish_ripe', 'jellyfish_top', 'lantern_jelly', 'galaxy_jelly']),
-  octopus: F('문어', 34, '', 4, ['octopus_ripe', 'octopus_top', 'ink_master', 'kraken_baby'], { power: 1.2 }),
-  ray: F('가오리', 40, '', 4, ['ray_ripe', 'ray_top', 'night_ray', 'sky_ray'], { power: 1.25 }),
-  angler: F('아귀', 50, '겨울', 1.5, ['angler_ripe', 'angler_top', 'lamp_angler', 'abyss_angler'], { power: 1.3 }),
-  sunfish: F('개복치', 55, '', 1.5, ['sunfish_ripe', 'sunfish_top', 'sun_sunfish', 'saint_sunfish'], { power: 0.8 }),
-  shark: F('상어', 90, '', 1.5, ['shark_ripe', 'shark_top', 'hammer_shark', 'megalodon'], { power: 1.5 }),
-  merfish: F('비늘 물고기', 60, '', 1, ['merfish_ripe', 'merfish_top', 'siren_fish', 'mermaid_fish'], { magic: true }),
-  seadrake: F('바다뱀 새끼', 80, '', 1, ['seadrake_ripe', 'seadrake_top', 'storm_drake', 'leviathan'], { magic: true, power: 1.3 }),
-  mermaid: F('인어', 150, '', 0.6, ['mermaid_ripe', 'mermaid_top', 'pearl_mermaid', 'sea_queen'], { magic: true, power: 1.2 }),
+  carp: F('붕어', 7, '봄', 10, ['carp_ripe', 'carp_top', 'sakura_carp', 'dragon_carp']),
+  trout: F('송어', 9, '여름', 10, ['trout_ripe', 'trout_top', 'falls_trout', 'moon_trout']),
+  salmon: F('연어', 10, '가을', 10, ['salmon_ripe', 'salmon_top', 'maple_salmon', 'gold_salmon']),
+  smelt: F('빙어', 6, '겨울', 10, ['smelt_ripe', 'smelt_top', 'aurora_smelt', 'star_smelt']),
+  goldfish: F('금붕어', 8, '봄', 10, ['goldfish_ripe', 'goldfish_top', 'veil_goldfish', 'phoenix_goldfish']),
+  catfish: F('메기', 11, '여름', 10, ['catfish_ripe', 'catfish_top', 'thunder_catfish', 'king_catfish'], { power: 1.15 }),
+  eel: F('장어', 14, '가을', 10, ['eel_ripe', 'eel_top', 'spark_eel', 'dragon_eel'], { power: 1.1 }),
+  puffer: F('복어', 13, '겨울', 10, ['puffer_ripe', 'puffer_top', 'balloon_puffer', 'moon_puffer']),
+  seahorse: F('해마', 16, '봄', 4, ['seahorse_ripe', 'seahorse_top', 'coral_seahorse', 'sea_knight']),
+  jellyfish: F('해파리', 13, '여름', 4, ['jellyfish_ripe', 'jellyfish_top', 'lantern_jelly', 'galaxy_jelly']),
+  octopus: F('문어', 20, '', 4, ['octopus_ripe', 'octopus_top', 'ink_master', 'kraken_baby'], { power: 1.2 }),
+  ray: F('가오리', 24, '', 4, ['ray_ripe', 'ray_top', 'night_ray', 'sky_ray'], { power: 1.25 }),
+  angler: F('아귀', 32, '겨울', 1.5, ['angler_ripe', 'angler_top', 'lamp_angler', 'abyss_angler'], { power: 1.3 }),
+  sunfish: F('개복치', 34, '', 1.5, ['sunfish_ripe', 'sunfish_top', 'sun_sunfish', 'saint_sunfish'], { power: 0.8 }),
+  shark: F('상어', 55, '', 1.5, ['shark_ripe', 'shark_top', 'hammer_shark', 'megalodon'], { power: 1.5 }),
+  merfish: F('비늘 물고기', 40, '', 1, ['merfish_ripe', 'merfish_top', 'siren_fish', 'mermaid_fish'], { magic: true }),
+  seadrake: F('바다뱀 새끼', 50, '', 1, ['seadrake_ripe', 'seadrake_top', 'storm_drake', 'leviathan'], { magic: true, power: 1.3 }),
+  mermaid: F('인어', 90, '', 0.6, ['mermaid_ripe', 'mermaid_top', 'pearl_mermaid', 'sea_queen'], { magic: true, power: 1.2 }),
 }
 export const FISH_IDS = Object.keys(FISH) as FishId[]
 const MAGIC = FISH_IDS.filter((f) => FISH[f].magic)

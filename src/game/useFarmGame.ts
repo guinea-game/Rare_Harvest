@@ -2029,7 +2029,7 @@ export function useFarmGame() {
     const gst = extras.villa.guest
     if (!gst || gst.day !== day) return null
     const comfort = villaComfort(extras.villa)
-    const gold = Math.round((60 + comfort * 1.5) * villaPerk.guestGift / 10) * 10
+    const gold = Math.round((40 + comfort * 0.6) * villaPerk.guestGift / 10) * 10
     const seat = gst.seat ? extras.villa.placed.find((p) => p.id === gst.seat) : undefined
     const lines = (seat && GUEST_LINES[seat.furn]) || GUEST_PLAIN
     const text = pick(lines)
