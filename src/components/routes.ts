@@ -52,7 +52,14 @@ const YARD: Route = {
   ],
 }
 
+/** 별장섬: 가구를 놓는 잔디밭은 비우고 양옆 가장자리만 걷는다. */
+const VILLA: Route = {
+  nodes: [[84, 128], [96, 160], [396, 128], [384, 160]],
+  edges: [[0, 1], [2, 3]],
+}
+
 export const ROUTES: Record<Island, Route> = {
+  villa: VILLA,
   farm: FARM,
   orchard: RING,
   ranch: RING,

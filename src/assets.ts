@@ -409,6 +409,28 @@ export const sprites: Record<SpriteName, number> = {
   bait_shiny: require('../assets/pixel/bait_shiny.png'),
   bait_worm: require('../assets/pixel/bait_worm.png'),
   carp: require('../assets/pixel/carp.png'),
+  furn_arch: require('../assets/pixel/furn_arch.png'),
+  furn_basket: require('../assets/pixel/furn_basket.png'),
+  furn_bench: require('../assets/pixel/furn_bench.png'),
+  furn_bush: require('../assets/pixel/furn_bush.png'),
+  furn_cabin: require('../assets/pixel/furn_cabin.png'),
+  furn_campfire: require('../assets/pixel/furn_campfire.png'),
+  furn_chair: require('../assets/pixel/furn_chair.png'),
+  furn_fence: require('../assets/pixel/furn_fence.png'),
+  furn_flowerbed: require('../assets/pixel/furn_flowerbed.png'),
+  furn_fountain: require('../assets/pixel/furn_fountain.png'),
+  furn_gazebo: require('../assets/pixel/furn_gazebo.png'),
+  furn_hammock: require('../assets/pixel/furn_hammock.png'),
+  furn_lamp: require('../assets/pixel/furn_lamp.png'),
+  furn_mat: require('../assets/pixel/furn_mat.png'),
+  furn_parasol: require('../assets/pixel/furn_parasol.png'),
+  furn_path: require('../assets/pixel/furn_path.png'),
+  furn_pond: require('../assets/pixel/furn_pond.png'),
+  furn_statue: require('../assets/pixel/furn_statue.png'),
+  furn_swing: require('../assets/pixel/furn_swing.png'),
+  furn_table: require('../assets/pixel/furn_table.png'),
+  furn_tree: require('../assets/pixel/furn_tree.png'),
+  furn_tub: require('../assets/pixel/furn_tub.png'),
   abyss_angler: require('../assets/pixel/abyss_angler.png'),
   angler: require('../assets/pixel/angler.png'),
   angler_bond: require('../assets/pixel/angler_bond.png'),
@@ -880,7 +902,7 @@ export const deck = {
   plain: { day: require('../assets/pixel/deck.png'), night: require('../assets/pixel/deck_night.png') },
   winter: { day: require('../assets/pixel/deck_winter.png'), night: require('../assets/pixel/deck_winter_night.png') },
 }
-export type Island = 'ranch' | 'orchard' | 'farm' | 'plaza' | 'fishery' | 'mine' | 'mill' | 'castle' | 'village' | 'market'
+export type Island = 'ranch' | 'orchard' | 'farm' | 'plaza' | 'fishery' | 'mine' | 'mill' | 'castle' | 'village' | 'market' | 'villa'
 /** 하늘섬 지도: 바탕 260×140px (섬 없음), 섬 36×32px (fog: 아직 못 가는 섬의 잉크 그림), 현재 위치 핀 9×13px. */
 export const worldMap = require('../assets/pixel/worldmap.png')
 export const mapPin = require('../assets/pixel/map_pin.png')
@@ -895,6 +917,7 @@ export const mapIsles = {
   mill: { on: require('../assets/pixel/map_mill.png'), fog: require('../assets/pixel/map_mill_fog.png') },
   village: { on: require('../assets/pixel/map_village.png'), fog: require('../assets/pixel/map_village_fog.png') },
   market: { on: require('../assets/pixel/map_market.png'), fog: require('../assets/pixel/map_market_fog.png') },
+  villa: { on: require('../assets/pixel/map_villa.png'), fog: require('../assets/pixel/map_villa_fog.png') },
 } as const
 /** 섬 안쪽에 덧대는 다리 61×46px (과수원 왼쪽 → 목장, 광장 오른쪽 → 어장). */
 export const bridgeIn = {
@@ -948,6 +971,13 @@ export const villageScenes = {
   spring: { front: require('../assets/pixel/village_front_spring.webp'), night: require('../assets/pixel/village_night_spring.webp') },
   autumn: { front: require('../assets/pixel/village_front_autumn.webp'), night: require('../assets/pixel/village_night_autumn.webp') },
   winter: { front: require('../assets/pixel/village_front_winter.webp'), night: require('../assets/pixel/village_night_winter.webp') },
+}
+/** 별장섬 (tools/pixel-art/villa.py): 빈 잔디밭 섬. */
+export const villaScenes = {
+  green: { front: require('../assets/pixel/villa_front.webp'), night: require('../assets/pixel/villa_night.webp') },
+  spring: { front: require('../assets/pixel/villa_front_spring.webp'), night: require('../assets/pixel/villa_night_spring.webp') },
+  autumn: { front: require('../assets/pixel/villa_front_autumn.webp'), night: require('../assets/pixel/villa_night_autumn.webp') },
+  winter: { front: require('../assets/pixel/villa_front_winter.webp'), night: require('../assets/pixel/villa_night_winter.webp') },
 }
 export const marketScenes = {
   green: { front: require('../assets/pixel/market_front.webp'), night: require('../assets/pixel/market_night.webp') },
@@ -1020,7 +1050,7 @@ export const plazaScenes = {
 type IsleArt = { front: number; night: number }
 /** 한 섬의 계절 그림. 봄이 없으면 여름 그림을 쓴다. */
 export type IsleSeasons = Record<Scene, IsleArt> & { spring?: IsleArt }
-const WEST_ISLES: Record<Exclude<Island, 'farm'>, IsleSeasons> = { orchard: orchardScenes, plaza: plazaScenes, ranch: ranchScenes, fishery: fisheryScenes, mine: mineScenes, mill: millScenes, castle: castleScenes, village: villageScenes, market: marketScenes }
+const WEST_ISLES: Record<Exclude<Island, 'farm'>, IsleSeasons> = { orchard: orchardScenes, plaza: plazaScenes, ranch: ranchScenes, fishery: fisheryScenes, mine: mineScenes, mill: millScenes, castle: castleScenes, village: villageScenes, market: marketScenes, villa: villaScenes }
 /** 테마마다 다시 그린 섬 (농장은 farmTheme 의 집 단계). 아직 안 그린 섬은 기본(서양) 그림. */
 const THEMED_ISLES = THEMED_ISLES_GEN as Partial<Record<ThemeId, Partial<Record<Exclude<Island, 'farm'>, IsleSeasons>>>>
 /** 이 테마 · 집 단계에서 섬의 계절 그림. */
