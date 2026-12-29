@@ -44,13 +44,68 @@ for y in range(y0, y1):
         elif dy_up is not None and dy_up < 3:
             g[y, x] = LIGHT
         else:
-            v = max((1 - math.hypot(x - bx, (y - by) * 1.6) / br) for bx, by, br in blobs)
-            if v > 0 and v * 1.4 > (BAYER[y % 4][x % 4] + 0.5) / 16:
+            # 깎은 잔디 줄무늬: 칸 (24px) 하나 건너 밝은 띠, 경계는 바둑판 점으로 살짝 흐린다.
+            band = ((x - 120) // 24) % 2
+            edge = abs(((x - 120) % 24) - 12) / 12
+            light = band == 0 and edge < 0.92 or (band == 1 and edge > 0.95 and BAYER[y % 4][x % 4] < 6)
+            if light:
                 g[y, x] = LIGHT
-            elif rnd.random() < 0.02:
+            elif rnd.random() < 0.015:
                 g[y, x] = DARK
             else:
                 g[y, x] = GRASS
+
+
+# ---------- 꾸밈: 뒤쪽 생울타리 · 앞쪽 꽃 줄 · 다리에서 들어오는 징검돌 · 뒤 모서리 나무 ----------
+HEDGE, HEDGE_D, HEDGE_L = (78, 150, 64), (52, 112, 50), (120, 190, 86)
+INK = (74, 42, 44)
+FLOWERS = [(255, 138, 180), (255, 225, 74), (138, 200, 255), (255, 255, 255), (232, 64, 96)]
+
+
+def rim_y(x):
+    return CY - RY * math.sqrt(max(0.0, 1 - ((x + 0.5 - CX) / RX) ** 2))
+
+
+def blob(cx0, cy0, rx, ry, base, dark, light):
+    for yy in range(int(cy0 - ry) - 1, int(cy0 + ry) + 2):
+        for xx in range(int(cx0 - rx) - 1, int(cx0 + rx) + 2):
+            d = ((xx + 0.5 - cx0) / rx) ** 2 + ((yy + 0.5 - cy0) / ry) ** 2
+            if d <= 1:
+                g[yy, xx] = light if (yy < cy0 - ry * 0.3 and xx < cx0) else dark if yy > cy0 + ry * 0.35 else base
+            elif d <= 1.35 and g[yy, xx].tolist() != list(base):
+                g[yy, xx] = INK if d <= 1.2 else g[yy, xx]
+
+
+# 생울타리: 뒤 테두리를 따라 둥근 덤불을 겹쳐 늘어놓고 꽃을 박는다.
+for x in range(124, 360, 9):
+    yb = rim_y(x) + 7
+    blob(x, yb, 6.5, 5, HEDGE, HEDGE_D, HEDGE_L)
+for x in range(128, 356, 7):
+    yb = rim_y(x) + 5 + rnd.uniform(-2, 2)
+    g[int(yb), x] = FLOWERS[rnd.randrange(len(FLOWERS))]
+# 뒤 모서리 나무 둘 (잔디밭 칸 바깥).
+for tx in (116, 362):
+    ty = int(rim_y(tx) + 22)
+    for yy in range(ty - 4, ty + 6):
+        for xx in range(tx - 2, tx + 2):
+            g[yy, xx] = (138, 90, 48) if xx < tx + 1 else (106, 66, 38)
+    blob(tx, ty - 12, 11, 10, (74, 168, 74), (52, 126, 56), (122, 208, 106))
+# 앞 테두리 꽃 줄: 잔디 타원 아래쪽 가장자리를 따라.
+for x in range(130, 352, 5):
+    yb = CY + RY * math.sqrt(max(0.0, 1 - ((x + 0.5 - CX) / RX) ** 2)) - 3
+    c = FLOWERS[(x // 5) % len(FLOWERS)]
+    g[int(yb), x] = c
+    g[int(yb) - 1, x] = c
+    g[int(yb), x + 1] = (90, 160, 70)
+# 징검돌: 왼쪽 다리 끝에서 잔디밭으로.
+for i, (sx, sy) in enumerate(((70, 132), (82, 135), (94, 132), (106, 136))):
+    for yy in range(sy - 2, sy + 3):
+        for xx in range(sx - 4, sx + 5):
+            d = ((xx - sx) / 4.5) ** 2 + ((yy - sy) / 2.6) ** 2
+            if d <= 1:
+                g[yy, xx] = (232, 224, 208) if yy < sy - 0.5 else (200, 192, 176)
+            elif d <= 1.5:
+                g[yy, xx] = (120, 112, 100)
 
 seasons.H = 270
 land = Land(g, None, pockets=((0, 120, 61, 141),))

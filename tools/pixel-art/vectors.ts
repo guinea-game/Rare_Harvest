@@ -2009,6 +2009,144 @@ const furnFence = svg(`
   <path d="M6 44 L94 44 M6 70 L94 70" stroke="${INK}" stroke-width="12"/><path d="M6 44 L94 44 M6 70 L94 70" stroke="${WOOD_L}" stroke-width="6"/>
   ${[16, 50, 84].map((x) => `<path d="M${x - 6} 26 L${x} 18 L${x + 6} 26 L${x + 6} 92 L${x - 6} 92Z" fill="${WOOD_L}" stroke="${INK}" stroke-width="3.5"/>`).join('')}`)
 
+const furnTent = svg(`
+  <path d="M6 92 L50 14 L94 92Z" fill="#f08a3a" stroke="${INK}" stroke-width="4"/>
+  <path d="M50 14 L74 92 L94 92Z" fill="#c86a2a"/>
+  <path d="M38 92 L50 54 L62 92Z" fill="#4a2a20" stroke="${INK}" stroke-width="3"/>
+  <path d="M50 14 L50 6 M50 6 L60 10 L50 13" fill="#ffe14a" stroke="${INK}" stroke-width="2.5"/>
+  <path d="M2 94 L98 94" stroke="${INK}" stroke-width="3"/>`)
+const furnCampChair = svg(`
+  <path d="M24 30 L76 30 L72 60 L28 60Z" fill="#3a9ae8" stroke="${INK}" stroke-width="4"/>
+  <path d="M30 40 L70 40" stroke="#7ac0f8" stroke-width="4"/>
+  <path d="M18 60 L82 60 L76 72 L24 72Z" fill="#2a7ac8" stroke="${INK}" stroke-width="4"/>
+  <path d="M24 72 L40 94 M76 72 L60 94 M40 72 L24 94 M60 72 L76 94" stroke="#4a4a54" stroke-width="4"/>`)
+const furnGrill = svg(`
+  <path d="M14 40 L86 40 C86 66 14 66 14 40Z" fill="#3a3a44" stroke="${INK}" stroke-width="4"/>
+  <path d="M18 38 L82 38" stroke="#c8c8d0" stroke-width="4"/>
+  <path d="M28 34 C34 26 40 30 42 34 M54 34 C60 24 68 28 70 34" fill="none" stroke="#e8503c" stroke-width="5"/>
+  <path d="M30 60 L22 94 M70 60 L78 94 M50 62 L50 94" stroke="#4a4a54" stroke-width="4"/>
+  <path d="M40 22 C36 14 44 12 40 4 M60 22 C56 14 64 12 60 4" fill="none" stroke="#ffffff" stroke-width="3"/>`)
+const furnLights = svg(`
+  <path d="M8 24 L14 24 L14 96 L8 96Z M86 24 L92 24 L92 96 L86 96Z" fill="${WOOD_D}" stroke="${INK}" stroke-width="3"/>
+  <path d="M14 30 C40 56 60 56 86 30" fill="none" stroke="${INK}" stroke-width="2.5"/>
+  ${[[22, 38, '#ff5a5a'], [34, 46, '#ffe14a'], [46, 50, '#5ad85a'], [58, 50, '#3ab8ff'], [70, 46, '#ff6ad8'], [80, 38, '#ffb02e']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="5" fill="${c}" stroke="${INK}" stroke-width="2"/>`).join('')}`)
+const furnSlide = svg(`
+  <path d="M10 94 L10 26 L30 26 L30 94" fill="none" stroke="${INK}" stroke-width="8"/><path d="M10 94 L10 26 L30 26 L30 94" fill="none" stroke="#e8503c" stroke-width="4"/>
+  <path d="M12 40 L28 40 M12 56 L28 56 M12 72 L28 72" stroke="#e8503c" stroke-width="4"/>
+  <path d="M30 26 C60 30 70 80 96 88 L90 96 C62 86 56 40 30 38Z" fill="#ffd23a" stroke="${INK}" stroke-width="4"/>`)
+const furnSeesaw = svg(`
+  <path d="M40 94 L50 62 L60 94Z" fill="#e8503c" stroke="${INK}" stroke-width="4"/>
+  <path d="M4 74 L96 50 L98 58 L6 82Z" fill="#3ab8ff" stroke="${INK}" stroke-width="4"/>
+  <path d="M14 70 L14 60 M86 54 L86 44" stroke="#4a4a54" stroke-width="5"/>`)
+const furnSandbox = svg(`
+  <path d="M6 50 L94 50 L94 92 L6 92Z" fill="${WOOD_L}" stroke="${INK}" stroke-width="4"/>
+  <path d="M14 56 L86 56 L86 84 L14 84Z" fill="#f0d898"/>
+  <path d="M30 76 C30 62 46 62 46 76Z" fill="#e8c878" stroke="${INK}" stroke-width="2.5"/>
+  <path d="M64 62 L72 74 L60 76Z" fill="#e8503c" stroke="${INK}" stroke-width="2.5"/><path d="M68 66 L76 58" stroke="#4a4a54" stroke-width="3"/>`)
+const furnPool = svg(`
+  <path d="M6 40 L94 40 L94 94 L6 94Z" fill="#e8e0d0" stroke="${INK}" stroke-width="4"/>
+  <path d="M14 48 L86 48 L86 86 L14 86Z" fill="#4ac8f0"/>
+  <path d="M20 60 C30 54 40 66 50 60 C60 54 70 66 80 60 M20 74 C30 68 40 80 50 74 C60 68 70 80 80 74" fill="none" stroke="#a8ecff" stroke-width="3"/>
+  <circle cx="66" cy="66" r="8" fill="#ff8ab4" stroke="${INK}" stroke-width="2.5"/><circle cx="66" cy="66" r="3" fill="#4ac8f0"/>
+  <path d="M84 30 L84 52 M92 30 L92 52 M84 38 L92 38 M84 46 L92 46" stroke="#c8c8d0" stroke-width="3"/>`)
+const furnBeachChair = svg(`
+  <path d="M10 70 L60 40 L66 48 L18 78Z" fill="#ffffff" stroke="${INK}" stroke-width="4"/>
+  <path d="M16 66 L60 40 L62 44 L18 70Z M24 72 L64 46" stroke="#e8503c" stroke-width="5"/>
+  <path d="M18 78 L92 78 L88 86 L16 86Z" fill="#ffffff" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M22 86 L22 96 M84 86 L84 96" stroke="${WOOD_D}" stroke-width="4"/>
+  <circle cx="84" cy="62" r="7" fill="#ffd23a" stroke="${INK}" stroke-width="2"/>`)
+const furnSurf = svg(`
+  <path d="M44 6 C64 20 64 80 50 96 C36 80 30 20 44 6Z" fill="#3ab8ff" stroke="${INK}" stroke-width="4"/>
+  <path d="M46 14 C54 30 54 70 48 88" fill="none" stroke="#ffffff" stroke-width="4"/>
+  <path d="M40 40 L58 44" stroke="#ffd23a" stroke-width="4"/>`)
+const furnSunflower = svg(`
+  <path d="M50 40 L50 94" stroke="#4a9a3a" stroke-width="6"/>
+  <path d="M50 70 C38 62 30 66 26 72 C34 76 44 74 50 70Z" fill="#5ab84a" stroke="${INK}" stroke-width="2.5"/>
+  ${Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; return `<ellipse cx="${50 + Math.cos(a) * 18}" cy="${30 + Math.sin(a) * 18}" rx="8" ry="5" transform="rotate(${(i * 36)} ${50 + Math.cos(a) * 18} ${30 + Math.sin(a) * 18})" fill="#ffd23a" stroke="${INK}" stroke-width="2"/>` }).join('')}
+  <circle cx="50" cy="30" r="12" fill="#7a4a20" stroke="${INK}" stroke-width="3"/>`)
+const furnTulips = svg(`
+  ${[[24, '#ff5a7a'], [50, '#ffe14a'], [76, '#c86af0']].map(([x, c]) => `<path d="M${x} 50 L${x} 92" stroke="#4a9a3a" stroke-width="5"/><path d="M${Number(x) - 10} 34 L${Number(x) - 10} 50 C${Number(x) - 10} 58 ${Number(x) + 10} 58 ${Number(x) + 10} 50 L${Number(x) + 10} 34 L${Number(x) + 5} 42 L${x} 34 L${Number(x) - 5} 42Z" fill="${c}" stroke="${INK}" stroke-width="3"/>`).join('')}
+  <path d="M10 92 L90 92" stroke="#7a5a3a" stroke-width="6"/>`)
+const furnMushroom = svg(`
+  <path d="M40 60 L60 60 L62 94 L38 94Z" fill="#fff4e0" stroke="${INK}" stroke-width="4"/>
+  <path d="M8 62 C8 20 92 20 92 62Z" fill="#e8403c" stroke="${INK}" stroke-width="4"/>
+  <circle cx="32" cy="42" r="7" fill="#ffffff"/><circle cx="58" cy="34" r="6" fill="#ffffff"/><circle cx="74" cy="50" r="5" fill="#ffffff"/>`)
+const furnStoneLantern = svg(`
+  <path d="M30 86 L70 86 L74 96 L26 96Z" fill="#a8a8a8" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M42 60 L58 60 L58 86 L42 86Z" fill="#b8b8b8" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M28 34 L72 34 L68 60 L32 60Z" fill="#c8c8c8" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M42 40 L58 40 L58 54 L42 54Z" fill="#ffe88a"/>
+  <path d="M18 34 L50 12 L82 34Z" fill="#9a9a9a" stroke="${INK}" stroke-width="3.5"/>`)
+const furnBirdhouse = svg(`
+  <path d="M46 56 L54 56 L54 96 L46 96Z" fill="${WOOD_D}" stroke="${INK}" stroke-width="3"/>
+  <path d="M24 30 L76 30 L76 62 L24 62Z" fill="#f4c070" stroke="${INK}" stroke-width="4"/>
+  <circle cx="50" cy="44" r="7" fill="#4a2a20"/>
+  <path d="M16 32 L50 8 L84 32Z" fill="#e8503c" stroke="${INK}" stroke-width="4"/>
+  <circle cx="70" cy="22" r="6" fill="#3ab8ff" stroke="${INK}" stroke-width="2"/>`)
+const furnBonsai = svg(`
+  <path d="M24 72 L76 72 L70 94 L30 94Z" fill="#5a8ae8" stroke="${INK}" stroke-width="4"/>
+  <path d="M50 72 C46 60 58 52 52 40" fill="none" stroke="${INK}" stroke-width="9"/><path d="M50 72 C46 60 58 52 52 40" fill="none" stroke="${WOOD_D}" stroke-width="5"/>
+  <ellipse cx="38" cy="38" rx="20" ry="12" fill="#4a9a4a" stroke="${INK}" stroke-width="3.5"/>
+  <ellipse cx="64" cy="30" rx="18" ry="11" fill="#5ab84a" stroke="${INK}" stroke-width="3.5"/>`)
+const furnCherry = svg(`
+  <path d="M44 56 L56 56 L58 96 L42 96Z" fill="${WOOD_D}" stroke="${INK}" stroke-width="4"/>
+  <circle cx="50" cy="34" r="32" fill="#ffb8d0" stroke="${INK}" stroke-width="4"/>
+  <path d="M28 24 C34 14 46 10 56 12" fill="none" stroke="#ffe0ea" stroke-width="6"/>
+  ${[[34, 40], [62, 30], [56, 50], [40, 22]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#ff7aa8"/>`).join('')}`)
+const furnMaple = svg(`
+  <path d="M44 56 L56 56 L58 96 L42 96Z" fill="${WOOD_D}" stroke="${INK}" stroke-width="4"/>
+  <circle cx="50" cy="34" r="32" fill="#e8603c" stroke="${INK}" stroke-width="4"/>
+  <path d="M28 24 C34 14 46 10 56 12" fill="none" stroke="#ffa060" stroke-width="6"/>
+  ${[[34, 40], [62, 30], [56, 50]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#ffd23a"/>`).join('')}`)
+const furnSnowman = svg(`
+  <circle cx="50" cy="70" r="24" fill="#ffffff" stroke="${INK}" stroke-width="4"/>
+  <circle cx="50" cy="34" r="17" fill="#ffffff" stroke="${INK}" stroke-width="4"/>
+  <path d="M34 22 L66 22 L62 10 L38 10Z" fill="#3a3a44" stroke="${INK}" stroke-width="3"/>
+  <path d="M50 38 L66 42 L50 42Z" fill="#ff8a2a"/>
+  <path d="M30 48 L70 48" stroke="#e8503c" stroke-width="6"/>
+  <circle cx="44" cy="32" r="2.5" fill="${INK}"/><circle cx="56" cy="32" r="2.5" fill="${INK}"/>`)
+const furnXmasTree = svg(`
+  <path d="M44 84 L56 84 L56 96 L44 96Z" fill="${WOOD_D}" stroke="${INK}" stroke-width="3"/>
+  <path d="M50 8 L80 50 L66 50 L88 84 L12 84 L34 50 L20 50Z" fill="#2a8a4a" stroke="${INK}" stroke-width="4"/>
+  ${[[40, 40, '#ff5a5a'], [60, 56, '#ffe14a'], [36, 70, '#3ab8ff'], [64, 74, '#ff6ad8'], [50, 60, '#ffffff']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="4" fill="${c}" stroke="${INK}" stroke-width="2"/>`).join('')}
+  <path d="M50 2 L54 10 L62 10 L56 15 L58 23 L50 18 L42 23 L44 15 L38 10 L46 10Z" fill="#ffd23a" stroke="${INK}" stroke-width="2"/>`)
+const furnPumpkin = svg(`
+  <ellipse cx="50" cy="66" rx="40" ry="28" fill="#ff8a2a" stroke="${INK}" stroke-width="4"/>
+  <path d="M36 42 C30 56 30 78 36 92 M64 42 C70 56 70 78 64 92" fill="none" stroke="#d86a1a" stroke-width="3"/>
+  <path d="M46 40 L50 24 L56 26 L54 40Z" fill="#5a8a2a" stroke="${INK}" stroke-width="2.5"/>
+  <path d="M30 58 L40 52 L42 62Z M70 58 L60 52 L58 62Z M34 74 L42 80 L50 74 L58 80 L66 74 L60 84 L40 84Z" fill="#ffe14a"/>`)
+const furnDoghouse = svg(`
+  <path d="M16 46 L84 46 L84 94 L16 94Z" fill="#c8863a" stroke="${INK}" stroke-width="4"/>
+  <path d="M38 62 C38 50 62 50 62 62 L62 94 L38 94Z" fill="#3a2418" stroke="${INK}" stroke-width="3"/>
+  <path d="M8 50 L50 14 L92 50Z" fill="#e8503c" stroke="${INK}" stroke-width="4"/>
+  <path d="M40 36 L60 36 L60 44 L40 44Z" fill="#fff4e0" stroke="${INK}" stroke-width="2"/>
+  <ellipse cx="74" cy="92" rx="10" ry="4" fill="#5a8ae8" stroke="${INK}" stroke-width="2"/>`)
+const furnIceCream = svg(`
+  <path d="M8 46 L80 46 L80 84 L8 84Z" fill="#ffffff" stroke="${INK}" stroke-width="4"/>
+  <path d="M8 56 L80 56" stroke="#ff8ab4" stroke-width="6"/>
+  <circle cx="22" cy="88" r="7" fill="#4a4a54" stroke="${INK}" stroke-width="2.5"/><circle cx="66" cy="88" r="7" fill="#4a4a54" stroke="${INK}" stroke-width="2.5"/>
+  <path d="M80 60 L94 48" stroke="#4a4a54" stroke-width="4"/>
+  <path d="M10 46 C10 14 78 14 78 46Z" fill="#ff8ab4" stroke="${INK}" stroke-width="4"/>
+  <path d="M28 46 C28 18 60 18 60 46" fill="none" stroke="#ffffff" stroke-width="6"/>
+  <path d="M40 76 L48 64 L56 76Z" fill="#f0c070" stroke="${INK}" stroke-width="2"/><circle cx="48" cy="62" r="6" fill="#8ad8f0" stroke="${INK}" stroke-width="2"/>`)
+const furnWell = svg(`
+  <path d="M14 56 L86 56 L86 92 L14 92Z" fill="#a8a8a8" stroke="${INK}" stroke-width="4"/>
+  <path d="M14 68 L86 68 M14 80 L86 80 M40 56 L40 68 M64 68 L64 80 M30 80 L30 92 M70 80 L70 92" stroke="#7a7a7a" stroke-width="2.5"/>
+  <path d="M18 56 L22 20 M82 56 L78 20" stroke="${INK}" stroke-width="7"/><path d="M18 56 L22 20 M82 56 L78 20" stroke="${WOOD_D}" stroke-width="3.5"/>
+  <path d="M10 24 L50 4 L90 24Z" fill="#e8603c" stroke="${INK}" stroke-width="4"/>
+  <path d="M46 24 L46 44 L56 44 L56 24" fill="#5ab4e0" stroke="${INK}" stroke-width="2.5"/>`)
+const furnWindmill = svg(`
+  <path d="M38 40 L62 40 L68 96 L32 96Z" fill="#f4ecdc" stroke="${INK}" stroke-width="4"/>
+  <path d="M44 74 L56 74 L56 96 L44 96Z" fill="${WOOD_D}" stroke="${INK}" stroke-width="3"/>
+  <path d="M34 42 L50 26 L66 42Z" fill="#e8503c" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M50 34 L18 6 L12 14Z M50 34 L82 6 L88 14Z M50 34 L22 62 L14 56Z M50 34 L78 62 L86 56Z" fill="#ffffff" stroke="${INK}" stroke-width="2.5"/>
+  <circle cx="50" cy="34" r="4" fill="#ffd23a" stroke="${INK}" stroke-width="2"/>`)
+const furnBalloon = svg(`
+  <path d="M50 4 C82 4 92 30 80 52 C72 64 62 68 58 72 L42 72 C38 68 28 64 20 52 C8 30 18 4 50 4Z" fill="#ff5a5a" stroke="${INK}" stroke-width="4"/>
+  <path d="M50 4 C62 20 62 56 56 72 M50 4 C38 20 38 56 44 72" fill="none" stroke="#ffe14a" stroke-width="6"/>
+  <path d="M42 72 L38 82 M58 72 L62 82" stroke="${INK}" stroke-width="2.5"/>
+  <path d="M34 82 L66 82 L62 96 L38 96Z" fill="${WOOD_L}" stroke="${INK}" stroke-width="3.5"/>`)
+
 /** 별장 가구: [도안, 찍을 크기 px]. */
 export const FURNITURE: Record<string, [string, number]> = {
   furn_flowerbed: [furnFlowerbed, 24], furn_bush: [furnBush, 24], furn_tree: [furnTree, 24], furn_pond: [furnPond, 48], furn_arch: [furnArch, 48],
@@ -2016,4 +2154,11 @@ export const FURNITURE: Record<string, [string, number]> = {
   furn_hammock: [furnHammock, 48], furn_bench: [furnBench, 48], furn_lamp: [furnLamp, 24], furn_campfire: [furnCampfire, 24], furn_swing: [furnSwing, 48],
   furn_fountain: [furnFountain, 48], furn_statue: [furnStatue, 24], furn_gazebo: [furnGazebo, 48], furn_tub: [furnTub, 48], furn_cabin: [furnCabin, 48],
   furn_path: [furnPath, 24], furn_fence: [furnFence, 24],
+  furn_tent: [furnTent, 48], furn_camp_chair: [furnCampChair, 24], furn_grill: [furnGrill, 24], furn_lights: [furnLights, 48],
+  furn_slide: [furnSlide, 48], furn_seesaw: [furnSeesaw, 48], furn_sandbox: [furnSandbox, 48], furn_pool: [furnPool, 48],
+  furn_beach_chair: [furnBeachChair, 48], furn_surf: [furnSurf, 24], furn_sunflower: [furnSunflower, 24], furn_tulips: [furnTulips, 24],
+  furn_mushroom: [furnMushroom, 24], furn_stone_lantern: [furnStoneLantern, 24], furn_birdhouse: [furnBirdhouse, 24], furn_bonsai: [furnBonsai, 24],
+  furn_cherry: [furnCherry, 24], furn_maple: [furnMaple, 24], furn_snowman: [furnSnowman, 24], furn_xmas_tree: [furnXmasTree, 24],
+  furn_pumpkin: [furnPumpkin, 24], furn_doghouse: [furnDoghouse, 24], furn_icecream: [furnIceCream, 48], furn_well: [furnWell, 24],
+  furn_windmill: [furnWindmill, 24], furn_balloon: [furnBalloon, 48],
 }

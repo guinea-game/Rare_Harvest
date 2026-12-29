@@ -8,7 +8,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
 import { folk, type FolkId, type Scene } from '../assets'
 import type { FarmGame } from '../game/useFarmGame'
-import { COMFORT_TIERS, FURN, FURN_IDS, GRID, VILLA_LEVEL, VILLA_PRICE, canPlace, cellOk, comfortOf, comfortTier, furnSprite, nextTier, placedAt, type FurnId } from '../game/villa'
+import { COMFORT_TIERS, FURN, FURN_CATS, FURN_IDS, GRID, VILLA_LEVEL, VILLA_PRICE, canPlace, cellOk, comfortOf, comfortTier, furnSprite, nextTier, placedAt, type FurnCat, type FurnId } from '../game/villa'
 import { personName } from '../game/people'
 import { PX, snap } from '../theme'
 import { Above, WorldHost } from './Above'
@@ -209,11 +209,19 @@ function Guest({ g, who, x, y, z }: { g: FarmGame; who: FolkId; x: number; y: nu
 
 /** 가구 상점: 골드 가구 · 다이아 가구. 산 가구는 꾸미기 보관함으로. */
 function FurnShop({ g, onClose }: { g: FarmGame; onClose: () => void }) {
+  const [cat, setCat] = useState<FurnCat>('garden')
   return (
-    <Modal maxWidth={640} onClose={onClose}>
+    <Modal maxWidth={660} onClose={onClose}>
       <T bold style={{ fontSize: 17, color: '#5a4024' }}>가구 상점</T>
-      <ScrollView style={{ alignSelf: 'stretch', maxHeight: 300 }} contentContainerStyle={styles.grid}>
-        {FURN_IDS.map((id) => {
+      <View style={styles.tabs}>
+        {FURN_CATS.map((c) => (
+          <Pressable key={c.id} onPress={() => setCat(c.id)} accessibilityRole="button" style={[styles.tab, cat === c.id && styles.tabOn]}>
+            <T bold style={{ fontSize: 12, color: cat === c.id ? '#ffffff' : '#5a4024' }}>{c.label}</T>
+          </Pressable>
+        ))}
+      </View>
+      <ScrollView style={{ alignSelf: 'stretch', maxHeight: 280 }} contentContainerStyle={styles.grid}>
+        {FURN_IDS.filter((id) => FURN[id].cat === cat).map((id) => {
           const f = FURN[id]
           return (
             <Card key={id} art={<Sprite name={furnSprite(id)} size={48} />} name={f.name} lines={[`아늑함 +${f.comfort} · ${f.w}×${f.h}칸`, f.note, `가진 것 ${g.extras.villa.owned[id] ?? 0}개`]}>
@@ -244,6 +252,9 @@ const styles = StyleSheet.create({
   slot: { width: 52, alignItems: 'center', padding: 2, borderWidth: PX, borderColor: 'rgba(255,255,255,0.3)' },
   slotOn: { borderColor: '#ffe27a', backgroundColor: 'rgba(255,226,122,0.2)' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, justifyContent: 'center' },
+  tab: { paddingHorizontal: 10, paddingVertical: 5, borderWidth: PX, borderColor: '#d6c39a', backgroundColor: '#fff8e6' },
+  tabOn: { backgroundColor: '#5a8ae8', borderColor: '#2a1618' },
   bang: { position: 'absolute', bottom: 24 * PX + 2, left: 8, width: 16, height: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffcc40', borderWidth: 2, borderColor: '#4a2a2c' },
   bangText: { fontSize: 12, lineHeight: 14, color: '#4a2a2c' },
 })
