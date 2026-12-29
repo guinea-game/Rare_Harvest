@@ -89,14 +89,21 @@ function Sparkle({ i, t, w, h, color }: { i: number; t: ReturnType<typeof useSha
 }
 
 /**
- * 희귀 작물 발견: 등급 세기 (spotLevel 1~4) 만큼 요란하게.
- * 1 희귀: 어두워지는 화면, 빛살, 떠오르는 작물, 이름 패널, 큰 "발견!" 글씨.
- * 2 전설: + 반대로 도는 두 번째 빛살, 충격파 고리, 색종이 폭발, 화면 흔들림.
- * 3 신화: + 작물이 한 바퀴 돌며 착지, 빛 고리 맥박, 도는 반짝이.
- * 4 천계 · 태초 · 럭키 · 히든: + 무지개로 바뀌는 배경, 하늘에서 쏟아지는 별, 더 큰 글씨.
+ * 희귀 작물 발견: 등급 세기 (spotLevel 1~4) 만큼 요란하게. 모두 도트 그림 (tools/pixel-art/spotfx.py) 을 정수배로 그린다.
+ * 1 희귀: 어두워지는 화면, 도트 빛살 (미리 돌려 둔 칸을 넘겨 돈다), 후광, 떠오르는 작물, 큰 "발견!!" 글씨, 반짝이.
+ * 2 전설: + 반대로 도는 가는 빛살, 충격파 고리 셋, 색종이 폭발, 화면 흔들림.
+ * 3 신화: + 작물 둘레를 도는 반짝이, 후광 맥박.
+ * 4 천계 · 태초 · 럭키 · 히든: + 무지개로 바뀌는 배경, 하늘에서 쏟아지는 반짝이 별, 더 큰 작물 · 글씨.
  */
-const RAYS = 14
+const SPOT = {
+  rays: require('../../assets/pixel/spot_rays.png'),
+  rays2: require('../../assets/pixel/spot_rays2.png'),
+  ring: require('../../assets/pixel/spot_ring.png'),
+  halo: require('../../assets/pixel/spot_halo.png'),
+  twinkle: require('../../assets/pixel/spot_twinkle.png'),
+}
 const RAINBOW = ['#ff5a5a', '#ffb02e', '#ffe14a', '#5ad85a', '#3ab8ff', '#8a6aff', '#ff6ad8']
+const INK = '#2a1426'
 function RareSpotlight({ id, w, h }: { id: RareId; w: number; h: number }) {
   const r = RARES[id]
   const color = GRADES[r.grade].color
@@ -106,105 +113,144 @@ function RareSpotlight({ id, w, h }: { id: RareId; w: number; h: number }) {
   useEffect(() => {
     t.value = withTiming(1, { duration: total, easing: Easing.linear })
   }, [t, total])
-  const cx = w / 2, cy = h * 0.46
-  const size = Math.min(w, h) * [0, 0.24, 0.28, 0.32, 0.36][lv]
+  const cx = Math.round(w / 2)
+  const cy = Math.round(h * 0.46)
+  // 도트 한 칸의 화면 크기 (정수): 빛살 · 고리는 화면에 맞춰, 작물은 등급만큼 크게.
+  const dot = Math.max(PX * 2, Math.round((Math.min(w, h) * 0.95) / 80))
+  const fx = 80 * dot
+  const itemDot = PX * [0, 2, 2, 3, 4][lv]
+  const item = 24 * itemDot
   const fade = (v: number) => {
     'worklet'
     return v < 0.06 ? v / 0.06 : v > 0.88 ? Math.max(0, (1 - v) / 0.12) : 1
   }
-  const dim = useAnimatedStyle(() => ({ opacity: fade(t.value) * [0, 0.45, 0.55, 0.62, 0.7][lv] }))
+  const dim = useAnimatedStyle(() => ({ opacity: fade(t.value) * [0, 0.5, 0.6, 0.66, 0.72][lv] }))
   const rainbow = useAnimatedStyle(() => ({ opacity: lv >= 4 ? fade(t.value) * 0.28 : 0, backgroundColor: RAINBOW[Math.floor(t.value * 40) % RAINBOW.length] }))
-  const colorFlash = useAnimatedStyle(() => ({ opacity: t.value < 0.12 ? (Math.floor(t.value * 50) % 2 ? 0.45 : 0.1) : 0 }))
-  const rays = useAnimatedStyle(() => ({ opacity: fade(t.value) * 0.6, transform: [{ rotate: `${t.value * 160}deg` }, { scale: 0.4 + Math.min(1, t.value / 0.15) * 0.9 }] }))
-  const rays2 = useAnimatedStyle(() => ({ opacity: lv >= 2 ? fade(t.value) * 0.45 : 0, transform: [{ rotate: `${-t.value * 220 + 13}deg` }, { scale: 0.5 + Math.min(1, t.value / 0.15) * 1.1 }] }))
-  const item = useAnimatedStyle(() => {
+  // 처음 순간: 등급 색으로 두세 번 번쩍.
+  const colorFlash = useAnimatedStyle(() => ({ opacity: t.value < 0.12 ? (Math.floor(t.value * 50) % 2 ? 0.5 : 0.1) : 0 }))
+  // 빛살: 0.15 초 만에 펼쳐진다 (도트가 깨지지 않게 크기는 그대로, 보이는 만큼만 넓힌다).
+  const open = (k: number) => {
+    'worklet'
+    return Math.min(1, t.value / 0.15) * fade(t.value) * k
+  }
+  const rays = useAnimatedStyle(() => ({ opacity: open(0.85) }))
+  const rays2 = useAnimatedStyle(() => ({ opacity: lv >= 2 ? open(0.5) : 0 }))
+  const halo = useAnimatedStyle(() => ({ opacity: fade(t.value) * (lv >= 3 ? (Math.floor(t.value * 16) % 2 ? 1 : 0.7) : 0.85) }))
+  // 작물: 아래에서 튀어 올라 살짝 통통 (위치만 도트 단위로 움직인다).
+  const lift = useAnimatedStyle(() => {
     const up = Math.min(1, t.value / 0.16)
-    const over = up < 1 ? 1 - (1 - up) ** 3 : 1
-    const land = up >= 1 && t.value < 0.26 ? 1 + Math.sin(((t.value - 0.16) / 0.1) * Math.PI) * 0.22 : 1
-    const spin = lv >= 3 && up < 1 ? (1 - up) * 360 : Math.sin(t.value * 20) * 3
-    const bob = Math.sin(t.value * Math.PI * 7) * 5
-    return { opacity: fade(t.value), transform: [{ translateY: snap((1 - over) * h * 0.4 + bob) }, { scale: (0.15 + over * 0.85) * land }, { rotate: `${spin}deg` }] }
+    const over = 1 - (1 - up) ** 3
+    const land = up >= 1 && t.value < 0.28 ? -Math.sin(((t.value - 0.16) / 0.12) * Math.PI) * 8 : 0
+    const bob = Math.sin(t.value * Math.PI * 7) * 3
+    const step = (v: number) => Math.round(v / itemDot) * itemDot
+    return { opacity: t.value < 0.02 ? 0 : fade(t.value), transform: [{ translateY: step((1 - over) * h * 0.35 + land * itemDot + bob * itemDot * 0.5) }] }
   })
-  const ring = useAnimatedStyle(() => ({ opacity: lv >= 3 ? fade(t.value) * (0.5 + 0.4 * Math.sin(t.value * Math.PI * 12)) : 0, transform: [{ scale: 1 + 0.15 * Math.sin(t.value * Math.PI * 12) }] }))
   const title = useAnimatedStyle(() => {
-    const u = Math.max(0, (t.value - 0.1) / 0.12)
-    const pop = u < 1 ? 0.3 + u * 0.9 + Math.sin(u * Math.PI) * 0.4 : 1.2 + Math.sin(t.value * 30) * 0.03
-    return { opacity: t.value < 0.1 ? 0 : fade(t.value), transform: [{ scale: pop }, { rotate: `${Math.sin(t.value * 40) * (lv >= 3 ? 3 : 1.5)}deg` }] }
+    const u = Math.max(0, (t.value - 0.1) / 0.1)
+    const pop = u < 1 ? 0.4 + u * 0.8 + Math.sin(u * Math.PI) * 0.35 : 1.15 + (Math.floor(t.value * 12) % 2) * 0.04
+    return { opacity: t.value < 0.1 ? 0 : fade(t.value), transform: [{ scale: pop }] }
   })
-  const label = useAnimatedStyle(() => ({ opacity: t.value < 0.22 ? 0 : fade(t.value), transform: [{ translateY: snap(t.value < 0.3 ? (0.3 - t.value) * 160 : 0) }] }))
-  const titleSize = [0, 30, 38, 44, 52][lv]
+  const label = useAnimatedStyle(() => ({ opacity: t.value < 0.22 ? 0 : fade(t.value), transform: [{ translateY: Math.round(t.value < 0.3 ? (0.3 - t.value) * 120 : 0) }] }))
+  const titleSize = [0, 32, 40, 46, 54][lv]
+  const fxBox = { position: 'absolute', left: cx - fx / 2, top: cy - fx / 2 } as const
   return (
     <View style={StyleSheet.absoluteFill}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#0a0818' }, dim]} />
       <Animated.View style={[StyleSheet.absoluteFill, rainbow]} />
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: color }, colorFlash]} />
-      {[rays, rays2].map((st, k) => (
-        <Animated.View key={k} style={[{ position: 'absolute', left: cx - size * 3, top: cy - size * 3, width: size * 6, height: size * 6, alignItems: 'center', justifyContent: 'center' }, st]}>
-          {Array.from({ length: RAYS }, (_, i) => (
-            <View key={i} style={{ position: 'absolute', width: size * (k ? 0.16 : 0.26), height: size * 6, backgroundColor: i % 2 ? color : '#fff6d0', opacity: i % 2 ? 0.55 : 0.28, transform: [{ rotate: `${(i * 180) / RAYS}deg` }] }} />
-          ))}
-        </Animated.View>
-      ))}
-      {lv >= 2 && [0, 1, 2].map((k) => <Shock key={k} k={k} t={t} cx={cx} cy={cy} size={size} color={k % 2 ? '#ffffff' : color} />)}
-      <Animated.View style={[{ position: 'absolute', left: cx - size * 0.9, top: cy - size * 0.9, width: size * 1.8, height: size * 1.8, borderRadius: size, borderWidth: 5 * PX, borderColor: color }, ring]} />
-      <Animated.View style={[{ position: 'absolute', left: cx - size / 2, top: cy - size / 2, width: size, height: size }, item]}>
-        <Sprite name={id} size={size} />
+      <Animated.View style={[fxBox, rays2]}>
+        <PixelStrip source={SPOT.rays2} frames={8} fps={14} w={fx / PX} h={fx / PX} loop tint="#ffffff" />
       </Animated.View>
-      {lv >= 2 && Array.from({ length: lv >= 4 ? 56 : 36 }, (_, i) => <Confetti key={i} i={i} t={t} cx={cx} cy={cy} reach={Math.min(w, h) * 0.6} color={lv >= 4 ? RAINBOW[i % RAINBOW.length] : i % 3 ? color : i % 2 ? '#ffffff' : '#ffe14a'} />)}
-      {lv >= 3 && Array.from({ length: 12 }, (_, i) => <Orbit key={i} i={i} t={t} cx={cx} cy={cy} r={size * 1.0} color={i % 2 ? color : '#ffffff'} />)}
-      {lv >= 4 && Array.from({ length: 40 }, (_, i) => <Star key={i} i={i} t={t} w={w} h={h} />)}
-      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: h * 0.08, alignItems: 'center' }, title]}>
-        <T bold style={{ fontSize: titleSize, color, textShadowColor: '#ffffff', textShadowRadius: 0, textShadowOffset: { width: 3, height: 3 } }}>{GRADES[r.grade].label} 발견!!</T>
+      <Animated.View style={[fxBox, rays]}>
+        <PixelStrip source={SPOT.rays} frames={8} fps={9} w={fx / PX} h={fx / PX} loop tint={color} />
       </Animated.View>
-      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: cy + size * 0.8, alignItems: 'center' }, label]}>
-        <Trim corner={2} lip={4} style={{ backgroundColor: '#fff8e6', paddingHorizontal: 18, paddingVertical: 6, alignItems: 'center', borderColor: color, borderWidth: 2 }}>
+      <Animated.View style={[{ position: 'absolute', left: cx - 20 * dot, top: cy - 20 * dot }, halo]}>
+        <PixelStrip source={SPOT.halo} frames={1} fps={1} w={(40 * dot) / PX} h={(40 * dot) / PX} tint={lv >= 4 ? '#ffffff' : '#fff2c0'} />
+      </Animated.View>
+      {lv >= 2 && [0, 1, 2].map((k) => <Shock key={k} delay={total * (0.15 + k * 0.08)} x={cx - fx / 2} y={cy - fx / 2} size={fx} color={k % 2 ? '#ffffff' : color} />)}
+      <Animated.View style={[{ position: 'absolute', left: cx - item / 2, top: cy - item / 2, width: item, height: item }, lift]}>
+        <Sprite name={id} size={item} />
+      </Animated.View>
+      {lv >= 2 && Array.from({ length: lv >= 4 ? 56 : 36 }, (_, i) => <Confetti key={i} i={i} t={t} cx={cx} cy={cy} reach={Math.min(w, h) * 0.6} dot={dot} color={lv >= 4 ? RAINBOW[i % RAINBOW.length] : i % 3 ? color : i % 2 ? '#ffffff' : '#ffe14a'} />)}
+      {lv >= 3 && Array.from({ length: 10 }, (_, i) => <Orbit key={i} i={i} t={t} cx={cx} cy={cy} r={item * 0.95} dot={dot} color={i % 2 ? color : '#ffffff'} />)}
+      {Array.from({ length: [0, 8, 12, 14, 18][lv] }, (_, i) => <Twinkle key={i} i={i} t={t} w={w} h={h} dot={dot} color={i % 2 ? color : '#ffffff'} fall={lv >= 4} />)}
+      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: Math.round(h * 0.08), alignItems: 'center' }, title]}>
+        <Outlined size={titleSize} color={color}>{`${GRADES[r.grade].label} 발견!!`}</Outlined>
+      </Animated.View>
+      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: cy + item / 2 + 14, alignItems: 'center' }, label]}>
+        <Trim corner={2} lip={4} style={{ backgroundColor: '#fff8e6', paddingHorizontal: 18, paddingVertical: 6, alignItems: 'center', borderColor: color, borderWidth: PX }}>
           <T bold style={{ fontSize: 21, color: '#3a2416' }}>{r.name}</T>
         </Trim>
       </Animated.View>
     </View>
   )
 }
-/** 전설 이상: 작물에서 퍼져 나가는 충격파 고리 (셋이 차례로). */
-function Shock({ k, t, cx, cy, size, color }: { k: number; t: ReturnType<typeof useSharedValue<number>>; cx: number; cy: number; size: number; color: string }) {
-  const a = useAnimatedStyle(() => {
-    const u = (t.value - 0.15 - k * 0.07) / 0.35
-    return { opacity: u > 0 && u < 1 ? (1 - u) * 0.9 : 0, transform: [{ scale: 0.3 + Math.max(0, u) * 3.2 }] }
-  })
-  return <Animated.View style={[{ position: 'absolute', left: cx - size, top: cy - size, width: size * 2, height: size * 2, borderRadius: size, borderWidth: 4 * PX, borderColor: color }, a]} />
+/** 도트 테두리 글씨: 진한 색 글씨를 사방 (여덟 방향) 으로 한 칸씩 밀어 깔고 그 위에 본 글씨. */
+function Outlined({ size, color, children }: { size: number; color: string; children: string }) {
+  const o = Math.max(2, Math.round(size / 14))
+  return (
+    <View>
+      {[[-o, 0], [o, 0], [0, -o], [0, o], [-o, -o], [o, -o], [-o, o], [o, o], [o, o * 2]].map(([dx, dy], i) => (
+        <T key={i} bold style={{ position: 'absolute', left: dx, top: dy, fontSize: size, color: INK }}>{children}</T>
+      ))}
+      <T bold style={{ fontSize: size, color }}>{children}</T>
+    </View>
+  )
 }
-/** 전설 이상: 작물이 내려앉는 순간 사방으로 터지는 색종이 (중력에 떨어진다). */
-function Confetti({ i, t, cx, cy, reach, color }: { i: number; t: ReturnType<typeof useSharedValue<number>>; cx: number; cy: number; reach: number; color: string }) {
+/** 전설 이상: 작물에서 퍼져 나가는 도트 충격파 고리 (delay 뒤에 한 번). */
+function Shock({ delay, x, y, size, color }: { delay: number; x: number; y: number; size: number; color: string }) {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    const id = setTimeout(() => setOn(true), delay)
+    return () => clearTimeout(id)
+  }, [delay])
+  if (!on) return null
+  return <PixelStrip source={SPOT.ring} frames={8} fps={16} w={size / PX} h={size / PX} tint={color} style={{ position: 'absolute', left: x, top: y }} />
+}
+/** 전설 이상: 작물이 내려앉는 순간 사방으로 터지는 도트 색종이 (중력에 떨어지며 팔락인다). */
+function Confetti({ i, t, cx, cy, reach, dot, color }: { i: number; t: ReturnType<typeof useSharedValue<number>>; cx: number; cy: number; reach: number; dot: number; color: string }) {
   const ang = (i * 2.399) % (Math.PI * 2)
   const sp = 0.55 + ((i * 0.37) % 1) * 0.6
-  const s = (i % 3 === 0 ? 5 : 3) * PX
+  const s = (i % 3 === 0 ? 2 : 1) * dot
   const a = useAnimatedStyle(() => {
     const u = (t.value - 0.16) / 0.6
     if (u <= 0 || u >= 1) return { opacity: 0 }
     const d = (1 - (1 - u) ** 2) * reach * sp
-    return { opacity: 1 - u * 0.8, transform: [{ translateX: snap(cx + Math.cos(ang) * d - s / 2) }, { translateY: snap(cy + Math.sin(ang) * d * 0.8 + u * u * reach * 0.9 - s / 2) }, { rotate: `${u * 720 + i * 40}deg` }] }
+    const flipX = Math.floor(u * 18 + i) % 2
+    const grid = (v: number) => Math.round(v / dot) * dot
+    return { opacity: 1 - u * 0.7, width: flipX ? s : Math.max(dot, s / 2), transform: [{ translateX: grid(cx + Math.cos(ang) * d) }, { translateY: grid(cy + Math.sin(ang) * d * 0.8 + u * u * reach * 0.9) }] }
   })
-  return <Animated.View style={[{ position: 'absolute', width: s, height: s * 0.6, backgroundColor: color }, a]} />
+  return <Animated.View style={[{ position: 'absolute', height: s, backgroundColor: color }, a]} />
 }
-/** 신화 이상: 작물 둘레를 도는 반짝이. */
-function Orbit({ i, t, cx, cy, r, color }: { i: number; t: ReturnType<typeof useSharedValue<number>>; cx: number; cy: number; r: number; color: string }) {
-  const s = (i % 3 === 0 ? 5 : 3) * PX
+/** 신화 이상: 작물 둘레를 도는 도트 반짝이. */
+function Orbit({ i, t, cx, cy, r, dot, color }: { i: number; t: ReturnType<typeof useSharedValue<number>>; cx: number; cy: number; r: number; dot: number; color: string }) {
   const a = useAnimatedStyle(() => {
-    const ang = (i / 12) * Math.PI * 2 + t.value * Math.PI * 4
+    const ang = (i / 10) * Math.PI * 2 + t.value * Math.PI * 4
     const on = t.value > 0.16 && t.value < 0.9
-    return { opacity: on ? (Math.floor(t.value * 30 + i) % 2 ? 1 : 0.5) : 0, transform: [{ translateX: snap(cx + Math.cos(ang) * r - s / 2) }, { translateY: snap(cy + Math.sin(ang) * r * 0.85 - s / 2) }] }
+    const grid = (v: number) => Math.round(v / dot) * dot
+    return { opacity: on ? 1 : 0, transform: [{ translateX: grid(cx + Math.cos(ang) * r - 4.5 * dot) }, { translateY: grid(cy + Math.sin(ang) * r * 0.85 - 4.5 * dot) }] }
   })
-  return <Animated.View style={[{ position: 'absolute', width: s, height: s, backgroundColor: color }, a]} />
+  return (
+    <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, a]}>
+      <PixelStrip source={SPOT.twinkle} frames={4} fps={10} w={(9 * dot) / PX} h={(9 * dot) / PX} loop phase={i / 10} tint={color} />
+    </Animated.View>
+  )
 }
-/** 최고 등급: 하늘에서 쏟아지는 별. */
-function Star({ i, t, w, h }: { i: number; t: ReturnType<typeof useSharedValue<number>>; w: number; h: number }) {
-  const x = ((i * 0.618) % 1) * w
-  const s = (i % 4 === 0 ? 6 : 4) * PX
+/** 반짝이: 화면 여기저기서 번쩍 (최고 등급은 하늘에서 쏟아진다). */
+function Twinkle({ i, t, w, h, dot, color, fall }: { i: number; t: ReturnType<typeof useSharedValue<number>>; w: number; h: number; dot: number; color: string; fall: boolean }) {
+  const x = ((i * 0.618 + 0.1) % 1) * w
+  const y0 = ((i * 0.37 + 0.15) % 1) * h * 0.8
   const a = useAnimatedStyle(() => {
-    const u = (t.value - 0.2 - (i % 10) * 0.04) / 0.5
+    const u = (t.value - 0.12 - (i % 8) * 0.05) / 0.6
     if (u <= 0 || u >= 1) return { opacity: 0 }
-    return { opacity: Math.floor(u * 20 + i) % 2 ? 1 : 0.6, transform: [{ translateX: snap(x + Math.sin(u * 6 + i) * 12) }, { translateY: snap(-20 + u * (h + 40)) }, { rotate: '45deg' }] }
+    const grid = (v: number) => Math.round(v / dot) * dot
+    return { opacity: 1, transform: [{ translateX: grid(x) }, { translateY: grid(fall ? -40 + u * (h + 80) : y0) }] }
   })
-  return <Animated.View style={[{ position: 'absolute', width: s, height: s, backgroundColor: RAINBOW[i % RAINBOW.length] }, a]} />
+  return (
+    <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, a]}>
+      <PixelStrip source={SPOT.twinkle} frames={4} fps={8} w={(9 * dot) / PX} h={(9 * dot) / PX} loop phase={(i * 0.27) % 1} tint={fall ? RAINBOW[i % RAINBOW.length] : color} />
+    </Animated.View>
+  )
 }
 
 /** 메뉴 창보다도 위에서 도는 화면 연출. */
