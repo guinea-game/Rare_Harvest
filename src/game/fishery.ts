@@ -134,7 +134,20 @@ export const BAITS: Record<BaitId, { name: string; sprite: 'bait_worm' | 'bait_s
 
 /** rodFree: 광고로 받은 기력 없이 던지기 남은 수. baits: 가진 미끼 수, baitOn: 끼운 미끼.
  * pond · traps · bait · lastBait: 옛 그물 · 통발 저장 (쓰지 않음). */
-export type FisheryState = { open: boolean; rodFree?: number; baits?: Partial<Record<BaitId, number>>; baitOn?: BaitId | null; pond?: unknown; traps?: unknown[]; bait?: Record<string, number>; lastBait?: unknown[] }
+export type FisheryState = {
+  open: boolean
+  rodFree?: number
+  baits?: Partial<Record<BaitId, number>>
+  baitOn?: BaitId | null
+  /** 어종마다 낚은 가장 큰 크기 (cm). */
+  records?: Partial<Record<FishId, number>>
+  /** 오늘의 낚시 대회 (없으면 null). */
+  tourney?: Tourney | null
+  pond?: unknown
+  traps?: unknown[]
+  bait?: Record<string, number>
+  lastBait?: unknown[]
+}
 export const emptyFishery = (): FisheryState => ({ open: false })
 
 /* ---------- 낚싯대 ---------- */
@@ -145,14 +158,15 @@ export const ROD_WAIT: [number, number] = [1000, 4000]
 export const rodWindow = (rank: number) => Math.max(380, 760 - rank * 55)
 
 /** 낚싯대에 무는 물고기: 어종마다 잘 무는 정도가 다르고, 제철이면 더 잘 문다. 아주 가끔 판타지 물고기 (안개 낀 날 더). */
-export function rodFish(season: string, rnd: () => number = Math.random, magicBonus = 0, rareMul = 1): FishId {
+export function rodFish(season: string, rnd: () => number = Math.random, magicBonus = 0, rareMul = 1, favor?: FishId): FishId {
   if (rnd() < 0.04 + magicBonus) {
     const w = MAGIC.map((f) => FISH[f].weight)
     return pickWeighted(MAGIC, w, rnd)
   }
   // 제철이면 세 배, 철 지난 물고기는 반만, 철을 안 타는 건 그대로.
   // rareMul: 드문 어종 (잘 안 무는 것) 이 더 잘 문다 (좋은 미끼).
-  const w = PLAIN.map((f) => FISH[f].weight * (FISH[f].season === season ? 3 : FISH[f].season ? 0.5 : 1) * (FISH[f].weight < 10 ? rareMul : 1))
+  // favor: 낚시 대회 대상 어종은 네 배 잘 문다.
+  const w = PLAIN.map((f) => FISH[f].weight * (FISH[f].season === season ? 3 : FISH[f].season ? 0.5 : 1) * (FISH[f].weight < 10 ? rareMul : 1) * (f === favor ? 4 : 1))
   return pickWeighted(PLAIN, w, rnd)
 }
 function pickWeighted<T>(items: T[], weights: number[], rnd: () => number): T {
@@ -177,3 +191,42 @@ export const SPOT_NAME: Record<SpotId, string> = { dock: '부두', west: '갈대
 export const hotSpot = (day: number): SpotId => SPOT_IDS[(day * 7 + 3) % SPOT_IDS.length]
 export const HOT_LUCK = 1.5
 export const HOT_MAGIC = 0.04
+
+/* ---------- 크기 기록 ---------- */
+
+/** 어종마다 크기 범위 (cm). 인어는 키. */
+export const FISH_SIZE: Record<FishId, [number, number]> = {
+  carp: [18, 45], trout: [25, 62], salmon: [50, 105], smelt: [8, 16], goldfish: [8, 22], catfish: [40, 130],
+  eel: [40, 115], puffer: [15, 42], seahorse: [8, 22], jellyfish: [15, 55], octopus: [40, 160], ray: [60, 220],
+  angler: [40, 120], sunfish: [100, 320], shark: [100, 420], merfish: [30, 65], seadrake: [60, 220], mermaid: [120, 185],
+}
+/** 낚은 한 마리의 크기: 좋은 등급일수록 큰 쪽으로 치우친다. */
+export function rollSize(fish: FishId, rank: number, rnd: () => number = Math.random) {
+  const [lo, hi] = FISH_SIZE[fish]
+  const u = rnd() ** (1 / (1 + Math.min(10, rank) * 0.35))
+  return Math.round(lo + (hi - lo) * u)
+}
+
+/* ---------- 낚시 대회 ---------- */
+
+/** 7일마다 낚시 대회: 대상 어종 하나를 가장 크게 낚은 사람이 이긴다. 다음 날 아침 상을 준다. */
+export const TOURNEY_EVERY = 7
+export const isTourneyDay = (day: number) => day % TOURNEY_EVERY === 0
+export type Tourney = { day: number; fish: FishId; rivals: { who: string; size: number }[]; best: number }
+const RIVALS = ['낚시꾼 바우', '그물장이 미라', '막내 광부 콩이']
+/** 대회 상: 1 · 2 · 3등, 그 밖은 참가상 (한 마리라도 낚았을 때). */
+export const TOURNEY_PRIZES: { gold: number; diamonds: number; label: string }[] = [
+  { gold: 600, diamonds: 5, label: '1등' },
+  { gold: 300, diamonds: 0, label: '2등' },
+  { gold: 150, diamonds: 0, label: '3등' },
+  { gold: 40, diamonds: 0, label: '참가상' },
+]
+/** 그날의 대회 열기: 대상은 그 철에 잘 무는 (흔함 · 가끔) 어종 중 하나, 경쟁자 셋의 기록도 정해 둔다. */
+export function makeTourney(day: number, season: string, rnd: () => number = Math.random): Tourney {
+  const pool = PLAIN.filter((f) => FISH[f].weight >= 4 && (!FISH[f].season || FISH[f].season === season))
+  const fish = pool[Math.floor(rnd() * pool.length)]
+  const rivals = RIVALS.map((who) => ({ who, size: rollSize(fish, Math.floor(rnd() * 4), rnd) })).sort((a, b) => b.size - a.size)
+  return { day, fish, rivals, best: 0 }
+}
+/** 내 기록의 순위 (0 = 1등). 한 마리도 못 낚았으면 -1. */
+export const tourneyRank = (t: Tourney) => (t.best <= 0 ? -1 : t.rivals.filter((r) => r.size > t.best).length)

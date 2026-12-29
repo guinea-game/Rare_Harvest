@@ -301,6 +301,7 @@ function SettingsPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
             <YellowButton label="작위 한 단계 올리기 (수여식)" onPress={g.devRankUp} />
             <YellowButton label="몬스터 지금 불러내기" onPress={g.devMonsters} />
             <YellowButton label="도감 다 채우기" onPress={g.devFillBook} />
+            <YellowButton label="낚시 대회 지금 열기" onPress={g.devTourney} />
             <T style={{ fontSize: 11, color: '#5a4a8a' }}>희귀 발견 시험 (그 등급 작물을 바로 하나)</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {([3, 9, 4, 10, 5, 6, 7, 11, 12] as const).map((gr) => (
@@ -537,6 +538,7 @@ function BookRow({ g, crop, selected, onSelect }: BookPick & { g: FarmGame; crop
         <T bold style={{ fontSize: 14, color: '#5a4024' }}>{PRODUCE[crop].name}</T>
         <T style={{ flex: 1, fontSize: 11, color: colors.muted }}>
           {ids.length + (common ? 1 : 0)}종 발견{(FISH_IDS as ProduceId[]).includes(crop) && !FISH[crop as FishId].season ? '' : ` · 제철 ${seasonOf(crop)}`}
+          {g.extras.fishery.records?.[crop as FishId] ? ` · 최고 ${g.extras.fishery.records[crop as FishId]}cm` : ''}
         </T>
         {ready ? (
           <Pressable onPress={() => g.claimBook(crop)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${PRODUCE[crop].name} 도감 보상 받기`} style={styles.claim}>

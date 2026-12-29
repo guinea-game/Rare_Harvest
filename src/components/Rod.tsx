@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { cancelAnimation, Easing, interpolateColor, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
 import { gradeRank } from '../game/data'
-import { BAITS, BAIT_IDS, SPOT_IDS, hotSpot, shadowSize, struggleMs, type BaitId, type FishId, type SpotId } from '../game/fishery'
+import { BAITS, BAIT_IDS, FISH, SPOT_IDS, hotSpot, shadowSize, struggleMs, type BaitId, type FishId, type SpotId } from '../game/fishery'
 import { ROD_FLOAT, type FarmGame, type FishShadow, type RodBite } from '../game/useFarmGame'
 import { sfx } from '../sfx'
 import { PX, snap } from '../theme'
@@ -46,6 +46,8 @@ const TIPS: [number, number][] = [[-15, -11], [-4, -14]]
 const LAKE = { x: 247, y: 154, rx: 122, ry: 36 }
 const inLake = (x: number, y: number, k = 1) => ((x - LAKE.x) / (LAKE.rx * k)) ** 2 + ((y - LAKE.y) / (LAKE.ry * k)) ** 2 <= 1
 const onDock = (x: number, y: number) => x > 226 && x < 280 && y > 96 && y < 170
+/** 낚시 대회 순위판 자리 (섬 왼쪽 위 하늘, 섬 그림 기준). */
+const BOARD_AT: [number, number] = [40, 40]
 /** 미끼 칸 자리 (호수 아래 왼쪽 물가, 섬 그림 기준). */
 const BAIT_AT: [number, number] = [150, 196]
 /** 찌가 닿는 거리 (발에서). 더 멀리 누르면 그 낚시터의 기본 자리에 던진다. */
@@ -458,6 +460,7 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
         </>
       )}
       {!fishing && <BaitPicker g={g} left={sx(BAIT_AT[0])} top={sy(BAIT_AT[1])} />}
+      {g.extras.fishery.tourney?.day === g.day && phase !== 'fight' && <TourneyBoard g={g} left={sx(BOARD_AT[0])} top={sy(BOARD_AT[1])} />}
       <View pointerEvents="none" style={{ position: 'absolute', left: hx - 60, top: hy - 40, width: 120, height: 24, alignItems: 'center', zIndex: 1000 }}>
         {floats.map((f) => (
           <FloatText key={f.id} f={f} />
@@ -576,6 +579,25 @@ function Shadow({ shade, home, cx, cy, ctls }: { shade: Shade; home?: [number, n
   )
 }
 
+/** 낚시 대회 순위판: 대상 어종, 경쟁자 셋과 내 기록을 큰 순서로. */
+function TourneyBoard({ g, left, top }: { g: FarmGame; left: number; top: number }) {
+  const t = g.extras.fishery.tourney!
+  const rows = [...t.rivals.map((r) => ({ who: r.who, size: r.size, me: false })), { who: '나', size: t.best, me: true }].sort((a, b) => b.size - a.size)
+  return (
+    <View pointerEvents="none" style={[styles.board, { left, top, zIndex: 1000 }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <Sprite name={t.fish} size={20} />
+        <T bold style={{ fontSize: 12, color: '#ffe27a' }}>낚시 대회 · {FISH[t.fish].name}</T>
+      </View>
+      {rows.map((r, i) => (
+        <T key={r.who} bold={r.me} style={{ fontSize: 11, color: r.me ? '#9af09a' : '#ffffff' }}>
+          {i + 1}. {r.who} {r.size > 0 ? `${r.size}cm` : '—'}
+        </T>
+      ))}
+    </View>
+  )
+}
+
 /** 끼운 미끼: 누를 때마다 가진 미끼 중 다음 것으로 (미끼 없이 → 지렁이 → 반짝이 → 마법). */
 function BaitPicker({ g, left, top }: { g: FarmGame; left: number; top: number }) {
   const { baits, baitOn } = g.extras.fishery
@@ -624,6 +646,7 @@ function LineDot({ i, from, to, color }: { i: number; from: { x: number; y: numb
 
 const styles = StyleSheet.create({
   bang: { position: 'absolute', width: 24, height: 24, backgroundColor: '#ffffff', borderWidth: PX, borderColor: '#4a2a2c', alignItems: 'center', justifyContent: 'center', zIndex: 1500 },
+  board: { position: 'absolute', padding: 6, gap: 2, backgroundColor: 'rgba(58,32,34,0.9)', borderWidth: PX, borderColor: '#2a1618' },
   bait: { position: 'absolute', height: 28, paddingHorizontal: 5, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(58,32,34,0.88)', borderWidth: PX, borderColor: '#2a1618' },
   hint: { position: 'absolute', left: 0, right: 0, top: (GAUGE.h + 1) * PX, textAlign: 'center', fontSize: 13, textShadowColor: '#2a1810', textShadowOffset: { width: 1, height: 1 }, textShadowRadius: 0 },
   note: { position: 'absolute', width: 180, alignItems: 'center', paddingVertical: 4, backgroundColor: 'rgba(58,32,34,0.9)', borderWidth: PX, borderColor: '#2a1618', zIndex: 1500 },
