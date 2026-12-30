@@ -1,7 +1,7 @@
 import { useState, type ReactNode, type Ref } from 'react'
 import { Pressable, StyleSheet, View, type HostInstance } from 'react-native'
-import { CROPS, lockedLeftovers, type SpriteName } from '../../game/data'
-import { CHICKEN, CHICKEN_MAX, DECOS, DECO_SLOTS, DOGS, EGG_DAYS, EGG_PRICE, SKINS, dogSprite, seasonOf, seedPrice, skinSprite, type Price } from '../../game/shop'
+import type { SpriteName } from '../../game/data'
+import { CHICKEN, CHICKEN_MAX, DECOS, DECO_SLOTS, DOGS, EGG_DAYS, EGG_PRICE, SKINS, dogSprite, skinSprite, type Price } from '../../game/shop'
 import { HAY_PER_WHEAT, HAY_PRICE } from '../../game/ranch'
 import { BAITS, BAIT_IDS } from '../../game/fishery'
 import { ISLE_TOOLS, isleTierLines, isleToolName, isleToolSprite } from '../../game/tools'
@@ -16,9 +16,8 @@ import { ThemePreview, ThemeShot, themeShots } from '../ThemePreview'
 import { AdButton } from '../AdButton'
 import { THEMES, THEME_IDS, THEME_PRICE, type ThemeId } from '../../game/theme'
 
-type ShopTab = 'seeds' | 'decos' | 'animals' | 'skins' | 'themes' | 'islands'
+type ShopTab = 'decos' | 'animals' | 'skins' | 'themes' | 'islands'
 const SHOP_TABS: { id: ShopTab; label: string }[] = [
-  { id: 'seeds', label: '씨앗' },
   { id: 'decos', label: '장식' },
   { id: 'animals', label: '동물' },
   { id: 'skins', label: '옷' },
@@ -61,25 +60,6 @@ export function Card({ art, name, lines, wide, children }: { art: ReactNode; nam
 }
 
 const art = (name: SpriteName) => <Sprite name={name} />
-
-function Seeds({ g }: { g: FarmGame }) {
-  const left = lockedLeftovers(g.unlocked, g.unlockStage)
-  if (!left.length)
-    return (
-      <T style={styles.empty}>
-        {g.nextUnlock ? '지금은 들어온 씨앗이 없어요. 레벨이 올라 작물을 고르면, 고르지 않은 작물이 여기 들어와요.' : '모든 씨앗을 가지고 있어요!'}
-      </T>
-    )
-  return (
-    <View style={styles.grid}>
-      {left.map((c) => (
-        <Card key={c} art={art(c)} name={CROPS[c].name} lines={[`${CROPS[c].days}일 · 개당 ${CROPS[c].price}G`, `제철 ${seasonOf(c)}`]}>
-          <BuyButton name={`${CROPS[c].name} 씨앗`} price={{ gold: seedPrice(c) }} g={g} onPress={() => g.buySeed(c)} />
-        </Card>
-      ))}
-    </View>
-  )
-}
 
 const SLOT_NAMES = ['왼쪽 위', '왼쪽 가운데', '왼쪽 아래', '오른쪽 위', '오른쪽 가운데', '오른쪽 아래']
 
@@ -260,7 +240,7 @@ function Themes({ g }: { g: FarmGame }) {
 }
 
 export default function ShopPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; goldRef: Ref<HostInstance> }) {
-  const [tab, setTab] = useState<ShopTab>('seeds')
+  const [tab, setTab] = useState<ShopTab>('decos')
   return (
     <Panel
       title="상점"
@@ -273,7 +253,7 @@ export default function ShopPanel({ g, onClose, goldRef }: { g: FarmGame; onClos
       }
       header={<PanelTabs tabs={SHOP_TABS} tab={tab} onChange={setTab} />}
     >
-      {tab === 'seeds' ? <Seeds g={g} /> : tab === 'decos' ? <Decos g={g} /> : tab === 'animals' ? <Animals g={g} /> : tab === 'skins' ? <Skins g={g} /> : tab === 'themes' ? <Themes g={g} /> : <IslandGoods g={g} />}
+      {tab === 'decos' ? <Decos g={g} /> : tab === 'animals' ? <Animals g={g} /> : tab === 'skins' ? <Skins g={g} /> : tab === 'themes' ? <Themes g={g} /> : <IslandGoods g={g} />}
     </Panel>
   )
 }

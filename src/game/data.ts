@@ -480,15 +480,22 @@ export function levelFromXp(xp: number) {
 }
 
 /**
- * 작물 해금 단계. 초반은 1개 지급, 중반은 2중 1택, 후반은 3중 1택, 그 뒤로 Lv14 3중 1택 · Lv18 2중 1택.
- * 고르지 않은 작물은 잠긴 채로 남는다 (나중에 종자 상점에서 열 예정 — lockedLeftovers).
+ * 작물 해금: 레벨이 오를 때마다 정해진 작물 하나씩 받는다 (고르기 없음, 상점에서도 팔지 않는다).
+ * 받을 차례는 가진 작물(unlocked)로 정한다 — 예전 '골라 받기' 세이브도 빠진 작물부터 이어서 받는다.
  */
 export const UNLOCKS: { level: number; options: CropId[] }[] = [
   { level: 3, options: ['wheat'] },
-  { level: 6, options: ['turnip', 'carrot'] },
-  { level: 10, options: ['pumpkin', 'strawberry', 'corn'] },
-  { level: 14, options: ['tomato', 'eggplant', 'sweetpotato'] },
-  { level: 18, options: ['watermelon', 'grape'] },
+  { level: 5, options: ['turnip'] },
+  { level: 7, options: ['carrot'] },
+  { level: 9, options: ['pumpkin'] },
+  { level: 11, options: ['strawberry'] },
+  { level: 13, options: ['corn'] },
+  { level: 15, options: ['tomato'] },
+  // Lv.15 뒤로는 간격이 5레벨로 벌어진다.
+  { level: 20, options: ['eggplant'] },
+  { level: 25, options: ['sweetpotato'] },
+  { level: 30, options: ['watermelon'] },
+  { level: 35, options: ['grape'] },
 ]
 
 export const START_CROPS: CropId[] = ['potato']
@@ -534,10 +541,8 @@ export function nextExpansion(opened: number[]) {
 }
 
 /** 해금 단계에서 고르지 않아 잠겨 있는 작물 (종자 상점 후보). */
-export const lockedLeftovers = (unlocked: CropId[], stagesDone: number) =>
-  UNLOCKS.slice(0, stagesDone)
-    .flatMap((u) => u.options)
-    .filter((c) => !unlocked.includes(c))
+/** 다음에 받을 작물 단계: 아직 없는 작물 중 가장 앞 단계. 다 있으면 null. */
+export const unlockAt = (unlocked: CropId[]) => UNLOCKS.find((u) => !unlocked.includes(u.options[0])) ?? null
 
 const PRICE_MUL: Record<Grade, number> = { 0: 1, 1: 2, 2: 5, 3: 12, 4: 30, 5: 60, 6: 120, 7: 250, 8: 3, 9: 18, 10: 45, 11: 77, 12: 322, 13: 6, 14: 6, 15: 6, 16: 6 }
 

@@ -28,8 +28,7 @@ import {
   START_CROPS,
   nextExpansion,
   startOpened,
-  lockedLeftovers,
-  UNLOCKS,
+  unlockAt,
   XP,
   WIDE_FIELD_LEVEL,
   levelFromXp,
@@ -131,7 +130,6 @@ import {
   dogSprite,
   skinSprite,
   inSeason,
-  seedPrice,
   type DecoId,
   type DogId,
   type SkinId,
@@ -354,8 +352,8 @@ export function useFarmGame() {
   const levelXp = xp - xpForLevel(level)
   const levelXpNeed = xpForLevel(level + 1) - xpForLevel(level)
   /** 레벨이 닿았는데 아직 고르지 않은 해금 단계 (발견 창이 먼저). */
-  const pendingUnlock = unlockStage < UNLOCKS.length && level >= UNLOCKS[unlockStage].level ? UNLOCKS[unlockStage] : null
-  const nextUnlock = UNLOCKS[unlockStage] ?? null
+  const nextUnlock = unlockAt(unlocked)
+  const pendingUnlock = nextUnlock && level >= nextUnlock.level ? nextUnlock : null
   const expansion = nextExpansion(opened)
   const readyCount = useMemo(() => plots.filter((p) => p.crop && p.growth >= CROPS[p.crop].days).length, [plots])
 
@@ -1022,7 +1020,7 @@ export function useFarmGame() {
     const tomorrowRain = sky.rain
     const next = day + 1
     // 길들인 몬스터: 켜 둔 몬스터가 아침 간식을 먹을 수 있으면 오늘 일한다 (먹이는 일반 등급 하나, 골렘은 구리 광석).
-    // Lv.3 은 간식을 이틀에 한 번만 먹는다. 꺼 두면 일도 안 하고 간식도 안 먹는다.
+    // Lv.3 부터는 간식을 이틀에 한 번만 먹는다. 꺼 두면 일도 안 하고 간식도 안 먹는다.
     const mons = extras.monsters
     const lv = (m: MonsterId) => levelOf(mons[m]) - 1
     const islandOpen: Record<MonsterId, boolean> = { slime: true }
@@ -1436,14 +1434,6 @@ export function useFarmGame() {
     if (d) setDiamonds((v) => v - d)
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
     return true
-  }
-
-  const buySeed = (crop: CropId) => {
-    if (!lockedLeftovers(unlocked, unlockStage).includes(crop) || !pay({ gold: seedPrice(crop) })) return
-    sfx('buy')
-    setUnlocked((u) => (u.includes(crop) ? u : [...u, crop]))
-    addLog({ day, who: '상점', text: `${CROPS[crop].name} 씨앗을 샀다. (-${seedPrice(crop)}G)`, kind: 'system' })
-    flash(`이제 ${CROPS[crop].name} 씨앗을 심을 수 있어요!`, { icon: crop, color: '#5d9a3a' })
   }
 
   /** 장식 하나를 빈자리에 놓는다. 자리가 없으면 보관한다. fromStock: 보관하던 것을 꺼내 쓴다. */
@@ -3055,7 +3045,6 @@ export function useFarmGame() {
     tribute,
     canClaim,
     produce,
-    buySeed,
     buyDeco,
     placeDeco,
     takeDeco,

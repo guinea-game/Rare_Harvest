@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
 import { monsterWalks, type Island } from '../assets'
 import { ingName, isOre } from '../game/companions'
-import { JOBS, MAX_LEVEL, MONSTERS, MONSTER_LEVEL, TAME_HEARTS, UPGRADES, isOn, levelOf, monsterOn, needsSnack, type MonsterId } from '../game/monsters'
+import { JOBS, LAZY_SNACK_LEVEL, MAX_LEVEL, MONSTERS, MONSTER_LEVEL, TAME_HEARTS, UPGRADES, isOn, levelOf, monsterOn, needsSnack, type MonsterId } from '../game/monsters'
 import type { OreId } from '../game/mine'
 import type { FarmGame } from '../game/useFarmGame'
 import { PX, colors, snap } from '../theme'
@@ -130,7 +130,7 @@ export function TameModal({ g, m, onClose }: { g: FarmGame; m: MonsterId; onClos
       {mon.tamed && up && (
         <View style={[styles.up, { alignSelf: 'stretch' }]}>
           <T bold style={{ fontSize: 13, color: '#5a4024' }}>Lv.{lv + 1}로 올리기</T>
-          <T style={styles.note}>{JOBS[m][lv]}{lv + 1 === MAX_LEVEL ? ' 간식은 이틀에 한 번만 먹어요.' : ''}</T>
+          <T style={styles.note}>{JOBS[m][lv]}{lv + 1 === LAZY_SNACK_LEVEL ? ' 간식은 이틀에 한 번만 먹어요.' : ''}</T>
           <T bold style={{ fontSize: 12, color: g.gold >= up.gold && have >= up.food ? '#4f8a2a' : '#b0452f' }}>
             {up.gold}G (보유 {g.gold}G) · {ingName(info.food)} {up.food}개 (가진 것 {have})
           </T>
