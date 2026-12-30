@@ -24,6 +24,7 @@ import { FloatText } from './PlotTile'
 import PopIn from './PopIn'
 import Sprite from './Sprite'
 import T from './T'
+import { PINK_UI, useUiPink } from './PinkLife'
 import Trim from './Trim'
 
 /** 나무 그림 46×50px. 밑동이 (23, 47) 에 있다. */
@@ -384,6 +385,7 @@ export function Orchard({ g, scene, cx, cy, disabled, tool, onBag, onExpand, loc
 }
 
 export function Modal({ maxWidth, onClose, children }: { maxWidth: number; onClose: () => void; children: ReactNode }) {
+  const pinkUi = useUiPink()
   useEffect(() => {
     sfx('open')
   }, [])
@@ -395,7 +397,7 @@ export function Modal({ maxWidth, onClose, children }: { maxWidth: number; onClo
     <Dim style={styles.backdrop} onClose={close}>
       <PopIn style={{ width: '100%', maxWidth, maxHeight: '100%' }}>
         <View accessibilityViewIsModal style={{ maxHeight: '100%' }}>
-          <Trim corner={2} lip={4} style={styles.modal}>
+          <Trim corner={2} lip={4} style={[styles.modal, pinkUi && { backgroundColor: PINK_UI.modal }]}>
             {/* 작은 화면이나 카드가 많을 때만 스크롤된다. */}
             <ScrollView alwaysBounceVertical={false} showsVerticalScrollIndicator={false} style={styles.modalScroll} contentContainerStyle={styles.modalBody}>
               {children}

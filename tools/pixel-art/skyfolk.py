@@ -134,3 +134,35 @@ for y in range(bird.height):
             px[x, y] = MAP[(r, g, b)] + (a,)
 bird.save(out / 'bird_gold.png', optimize=True)
 print('skyfolk →', out)
+
+# ---------- 핑크 테마 마스코트 '몽글이': 솜사탕 같은 분홍 털뭉치 (오리지널) ----------
+# 20x22px 4칸: 0 서기 · 1 움츠림 (뛰기 전) · 2 뜀 (늘어남) · 3 착지 (납작).
+FUR, FURD, FURL = '#ffaed2', '#e47aaa', '#ffe0ee'
+frames = []
+for k, (sx, sy, lift) in enumerate(((1.0, 1.0, 0), (1.12, 0.86, 0), (0.9, 1.12, 3), (1.18, 0.8, 0))):
+    P = Pic(20, 22)
+    cx, cy = 10, 21 - lift - 7 * sy
+    rx, ry = 7.5 * sx, 7 * sy
+    # 털: 가장자리를 몽글몽글하게 (작은 혹 여러 개)
+    for a in range(12):
+        ang = a / 12 * math.tau
+        P.ell(cx + math.cos(ang) * rx * 0.85, cy + math.sin(ang) * ry * 0.85, 2.6, 2.4, FUR, FURD, FURL)
+    P.ell(cx, cy, rx * 0.9, ry * 0.9, FUR, FURD, FURL)
+    # 얼굴: 까만 눈 (반짝), 볼터치, 작은 입
+    ey = round(cy)
+    for ex in (round(cx - 3), round(cx + 2)):
+        P.r(ex, ey - 1, 2, 2, '#3a2232'); P.p(ex, ey - 1, '#ffffff')
+    P.r(round(cx - 5), ey + 1, 2, 1, '#ff6a9a'); P.r(round(cx + 4), ey + 1, 2, 1, '#ff6a9a')
+    P.p(round(cx), ey + 2, '#a03a5a'); P.p(round(cx) - 1, ey + 1, '#a03a5a') if k == 2 else None
+    # 머리 위 하트 새싹
+    top = round(cy - ry) - 1
+    P.p(round(cx), top, '#6ab86a'); P.p(round(cx), top - 1, '#6ab86a')
+    for dx, dy in ((-2, -3), (-1, -3), (1, -3), (2, -3), (-2, -2), (-1, -2), (0, -2), (1, -2), (2, -2), (-1, -1), (0, -1), (1, -1)):
+        P.p(round(cx) + dx, top + dy - 1, '#ff5a8a')
+    P.p(round(cx) - 2, top - 4, '#ffd0e0')
+    # 작은 발
+    if lift == 0:
+        P.r(round(cx - 4), 20, 3, 2, FURD); P.r(round(cx + 2), 20, 3, 2, FURD)
+    frames.append(P.soft_outline().image())
+save(strip(frames), 'mongle')
+print('mongle →', out)

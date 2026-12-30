@@ -11,6 +11,8 @@ import { Effect, PixelStrip } from './PixelStrip'
 import Sprite, { Icon } from './Sprite'
 import T from './T'
 import { Outlined, SPOT } from './Shows'
+import { useIsleLook } from './IsleLook'
+import { HeartBurst } from './PinkLife'
 
 /** 타일 원본 36×22px. 일곱 칸이 섬 가운데 빈 잔디에 들어가는 크기. */
 export const TILE_W = 36 * PX
@@ -296,10 +298,13 @@ function OpenPlot({ plot: p, scene, index: i, floats, onPress, crow }: Props) {
 
 /** 칸 위로 떠오르는 효과 · 글자. 밭 전체 위의 따로 된 층에 그려서, 칸을 올리지 않아도 이웃 칸에 가리지 않는다. */
 export function PlotFloats({ floats }: { floats: Float[] }) {
+  // 핑크 테마: 수확하면 하트가 팡.
+  const pink = useIsleLook().theme === 'pink'
   return (
     <View pointerEvents="none" style={styles.plot}>
       {floats.map((f) => f.fx && <Effect key={`fx${f.id}`} name={f.fx} x={TILE_W / 2} y={SOIL_Y} />)}
       {floats.map((f) => f.fx === 'sprinkle' && <Splash key={`sp${f.id}`} />)}
+      {pink && floats.map((f) => (f.fx === 'harvest' || f.fx === 'burst') && <HeartBurst key={`hb${f.id}`} x={TILE_W / 2} y={SOIL_Y - 16} />)}
       {floats.map((f) => f.pluck && <Pluck key={`pl${f.id}`} sprite={f.pluck} seed={f.id} />)}
       {floats.map((f) => f.text !== '' && <FloatText key={f.id} f={f} />)}
       {floats.map((f) => f.combo && <Combo key={`cb${f.id}`} n={f.combo} />)}

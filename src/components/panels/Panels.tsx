@@ -20,6 +20,7 @@ import { GOOD_IDS, MEATS, MEAT_IDS } from '../../game/ranch'
 import type { Island } from '../../assets'
 import { colors } from '../../theme'
 import { GoldCounter } from '../Header'
+import { PINK_UI, useUiPink } from '../PinkLife'
 import { DiscoveryModal } from '../Overlays'
 import PopIn from '../PopIn'
 import type { PlazaShop } from '../Plaza'
@@ -62,12 +63,13 @@ export function Panel({
   // 스크롤하기 전까지는 내용 크기가 바뀔 때마다 맨 위로 맞춘다.
   const scrollRef = useRef<ScrollViewInstance>(null)
   const touched = useRef(false)
+  const pinkUi = useUiPink()
   const keepTop = () => {
     if (!touched.current) scrollRef.current?.scrollTo({ x: 0, y: 0, animated: false })
   }
   return (
-    <Trim corner={2} lip={4} style={styles.paper}>
-      <View style={styles.head}>
+    <Trim corner={2} lip={4} style={[styles.paper, pinkUi && { backgroundColor: PINK_UI.paper }]}>
+      <View style={[styles.head, pinkUi && { backgroundColor: PINK_UI.head, borderBottomColor: PINK_UI.headLine }]}>
         {icon && <Sprite name={icon} size={24} />}
         <T bold style={styles.headText}>{title}</T>
         {extra && <View style={styles.headExtra}>{extra}</View>}
@@ -149,6 +151,7 @@ function Stat({ k, v }: { k: string; v: string }) {
 }
 
 export function YellowButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const pinkUi = useUiPink()
   return (
     <Pressable
       onPress={() => {
@@ -159,7 +162,7 @@ export function YellowButton({ label, onPress }: { label: string; onPress: () =>
       style={styles.buttonWrap}
     >
       {({ pressed }) => (
-        <Trim lip={pressed ? 0 : 4} lipColor={colors.buttonInk} trimColor="#ffe9a8" style={[styles.button, pressed && { transform: [{ translateY: 4 }], backgroundColor: '#ffdf87' }]}>
+        <Trim lip={pressed ? 0 : 4} lipColor={pinkUi ? PINK_UI.buttonInk : colors.buttonInk} trimColor={pinkUi ? PINK_UI.buttonTrim : '#ffe9a8'} style={[styles.button, pinkUi && { backgroundColor: PINK_UI.button }, pressed && { transform: [{ translateY: 4 }], backgroundColor: pinkUi ? PINK_UI.buttonPressed : '#ffdf87' }]}>
           <T bold style={{ fontSize: 14, color: '#2c1d0e' }}>{label}</T>
         </Trim>
       )}

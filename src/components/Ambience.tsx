@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useDusk } from './Dusk'
+import { useIsleLook } from './IsleLook'
+import { PinkSparkles } from './PinkLife'
 import { breeze, clouds, loops } from '../assets'
 import { BG_W, PX, SIDE_W, snap } from '../theme'
 import { PixelStrip } from './PixelStrip'
@@ -138,8 +140,10 @@ const STARS_AT = [
 export function SkyLife({ rain }: { rain: boolean }) {
   const still = useReducedMotion()
   const dusk = useDusk()
+  const { theme } = useIsleLook()
   return (
     <>
+      {theme === 'pink' && <PinkSparkles />}
       {!still && <Airship y={40} />}
       {CLOUDS.map((c) => (
         <Cloud key={c.y} {...c} />

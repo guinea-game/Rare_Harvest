@@ -10,6 +10,7 @@ import * as SplashScreen from 'expo-splash-screen'
 import Animated from 'react-native-reanimated'
 import { type FolkId, estateOf, icons, isleLook, isleSeasons, lookOf, sceneOf, type Island } from '../assets'
 import { IsleLookProvider } from './IsleLook'
+import { Mongle, setUiPink } from './PinkLife'
 import { AdButton, AdHubModal, BonusBanner, StaminaAdModal } from './AdButton'
 import { initAds, showInterstitial } from '../ads'
 import { isRipe } from '../game/orchard'
@@ -214,6 +215,10 @@ export default function GameScreen() {
     if (wasNight.current && !nightBg && g.day > 0 && g.day % 7 === 0) showInterstitial()
     wasNight.current = nightBg
   }, [nightBg, g.day])
+  // 핑크 테마면 창 · 버튼도 핑크로.
+  useEffect(() => {
+    setUiPink(g.extras.theme === 'pink')
+  }, [g.extras.theme])
   const isleCtx = useMemo(() => ({ theme: g.extras.theme, look, tier: estateOf(rank) }), [g.extras.theme, look, rank])
   // 세이브를 초기화하면 다리도 사라지므로 농장으로 돌아온다.
   // 처음엔 농장섬만 보이고, 레벨이 오르면 섬마다 팻말 · 다리 · 지도가 하나씩 생긴다.
@@ -603,6 +608,12 @@ export default function GameScreen() {
         )}
         {/* 풀밭 생물은 농장 월드 층에서 사람 · 창고와 함께 발 위치로 앞뒤가 정해진다. */}
         <Critters scene={look} rain={g.rain} ox={cx - BG_W / 2} oy={cy - BG_H / 2} />
+        {/* 핑크 테마 마스코트 몽글이: 농장 풀밭을 통통 뛰어다닌다. */}
+        {g.extras.theme === 'pink' && (
+          <View style={StyleSheet.absoluteFill} pointerEvents={menuOpen ? 'none' : 'box-none'}>
+            <Mongle cx={cx} cy={cy} />
+          </View>
+        )}
 
         {/* 팻말과 손님은 드래그 층보다 위에 있어야 눌린다. */}
         <View style={StyleSheet.absoluteFill} pointerEvents={menuOpen ? 'none' : 'box-none'}>
