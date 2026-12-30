@@ -151,6 +151,7 @@ import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './sto
 import { FOLK_LEVEL, PLACES, PLAZA_LEVEL, PLAZA_SHOP_LEVEL, REVEAL_LEVEL, isleName } from './world'
 import { CHILD_GIFT_CHANCE, FRIENDS, giftPoints, perkOf, heartsOf, newFriend, type PersonId, type Gift } from './friends'
 import { CHAPTERS, MAIN, chapterNow, taleOf, talesStatus } from './story'
+import { DIARY_MAX, composeDiary, emptyTally } from './diary'
 import { personName } from './people'
 import { LETTER_EVERY, makeRoyalLetter } from './letters'
 import { ASK_POINTS, HELLO_POINTS, MAIL_CHANCE, MAIL_MAX, makeMail, pickSender } from './mail'
@@ -270,6 +271,11 @@ export function useFarmGame() {
   const [today, setToday] = useState(todayKey)
   const refreshToday = useCallback(() => setToday(todayKey()), [])
   const [log, setLog] = useState<LogEntry[]>(save?.log ?? START_LOG)
+  /** 오늘 한 일 (매일 일기용): 잠들 때 일기 한 장으로 쓰고 비운다. */
+  const daily = useRef(emptyTally())
+  const doodle = (s: SpriteName) => {
+    if (!daily.current.doodles.includes(s)) daily.current.doodles.push(s)
+  }
   const [npcs, setNpcs] = useState<Record<NpcId, NpcState>>(() => (save ? { ...initialNpcs(), ...save.npcs } : startNpcs()))
   const [orders, setOrders] = useState<Order[]>(save?.orders ?? [])
   /** 소문 창 탭별 새 내용 표시 (게시판의 주황 점). */
@@ -644,6 +650,8 @@ export function useFarmGame() {
 
   /** bonusFame: 같은 순간에 함께 나온 다른 발견의 명성. */
   const discover = (id: RareId, idx: number, bonusFame = 0) => {
+    daily.current.rare.push(RARES[id].name)
+    doodle(id as SpriteName)
     const r = RARES[id]
     const label = GRADES[r.grade].label
     setFound((f) => ({ ...f, [id]: f[id] + 1 }))
@@ -882,7 +890,10 @@ export function useFarmGame() {
         setManaMushrooms((n) => n + 1)
         discover('mana_mushroom', idx)
       }
-      else float(idx, '땅을 갈았다', 'till')
+      else {
+        daily.current.tilled++
+        float(idx, '땅을 갈았다', 'till')
+      }
       return
     }
     if (tool === 'fertilizer') {
@@ -910,6 +921,7 @@ export function useFarmGame() {
       if (weather === 'heat' && !plot.sip) {
         update({ sip: true })
         gainXp(XP.water)
+        daily.current.watered++
         return float(idx, '금방 말라요! 한 번 더', 'sprinkle')
       }
       update({ watered: true, sip: undefined })
@@ -921,6 +933,7 @@ export function useFarmGame() {
         flash('물을 다 줬어요! 하루 마치기를 누르면 밤사이 작물이 자라요.')
       }
       gainXp(XP.water)
+      daily.current.watered++
       return float(idx, '촉촉', 'sprinkle')
     }
     if (tool === 'sickle') {
@@ -963,6 +976,8 @@ export function useFarmGame() {
       }
       if (grade === 0) {
         gainFame(1)
+        daily.current.harvested[c.name] = (daily.current.harvested[c.name] ?? 0) + 1 + bonus
+        doodle(crop as SpriteName)
         float(idx, `+${1 + bonus} ${c.name}`, 'harvest', false, false, { pluck: crop as SpriteName, combo: cn >= 3 ? cn : undefined })
         haptic(() => Haptics.impactAsync(cn % 5 === 0 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light))
       } else if (spotLevel(grade) >= 1) {
@@ -1015,6 +1030,8 @@ export function useFarmGame() {
     if (wishRare) setExtras((x) => ({ ...x, wishRareLeft: Math.max(0, x.wishRareLeft - 1) }))
     update({ crop: tool, growth: 0, watered: rain, harvested: false, rich: undefined, blessed: extras.wishBlessDay === day || undefined, wishRare: wishRare || undefined })
     gainXp(XP.plant)
+    daily.current.planted[CROPS[tool].name] = (daily.current.planted[CROPS[tool].name] ?? 0) + 1
+    doodle(tool as SpriteName)
     float(idx, `${CROPS[tool].name} 파종`, 'sow')
   }
 
@@ -1074,6 +1091,14 @@ export function useFarmGame() {
   }
 
   const sleep = () => {
+    // 오늘 일기: 한 일을 모아 한 장 쓰고, 내일을 위해 비운다.
+    {
+      const events = log.filter((e) => e.day === day && ['농사 일지', '경매장', '하늘섬 이야기', '왕국 이야기'].includes(e.who)).map((e) => e.text.replace(/\s*\([^)]*\)\s*$/, '')).slice(0, 3)
+      const entry = composeDiary(daily.current, { day, rain, winter: SEASONS[Math.floor(day / 28) % 4] === '겨울', special: extras.weather ? WEATHER_INFO[extras.weather].name : null, earned: earnedToday.current, events })
+      const doodles = daily.current.doodles.slice(0, 6)
+      setExtras((x) => ({ ...x, diary: [...(x.diary ?? []), { day, weather: entry.weather, lines: entry.lines, doodles }].slice(-DIARY_MAX) }))
+      daily.current = emptyTally()
+    }
     setSleepHint(false)
     sfx('night')
     wateredToday.current.clear()
@@ -1270,7 +1295,10 @@ export function useFarmGame() {
       const people = (Object.keys(FRIENDS) as PersonId[]).filter((id) => met(id, fame) && isleOpen[id] !== false)
       const from = kept.length < MAIL_MAX && Math.random() < MAIL_CHANCE ? pickSender(people, extras.friends, Math.random) : null
       const fresh = from ? makeMail(Math.max(0, ...kept.map((m) => m.id)) + 1, from, extras.friends[from], daySeason, itemName, wantPrice, Math.random) : null
-      if (fresh) addLog({ day: next, who: '편지함', text: `${personName(fresh.from)}에게서 편지가 왔다.`, kind: 'system' })
+      if (fresh) {
+        addLog({ day: next, who: '편지함', text: `${personName(fresh.from)}에게서 편지가 왔다.`, kind: 'system' })
+        daily.current.mail.push({ from: personName(fresh.from), line: (fresh.text.split(/(?<=[.!?…])\s/)[0] ?? fresh.text).slice(0, 40) })
+      }
       // 눈 축제 다음 날: 선물 받은 사람들이 답례를 보낸다.
       const gifted = festivalOn(day) === 'snow' && extras.festival?.day === day ? (extras.festival.gifted ?? []) : []
       const base = [...kept, ...(fresh ? [fresh] : [])]
@@ -1498,6 +1526,7 @@ export function useFarmGame() {
       return false
     }
     if (g) setGold((v) => v - g)
+    if (g) daily.current.spent += g
     if (d) setDiamonds((v) => v - d)
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
     return true
@@ -2368,6 +2397,8 @@ export function useFarmGame() {
 
   /** 찌가 가라앉았을 때 당겼다: 물고기를 거둔다 (고급 이상은 발견 연출). */
   const landFish = (b: RodBite) => {
+    daily.current.fish.push(`${FISH[b.fish].name} ${b.size}cm`)
+    doodle(b.fish as SpriteName)
     sfx('pop')
     gather(b.fish, [b.grade, ...(extra('rod') ? [0 as Grade] : [])], ROD_FLOAT, `${FISH[b.fish].name} ${b.size}cm`)
     // 크기 기록: 어종마다 가장 큰 것. 낚시 대회 날 대상 어종이면 대회 기록도.

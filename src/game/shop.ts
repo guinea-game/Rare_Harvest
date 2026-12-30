@@ -12,6 +12,7 @@ import { emptyMill, type MillState } from './mill'
 import { emptyCastle, type CastleState } from './castle'
 import { emptyVillage, type VillageState } from './companions'
 import { emptyMarket, type MarketState } from './market'
+import type { DiaryEntry } from './diary'
 import { emptyMonsters, type Monster, type MonsterId } from './monsters'
 import { emptyAttendance, type Attendance } from './attendance'
 import type { Friend, PersonId } from './friends'
@@ -208,6 +209,8 @@ export type Extras = {
   story: number
   /** 하늘섬 이야기: 마친 섬 소동극 id, 읽은 큰 줄기 장 수. */
   tales: { done: string[]; main: number; /** 그림일기 장마다 써진 날. */ days?: number[] }
+  /** 매일 일기 (잠들 때 한 장씩). */
+  diary?: DiaryEntry[]
   /** 광장 사람 하나의 부탁 (없으면 null). */
   errand: Errand | null
   ranch: RanchState
