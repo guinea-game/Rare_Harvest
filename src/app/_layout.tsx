@@ -4,6 +4,7 @@ import { useFonts } from 'expo-font'
 import * as ScreenOrientation from 'expo-screen-orientation'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { fontAssets } from '../assets'
 import Bgm from '../components/Bgm'
 import { loadSound } from '../game/sound'
@@ -27,7 +28,7 @@ export default function RootLayout() {
   if (!ready) return null
 
   return (
-    <>
+    <GestureHandlerRootView style={{ flex: 1 }}>
       <StatusBar hidden />
       <Bgm />
       <Stack
@@ -37,6 +38,6 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: colors.sky },
         }}
       />
-    </>
+    </GestureHandlerRootView>
   )
 }

@@ -21,7 +21,8 @@ import { PLACES, seenIsles } from '../game/world'
 import { loadLastPlace, saveLastPlace } from '../game/lastPlace'
 import { SeenIsles, SkyWeather } from './seen'
 import { BG_H, BG_W, CASTLE_UP, PX, colors, snap } from '../theme'
-import { usePan } from '../usePan'
+import { usePan, type Rect } from '../usePan'
+import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { useStage } from '../useStage'
 import Dim from './Dim'
 import Farmyard from './Farmyard'
@@ -103,15 +104,30 @@ export default function GameScreen() {
   const [place, setPlace] = useState<Island>('farm')
   /** 성섬에서는 높은 성을 올려다볼 수 있게 위로 더 끌 수 있다. */
   // 어장에서 호수를 톡 누르면 낚시한다 (섬 그림 좌표로 바꿔 넘긴다).
-  const pan = usePan({
-    w, h, cx, cy, scale, up: place === 'castle' ? CASTLE_UP : 0, down: place === 'farm' && g.level >= FIELD2_LEVEL ? LOWER_D * PX : 0,
-    onTap: (x, y) => {
-      if (place === 'fishery') fishTap(240 + (x - cx) / PX, 135 + (y - cy) / PX)
-    },
-  })
   const { cols, rows } = fieldOf(g.level)
   const fieldW = TILE_W * cols + GAP * (cols - 1)
   const fieldH = TILE_H * rows + GAP * (rows - 1)
+  const fishTapAt = useCallback((x: number, y: number) => fishTap(240 + (x - cx) / PX, 135 + (y - cy) / PX), [cx, cy])
+  // 드래그 농사가 열려 있으면 농장 밭 위에서 시작한 한 손가락 끌기는 섬을 옮기지 않는다 (밭을 쓸어야 하니까).
+  const dragOn = place === 'farm' && g.dragSlots > 0
+  const panBlocks = useMemo<Rect[]>(() => {
+    if (!dragOn) return []
+    const top = cy - FIELD_UP
+    const r: Rect[] = [[cx - fieldW / 2, top, cx + fieldW / 2, top + fieldH]]
+    if (g.level >= FIELD2_LEVEL) {
+      const f2w = TILE_W * 7 + GAP * 6
+      const f2t = top + LOWER_D * PX
+      r.push([cx - f2w / 2, f2t, cx + f2w / 2, f2t + TILE_H * 4 + GAP * 3])
+    }
+    return r
+  }, [dragOn, cx, cy, fieldW, fieldH, g.level])
+  const pan = usePan({
+    w, h, cx, cy, scale, up: place === 'castle' ? CASTLE_UP : 0, down: place === 'farm' && g.level >= FIELD2_LEVEL ? LOWER_D * PX : 0,
+    onTap: place === 'fishery' ? fishTapAt : undefined,
+    blocks: panBlocks,
+  })
+  /** 화면 고정을 켜면 끌기 · 확대를 끈다 (톡 누르기는 그대로). */
+  const panGesture = useMemo(() => (g.extras.viewLock ? Gesture.Tap().enabled(false) : pan.gesture), [g.extras.viewLock, pan.gesture])
   /** 두 번째 밭 (Lv.40): 섬 아래쪽 땅에 7×4, 첫 번째 밭 자리에서 LOWER_D 아래. 칸 번호는 28~55. */
   const field2 = g.level >= FIELD2_LEVEL
   const F2_COLS = 7
@@ -520,7 +536,8 @@ export default function GameScreen() {
     <View style={styles.root}>
       <View style={{ width: w, height: h, transform: [{ scale }] }}>
         <Animated.View style={[StyleSheet.absoluteFill, shake]} pointerEvents="box-none">
-        <Animated.View style={[StyleSheet.absoluteFill, pan.style]} pointerEvents={menuOpen ? 'none' : 'auto'} {...(g.extras.viewLock ? {} : pan.handlers)}>
+        <GestureDetector gesture={panGesture}>
+        <Animated.View style={[StyleSheet.absoluteFill, pan.style]} pointerEvents={menuOpen ? 'none' : 'auto'}>
         <SlideIn key={here} from={side * w} skip={!moved}>
         <IsleLookProvider value={isleCtx}>
         <AboveProvider>
@@ -720,6 +737,7 @@ export default function GameScreen() {
         </IsleLookProvider>
         </SlideIn>
         </Animated.View>
+        </GestureDetector>
 
         <Weather rain={g.rain} special={g.weather} season={g.season} w={w} h={h} cx={cx} cy={cy} island={here} />
         <IslandGlow />
