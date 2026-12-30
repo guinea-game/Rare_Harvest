@@ -8,7 +8,7 @@ import { personLine } from '../game/people'
 import type { Friend, PersonId } from '../game/friends'
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import Animated, { interpolate, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
+import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated'
 import { folk, loops, type FolkId, plazaArtOf, plazaCoins, plazaFesta, plazaLife, type Scene } from '../assets'
 import { IsleFront, useIsleLook, useNpc } from './IsleLook'
 import type { SkinId } from '../game/shop'
@@ -200,6 +200,8 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
   const { theme } = useIsleLook()
   const art = plazaArtOf(theme, scene === 'winter')
   /** 배경 그림의 (x, y)를 밑동으로 하는 자리. */
+  // 던진 동전 (누를 때마다 하나씩 날아가 퐁당).
+  const [tosses, setTosses] = useState<number[]>([])
   const at = (x: number, y: number, aw: number, ah: number) => ({ position: 'absolute', left: frame.left + (x - aw / 2) * PX, top: frame.top + (y - ah) * PX, width: aw * PX, height: ah * PX, zIndex: y }) as const
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
@@ -246,7 +248,10 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
       {/* 화단은 분수와 같은 깊이: 앞을 걷는 귀부인을 가리지 않게. */}
       <Image source={plazaFesta[festa]} contentFit="fill" style={[at(240, 208, 56, 28), { zIndex: 186 }]} pointerEvents="none" />
       <View style={[StyleSheet.absoluteFill, styles.top]} pointerEvents="none"><WishBurst burst={burst} x0={frame.left + 240 * PX} y0={frame.top + 141 * PX} /></View>
-      <Pressable onPress={onWish} accessibilityRole="button" accessibilityLabel={`소원 ${theme === 'west' ? '분수' : '우물'}, 동전 던지기 ${wishPrice}G`} style={[at(240, 184, 56, 40), styles.top]}>
+      <View style={[StyleSheet.absoluteFill, styles.top]} pointerEvents="none">
+        {tosses.map((id) => <CoinToss key={id} x={frame.left + 240 * PX} y0={frame.top + 236 * PX} y1={frame.top + 162 * PX} />)}
+      </View>
+      <Pressable onPress={() => { const id = Date.now(); setTosses((t) => [...t.slice(-3), id]); onWish() }} accessibilityRole="button" accessibilityLabel={`소원 ${theme === 'west' ? '분수' : '우물'}, 동전 던지기 ${wishPrice}G`} style={[at(240, 184, 56, 40), styles.top]}>
         <View style={[styles.tag, { backgroundColor: '#2c6a94' }]} pointerEvents="none">
           <T bold numberOfLines={1} style={styles.tagText}>소원 {wishPrice}G</T>
         </View>
@@ -304,4 +309,47 @@ export function ErrandModal({ g, onGive, onClose }: { g: FarmGame; onGive: (than
       </View>
     </Modal>
   )
+}
+
+/** 소원 동전: 앞에서 포물선으로 날아가 분수에 퐁당, 물방울과 물결이 인다 (모두 px 조각). */
+function CoinToss({ x, y0, y1 }: { x: number; y0: number; y1: number }) {
+  const p = useSharedValue(0)
+  useEffect(() => {
+    p.value = withTiming(1, { duration: 900, easing: Easing.linear })
+  }, [p])
+  const coin = useAnimatedStyle(() => {
+    const u = Math.min(1, p.value / 0.45)
+    const y = y0 + (y1 - y0) * u - Math.sin(u * Math.PI) * 46 * PX
+    const spin = Math.floor(u * 10) % 2
+    return { opacity: p.value < 0.45 ? 1 : 0, transform: [{ translateX: x - 2 * PX }, { translateY: Math.round(y / PX) * PX }, { scaleX: spin ? 0.5 : 1 }] }
+  })
+  const ring = useAnimatedStyle(() => {
+    const u = (p.value - 0.45) / 0.55
+    const k = Math.min(3, Math.floor(u * 4))
+    const w = (6 + k * 6) * PX
+    return { opacity: u > 0 && u < 1 ? 1 : 0, width: w, height: Math.round(w * 0.4 / PX) * PX, transform: [{ translateX: x - w / 2 }, { translateY: y1 - Math.round(w * 0.2 / PX) * PX }] }
+  })
+  return (
+    <>
+      <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: 4 * PX, height: 3 * PX }, coin]}>
+        <View style={{ position: 'absolute', left: 0, top: 0, width: 4 * PX, height: 2 * PX, backgroundColor: '#ffd23c' }} />
+        <View style={{ position: 'absolute', left: 0, top: 0, width: PX, height: PX, backgroundColor: '#fff4b0' }} />
+        <View style={{ position: 'absolute', left: 0, top: 2 * PX, width: 4 * PX, height: PX, backgroundColor: '#9a6414' }} />
+      </Animated.View>
+      <Animated.View style={[{ position: 'absolute', left: 0, top: 0, borderWidth: PX, borderColor: '#e0f6ff' }, ring]} />
+      {[0, 1, 2, 3, 4, 5].map((k) => (
+        <TossDrop key={k} k={k} p={p} x={x} y={y1} />
+      ))}
+    </>
+  )
+}
+function TossDrop({ k, p, x, y }: { k: number; p: SharedValue<number>; x: number; y: number }) {
+  const ang = -Math.PI * (0.15 + (k / 5) * 0.7)
+  const sp = (10 + (k % 3) * 4) * PX
+  const a = useAnimatedStyle(() => {
+    const u = (p.value - 0.45) / 0.4
+    if (u <= 0 || u >= 1) return { opacity: 0 }
+    return { opacity: 1, transform: [{ translateX: Math.round((x + Math.cos(ang) * sp * u) / PX) * PX }, { translateY: Math.round((y + Math.sin(ang) * sp * u + 24 * PX * u * u) / PX) * PX }] }
+  })
+  return <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: PX, height: (k % 2 ? 1 : 2) * PX, backgroundColor: k % 2 ? '#b8e6ff' : '#7cc8f0' }, a]} />
 }
