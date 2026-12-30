@@ -1,5 +1,5 @@
 import { Image } from 'expo-image'
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
 import Animated, {
   Easing,
@@ -103,6 +103,64 @@ function CardGlow({ size, color }: { size: number; color: string }) {
   )
 }
 
+/** 카드가 뒤집히며 나타난다: 옆으로 누운 카드가 돌아 서면서 살짝 지나쳤다 제자리. */
+function CardFlip({ children }: { children: ReactNode }) {
+  const still = useReducedMotion()
+  const t = useSharedValue(still ? 1 : 0)
+  useEffect(() => {
+    if (!still) t.value = withTiming(1, { duration: 520, easing: Easing.out(Easing.back(1.6)) })
+  }, [t, still])
+  const a = useAnimatedStyle(() => ({
+    opacity: t.value > 0.05 ? 1 : 0,
+    transform: [{ perspective: 900 }, { rotateY: `${(1 - t.value) * 100}deg` }, { scale: 0.7 + t.value * 0.3 }],
+  }))
+  return <Animated.View style={a}>{children}</Animated.View>
+}
+
+/** 홀로 카드처럼 그림 창 위로 무지갯빛이 천천히 흘러간다. */
+function HoloFoil() {
+  const still = useReducedMotion()
+  const t = useSharedValue(0)
+  useEffect(() => {
+    if (!still) t.value = withRepeat(withTiming(1, { duration: 5000, easing: Easing.inOut(Easing.sin) }), -1, true)
+    return () => cancelAnimation(t)
+  }, [t, still])
+  const a = useAnimatedStyle(() => ({ transform: [{ translateX: `${-66 + t.value * 66}%` }] }))
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        {
+          position: 'absolute',
+          top: 0,
+          bottom: 0,
+          left: 0,
+          width: '300%',
+          opacity: 0.32,
+          mixBlendMode: 'overlay',
+          backgroundImage:
+            'linear-gradient(115deg, #ff6ad5 0%, #ffd36a 12%, #7dff9a 24%, #6ad8ff 36%, #b38bff 48%, #ff6ad5 60%, #ffd36a 72%, #7dff9a 84%, #6ad8ff 100%)',
+        },
+        a,
+      ]}
+    />
+  )
+}
+
+/** 그림 창 안에서 반짝이 가루가 천천히 떠오른다. */
+function Glint({ i, w, h }: { i: number; w: number; h: number }) {
+  const still = useReducedMotion()
+  const t = useSharedValue(0)
+  useEffect(() => {
+    if (!still) t.value = withDelay(i * 330, withRepeat(withTiming(1, { duration: 2600 + (i % 3) * 500, easing: Easing.linear }), -1))
+    return () => cancelAnimation(t)
+  }, [t, still, i])
+  const x = ((i * 0.37 + 0.11) % 1) * w
+  const sz = i % 3 === 0 ? 4 : 2
+  const a = useAnimatedStyle(() => ({ opacity: Math.sin(t.value * Math.PI), transform: [{ translateY: h * (0.9 - t.value * 0.8) }] }))
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x, top: 0, width: sz, height: sz, backgroundColor: '#ffffff', boxShadow: '0 0 4px #ffffff' }, a]} />
+}
+
 /** 카드 위를 비스듬히 훑고 지나가는 홀로그램 빛줄기 (몇 초마다). */
 function HoloSweep({ w, h }: { w: number; h: number }) {
   const still = useReducedMotion()
@@ -144,17 +202,17 @@ export function DiscoveryModal({ id, first, onClose }: { id: RareId; first: bool
   const spriteSize = Math.max(48, Math.floor((art * 0.7) / 24) * 24)
   return (
     <Dim style={styles.discoveryBg} onClose={onClose}>
-      <PopIn>
-        <View accessibilityViewIsModal accessibilityLabel="희귀 작물 발견" style={{ width: W, height: H }}>
+      <CardFlip>
+        <View accessibilityViewIsModal accessibilityLabel="희귀 작물 발견" style={{ width: W, height: H, boxShadow: `0 0 28px ${pastel(g.color, 0.2)}` }}>
           <Trim
             corner={2}
             lip={4}
             style={[styles.dcardFrame, { backgroundColor: g.color }]}
           >
             <View style={[styles.dfoil, { backgroundImage: `linear-gradient(135deg, ${pastel(g.color, 0.6)}, ${g.color} 25%, ${deep(g.color, 0.25)} 50%, ${g.color} 75%, ${pastel(g.color, 0.6)})` }]}>
-            <View style={[styles.dcardInner, { backgroundImage: `linear-gradient(to bottom, #fffdf6, ${pastel(g.color, 0.85)})` }]}>
+            <View style={[styles.dcardInner, { borderColor: pastel(g.color, 0.75), backgroundImage: `linear-gradient(to bottom, #fffdf6, ${pastel(g.color, 0.85)})` }]}>
               <View style={styles.dhead}>
-                <View style={[styles.gradeTag, { backgroundColor: g.color }]}>
+                <View style={[styles.gradeTag, { backgroundImage: `linear-gradient(to bottom, ${pastel(g.color, 0.35)}, ${g.color} 55%, ${deep(g.color, 0.2)})` }]}>
                   <T bold style={styles.gradeText}>{g.label}</T>
                 </View>
                 <T bold numberOfLines={1} style={[styles.dname, { fontSize: Math.round(H / 22) }]}>{rare.name}</T>
@@ -169,6 +227,7 @@ export function DiscoveryModal({ id, first, onClose }: { id: RareId; first: bool
                   {
                     height: art,
                     borderColor: deep(g.color, 0.15),
+                    boxShadow: 'inset 0 2px 8px rgba(40,20,10,0.35)',
                     backgroundImage: `radial-gradient(circle at 50% 45%, #ffffff 0%, ${pastel(rare.color, 0.6)} 45%, ${pastel(g.color, 0.25)} 100%)`,
                   },
                 ]}
@@ -179,7 +238,10 @@ export function DiscoveryModal({ id, first, onClose }: { id: RareId; first: bool
                     <Spark key={i} {...p} hue={i / SPARKS.length} />
                   ))}
                 </View>
+                {Array.from({ length: 9 }, (_, i) => <Glint key={i} i={i} w={W - 40} h={art} />)}
+                <View style={[styles.dshadow, { width: spriteSize * 0.8, height: spriteSize * 0.2, top: art / 2 + spriteSize * 0.36 }]} />
                 <Sprite name={id} size={spriteSize} />
+                <HoloFoil />
                 <View style={[styles.dribbon, { backgroundColor: deep(g.color, 0.1) }]}>
                   <T bold style={styles.dribbonText}>{first ? '첫 발견!' : 'NEW!'}</T>
                 </View>
@@ -219,7 +281,7 @@ export function DiscoveryModal({ id, first, onClose }: { id: RareId; first: bool
             <T bold style={{ fontSize: 14, color: '#ffffff' }}>✕</T>
           </Pressable>
         </View>
-      </PopIn>
+      </CardFlip>
     </Dim>
   )
 }
@@ -441,9 +503,10 @@ const styles = StyleSheet.create({
   card: { width: '100%', maxWidth: 540, maxHeight: '100%' },
   dcardFrame: { flex: 1, padding: 3 },
   dfoil: { flex: 1, padding: 6 },
-  dcardInner: { flex: 1, padding: 8, gap: 6, overflow: 'hidden' },
+  dcardInner: { flex: 1, padding: 8, gap: 6, overflow: 'hidden', borderWidth: 2 },
+  dshadow: { position: 'absolute', backgroundImage: 'radial-gradient(ellipse at center, rgba(40,20,10,0.32) 0%, rgba(40,20,10,0) 70%)' },
   dhead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 24 },
-  dname: { flexShrink: 1, fontSize: 18, color: '#3a2416' },
+  dname: { flexShrink: 1, fontSize: 18, color: '#3a2416', textShadowColor: 'rgba(255,255,255,0.9)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
   dart: { borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   dstrip: { paddingVertical: 3, alignItems: 'center' },
   dstripText: { fontSize: 11, color: '#3a2416' },
@@ -452,7 +515,7 @@ const styles = StyleSheet.create({
   dfame: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'baseline', gap: 2 },
   dfameSmall: { fontSize: 9, color: '#7a6448' },
   dfameNum: { fontSize: 16 },
-  dribbon: { position: 'absolute', top: 6, left: 0, paddingHorizontal: 8, paddingVertical: 1 },
+  dribbon: { position: 'absolute', top: 6, left: 0, paddingHorizontal: 8, paddingVertical: 1, boxShadow: '0 1px 2px rgba(0,0,0,0.3)' },
   dribbonText: { fontSize: 10, color: '#ffffff', letterSpacing: 1 },
   dno: { position: 'absolute', right: 4, bottom: 3, paddingHorizontal: 4, backgroundColor: 'rgba(255,255,255,0.6)' },
   dnoText: { fontSize: 9, color: '#5a4630' },
