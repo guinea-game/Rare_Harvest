@@ -210,7 +210,6 @@ function Badges({ badges }: { badges: string[] }) {
     </View>
   )
 }
-const WEATHER_DOT: Record<string, string> = { 맑음: '#ffc83a', 비: '#4a9ae0', 눈: '#e8f0ff', 무지개: '#e87ab8', 폭풍: '#5a6a9a', 폭염: '#ff7a3a', 안개: '#a8b0b8' }
 
 /** 그림일기 (하늘섬 이야기): 펼친 일기장 한 장씩 넘겨 본다. 새 장은 그 자리에서 써진다. 이웃 부탁 · 왕국 이야기로도 간다. */
 export function TalesModal({ g, onClose, onRoyal }: { g: FarmGame; onClose: () => void; onRoyal: () => void }) {
@@ -221,7 +220,7 @@ export function TalesModal({ g, onClose, onRoyal }: { g: FarmGame; onClose: () =
   const entries = g.extras.diary ?? []
   // 처음 펼치면: 새로 써질 대단원 장이 있으면 그 장, 아니면 가장 최근의 매일 일기.
   const pinkUi = useUiPink()
-  const [view, setView] = useState<'diary' | 'daily' | 'calendar' | 'gallery' | 'asks' | { tale: string }>(fresh !== null || entries.length === 0 ? 'diary' : 'daily')
+  const [view, setView] = useState<'diary' | 'daily' | 'asks' | { tale: string }>(fresh !== null ? 'diary' : 'daily')
   const [dayPage, setDayPage] = useState(Math.max(0, entries.length - 1))
   const [written, setWritten] = useState(false)
   const done = g.extras.tales.done
@@ -263,15 +262,6 @@ export function TalesModal({ g, onClose, onRoyal }: { g: FarmGame; onClose: () =
       </Modal>
     )
   }
-  const tabs = (
-    <View style={styles.tabs}>
-      {([['daily', '매일 일기'], ['calendar', '달력'], ['gallery', '대단원']] as const).map(([k, label]) => (
-        <Pressable key={k} onPress={() => setView(k)} accessibilityRole="tab" style={[styles.tab, (view === k || (k === 'gallery' && view === 'diary')) && styles.tabOn]}>
-          <T bold style={{ fontSize: 12, color: '#5a4024' }}>{label}</T>
-        </Pressable>
-      ))}
-    </View>
-  )
   const bottom = (
     <View style={{ alignSelf: 'stretch', flexDirection: 'row', gap: 6 }}>
       <View style={{ flex: 1 }}>
@@ -288,7 +278,6 @@ export function TalesModal({ g, onClose, onRoyal }: { g: FarmGame; onClose: () =
     const e = entries[dayPage]
     return (
       <Modal maxWidth={400} onClose={onClose}>
-        {tabs}
         <View style={[styles.diary, pinkUi && styles.diaryPink]}>
           <View style={styles.rings}>
             {[0, 1, 2, 3, 4, 5].map((k) => (
@@ -298,13 +287,13 @@ export function TalesModal({ g, onClose, onRoyal }: { g: FarmGame; onClose: () =
           {e ? (
             <>
               <View style={[styles.diaryHead, { flexDirection: 'row', alignItems: 'center' }]}>
-                <T bold style={[styles.diaryDate, { flex: 1 }]}>{e.kind === 'season' ? `${e.weather} 결산 · Day ${e.day}` : `Day ${e.day} · 날씨: ${e.weather}`}</T>
+                <T bold style={[styles.diaryDate, { flex: 1 }]}>{e.kind === 'season' ? `${e.weather} 결산 · Day ${e.day}` : `Day ${e.day} · 날씨: ${e.weather}`}{e.kind === 'main' && e.badges?.[0] ? `\n제목: ${e.badges[0]}` : ''}</T>
                 {e.mood && <MoodFace mood={e.mood} k={1.5} />}
               </View>
-              <Badges badges={e.badges ?? []} />
-              <View style={[styles.picFrame, styles.doodles]}>
+              {e.kind !== 'main' && <Badges badges={e.badges ?? []} />}
+              {e.kind === 'main' && e.art !== undefined ? <Drawing i={e.art} fresh={false} /> : <View style={[styles.picFrame, styles.doodles]}>
                 {e.doodles.length ? e.doodles.map((d, k) => <Sprite key={k} name={d} size={48} style={{ transform: [{ rotate: `${((k * 37) % 3) * 6 - 6}deg` }] }} />) : <T style={{ fontSize: 28 }}>{e.weather === '비' ? '☔' : e.weather === '눈' ? '⛄' : '☀'}</T>}
-              </View>
+              </View>}
               <Writing key={`dw${dayPage}`} lines={e.lines} fresh={false} onDone={() => {}} />
             </>
           ) : (
@@ -320,66 +309,6 @@ export function TalesModal({ g, onClose, onRoyal }: { g: FarmGame; onClose: () =
             </Pressable>
           </View>
         </View>
-        {bottom}
-      </Modal>
-    )
-  }
-  if (view === 'calendar') {
-    // 이번 계절 (또는 고른 일기의 계절) 28칸 달력: 날씨 점 · 기분 스티커, 누르면 그날 일기.
-    const anchor = entries[dayPage]?.day ?? g.day
-    const start = Math.floor((anchor - 1) / 28) * 28 + 1
-    const byDay = new Map<number, number>()
-    entries.forEach((en, k) => en.kind !== 'season' && byDay.set(en.day, k))
-    const seasonName = ['봄', '여름', '가을', '겨울'][Math.floor((start - 1) / 28) % 4]
-    return (
-      <Modal maxWidth={420} onClose={onClose}>
-        {tabs}
-        <T bold style={{ fontSize: 14, color: '#5a4024' }}>{seasonName} · Day {start} ~ {start + 27}</T>
-        <View style={styles.calendar}>
-          {Array.from({ length: 28 }, (_, k) => {
-            const d = start + k
-            const idx = byDay.get(d)
-            const en: DiaryEntry | undefined = idx !== undefined ? entries[idx] : undefined
-            return (
-              <Pressable key={d} disabled={!en} onPress={() => (setDayPage(idx!), setView('daily'))} style={[styles.calCell, d === g.day && styles.calToday]}>
-                <T style={{ fontSize: 9, color: colors.muted }}>{d}</T>
-                {en?.mood ? <MoodFace mood={en.mood} k={1} /> : <View style={{ height: 14 }} />}
-                {en && <View style={{ width: 8, height: 4, backgroundColor: WEATHER_DOT[en.weather] ?? '#ffc83a' }} />}
-              </Pressable>
-            )
-          })}
-        </View>
-        <View style={styles.pager}>
-          <Pressable disabled={start <= 1} onPress={() => { const k = entries.findIndex((en) => en.day >= start - 28); if (k >= 0) setDayPage(k) }} hitSlop={8} accessibilityRole="button" accessibilityLabel="앞 계절">
-            <T bold style={[styles.arrow, start <= 1 && { opacity: 0.25 }]}>◀</T>
-          </Pressable>
-          <Pressable onPress={() => { const k = entries.findIndex((en) => en.day >= start + 28); if (k >= 0) setDayPage(k) }} hitSlop={8} accessibilityRole="button" accessibilityLabel="다음 계절">
-            <T bold style={styles.arrow}>▶</T>
-          </Pressable>
-        </View>
-        {bottom}
-      </Modal>
-    )
-  }
-  if (view === 'gallery') {
-    const total = fresh !== null ? fresh + 1 : read
-    return (
-      <Modal maxWidth={420} onClose={onClose}>
-        {tabs}
-        <View style={styles.gallery}>
-          {MAIN.map((b, i) => {
-            const open = i < total
-            return (
-              <Pressable key={i} disabled={!open} onPress={() => (setPage(i), setView('diary'))} accessibilityRole="button" style={({ pressed }) => [styles.thumb, pressed && { opacity: 0.6 }]}>
-                <View style={[styles.picFrame, !open && { opacity: 0.35 }]}>
-                  {open ? <Image source={diaryArt[i]} contentFit="fill" style={{ width: '100%', aspectRatio: 96 / 60 }} /> : <View style={{ width: '100%', aspectRatio: 96 / 60, alignItems: 'center', justifyContent: 'center' }}><T bold style={{ fontSize: 20, color: colors.muted }}>?</T></View>}
-                </View>
-                <T bold numberOfLines={1} style={{ fontSize: 10, color: open ? '#5a4024' : colors.muted, textAlign: 'center' }}>{open ? b.title : '아직 안 써진 장'}{i === fresh ? ' · NEW' : ''}</T>
-              </Pressable>
-            )
-          })}
-        </View>
-        {fresh === null && MAIN[read] && <T style={{ fontSize: 10, color: colors.muted, textAlign: 'center' }}>다음 장은… {MAIN[read].hint}</T>}
         {bottom}
       </Modal>
     )
@@ -415,7 +344,6 @@ export function TalesModal({ g, onClose, onRoyal }: { g: FarmGame; onClose: () =
   const dayOf = days[page] ?? (page === fresh ? g.day : null)
   return (
     <Modal maxWidth={400} onClose={onClose}>
-      {tabs}
       <View style={[styles.diary, pinkUi && styles.diaryPink]}>
         <View style={styles.rings}>
           {[0, 1, 2, 3, 4, 5].map((k) => (
@@ -460,17 +388,16 @@ export function DiaryWriteOverlay({ entry, onDone }: { entry: DiaryEntry; onDone
   const full = entry.lines.join('\n')
   const [n, setN] = useState(0)
   const pinkUi = useUiPink()
+  // 다 써져도 저절로 넘어가지 않는다: 누르면 (쓰는 중이면 끝까지 쓰고, 다 썼으면) 잠든다.
   useEffect(() => {
-    if (n >= full.length) {
-      const id = setTimeout(onDone, 1100)
-      return () => clearTimeout(id)
-    }
+    if (n >= full.length) return
     const id = setTimeout(() => setN((v) => Math.min(full.length, v + 2)), full[n] === '\n' ? 120 : 22)
     return () => clearTimeout(id)
-  }, [n, full, onDone])
+  }, [n, full])
+  const tap = () => (n < full.length ? setN(full.length) : onDone())
   const shown = full.slice(0, n).split('\n')
   return (
-    <Pressable onPress={onDone} accessibilityRole="button" accessibilityLabel="일기 건너뛰기" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,16,40,0.55)', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 70 }]}>
+    <Pressable onPress={tap} accessibilityRole="button" accessibilityLabel={n < full.length ? '일기 끝까지 보기' : '잠들기'} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,16,40,0.55)', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 70 }]}>
       <View style={[styles.diary, pinkUi && styles.diaryPink, { width: '100%', maxWidth: 380 }]}>
         <View style={styles.rings}>
           {[0, 1, 2, 3, 4, 5].map((k) => (
@@ -487,7 +414,7 @@ export function DiaryWriteOverlay({ entry, onDone }: { entry: DiaryEntry; onDone
             <T key={k} style={styles.diaryText}>{shown[k] ?? ''}{k === shown.length - 1 && n < full.length ? '▌' : ''}</T>
           ))}
         </View>
-        <T style={{ fontSize: 10, color: colors.muted, textAlign: 'center' }}>누르면 넘어가요</T>
+        <T bold style={{ fontSize: 11, color: n < full.length ? colors.muted : '#a0603a', textAlign: 'center' }}>{n < full.length ? '누르면 끝까지 보여요' : '눌러서 잠들기 ›'}</T>
       </View>
     </Pressable>
   )

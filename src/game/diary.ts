@@ -37,7 +37,9 @@ export type DiaryEntry = {
   idle?: boolean
   badges?: string[]
   stats?: DiaryStats
-  kind?: 'day' | 'season'
+  kind?: 'day' | 'season' | 'main'
+  /** 큰 줄기 장이면 그 그림 번호 (diary_0~4). */
+  art?: number
 }
 /** 일기장에 남겨 두는 장 수. */
 export const DIARY_MAX = 140

@@ -2929,7 +2929,9 @@ export function useFarmGame() {
     if (mainNow === null) return
     const b = MAIN[mainNow]
     grant({ gold: b.gold, diamonds: b.diamonds })
-    setExtras((x) => ({ ...x, tales: { ...x.tales, main: x.tales.main + 1, days: [...(x.tales.days ?? []), day] } }))
+    // 큰 줄기 장도 그날 일기장에 그림이 든 한 장으로 끼워 넣는다.
+    const page = { day, weather: b.weather, lines: b.diary, doodles: [], kind: 'main' as const, art: mainNow, badges: [b.title] }
+    setExtras((x) => ({ ...x, tales: { ...x.tales, main: x.tales.main + 1, days: [...(x.tales.days ?? []), day] }, diary: [...(x.diary ?? []), page].slice(-DIARY_MAX) }))
     addLog({ day, who: '하늘섬 이야기', text: `「${b.title}」를 읽었다. +${b.gold}G · 다이아 ${b.diamonds}개`, kind: 'rare' })
     sfx('reward')
   }
