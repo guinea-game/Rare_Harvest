@@ -1066,6 +1066,11 @@ export const breeze = {
   birdGold: require('../assets/pixel/bird_gold.png'),
   /** 핑크 테마 마스코트 몽글이 20×22, 4칸 (서기 · 움츠림 · 뜀 · 착지). */
   mongle: require('../assets/pixel/mongle.png'),
+  /** 도트 하트 7×6 · 별 3×3 (한 장짜리 그림). */
+  heart: require('../assets/pixel/px_heart.png'),
+  heartSoft: require('../assets/pixel/px_heart_soft.png'),
+  heartRed: require('../assets/pixel/px_heart_red.png'),
+  star: require('../assets/pixel/px_star.png'),
 }
 /** 그림일기 그림 96×60 (tools/pixel-art/diary.py): 하늘섬 이야기 큰 줄기 장마다. */
 export const diaryArt = [

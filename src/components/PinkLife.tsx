@@ -2,7 +2,7 @@
 // 수확할 때 하트가 팡 터지는 효과, 창 · 버튼을 핑크로 물들이는 UI 색.
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { Pressable, View } from 'react-native'
+import { Image, Pressable } from 'react-native'
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated'
 import { breeze } from '../assets'
 import { sfx } from '../sfx'
@@ -28,26 +28,16 @@ export const useUiPink = () => useSyncExternalStore(sub, () => pink, () => pink)
 export const PINK_UI = { paper: '#fff0f6', head: '#ffd0e4', headLine: '#e89ab8', button: '#ffb8d6', buttonPressed: '#ffcde2', buttonTrim: '#ffe4f0', buttonInk: '#a8487a', modal: '#fff4f8' }
 
 /* ---------- 도트 하트 · 별 ---------- */
-const HEART = ['.##.##.', '#ab#bb#', '#bbbbb#', '.#bbb#.', '..#b#..', '...#...']
-const HEART_C: Record<string, string> = { '#': '#c0406a', a: '#ffffff', b: '#ff86b0' }
-export function PixelHeart({ c = HEART_C, k = 1 }: { c?: Record<string, string>; k?: number }) {
-  return (
-    <View style={{ width: 7 * PX * k, height: 6 * PX * k }}>
-      {HEART.map((row, y) => row.split('').map((ch, x) => (ch === '.' ? null : <View key={`${x}-${y}`} style={{ position: 'absolute', left: x * PX * k, top: y * PX * k, width: PX * k, height: PX * k, backgroundColor: c[ch] }} />)))}
-    </View>
-  )
+/** 도트 하트 (그림 한 장). soft: 연한 분홍 (하늘 반짝이). */
+export function PixelHeart({ soft = false, k = 1 }: { soft?: boolean; k?: number }) {
+  return <Image source={soft ? breeze.heartSoft : breeze.heart} style={{ width: 7 * PX * k, height: 6 * PX * k }} />
 }
-function PixelStar({ color }: { color: string }) {
-  return (
-    <View style={{ width: 3 * PX, height: 3 * PX }}>
-      <View style={{ position: 'absolute', left: PX, top: 0, width: PX, height: 3 * PX, backgroundColor: color }} />
-      <View style={{ position: 'absolute', left: 0, top: PX, width: 3 * PX, height: PX, backgroundColor: color }} />
-    </View>
-  )
+function PixelStar() {
+  return <Image source={breeze.star} style={{ width: 3 * PX, height: 3 * PX }} />
 }
 
 /* ---------- 하늘 반짝이 ---------- */
-const SPARKS = Array.from({ length: 12 }, (_, i) => ({ x: ((i * 0.618 + 0.07) % 1) * 960, y: 40 + ((i * 0.37) % 1) * 140, ms: 9000 + (i % 4) * 2500, phase: (i * 0.29) % 1, heart: i % 3 !== 2 }))
+const SPARKS = Array.from({ length: 8 }, (_, i) => ({ x: ((i * 0.618 + 0.07) % 1) * 960, y: 40 + ((i * 0.37) % 1) * 140, ms: 9000 + (i % 4) * 2500, phase: (i * 0.29) % 1, heart: i % 3 !== 2 }))
 function Spark({ x, y, ms, phase, heart }: (typeof SPARKS)[number]) {
   const t = useLoop(ms, true)
   const a = useAnimatedStyle(() => {
@@ -56,7 +46,7 @@ function Spark({ x, y, ms, phase, heart }: (typeof SPARKS)[number]) {
   })
   return (
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x, top: y }, a]}>
-      {heart ? <PixelHeart c={{ '#': '#e87aa8', a: '#ffffff', b: '#ffc4dc' }} /> : <PixelStar color="#fff6c0" />}
+      {heart ? <PixelHeart soft /> : <PixelStar />}
     </Animated.View>
   )
 }

@@ -166,3 +166,17 @@ for k, (sx, sy, lift) in enumerate(((1.0, 1.0, 0), (1.12, 0.86, 0), (0.9, 1.12, 
     frames.append(P.soft_outline().image())
 save(strip(frames), 'mongle')
 print('mongle →', out)
+
+# ---------- 도트 하트 · 별 (한 장짜리 그림: 칸마다 상자를 쌓으면 폰에서 느리다) ----------
+HEART_ROWS = ['.##.##.', '#ab#bb#', '#bbbbb#', '.#bbb#.', '..#b#..', '...#...']
+for name, pal in (('px_heart', {'#': '#c0406a', 'a': '#ffffff', 'b': '#ff86b0'}), ('px_heart_soft', {'#': '#e87aa8', 'a': '#ffffff', 'b': '#ffc4dc'}), ('px_heart_red', {'#': '#b8304a', 'a': '#ffffff', 'b': '#ff6a8a'})):
+    im = Image.new('RGBA', (7, 6))
+    for y, row in enumerate(HEART_ROWS):
+        for x, ch in enumerate(row):
+            if ch != '.':
+                im.putpixel((x, y), rgb(pal[ch]) + (255,))
+    im.resize((56, 48), Image.NEAREST).save(out / f'{name}.png', optimize=True)
+im = Image.new('RGBA', (3, 3))
+for x, y in ((1, 0), (0, 1), (1, 1), (2, 1), (1, 2)):
+    im.putpixel((x, y), rgb('#fff6c0') + (255,))
+im.resize((24, 24), Image.NEAREST).save(out / 'px_star.png', optimize=True)

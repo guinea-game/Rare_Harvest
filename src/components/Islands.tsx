@@ -6,7 +6,7 @@ import type { PersonId } from '../game/friends'
 import { Pressable, StyleSheet, TextInput, View } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated'
-import { animalWalks, loops, rockStrips, type Scene } from '../assets'
+import { animalWalks, breeze, loops, rockStrips, type Scene } from '../assets'
 import { IsleFront } from './IsleLook'
 import { FISHERY_LEVEL, FISHERY_PRICE } from '../game/fishery'
 import { MINE_LEVEL, MINE_PRICE, ORES, ORE_IDS, ROCK_HP, type Rock } from '../game/mine'
@@ -270,8 +270,6 @@ function Animal({ pen, index, floats, onPress }: { pen: Pen; index: number; floa
 }
 
 /** 도트 하트 (7×6 칸): 쓰다듬으면 동물 위로 흔들리며 떠오른다. */
-const HEART_ROWS = ['.##.##.', '#ab#bb#', '#bbbbb#', '.#bbb#.', '..#b#..', '...#...']
-const HEART_C: Record<string, string> = { '#': '#b8304a', a: '#ffffff', b: '#ff6a8a' }
 function Heart({ k, n }: { k: number; n: number }) {
   const p = useSharedValue(0)
   useEffect(() => {
@@ -284,7 +282,7 @@ function Heart({ k, n }: { k: number; n: number }) {
   })
   return (
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: ANIMAL_W / 2 - 3.5 * PX, top: 0, width: 7 * PX, height: 6 * PX }, a]}>
-      {HEART_ROWS.map((row, y) => row.split('').map((c, x) => (c === '.' ? null : <View key={`${x}-${y}`} style={{ position: 'absolute', left: x * PX, top: y * PX, width: PX, height: PX, backgroundColor: HEART_C[c] }} />)))}
+      <Image source={breeze.heartRed} contentFit="fill" style={{ width: 7 * PX, height: 6 * PX }} />
     </Animated.View>
   )
 }

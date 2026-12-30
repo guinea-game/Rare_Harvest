@@ -30,13 +30,39 @@ function Cloud({ i, w, h, y, ms, phase }: (typeof CLOUDS)[number]) {
   )
 }
 
+/**
+ * 가끔 지나가는 것: period 마다 한 번, 그 중 frac 만큼만 화면에 올라와 0→1 로 움직인다 (phase: 처음 언제 나올지).
+ * 안 보일 때는 그리지도 계산하지도 않는다 (늘 도는 반복 애니메이션은 폰에서 무겁다).
+ */
+function useEpisode(period: number, frac: number, phase: number) {
+  const [on, setOn] = useState(false)
+  const t = useSharedValue(0)
+  const dur = period * frac
+  useEffect(() => {
+    let id: ReturnType<typeof setTimeout>
+    const start = () => {
+      setOn(true)
+      t.value = 0
+      t.value = withTiming(1, { duration: dur, easing: Easing.linear })
+      id = setTimeout(() => {
+        setOn(false)
+        id = setTimeout(start, period - dur)
+      }, dur)
+    }
+    id = setTimeout(start, ((1 - phase) % 1) * period)
+    return () => clearTimeout(id)
+  }, [period, dur, phase, t])
+  return { on, t }
+}
+
 /** 새 두 마리가 한참에 한 번 하늘을 가로지른다. */
 function Bird({ y, phase }: { y: number; phase: number }) {
-  const t = useLoop(45000, true)
+  const { on, t } = useEpisode(45000, 0.45, phase)
   const a = useAnimatedStyle(() => {
-    const u = ((t.value + phase) % 1) / 0.45
-    return { opacity: u < 1 ? 1 : 0, transform: [{ translateX: snap(u * (SKY_W + 60)) - 40 - SIDE_W }, { translateY: snap(Math.sin(u * 14) * 8) }] }
+    const u = t.value
+    return { transform: [{ translateX: snap(u * (SKY_W + 60)) - 40 - SIDE_W }, { translateY: snap(Math.sin(u * 14) * 8) }] }
   })
+  if (!on) return null
   return (
     <Animated.View style={[{ position: 'absolute', top: y }, a]}>
       <PixelStrip {...loops.bird} loop phase={phase} />
@@ -47,11 +73,12 @@ function Bird({ y, phase }: { y: number; phase: number }) {
 /** 새 떼 (V 자 다섯 마리): 한참에 한 번 하늘을 가로지른다. */
 const FLOCK = [[0, 0], [-14, -7], [-14, 7], [-28, -14], [-28, 14]]
 function Flock({ y }: { y: number }) {
-  const t = useLoop(70000, true)
+  const { on, t } = useEpisode(70000, 0.35, 0.3)
   const a = useAnimatedStyle(() => {
-    const u = ((t.value + 0.3) % 1) / 0.35
-    return { opacity: u < 1 ? 1 : 0, transform: [{ translateX: snap(u * (SKY_W + 120)) - 40 - SIDE_W }, { translateY: snap(Math.sin(u * 9) * 6) }] }
+    const u = t.value
+    return { transform: [{ translateX: snap(u * (SKY_W + 120)) - 40 - SIDE_W }, { translateY: snap(Math.sin(u * 9) * 6) }] }
   })
+  if (!on) return null
   return (
     <Animated.View style={[{ position: 'absolute', top: y }, a]}>
       {FLOCK.map(([dx, dy], i) => (
@@ -64,11 +91,12 @@ function Flock({ y }: { y: number }) {
 const AIRSHIP = { source: breeze.airship, frames: 2, fps: 6, w: 30, h: 20 }
 /** 작은 비행선: 아주 가끔 먼 하늘을 천천히 지나간다 (구름 뒤로). */
 function Airship({ y }: { y: number }) {
-  const t = useLoop(150000, true)
+  const { on, t } = useEpisode(150000, 0.5, 0.62)
   const a = useAnimatedStyle(() => {
-    const u = ((t.value + 0.62) % 1) / 0.5
-    return { opacity: u < 1 ? 1 : 0, transform: [{ translateX: SKY_W - snap(u * (SKY_W + 80 * PX)) - SIDE_W }, { translateY: snap(Math.sin(u * 6) * 2) * PX }] }
+    const u = t.value
+    return { transform: [{ translateX: SKY_W - snap(u * (SKY_W + 80 * PX)) - SIDE_W }, { translateY: snap(Math.sin(u * 6) * 2) * PX }] }
   })
+  if (!on) return null
   return (
     <Animated.View style={[{ position: 'absolute', top: y }, a]}>
       <PixelStrip {...AIRSHIP} loop />
@@ -78,11 +106,12 @@ function Airship({ y }: { y: number }) {
 
 /** 열기구: 둥실 떠오르며 바람에 흘러간다. */
 function Balloon({ y }: { y: number }) {
-  const t = useLoop(210000, true)
+  const { on, t } = useEpisode(210000, 0.45, 0.55)
   const a = useAnimatedStyle(() => {
-    const u = ((t.value + 0.55) % 1) / 0.45
-    return { opacity: u < 1 ? 1 : 0, transform: [{ translateX: snap(u * (SKY_W + 40 * PX)) - 20 * PX - SIDE_W }, { translateY: snap((30 - u * 50 + Math.sin(u * 8) * 3) * PX) }] }
+    const u = t.value
+    return { transform: [{ translateX: snap(u * (SKY_W + 40 * PX)) - 20 * PX - SIDE_W }, { translateY: snap((30 - u * 50 + Math.sin(u * 8) * 3) * PX) }] }
   })
+  if (!on) return null
   return (
     <Animated.View style={[{ position: 'absolute', top: y }, a]}>
       <Image source={breeze.balloon} contentFit="fill" style={{ width: 20 * PX, height: 28 * PX }} />
@@ -91,11 +120,12 @@ function Balloon({ y }: { y: number }) {
 }
 /** 종이비행기: 휙 날아가며 살짝 출렁. */
 function Plane({ y }: { y: number }) {
-  const t = useLoop(95000, true)
+  const { on, t } = useEpisode(95000, 0.12, 0.8)
   const a = useAnimatedStyle(() => {
-    const u = ((t.value + 0.8) % 1) / 0.12
-    return { opacity: u < 1 ? 1 : 0, transform: [{ translateX: snap(u * (SKY_W + 20 * PX)) - 10 * PX - SIDE_W }, { translateY: snap((Math.sin(u * 7) * 6 + u * 10) * PX) }, { rotate: `${Math.round(Math.cos(u * 7) * 2) * 6}deg` }] }
+    const u = t.value
+    return { transform: [{ translateX: snap(u * (SKY_W + 20 * PX)) - 10 * PX - SIDE_W }, { translateY: snap((Math.sin(u * 7) * 6 + u * 10) * PX) }, { rotate: `${Math.round(Math.cos(u * 7) * 2) * 6}deg` }] }
   })
+  if (!on) return null
   return (
     <Animated.View style={[{ position: 'absolute', top: y }, a]}>
       <Image source={breeze.plane} contentFit="fill" style={{ width: 10 * PX, height: 7 * PX }} />
@@ -104,11 +134,12 @@ function Plane({ y }: { y: number }) {
 }
 /** 연: 줄 끊긴 연이 흔들흔들 바람을 타고 간다. */
 function Kite({ y }: { y: number }) {
-  const t = useLoop(160000, true)
+  const { on, t } = useEpisode(160000, 0.3, 0.33)
   const a = useAnimatedStyle(() => {
-    const u = ((t.value + 0.33) % 1) / 0.3
-    return { opacity: u < 1 ? 1 : 0, transform: [{ translateX: SKY_W - snap(u * (SKY_W + 20 * PX)) - SIDE_W }, { translateY: snap(Math.sin(u * 12) * 5 * PX) }, { rotate: `${Math.round(Math.sin(u * 16) * 2) * 5}deg` }] }
+    const u = t.value
+    return { transform: [{ translateX: SKY_W - snap(u * (SKY_W + 20 * PX)) - SIDE_W }, { translateY: snap(Math.sin(u * 12) * 5 * PX) }, { rotate: `${Math.round(Math.sin(u * 16) * 2) * 5}deg` }] }
   })
+  if (!on) return null
   return (
     <Animated.View style={[{ position: 'absolute', top: y }, a]}>
       <Image source={breeze.kite} contentFit="fill" style={{ width: 14 * PX, height: 30 * PX }} />
@@ -117,11 +148,12 @@ function Kite({ y }: { y: number }) {
 }
 /** 별똥별: 해 질 녘 하늘에 가끔 반짝 긋고 지나간다 (도트 꼬리). */
 function ShootingStar({ x, y, ms, phase }: { x: number; y: number; ms: number; phase: number }) {
-  const t = useLoop(ms, true)
+  const { on, t } = useEpisode(ms, 0.08, phase)
   const a = useAnimatedStyle(() => {
-    const u = ((t.value + phase) % 1) / 0.08
-    return { opacity: u > 0 && u < 1 ? (u < 0.7 ? 1 : (1 - u) / 0.3) : 0, transform: [{ translateX: snap(u * 70 * PX) }, { translateY: snap(u * 28 * PX) }] }
+    const u = t.value
+    return { opacity: u < 0.7 ? 1 : (1 - u) / 0.3, transform: [{ translateX: snap(u * 70 * PX) }, { translateY: snap(u * 28 * PX) }] }
   })
+  if (!on) return null
   return (
     <Animated.View style={[{ position: 'absolute', left: x, top: y }, a]}>
       {[0, 1, 2, 3, 4, 5].map((k) => (
