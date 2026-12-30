@@ -96,10 +96,18 @@ function RockSlot({ rock, index, floats, onPress }: { rock: Rock | null; index: 
   const reduce = useReducedMotion()
   const shake = useSharedValue(0)
   const hit = rock?.hit ?? 0
+  const flash = useSharedValue(0)
   useEffect(() => {
-    if (hit && !reduce) shake.value = withSequence(withTiming(1, { duration: 50 }), withTiming(-1, { duration: 70 }), withTiming(0, { duration: 60 }))
-  }, [hit, reduce, shake])
-  const wobble = useAnimatedStyle(() => ({ transform: [{ translateX: snap(shake.value * 2 * PX) }] }))
+    if (!hit || reduce) return
+    // 맞는 순간: 하얗게 번쩍 + 아래로 눌린 채 잠깐 멈췄다가 (히트스톱) 좌우로 덜덜.
+    flash.value = withSequence(withTiming(1, { duration: 0 }), withTiming(1, { duration: 60 }), withTiming(0, { duration: 90 }))
+    shake.value = withSequence(withTiming(2, { duration: 0 }), withTiming(2, { duration: 60 }), withTiming(1, { duration: 40 }), withTiming(-1, { duration: 60 }), withTiming(0.5, { duration: 50 }), withTiming(0, { duration: 50 }))
+  }, [hit, reduce, shake, flash])
+  const wobble = useAnimatedStyle(() => {
+    const press = shake.value > 1.5
+    return { transform: [{ translateX: press ? 0 : snap(shake.value * 2 * PX) }, { translateY: press ? PX : 0 }] }
+  })
+  const white = useAnimatedStyle(() => ({ opacity: flash.value * 0.85 }))
   const frame = !rock || hit === 0 ? 0 : hit >= ROCK_HP[rock.kind] - 1 ? 2 : 1
   return (
     <View style={{ width: ROCK_W, height: ROCK_H }} pointerEvents="box-none">
@@ -108,15 +116,37 @@ function RockSlot({ rock, index, floats, onPress }: { rock: Rock | null; index: 
           <View style={styles.shadow} />
           <Animated.View style={[{ width: ROCK_W, height: ROCK_H, overflow: 'hidden' }, wobble]}>
             <Image source={rockStrips[rock.kind]} contentFit="fill" style={{ width: ROCK_W * 3, height: ROCK_H, transform: [{ translateX: -frame * ROCK_W }] }} />
+            <Animated.View style={[StyleSheet.absoluteFill, white]}>
+              <Image source={rockStrips[rock.kind]} contentFit="fill" tintColor="#ffffff" style={{ width: ROCK_W * 3, height: ROCK_H, transform: [{ translateX: -frame * ROCK_W }] }} />
+            </Animated.View>
           </Animated.View>
         </Pressable>
       )}
       {floats.map((f) => f.fx && <Effect key={`fx${f.id}`} name={f.fx} x={ROCK_W / 2} y={ROCK_H} />)}
+      {floats.map((f) => !!f.shards && Array.from({ length: f.shards }, (_, k) => <Shard key={`sh${f.id}-${k}`} k={k} n={f.shards!} />))}
       {floats.map((f) => (
         <FloatText key={f.id} f={f} />
       ))}
     </View>
   )
+}
+
+const SHARD = ['#8a8290', '#6a6272', '#b0a8b4', '#4e4858']
+/** 바위 조각: 맞은 자리에서 위로 튀었다가 떨어진다 (깨질 때는 더 많이 · 더 멀리). */
+function Shard({ k, n }: { k: number; n: number }) {
+  const p = useSharedValue(0)
+  useEffect(() => {
+    p.value = withTiming(1, { duration: 520, easing: Easing.linear })
+  }, [p])
+  const big = n > 8
+  const ang = -Math.PI * (0.05 + ((k * 0.618) % 1) * 0.9)
+  const sp = (big ? 40 : 22) + ((k * 7) % 5) * (big ? 6 : 3)
+  const sz = (k % 3 === 0 ? 3 : k % 2 ? 2 : 1) * PX
+  const a = useAnimatedStyle(() => {
+    const u = p.value
+    return { opacity: u < 0.85 ? 1 : 0, transform: [{ translateX: snap(Math.cos(ang) * sp * u) }, { translateY: snap(Math.sin(ang) * sp * u + 70 * u * u) }] }
+  })
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: ROCK_W / 2 - sz / 2, top: ROCK_H * 0.45, width: sz, height: sz, backgroundColor: SHARD[k % 4] }, a]} />
 }
 
 export function Mine({ g, scene, cx, cy, disabled, onBag, onFriend }: { onFriend: (id: PersonId, line: string) => void; g: FarmGame; scene: Scene; cx: number; cy: number; disabled: boolean; /** 창고 건물을 눌렀을 때. */ onBag: () => void }) {

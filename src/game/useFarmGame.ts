@@ -189,7 +189,7 @@ export type FishShadow = { fish: FishId; grade: Grade }
 export type RodBite = FishShadow & { /** 챔질 여유 (ms) · 물고기 힘 · 감는 힘 (배수) · 물때 좋은 낚시터인지 · 크기 (cm). */ window: number; pull: number; reel: number; hot: boolean; size: number }
 
 /** fresh: 처음 거둔 종류 (도감에 새로 오른 일반 등급) — 빛살과 테두리 글씨로 조금 더 크게. */
-export type Float = { id: number; idx: number; text: string; rare?: boolean; fx?: EffectName; fresh?: boolean; /** 수확: 칸에서 톡 튀어 오르는 작물 그림. */ pluck?: SpriteName; /** 연속 수확 콤보 수. */ combo?: number }
+export type Float = { id: number; idx: number; text: string; rare?: boolean; fx?: EffectName; fresh?: boolean; /** 수확: 칸에서 톡 튀어 오르는 작물 그림. */ pluck?: SpriteName; /** 연속 수확 콤보 수. */ combo?: number; /** 바위: 튀는 돌 조각 수. */ shards?: number }
 
 const START_LOG: LogEntry[] = [
   { id: 2, day: 1, who: '', npc: 'hero', mood: 'cold', text: NPCS.hero.lines.cold[0], kind: 'rumor' },
@@ -406,7 +406,7 @@ export function useFarmGame() {
 
   /** 다음 float 소리의 높이 (콤보). */
   const pitch = useRef(1)
-  const float = (idx: number, text: string, fx?: EffectName, rare?: boolean, fresh?: boolean, more?: Pick<Float, 'pluck' | 'combo'>) => {
+  const float = (idx: number, text: string, fx?: EffectName, rare?: boolean, fresh?: boolean, more?: Pick<Float, 'pluck' | 'combo' | 'shards'>) => {
     const id = ++uid.current
     const s = fx && FX_SFX[fx]
     if (s) sfx(s, pitch.current)
@@ -1723,9 +1723,10 @@ export function useFarmGame() {
     const hit = rock.hit + 1
     if (hit < ROCK_HP[rock.kind]) {
       setMine({ rocks: rocks.map((r, i) => (i === slot ? { ...rock, hit } : r)) })
-      sfx('hit')
-      float(ROCK_FLOAT + slot, '쩡!')
-      return haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
+      // 두드릴수록 소리가 높아지고 진동이 세진다 (깨지기 직전이 제일 셈).
+      sfx('hit', 1 + hit * 0.1)
+      float(ROCK_FLOAT + slot, '쩡!', undefined, false, false, { shards: 5 })
+      return haptic(() => Haptics.impactAsync(hit >= ROCK_HP[rock.kind] - 1 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light))
     }
     const ore: OreId | null = rock.kind === 'stone' ? (Math.random() < STONE_COPPER ? 'copper' : null) : rock.kind
     const [lo, hi] = rock.kind === 'stone' ? [1, 1] : ORE_YIELD[rock.kind]
@@ -1739,8 +1740,9 @@ export function useFarmGame() {
       addLog({ day, who: '광산', text: '바위 속에서 다이아몬드를 캤다!', kind: 'rare' })
       flash('반짝! 바위 속에서 다이아몬드를 캤어요!', { icon: 'diamond', color: '#4aa8e0' })
     }
-    float(ROCK_FLOAT + slot, ore ? `+${n} ${ORES[ore].name}` : '돌덩이뿐이네', ore === 'gem' || gem ? 'gem' : 'unearth', ore === 'gem' || ore === 'gold')
-    haptic(() => Haptics.impactAsync(ore === 'gem' || gem ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Medium))
+    float(ROCK_FLOAT + slot, ore ? `+${n} ${ORES[ore].name}` : '돌덩이뿐이네', ore === 'gem' || gem ? 'gem' : 'unearth', ore === 'gem' || ore === 'gold', false, { shards: 14 })
+    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
+    if (ore === 'gem' || ore === 'gold' || gem) show('shake', 1)
   }
   /** 광석을 판다. qty 를 주면 그만큼, 없으면 전부. */
   const sellOre = (id: OreId, qty?: number) => {
