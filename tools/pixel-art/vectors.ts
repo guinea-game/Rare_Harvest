@@ -1878,6 +1878,117 @@ const sproutMelon = svg(`
   <path d="M50 60 C58 70 70 70 74 64 C78 58 70 54 68 60" fill="none" stroke="${LEAF_DARK}" stroke-width="2"/>
   ${faceS(50, 78, 0.5)}`)
 
+
+/* ---------- 두 번째 밭 고유 작물 (Lv.40~80): 인삼 · 고추 · 파인애플 · 용과 · 카카오 ---------- */
+// 인삼: 갈래진 뿌리 몸 + 다섯 잎 + 빨간 열매.
+const ginsengBody = (fill: string, line: string, id: string) => `
+  <path d="M50 30 L50 18" stroke="${INK}" stroke-width="7"/><path d="M50 30 L50 18" stroke="#6aae45" stroke-width="3"/>
+  ${[-48, 0, 48].map((a) => `<ellipse cx="50" cy="6" rx="9" ry="13" fill="#7cc04e" stroke="${INK}" stroke-width="3" transform="rotate(${a} 50 20)"/>`).join('')}
+  <circle cx="50" cy="20" r="6" fill="#e8402e" stroke="${INK}" stroke-width="2.6"/>
+  <path id="gs${id}" d="M38 32 C30 44 30 60 34 72 C30 82 24 90 20 98 M38 32 C50 28 62 30 64 34 C70 48 68 62 62 72 C68 80 76 88 80 98 M44 76 C46 86 46 94 44 100 M56 76 C56 86 58 94 60 100" fill="none" stroke="${INK}" stroke-width="10" stroke-linecap="round"/>
+  <path d="M38 32 C30 44 30 60 34 72 C30 82 24 90 20 98 M38 32 C50 28 62 30 64 34 C70 48 68 62 62 72 C68 80 76 88 80 98 M44 76 C46 86 46 94 44 100 M56 76 C56 86 58 94 60 100" fill="none" stroke="${fill}" stroke-width="5" stroke-linecap="round"/>
+  <path d="M38 32 C50 28 62 30 64 34 C70 48 68 62 62 76 C56 80 44 80 36 76 C30 62 30 46 38 32Z" fill="${fill}" stroke="${INK}" stroke-width="4"/>
+  <path d="M36 46 L46 48 M54 58 L66 56 M36 64 L44 66" stroke="${line}" stroke-width="2.4"/>
+  ${shade('M64 40 C70 54 68 66 62 76 C58 78 54 79 52 79 C62 70 66 56 64 40Z', 0.2)}
+  ${gloss(42, 42, 4, 7, 0.5)}`
+const ginseng = svg(`${ginsengBody('#f2dcae', '#c9a670', 'a')}${face(50, 56)}`)
+const ginsengRipe = svg(`${ginsengBody('#ecd096', '#b8905a', 'b')}${face(50, 56)}${sparkle(84, 40, 5.5, '#fff4d0')}`)
+const ginsengTop = svg(`${aura('#fff0c8')}${ginsengBody('#f6c870', '#c8902a', 'c')}${face(50, 56)}${sparkle(12, 40, 6, '#fff8c8')}${sparkle(88, 44, 5, '#fff8c8')}`)
+const ginsengWild = svg(`${aura('#dff4d0')}${ginsengBody('#d8e8b0', '#8aae5a', 'd')}${face(50, 56)}
+  <path d="M30 88 C34 82 40 84 40 90 M66 90 C70 84 76 86 74 92" fill="#7cc04e" stroke="${INK}" stroke-width="2"/>
+  ${sparkle(12, 40, 6, '#ffffff')}${sparkle(88, 80, 4.5, '#e8ffd8')}`)
+const ginsengMillennium = svg(`${aura('#fff3c0', 48, 58)}${ginsengBody('#ffd84a', '#c8902a', 'e')}${face(50, 56)}${crown3(50, -2)}${sparkle(12, 40, 6, '#fff8c8')}${sparkle(88, 44, 5, '#ffffff')}`)
+const sproutGinseng = svg(`
+  <path d="M47.9 98 L47.9 62" stroke="${INK}" stroke-width="12.5"/><path d="M47.9 94 L47.9 62" stroke="${LEAF_DARK}" stroke-width="4.6"/>
+  ${[-50, 0, 50].map((a) => `<ellipse cx="48" cy="34" rx="11" ry="17" fill="${LEAF}" stroke="${INK}" stroke-width="3.5" transform="rotate(${a} 48 58)"/>`).join('')}
+  <circle cx="48" cy="58" r="7" fill="#e8402e" stroke="${INK}" stroke-width="3"/>
+  ${faceS(50, 82, 0.5)}`)
+
+// 고추: 길게 휜 꼬투리 + 초록 꼭지.
+const chiliBody = (fill: string, dark: string) => `
+  <path d="M40 22 C30 18 26 10 30 4" fill="none" stroke="${INK}" stroke-width="8"/><path d="M40 22 C30 18 26 10 30 4" fill="none" stroke="#5aa03a" stroke-width="3.5"/>
+  <path d="M30 26 C46 18 66 20 72 32 C80 50 74 76 56 92 C48 98 40 100 36 96 C44 86 50 70 46 52 C44 42 36 34 30 26Z" fill="${fill}" stroke="${INK}" stroke-width="4"/>
+  <path d="M72 34 C78 52 72 76 56 92 C66 74 70 54 64 38Z" fill="${dark}" opacity="0.7"/>
+  <path d="M28 28 C34 20 48 16 58 22 C54 28 40 32 28 28Z" fill="#7cc04e" stroke="${INK}" stroke-width="3.4"/>
+  ${gloss(52, 40, 4, 10, 0.6)}`
+const chili = svg(`${chiliBody('#ea4a36', '#a8281e')}${face(56, 52)}`)
+const chiliRipe = svg(`${chiliBody('#d8322a', '#901c18')}${face(56, 52)}${sparkle(86, 24, 5.5, '#ffe4d8')}`)
+const chiliTop = svg(`${aura('#ffe0c8')}${chiliBody('#c0201e', '#7a1010')}${face(56, 52)}${sparkle(12, 40, 6, '#fff0d0')}${sparkle(88, 70, 5, '#fff0d0')}`)
+const chiliFlame = svg(`${aura('#ffe8b0')}
+  <path d="M60 30 C54 18 62 8 66 2 C68 12 78 14 76 26 C82 22 84 30 82 36Z" fill="#ffb02e" stroke="${INK}" stroke-width="2.4"/>
+  ${chiliBody('#ff7a2a', '#d8401a')}${face(56, 52)}${sparkle(12, 44, 6, '#fff4c0')}${sparkle(88, 82, 4.5, '#ffe28a')}`)
+const chiliDragon = svg(`${aura('#fff3c0', 48, 58)}${chiliBody('#8a1424', '#4a0a14')}
+  <path d="M48 56 C54 60 60 58 64 52 M46 70 C52 74 58 72 62 66" fill="none" stroke="#ffd84a" stroke-width="2.6"/>
+  ${face(56, 50)}${crown3(70, 8)}${sparkle(12, 44, 6, '#fff8c8')}${sparkle(88, 84, 4.5, '#ffd84a')}`)
+const sproutChili = svg(`
+  <path d="M47.9 98 L47.9 56" stroke="${INK}" stroke-width="12.5"/><path d="M47.9 94 L47.9 56" stroke="${LEAF_DARK}" stroke-width="4.6"/>
+  <path d="M48 66 C34 70 18 62 16 48 C32 42 46 52 48 66Z" fill="${LEAF}" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M50 60 C64 62 80 54 84 40 C68 36 52 46 50 60Z" fill="${LEAF}" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M60 64 C70 66 74 76 70 86 C62 80 58 72 60 64Z" fill="#ea4a36" stroke="${INK}" stroke-width="3"/>
+  ${faceS(46, 82, 0.5)}`)
+
+// 파인애플: 다이아몬드 무늬 타원 몸 + 뾰족 잎 왕관.
+const pineBody = (fill: string, grid: string, leaf: string, id: string) => `
+  ${[-42, 42, -20, 20, 0].map((a, i) => `<path d="M42 38 C40 24 46 12 50 0 C54 12 60 24 58 38Z" fill="${i < 2 ? '#5aa83e' : leaf}" stroke="${INK}" stroke-width="3" transform="rotate(${a} 50 38)"/>`).join('')}
+  <defs><clipPath id="pn${id}"><ellipse cx="50" cy="66" rx="30" ry="32"/></clipPath></defs>
+  <ellipse cx="50" cy="66" rx="30" ry="32" fill="${fill}"/>
+  <g clip-path="url(#pn${id})" fill="none" stroke="${grid}" stroke-width="2.6">
+    <path d="M10 40 L70 100 M10 58 L54 102 M10 22 L86 98 M28 22 L96 90 M46 22 L98 74"/>
+    <path d="M90 40 L30 100 M90 58 L46 102 M90 22 L14 98 M72 22 L4 90 M54 22 L2 74"/>
+  </g>
+  ${shade('M78 70 C76 88 64 98 50 98 C66 90 76 80 76 62Z', 0.22)}
+  ${gloss(36, 52, 5, 9, 0.5)}
+  <ellipse cx="50" cy="66" rx="30" ry="32" fill="none" stroke="${INK}" stroke-width="4"/>`
+const pineapple = svg(`${pineBody('#f4c444', '#c88a1e', '#7cc04e', 'a')}${face(50, 68)}`)
+const pineappleRipe = svg(`${pineBody('#f0b02e', '#b0701a', '#6cb048', 'b')}${face(50, 68)}${sparkle(86, 40, 5.5, '#fff4c0')}`)
+const pineappleTop = svg(`${aura('#fff0c8')}${pineBody('#ffd84a', '#e09a20', '#8ad060', 'c')}${face(50, 68)}${sparkle(12, 44, 6, '#fff8c8')}${sparkle(88, 46, 5, '#fff8c8')}`)
+const pineappleStar = svg(`${aura('#e4eeff')}${pineBody('#cfe0ff', '#8aa4e0', '#9ad0c8', 'd')}${face(50, 68)}
+  <path d="M${starPath(26, 86, 5)}Z M${starPath(76, 50, 4)}Z" fill="#ffe36e" stroke="${INK}" stroke-width="1.6"/>
+  ${sparkle(12, 44, 6, '#ffffff')}${sparkle(88, 88, 4.5, '#e4eeff')}`)
+const pineappleSun = svg(`${aura('#fff3c0', 48, 60)}
+  ${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<rect x="48" y="24" width="4" height="10" fill="#ffb02e" transform="rotate(${a} 50 66) translate(0 -14)"/>`).join('')}
+  ${pineBody('#ffcf2a', '#e07a10', '#a8d860', 'e')}${face(50, 68)}${sparkle(12, 44, 6, '#fff8c8')}${sparkle(88, 46, 5, '#ffffff')}`)
+const sproutPineapple = svg(`
+  ${[-56, 56, -28, 28, 0].map((a) => `<path d="M40 96 C38 76 44 60 48 40 C52 60 58 76 56 96Z" fill="${LEAF}" stroke="${INK}" stroke-width="3.5" transform="rotate(${a} 48 96)"/>`).join('')}
+  ${faceS(48, 84, 0.5)}`)
+
+// 용과: 분홍 타원 몸 + 끝이 초록인 비늘 잎.
+const dragonBody = (fill: string, tip: string, dark: string) => `
+  ${[[50, 28, 0], [30, 40, -50], [70, 40, 50], [24, 62, -80], [76, 62, 80], [34, 86, -130], [66, 86, 130]].map(([x, y, a]) => `<path d="M${x - 9} ${y + 8} C${x - 9} ${y - 2} ${x - 3} ${y - 12} ${x} ${y - 18} C${x + 3} ${y - 12} ${x + 9} ${y - 2} ${x + 9} ${y + 8}Z" fill="${tip}" stroke="${INK}" stroke-width="3" transform="rotate(${a} ${x} ${y})"/>`).join('')}
+  <ellipse cx="50" cy="62" rx="30" ry="34" fill="${fill}" stroke="${INK}" stroke-width="4"/>
+  <path d="M38 46 C42 40 48 38 52 40 M56 70 C62 66 68 66 72 70 M30 70 C34 66 40 66 42 70" fill="none" stroke="${dark}" stroke-width="3"/>
+  ${shade('M78 64 C78 82 66 96 50 96 C66 88 74 78 74 58Z', 0.2)}
+  ${gloss(36, 46, 5, 9, 0.55)}`
+const dragonfruit = svg(`${dragonBody('#f0508e', '#8ad060', '#c02a6a')}${face(50, 64)}`)
+const dragonfruitRipe = svg(`${dragonBody('#e03a7e', '#7cc04e', '#a81e5a')}${face(50, 64)}${sparkle(86, 30, 5.5, '#ffe0ee')}`)
+const dragonfruitTop = svg(`${aura('#fff0c8')}${dragonBody('#ffd84a', '#8ad060', '#d89a20')}${face(50, 64)}${sparkle(12, 40, 6, '#fff8c8')}${sparkle(88, 42, 5, '#fff8c8')}`)
+const dragonfruitAzure = svg(`${aura('#d8f0ff')}${dragonBody('#4ab8d8', '#e8f8ff', '#2a7ea8')}${face(50, 64)}${sparkle(12, 40, 6, '#ffffff')}${sparkle(88, 88, 4.5, '#d8f0ff')}`)
+const dragonfruitGold = svg(`${aura('#fff3c0', 48, 60)}${dragonBody('#ffc82a', '#ff8a3a', '#c8801a')}${face(50, 64)}${crown3(50, 10)}${sparkle(12, 40, 6, '#fff8c8')}${sparkle(88, 42, 5, '#ffffff')}`)
+const sproutDragonfruit = svg(`
+  <path d="M38 98 L38 50 C38 40 58 40 58 50 L58 98Z" fill="#7cc04e" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M58 72 L70 72 C76 72 78 58 74 52 C70 46 64 50 64 56 L64 64 L58 64Z" fill="#7cc04e" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M48 48 L48 94" stroke="${LEAF_DARK}" stroke-width="3"/>
+  <path d="M42 44 C40 34 44 26 48 20 C52 26 56 34 54 44Z" fill="#f0508e" stroke="${INK}" stroke-width="3"/>
+  ${faceS(48, 80, 0.5)}`)
+
+// 사프란: 보라 꽃잎 여섯 장 + 가운데 붉은 암술 세 가닥 + 가는 잎 (밭에서 꽃을 따는 작물).
+const saffronBody = (petal: string, inner: string, thread: string) => `
+  <path d="M30 98 C34 80 40 70 46 62 M70 98 C66 80 60 70 54 62" fill="none" stroke="${INK}" stroke-width="7"/>
+  <path d="M30 98 C34 80 40 70 46 62 M70 98 C66 80 60 70 54 62" fill="none" stroke="#6cb048" stroke-width="3"/>
+  ${[-60, 0, 60, 120, 180, 240].map((a, i) => `<ellipse cx="50" cy="32" rx="14" ry="22" fill="${i % 2 ? inner : petal}" stroke="${INK}" stroke-width="3.5" transform="rotate(${a} 50 54)"/>`).join('')}
+  ${gloss(38, 40, 4, 8, 0.45)}
+  ${[-24, 0, 24].map((a) => `<path d="M50 54 L50 26" stroke="${INK}" stroke-width="7" stroke-linecap="round" transform="rotate(${a} 50 54)"/><path d="M50 54 L50 26" stroke="${thread}" stroke-width="3.5" stroke-linecap="round" transform="rotate(${a} 50 54)"/>`).join('')}
+  <circle cx="50" cy="58" r="16" fill="${petal}" stroke="${INK}" stroke-width="3.5"/>`
+const saffron = svg(`${saffronBody('#b48ae8', '#9a6ad8', '#e8402e')}${face(50, 60)}`)
+const saffronRipe = svg(`${saffronBody('#a070e0', '#8456cc', '#d82e22')}${face(50, 60)}${sparkle(88, 24, 5.5, '#f4e8ff')}`)
+const saffronTop = svg(`${aura('#f4e0ff')}${saffronBody('#c89cf4', '#a878e4', '#ff5a2a')}${face(50, 60)}${sparkle(10, 30, 6, '#fff0ff')}${sparkle(90, 84, 5, '#fff0ff')}`)
+const saffronFrost = svg(`${aura('#e4f4ff')}${saffronBody('#e8f4ff', '#c4dcf4', '#ff7a5a')}${face(50, 60)}${sparkle(10, 30, 6, '#ffffff')}${sparkle(90, 84, 4.5, '#e4f4ff')}`)
+const saffronGold = svg(`${aura('#fff3c0', 48, 56)}${saffronBody('#ffd84a', '#f0b42a', '#e8402e')}${face(50, 60)}${crown3(50, 0)}${sparkle(10, 30, 6, '#fff8c8')}${sparkle(90, 84, 5, '#ffffff')}`)
+const sproutSaffron = svg(`
+  ${[-30, -10, 10, 30].map((a) => `<path d="M44 98 C42 80 46 60 48 40 C50 60 54 80 52 98Z" fill="${LEAF}" stroke="${INK}" stroke-width="3.2" transform="rotate(${a} 48 98)"/>`).join('')}
+  <ellipse cx="48" cy="50" rx="8" ry="12" fill="#b48ae8" stroke="${INK}" stroke-width="3"/>
+  ${faceS(48, 84, 0.5)}`)
+
 export const SPRITES = {
   carp, carp_ripe: carpRipe, carp_top: carpTop, sakura_carp: carpSakura, dragon_carp: carpDragon,
   trout, trout_ripe: troutRipe, trout_top: troutTop, falls_trout: troutFalls, moon_trout: troutMoon,
@@ -1950,6 +2061,11 @@ export const SPRITES = {
   seeds: seedPile,
   hoe,
   melon, melon_ripe: melonRipe, melon_top: melonTop, moonlight_melon: melonMoon, crown_melon: melonCrown,
+  ginseng, ginseng_ripe: ginsengRipe, ginseng_top: ginsengTop, wild_ginseng: ginsengWild, millennium_ginseng: ginsengMillennium,
+  chili, chili_ripe: chiliRipe, chili_top: chiliTop, flame_chili: chiliFlame, dragon_chili: chiliDragon,
+  pineapple, pineapple_ripe: pineappleRipe, pineapple_top: pineappleTop, star_pineapple: pineappleStar, sun_pineapple: pineappleSun,
+  dragonfruit, dragonfruit_ripe: dragonfruitRipe, dragonfruit_top: dragonfruitTop, azure_dragonfruit: dragonfruitAzure, golden_dragonfruit: dragonfruitGold,
+  saffron, saffron_ripe: saffronRipe, saffron_top: saffronTop, frost_saffron: saffronFrost, golden_saffron: saffronGold,
   sickle,
   water,
   bag,
@@ -2026,5 +2142,10 @@ export const SPRITES = {
   sprout_watermelon: sproutWatermelon,
   sprout_grape: sproutGrape,
   sprout_melon: sproutMelon,
+  sprout_ginseng: sproutGinseng,
+  sprout_chili: sproutChili,
+  sprout_pineapple: sproutPineapple,
+  sprout_dragonfruit: sproutDragonfruit,
+  sprout_saffron: sproutSaffron,
 } as const
 

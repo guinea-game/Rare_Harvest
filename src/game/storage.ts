@@ -5,6 +5,7 @@ import {
   PRODUCE,
   PRODUCE_IDS,
   PLOT_COUNT,
+  TOTAL_PLOTS,
   START_PLOTS,
   UNLOCKS,
   emptyFound,
@@ -165,9 +166,9 @@ export function loadSave(): Promise<SaveData | null> {
       }
       if (data.manaMushrooms === undefined) data = { ...data, manaMushrooms: data.found.mana_mushroom ?? 0 }
       data = adoptOldRumors(data)
-      const opened = (data.opened ?? Array.from({ length: data.openPlots ?? START_PLOTS }, (_, i) => i)).filter((i) => i < PLOT_COUNT)
+      const opened = (data.opened ?? Array.from({ length: data.openPlots ?? START_PLOTS }, (_, i) => i)).filter((i) => i < TOTAL_PLOTS)
       // 밭 칸 수가 달라졌으면 맞춘다. 늘어난 칸은 잠겨 있어 개간해야 쓴다.
-      const plots = [...data.plots, ...initialPlots().slice(data.plots.length)].slice(0, PLOT_COUNT)
+      const plots = [...data.plots, ...initialPlots().slice(data.plots.length)].slice(0, TOTAL_PLOTS)
       return (loaded = { ...data, plots, inventory, found: { ...emptyFound(), ...data.found }, opened })
     })
     .then((v) => {

@@ -41,9 +41,12 @@ type Props = {
   /** 출석 버튼 (재산 왼쪽). attendable: 오늘 받을 게 있으면 점을 띄운다. */
   onAttend?: () => void
   attendable?: boolean
+  /** 광고 선물 버튼 (출석 왼쪽). adDot: 볼 수 있는 광고가 있으면 점. */
+  onAdGift?: () => void
+  adDot?: boolean
 }
 
-export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina, tiredPing = 0, gold, diamonds, fame, onProfile, onSettings, goldRef, rank = 0, onAttend, attendable, onEnergy }: Props) {
+export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina, tiredPing = 0, gold, diamonds, fame, onProfile, onSettings, goldRef, rank = 0, onAttend, attendable, onAdGift, adDot, onEnergy }: Props) {
   const gender = useGender()
   return (
     <View style={styles.row} pointerEvents="box-none">
@@ -94,17 +97,29 @@ export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina,
       </Pressable>
 
       <View style={styles.resources}>
+        {onAdGift && (
+          <Pressable onPress={onAdGift} hitSlop={6} accessibilityRole="button" accessibilityLabel={adDot ? '광고 선물, 받을 선물 있음' : '광고 선물'} style={({ pressed }) => [styles.attend, styles.gift, pressed && { transform: [{ scale: 0.92 }] }]}>
+            <Icon name="adgift" size={32} />
+            {adDot && <View style={styles.attendDot} pointerEvents="none" />}
+          </Pressable>
+        )}
         {onAttend && (
-          <Pressable onPress={onAttend} hitSlop={6} accessibilityRole="button" accessibilityLabel={attendable ? '출석, 받을 보상 있음' : '출석'} style={({ pressed }) => [styles.attend, pressed && { transform: [{ scale: 0.92 }] }]}>
+          <Pressable onPress={onAttend} hitSlop={6} accessibilityRole="button" accessibilityLabel={attendable ? '출석, 받을 보상 있음' : '출석'} style={({ pressed }) => [styles.attend, onAdGift && { marginLeft: GAP - ICON_SIDE }, pressed && { transform: [{ scale: 0.92 }] }]}>
             <Icon name="attend" size={32} />
             {attendable && <View style={styles.attendDot} pointerEvents="none" />}
           </Pressable>
         )}
-        <View ref={goldRef} collapsable={false}>
+        <View ref={goldRef} collapsable={false} style={{ marginLeft: GAP + COIN_OUT - COIN_SIDE - (onAttend ? ICON_SIDE : 0) - 1 }}>
           <GoldCounter gold={gold} />
         </View>
-        {diamonds > 0 && <Counter label="다이아" value={diamonds.toLocaleString()} icon="gem" plain />}
-        <Counter label="명성" value={String(fame)} icon="star" />
+        {diamonds > 0 && (
+          <View style={[styles.afterChip, { marginLeft: GAP + COIN_OUT - CHIP_LIP + 2 }]}>
+            <Counter label="다이아" value={diamonds.toLocaleString()} icon="gem" plain />
+          </View>
+        )}
+        <View style={[styles.afterChip, { marginLeft: GAP + COIN_OUT - CHIP_LIP - 1 }]}>
+          <Counter label="명성" value={String(fame)} icon="star" />
+        </View>
         <Pressable onPress={onSettings} hitSlop={8} accessibilityRole="button" accessibilityLabel="설정" style={({ pressed }) => [styles.settings, pressed && { transform: [{ translateY: 2 }] }]}>
           <Trim lip={4} style={styles.settingsBox}>
             <Icon name="gear" size={16} />
@@ -212,6 +227,17 @@ export function Calendar({ season, dayOfSeason, rain, weather }: { season: strin
   )
 }
 
+/** 상단 오른쪽 버튼 · 칸 사이에 보이는 틈 (모두 같게). 그림 안 투명 여백까지 빼고 맞춘다. */
+const GAP = 12
+/** 재산 · 다이아 · 명성 아이콘이 칸 왼쪽으로 삐져나온 만큼. */
+const COIN_OUT = 12
+/** 출석 달력 그림 좌우의 투명 여백 (18px 중 1px, 32 크기에서). */
+const ICON_SIDE = 2
+/** 칸 오른쪽의 그림자 턱 + 다이아 · 별 그림의 뾰족한 왼쪽 끝 때문에 실제 틈이 넓어 보이는 만큼. */
+const CHIP_LIP = 5
+/** 동전 그림 왼쪽 투명 여백. */
+const COIN_SIDE = 2
+
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   chip: {
@@ -250,7 +276,9 @@ const styles = StyleSheet.create({
     textShadowRadius: 0,
   },
   portrait: { position: 'absolute', left: -6, top: '50%' },
-  resources: { flexDirection: 'row', gap: 26, paddingTop: 6 },
+  resources: { flexDirection: 'row', paddingTop: 6 },
+  /** 재산 · 다이아 · 명성: 동전 아이콘이 왼쪽으로 COIN_OUT 만큼 삐져나와서, 보이는 틈이 GAP 이 되게 그만큼 더 띄운다. */
+  afterChip: { marginLeft: GAP + COIN_OUT - CHIP_LIP },
   counter: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -262,11 +290,13 @@ const styles = StyleSheet.create({
   },
   counterLabel: { fontSize: 11 },
   counterValue: { fontSize: 12, minWidth: 16, textAlign: 'right' },
-  settings: { marginLeft: -16 },
+  settings: { marginLeft: GAP - 2 },
   attend: { marginTop: -2 },
+  /** 선물 상자는 달력보다 아래 여백이 없어 1pt 올려 가운데를 맞춘다. */
+  gift: { marginTop: -3 },
   attendDot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, backgroundColor: '#ff8a3d', borderWidth: 2, borderColor: '#fff6ea' },
   settingsBox: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#5c4234' },
-  counterIcon: { position: 'absolute', left: -12, top: -2 },
+  counterIcon: { position: 'absolute', left: -COIN_OUT, top: -2 },
   calendar: {
     flexDirection: 'row',
     alignItems: 'center',

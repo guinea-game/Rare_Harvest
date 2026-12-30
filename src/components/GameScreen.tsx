@@ -5,16 +5,16 @@ import { Crowd } from './IsleFolk'
 import { AboveHost, AboveProvider, WorldProvider } from './Above'
 import { Image } from 'expo-image'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { AppState, BackHandler, StyleSheet, View, type GestureResponderEvent, type HostInstance } from 'react-native'
+import { AppState, BackHandler, Pressable, StyleSheet, View, type GestureResponderEvent, type HostInstance } from 'react-native'
 import * as SplashScreen from 'expo-splash-screen'
 import Animated from 'react-native-reanimated'
-import { type FolkId, estateOf, icons, isleLook, isleSeasons, lookOf, sceneOf, type Island } from '../assets'
+import { type FolkId, LOWER_D, estateOf, farmLower, icons, isleLook, isleSeasons, lookOf, sceneOf, type Island } from '../assets'
 import { IsleLookProvider } from './IsleLook'
 import { Mongle, setUiPink } from './PinkLife'
 import { AdButton, AdHubModal, BonusBanner, StaminaAdModal } from './AdButton'
 import { initAds, showInterstitial } from '../ads'
 import { isRipe } from '../game/orchard'
-import { MAX_STAMINA, CROPS, TOOLS, fieldOf, gradeId, type CropId, type SpriteName } from '../game/data'
+import { FIELD2_GEMS, FIELD2_LEVEL, MAX_STAMINA, CROPS, PLOT_COUNT, TOOLS, fieldOf, gradeId, type CropId, type SpriteName } from '../game/data'
 import { toolCost, toolSprite } from '../game/tools'
 import { useFarmGame, type Float } from '../game/useFarmGame'
 import { PLACES, seenIsles } from '../game/world'
@@ -32,7 +32,7 @@ import { Shows, useShake } from './Shows'
 import TitleScreen from './TitleScreen'
 import Weather from './Weather'
 import { Calendar, Header } from './Header'
-import { DiscoveryModal, ExpandModal, NIGHT_HOLD_MS, NightTransition, Toast, UnlockModal } from './Overlays'
+import { DiscoveryModal, ExpandModal, Field2Modal, NIGHT_HOLD_MS, NightTransition, Toast, UnlockModal } from './Overlays'
 import { TABS, TabPanel, type Tab } from './panels/Panels'
 import { ToolShopPanel } from './panels/PlazaPanels'
 import AuctionRoom from './Auction'
@@ -41,7 +41,8 @@ import Plaza, { ErrandModal } from './Plaza'
 import PlotTile, { PlotFloats, TILE_H, TILE_W, type LockState } from './PlotTile'
 import PopIn from './PopIn'
 import Signpost from './Signpost'
-import Sprite from './Sprite'
+import Sprite, { Icon } from './Sprite'
+import T from './T'
 import SlideIn from './SlideIn'
 import WorldMap from './WorldMap'
 import { FarmVisitor, IslandLife } from './Life'
@@ -102,7 +103,7 @@ export default function GameScreen() {
   /** 성섬에서는 높은 성을 올려다볼 수 있게 위로 더 끌 수 있다. */
   // 어장에서 호수를 톡 누르면 낚시한다 (섬 그림 좌표로 바꿔 넘긴다).
   const pan = usePan({
-    w, h, cx, cy, scale, up: place === 'castle' ? CASTLE_UP : 0,
+    w, h, cx, cy, scale, up: place === 'castle' ? CASTLE_UP : 0, down: place === 'farm' && g.level >= FIELD2_LEVEL ? LOWER_D * PX : 0,
     onTap: (x, y) => {
       if (place === 'fishery') fishTap(240 + (x - cx) / PX, 135 + (y - cy) / PX)
     },
@@ -110,6 +111,13 @@ export default function GameScreen() {
   const { cols, rows } = fieldOf(g.level)
   const fieldW = TILE_W * cols + GAP * (cols - 1)
   const fieldH = TILE_H * rows + GAP * (rows - 1)
+  /** 두 번째 밭 (Lv.40): 섬 아래쪽 땅에 7×4, 첫 번째 밭 자리에서 LOWER_D 아래. 칸 번호는 28~55. */
+  const field2 = g.level >= FIELD2_LEVEL
+  const F2_COLS = 7
+  const F2_ROWS = 4
+  const f2W = TILE_W * F2_COLS + GAP * (F2_COLS - 1)
+  const f2H = TILE_H * F2_ROWS + GAP * (F2_ROWS - 1)
+  const f2Top = cy - FIELD_UP + LOWER_D * PX
   /** 농장의 처음 자리. 좁은 밭은 원래 크기로 다 보이고, 넓은 밭은 앞줄이 도구 막대에 가리지 않게 조금 줄인다. */
   const seeFarm = (ms?: number) => (rows > 3 ? pan.showField(fieldH - FIELD_UP, h - edges.bottom - TOOLBAR_H - 4, ms) : pan.reset(ms))
   const [tab, setTab] = useState<Tab | null>(null)
@@ -330,7 +338,7 @@ export default function GameScreen() {
   }
   /** 왼쪽 아래 '방금 거둔 것' 버튼 (어느 섬에서나). 펼친 패널에서 창고를 연다. */
   const bag = <BagDrawer g={g} state={bagDrawer} onOpenBag={() => setTab('bag')} />
-  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || butcherAsk !== null || nameAsk !== null || festOpen || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || villageAsk || marketAsk || villageOpen !== null || marketOpen !== null || monsterAsk !== null || letterOpen || attendOpen || (started && !g.extras.profile) || friend !== null || storyOpen || g.ceremony !== null || merchantOpen || nightBg)
+  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || g.field2Ask !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || butcherAsk !== null || nameAsk !== null || festOpen || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || villageAsk || marketAsk || villageOpen !== null || marketOpen !== null || monsterAsk !== null || letterOpen || attendOpen || (started && !g.extras.profile) || friend !== null || storyOpen || g.ceremony !== null || merchantOpen || nightBg)
   const ex = g.expansion
   // 다음 개간 칸 표시: 레벨 부족 / 골드 부족 / 지금 가능 을 확실히 구분한다.
   const lockState: LockState | undefined = ex ? (g.level < ex.level ? 'level' : g.gold < ex.price ? 'poor' : 'ready') : undefined
@@ -386,8 +394,14 @@ export default function GameScreen() {
     const y = at.y - (cy - FIELD_UP)
     const c = Math.floor(x / (TILE_W + GAP))
     const r = Math.floor(y / (TILE_H + GAP))
-    if (c < 0 || c >= cols || r < 0 || r >= rows || x - c * (TILE_W + GAP) > TILE_W || y - r * (TILE_H + GAP) > TILE_H) return -1
-    return r * cols + c
+    if (!(c < 0 || c >= cols || r < 0 || r >= rows || x - c * (TILE_W + GAP) > TILE_W || y - r * (TILE_H + GAP) > TILE_H)) return r * cols + c
+    if (!field2) return -1
+    const x2 = at.x - (cx - f2W / 2)
+    const y2 = at.y - f2Top
+    const c2 = Math.floor(x2 / (TILE_W + GAP))
+    const r2 = Math.floor(y2 / (TILE_H + GAP))
+    if (c2 < 0 || c2 >= F2_COLS || r2 < 0 || r2 >= F2_ROWS || x2 - c2 * (TILE_W + GAP) > TILE_W || y2 - r2 * (TILE_H + GAP) > TILE_H) return -1
+    return PLOT_COUNT + r2 * F2_COLS + c2
   }
   const visited = useRef(new Set<number>())
   /** 이번 드래그에서 실제로 일한 칸 수. 할 일이 없던 칸은 세지 않는다. */
@@ -466,7 +480,7 @@ export default function GameScreen() {
       <View style={styles.root}>
         <View style={{ width: w, height: h, transform: [{ scale }] }}>
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
-            <Farmyard field={{ w: fieldW, h: fieldH, up: FIELD_UP }} theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} onReady={() => setSceneReady(true)} />
+            <Farmyard lower={field2} field={{ w: fieldW, h: fieldH, up: FIELD_UP }} theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} onReady={() => setSceneReady(true)} />
             {signs}
             <Weather rain={g.rain} special={g.weather} season={g.season} w={w} h={h} cx={cx} cy={cy} island="farm" />
           </View>
@@ -557,7 +571,7 @@ export default function GameScreen() {
         ) : (
         <>
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <Farmyard field={{ w: fieldW, h: fieldH, up: FIELD_UP }} theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onHouse={() => setHomeOpen(true)} onLetter={() => setLetterOpen(true)} letterRoyal={Boolean(castle.letter)} letterCount={g.extras.mail.filter((m) => !m.read).length + (castle.letter ? 1 : 0)} />
+          <Farmyard lower={field2} field={{ w: fieldW, h: fieldH, up: FIELD_UP }} theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onHouse={() => setHomeOpen(true)} onLetter={() => setLetterOpen(true)} letterRoyal={Boolean(castle.letter)} letterCount={g.extras.mail.filter((m) => !m.read).length + (castle.letter ? 1 : 0)} />
         </View>
 
         {/* 밭 */}
@@ -583,6 +597,43 @@ export default function GameScreen() {
               )
             })}
           </View>
+          {/* 두 번째 밭 (Lv.40, 섬 아래쪽 땅). */}
+          {field2 && !g.extras.field2 && (
+            <Pressable
+              onPress={() => g.setField2Ask(true)}
+              accessibilityRole="button"
+              accessibilityLabel={`두 번째 밭 땅 열기, 다이아몬드 ${FIELD2_GEMS}개`}
+              style={[styles.field2Lock, { left: cx - f2W / 2, top: f2Top, width: f2W, height: f2H }]}
+            >
+              <Icon name="lock" size={40} />
+              <View style={styles.field2Price}>
+                <Icon name="gem" size={20} />
+                <T bold style={{ fontSize: 15, color: '#ffffff' }}>{FIELD2_GEMS}</T>
+              </View>
+            </Pressable>
+          )}
+          {field2 && g.extras.field2 && (
+            <View style={[styles.meadow, { left: cx - f2W / 2, top: f2Top, width: f2W, height: f2H }]}>
+              {g.plots.slice(PLOT_COUNT, PLOT_COUNT * 2).map((p, k) => {
+                const i = PLOT_COUNT + k
+                const fl = g.floats.some((f) => f.idx === i) ? g.floats.filter((f) => f.idx === i) : NO_FLOATS
+                return (
+                  <View key={i} style={{ position: 'absolute', left: (k % F2_COLS) * (TILE_W + GAP), top: Math.floor(k / F2_COLS) * (TILE_H + GAP) }}>
+                    <PlotTile crow={event?.kind === 'crow' && event.plots.includes(i)} scene={scene} index={i} plot={p} floats={fl} onPress={onPlot} locked={!g.opened.includes(i)} lockTag={g.field2Next.includes(i) ? `${g.field2Price.toLocaleString()}G 개간` : undefined} lockState={g.gold >= g.field2Price ? 'ready' : 'poor'} />
+                  </View>
+                )
+              })}
+              {g.plots.slice(PLOT_COUNT, PLOT_COUNT * 2).map((_, k) => {
+                const i = PLOT_COUNT + k
+                const fl = g.floats.filter((f) => f.idx === i)
+                return fl.length > 0 && (
+                  <View key={`f${i}`} pointerEvents="none" style={{ position: 'absolute', left: (k % F2_COLS) * (TILE_W + GAP), top: Math.floor(k / F2_COLS) * (TILE_H + GAP) }}>
+                    <PlotFloats floats={fl} />
+                  </View>
+                )
+              })}
+            </View>
+          )}
           {/* 드래그 농사가 열려 있으면 밭 위 터치를 이 층이 받아, 쓸고 지나간 칸에 지금 도구를 적용한다. 밭 밖을 잡으면 섬이 움직인다. */}
           {g.dragSlots > 0 && !menuOpen && (
             <View
@@ -596,6 +647,20 @@ export default function GameScreen() {
               onResponderGrant={onDragStart}
               onResponderMove={onDragMove}
               accessibilityLabel="드래그 농사 영역"
+            />
+          )}
+          {field2 && g.extras.field2 && g.dragSlots > 0 && !menuOpen && (
+            <View
+              style={{ position: 'absolute', left: cx - f2W / 2, top: f2Top, width: f2W, height: f2H }}
+              // 밭 칸이 아닌 곳은 흘려보내 섬을 잡게 한다.
+              onStartShouldSetResponder={(e) => plotAt(e.nativeEvent.pageX, e.nativeEvent.pageY) >= 0}
+              // 두 손가락이면 확대 · 축소에 넘긴다.
+              onResponderTerminationRequest={(e) => e.nativeEvent.touches.length > 1}
+              onResponderTerminate={dropFirst}
+              onResponderRelease={workFirst}
+              onResponderGrant={onDragStart}
+              onResponderMove={onDragMove}
+              accessibilityLabel="두 번째 밭 드래그 농사 영역"
             />
           )}
         </View>
@@ -650,7 +715,7 @@ export default function GameScreen() {
         {/* HUD · 툴바 · 팝업 */}
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
           <View style={[styles.header, { top: edges.top + 5, left: edges.left, right: edges.right }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
-            <Header name={g.extras.profile?.name} rank={rank} skin={g.extras.skin} unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} tiredPing={g.tiredPing} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} onSettings={() => setTab('settings')} goldRef={goldRef} onAttend={() => setAttendOpen(true)} attendable={g.attendable} onEnergy={() => setStaminaAd(true)} />
+            <Header name={g.extras.profile?.name} rank={rank} skin={g.extras.skin} unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} tiredPing={g.tiredPing} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} onSettings={() => setTab('settings')} goldRef={goldRef} onAttend={() => setAttendOpen(true)} attendable={g.attendable} onAdGift={() => setAdHub(true)} adDot={g.giftReady || g.adLeft('income') > 0 || g.adLeft('crow') > 0} onEnergy={() => setStaminaAd(true)} />
           </View>
           <View style={{ position: 'absolute', top: edges.top + unit + 14, left: edges.left, flexDirection: 'row', gap: 6 }} pointerEvents="none">
             <Calendar season={g.season} dayOfSeason={g.dayOfSeason} rain={g.rain} weather={g.weather} />
@@ -683,9 +748,6 @@ export default function GameScreen() {
               bg={g.extras.viewLock ? '#ffe08a' : '#f6e6c0'}
             >
               <Image source={icons[g.extras.viewLock ? 'lock' : 'lock_open']} contentFit="fill" style={{ width: unit * 0.5, height: unit * 0.5 }} />
-            </BadgeButton>
-            <BadgeButton label="광고 선물" onPress={() => setAdHub(true)} unit={unit} bg="#fff0c8" dot={g.giftReady || g.adLeft('income') > 0 || g.adLeft('crow') > 0}>
-              <Image source={icons.adgift} contentFit="fill" style={{ width: unit * 0.55, height: unit * 0.55 }} />
             </BadgeButton>
             {seen.plaza && (
               <BadgeButton label="지도" onPress={() => setMapOpen(true)} unit={unit} bg="#f6e6c0">
@@ -757,6 +819,8 @@ export default function GameScreen() {
 
           {g.toast && <Toast key={g.toast.id ?? g.toast.msg} message={g.toast.msg} grade={g.toast.grade} icon={g.toast.icon} color={g.toast.color} />}
 
+          {g.field2Ask === true && <Field2Modal price={FIELD2_GEMS} diamonds={g.diamonds} onConfirm={g.openField2} onClose={() => g.setField2Ask(null)} />}
+          {typeof g.field2Ask === 'number' && <ExpandModal price={g.field2Price} gold={g.gold} count={1} onConfirm={g.buyField2Plot} onClose={() => g.setField2Ask(null)} />}
           {g.expandAsk !== null && ex && (
             <ExpandModal price={ex.price} gold={g.gold} count={1} onConfirm={g.expand} onClose={() => g.setExpandAsk(null)} />
           )}
@@ -950,7 +1014,7 @@ export default function GameScreen() {
             />
           )}
 
-          <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} scene={scene} island={here} pan={pan.style} night={isleLook(isleSeasons(here, g.extras.theme, estateOf(rank)), look).night} cx={cx} cy={cy} open={here === 'orchard' ? { left: ranch.open } : here === 'plaza' ? { right: fishery.open } : here === 'fishery' ? { right: mine.open } : here === 'mine' ? { right: mill.open } : undefined} />
+          <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} scene={scene} island={here} pan={pan.style} night={isleLook(isleSeasons(here, g.extras.theme, estateOf(rank)), look).night} lower={here === 'farm' && field2 ? isleLook(farmLower, look).night : undefined} cx={cx} cy={cy} open={here === 'orchard' ? { left: ranch.open } : here === 'plaza' ? { right: fishery.open } : here === 'fishery' ? { right: mine.open } : here === 'mine' ? { right: mill.open } : undefined} />
           {fireworks && nightShow && (
             <View style={[StyleSheet.absoluteFill, { zIndex: 61 }]} pointerEvents="none">
               <Fireworks w={w} h={h} />
@@ -974,6 +1038,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.sky, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   // zIndex 0: 밭 안의 층(떠오르는 글자 등)이 이 안에서만 겹치게 가둔다. 드래그 층 위로 올라와 터치를 가로채지 않게.
   meadow: { position: 'absolute', zIndex: 0 },
+  field2Lock: { position: 'absolute', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(120,120,128,0.55)', borderWidth: 3, borderColor: 'rgba(80,80,90,0.6)' },
+  field2Price: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(60,48,64,0.75)', paddingHorizontal: 10, paddingVertical: 4 },
   header: { position: 'absolute' },
   journal: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   toolbar: { position: 'absolute' },
