@@ -399,7 +399,7 @@ export function useFarmGame() {
   const [levelAsk, setLevelAsk] = useState(0)
   const [festAsk, setFestAsk] = useState(0)
   const [auctionAsk, setAuctionAsk] = useState(0)
-  /** 기력이 떨어졌을 때: 실제 날짜로 하루에 한 번만 기력 충전 창을 띄운다 (값이 바뀌면 화면이 연다). 끄고 켜도 같은 날엔 다시 안 뜬다. */
+  /** 기력이 모자랄 때마다 늘어난다 (값이 바뀌면 화면이 기력 충전 창을 연다). */
   const [tiredAsk, setTiredAsk] = useState(0)
   /** 기력이 모자랄 때마다 늘어난다: 기력 바가 빨갛게 번쩍이며 덜덜. */
   const [tiredPing, setTiredPing] = useState(0)
@@ -407,11 +407,8 @@ export function useFarmGame() {
     setTiredPing((n) => n + 1)
     sfx('error')
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error))
-    const now = todayKey()
-    if (extras.tiredDate !== now) {
-      setExtras((x) => ({ ...x, tiredDate: now }))
-      setTiredAsk((n) => n + 1)
-    } else flash('기력이 부족해요. 기력 바를 누르면 광고를 보고 채울 수 있어요.', { key: 'tired' })
+    // 기력이 모자랄 때마다 기력 충전 창을 연다.
+    setTiredAsk((n) => n + 1)
   }
 
   /** 다음 float 소리의 높이 (콤보). */

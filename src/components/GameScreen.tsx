@@ -177,7 +177,7 @@ export default function GameScreen() {
   const rank = rankOf(castle.favor)
   const [staminaAd, setStaminaAd] = useState(false)
   const [adHub, setAdHub] = useState(false)
-  // 그날 처음 기력이 떨어지면 바로 광고로 채우기 창 (본 적 없는 tiredAsk 가 있으면 연다).
+  // 기력이 모자랄 때마다 광고로 채우기 창 (본 적 없는 tiredAsk 가 있으면 연다).
   const [tiredSeen, setTiredSeen] = useState(0)
   const staminaOpen = staminaAd || g.tiredAsk > tiredSeen
   const closeStamina = () => {
