@@ -9,8 +9,8 @@
 
 import { Image } from 'expo-image'
 import * as Haptics from 'expo-haptics'
-import { useEffect, useRef, useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import Animated, { cancelAnimation, Easing, interpolateColor, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
 import { gradeRank } from '../game/data'
 import { BAITS, BAIT_IDS, FISH, SPOT_IDS, hotSpot, shadowSize, struggleMs, type BaitId, type FishId, type SpotId } from '../game/fishery'
@@ -426,13 +426,13 @@ export function Rod({ g, cx, cy }: { g: FarmGame; cx: number; cy: number }) {
           {ripple.n > 0 && <Ripple key={ripple.n} x={phase === 'land' || phase === 'fight' ? nx : wx} y={phase === 'land' || phase === 'fight' ? ny : wy} big={ripple.big} />}
           {phase === 'land' && caught && (
             <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, zIndex: 1400 }, fishFly]}>
-              <Sprite name={caught} size={24} />
+              <Flap>
+                <Sprite name={caught} size={24} />
+              </Flap>
             </Animated.View>
           )}
           {phase === 'bite' && (
-            <View pointerEvents="none" style={[styles.bang, { left: sx(s.feet[0]) - 13, top: sy(s.feet[1]) - fh - 30 }]}>
-              <T bold style={{ fontSize: 18, lineHeight: 20, color: '#c8302a' }}>!</T>
-            </View>
+            <BangPop style={[styles.bang, { left: sx(s.feet[0]) - 13, top: sy(s.feet[1]) - fh - 30 }]} />
           )}
           {phase === 'fight' && (
             // 감기 게이지 하나: 장력 칸 (헐거움 · 적정 · 위험) 위를 바늘이 움직이고, 물고기 아이콘이 왼쪽 낚싯바늘 쪽으로 끌려온다.
@@ -651,3 +651,32 @@ const styles = StyleSheet.create({
   hint: { position: 'absolute', left: 0, right: 0, top: (GAUGE.h + 1) * PX, textAlign: 'center', fontSize: 13, textShadowColor: '#2a1810', textShadowOffset: { width: 1, height: 1 }, textShadowRadius: 0 },
   note: { position: 'absolute', width: 180, alignItems: 'center', paddingVertical: 4, backgroundColor: 'rgba(58,32,34,0.9)', borderWidth: PX, borderColor: '#2a1618', zIndex: 1500 },
 })
+
+/** 입질: '!' 가 크게 튀어나왔다 제자리, 그 뒤 좌우로 덜덜 (빨리 누르라고). */
+function BangPop({ style }: { style: StyleProp<ViewStyle> }) {
+  const t = useSharedValue(0)
+  useEffect(() => {
+    t.value = withTiming(1, { duration: 900, easing: Easing.linear })
+  }, [t])
+  const a = useAnimatedStyle(() => {
+    const u = t.value
+    const pop = u < 0.08 ? 2.2 - (u / 0.08) * 1.4 : u < 0.14 ? 0.8 + ((u - 0.08) / 0.06) * 0.2 : 1
+    const k = Math.floor(u * 30)
+    return { transform: [{ translateX: u > 0.14 ? (k % 2 ? PX : -PX) : 0 }, { scale: pop }] }
+  })
+  return (
+    <Animated.View pointerEvents="none" style={[style, a]}>
+      <T bold style={{ fontSize: 18, lineHeight: 20, color: '#c8302a' }}>!</T>
+    </Animated.View>
+  )
+}
+
+/** 낚아 올린 물고기가 날아오며 퍼덕인다 (몸을 좌우로 꺾는다). */
+function Flap({ children }: { children: ReactNode }) {
+  const t = useSharedValue(0)
+  useEffect(() => {
+    t.value = withRepeat(withTiming(1, { duration: 120, easing: Easing.linear }), -1, true)
+  }, [t])
+  const a = useAnimatedStyle(() => ({ transform: [{ rotate: `${t.value > 0.5 ? 18 : -18}deg` }, { scaleY: t.value > 0.5 ? 1 : 0.9 }] }))
+  return <Animated.View style={a}>{children}</Animated.View>
+}
