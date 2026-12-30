@@ -3,7 +3,7 @@ import { sfx } from '../../sfx'
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { MONSTERS, MONSTER_IDS } from '../../game/monsters'
 import Constants from 'expo-constants'
-import { Pressable, ScrollView, StyleSheet, View, type HostInstance, type ScrollViewInstance } from 'react-native'
+import { Modal, Pressable, ScrollView, StyleSheet, View, type HostInstance, type ScrollViewInstance } from 'react-native'
 import { ALL_GRADES, CROPS, GRADES, HIDDEN_TIERS, MANA_PRICE, PRODUCE, RARES, gradeId, produceName, sellPrice, type Grade, type ProduceId, type RareId, type SpriteName } from '../../game/data'
 import { NPCS, RUMOR_TABS, npcLabel, type NpcId, type RumorTab } from '../../game/npcs'
 import { EVENT_KINDS, EVENT_LABEL } from '../../game/events'
@@ -20,6 +20,7 @@ import { GOOD_IDS, MEATS, MEAT_IDS } from '../../game/ranch'
 import type { Island } from '../../assets'
 import { colors } from '../../theme'
 import { GoldCounter } from '../Header'
+import { DiscoveryModal } from '../Overlays'
 import PopIn from '../PopIn'
 import type { PlazaShop } from '../Plaza'
 import Sprite, { GradeSprite } from '../Sprite'
@@ -584,11 +585,9 @@ function BookPanel({ g, place, onClose, goldRef }: { g: FarmGame; place: Island;
     const found = [...crops.flatMap(bookRow), ...(mana ? (['mana_mushroom'] as RareId[]) : [])].filter((id) => g.found[id] > 0)
     // 고른 칸의 설명: 희귀 등급이면 도감 글, 일반 등급이면 장소 · 값.
     const pickCommon = selected?.startsWith('common:') ? (selected.slice(7) as ProduceId) : null
-    const detail = pickCommon
-      ? { grade: 0 as Grade, name: PRODUCE[pickCommon].name, sprite: pickCommon as SpriteName, ...commonInfo(pickCommon) }
-      : selected && found.includes(selected as RareId)
-        ? { ...RARES[selected as RareId], sprite: selected as SpriteName }
-        : null
+    // 희귀 등급은 발견했을 때와 같은 카드로 크게 띄운다.
+    const pickRare = !pickCommon && selected && found.includes(selected as RareId) ? (selected as RareId) : null
+    const detail = pickCommon ? { grade: 0 as Grade, name: PRODUCE[pickCommon].name, sprite: pickCommon as SpriteName, ...commonInfo(pickCommon) } : null
     return (
       <Panel
         title="도감"
@@ -624,6 +623,11 @@ function BookPanel({ g, place, onClose, goldRef }: { g: FarmGame; place: Island;
           )
         }
       >
+        {pickRare && (
+          <Modal transparent visible animationType="none" supportedOrientations={['landscape', 'landscape-left', 'landscape-right', 'portrait']} onRequestClose={() => setSelected(null)}>
+            <DiscoveryModal id={pickRare} first={false} book onClose={() => setSelected(null)} />
+          </Modal>
+        )}
         <T style={{ fontSize: 12, color: colors.muted, marginBottom: 10 }}>{here.label}에서 수집한 {found.length + crops.filter((c) => (g.extras.grown[c] ?? 0) > 0).length}종</T>
         <View style={{ gap: 14 }}>
           {crops.filter((crop) => (g.extras.grown[crop] ?? 0) > 0 || bookRow(crop).some((id) => g.found[id] > 0)).map((crop) => (

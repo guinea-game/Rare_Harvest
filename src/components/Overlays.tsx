@@ -189,11 +189,14 @@ function HoloSweep({ w, h }: { w: number; h: number }) {
 }
 
 /** 고급 이상 작물을 처음 찾았을 때만 뜨는 발견 창 — 트럼프 카드 비율 (1 : 1.4): 위에 등급 · 이름, 가운데 그림 창, 아래에 설명. */
-export function DiscoveryModal({ id, first, onClose }: { id: RareId; first: boolean; onClose: () => void }) {
+export function DiscoveryModal({ id, first, book, onClose }: { id: RareId; first: boolean; /** 도감에서 열었을 때: 리본 없이. */ book?: boolean; onClose: () => void }) {
   const rare = RARES[id]
   const g = GRADES[rare.grade]
   const win = useWindowDimensions()
-  const H = Math.round(Math.min(win.height - 28, 480, (win.width - 28) * 1.4))
+  const H = Math.round(Math.min(win.height - 20, 760, (win.width - 28) * 1.4))
+  // 글씨 · 여백은 카드 높이에 맞춰 키운다 (높이 360 기준).
+  const k = Math.max(1, H / 360)
+  const f = (n: number) => Math.round(n * k)
   const W = Math.round(H / 1.4)
   const art = Math.round(H * 0.36)
   const ids = Object.keys(RARES)
@@ -210,15 +213,15 @@ export function DiscoveryModal({ id, first, onClose }: { id: RareId; first: bool
             style={[styles.dcardFrame, { backgroundColor: g.color }]}
           >
             <View style={[styles.dfoil, { backgroundImage: `linear-gradient(135deg, ${pastel(g.color, 0.6)}, ${g.color} 25%, ${deep(g.color, 0.25)} 50%, ${g.color} 75%, ${pastel(g.color, 0.6)})` }]}>
-            <View style={[styles.dcardInner, { borderColor: pastel(g.color, 0.75), backgroundImage: `linear-gradient(to bottom, #fffdf6, ${pastel(g.color, 0.85)})` }]}>
+            <View style={[styles.dcardInner, { padding: f(8), gap: f(6), borderColor: pastel(g.color, 0.75), backgroundImage: `linear-gradient(to bottom, #fffdf6, ${pastel(g.color, 0.85)})` }]}>
               <View style={styles.dhead}>
                 <View style={[styles.gradeTag, { backgroundImage: `linear-gradient(to bottom, ${pastel(g.color, 0.35)}, ${g.color} 55%, ${deep(g.color, 0.2)})` }]}>
-                  <T bold style={styles.gradeText}>{g.label}</T>
+                  <T bold style={[styles.gradeText, { fontSize: f(10) }]}>{g.label}</T>
                 </View>
                 <T bold numberOfLines={1} style={[styles.dname, { fontSize: Math.round(H / 22) }]}>{rare.name}</T>
                 <View style={styles.dfame}>
-                  <T style={styles.dfameSmall}>명성</T>
-                  <T bold style={[styles.dfameNum, { color: deep(g.color, 0.2) }]}>+{rare.fame}</T>
+                  <T style={[styles.dfameSmall, { fontSize: f(9) }]}>명성</T>
+                  <T bold style={[styles.dfameNum, { fontSize: f(16), color: deep(g.color, 0.2) }]}>+{rare.fame}</T>
                 </View>
               </View>
               <View
@@ -242,36 +245,38 @@ export function DiscoveryModal({ id, first, onClose }: { id: RareId; first: bool
                 <View style={[styles.dshadow, { width: spriteSize * 0.8, height: spriteSize * 0.2, top: art / 2 + spriteSize * 0.36 }]} />
                 <Sprite name={id} size={spriteSize} />
                 <HoloFoil />
-                <View style={[styles.dribbon, { backgroundColor: deep(g.color, 0.1) }]}>
-                  <T bold style={styles.dribbonText}>{first ? '첫 발견!' : 'NEW!'}</T>
-                </View>
+                {!book && (
+                  <View style={[styles.dribbon, { backgroundColor: deep(g.color, 0.1) }]}>
+                    <T bold style={[styles.dribbonText, { fontSize: f(10) }]}>{first ? '첫 발견!' : 'NEW!'}</T>
+                  </View>
+                )}
                 <View style={styles.dno}>
-                  <T bold style={styles.dnoText}>No.{no}</T>
+                  <T bold style={[styles.dnoText, { fontSize: f(9) }]}>No.{no}</T>
                 </View>
               </View>
               <View style={[styles.dstrip, { backgroundImage: `linear-gradient(to right, ${pastel(g.color, 0.75)}, ${pastel(g.color, 0.35)}, ${pastel(g.color, 0.75)})` }]}>
-                <T bold numberOfLines={1} style={styles.dstripText}>{first ? '어라? 평소에 키우던 작물과 달라요!' : rare.from}</T>
+                <T bold numberOfLines={1} style={[styles.dstripText, { fontSize: f(11) }]}>{first && !book ? '어라? 평소에 키우던 작물과 달라요!' : rare.from}</T>
               </View>
               <View style={[styles.ddesc, { borderColor: pastel(g.color, 0.6) }]}>
-                <T style={styles.ddescText} numberOfLines={4}>{rare.desc}</T>
+                <T style={[styles.ddescText, { fontSize: f(11), lineHeight: f(16) }]} numberOfLines={5}>{rare.desc}</T>
               </View>
               <View style={[styles.dstats, { borderColor: pastel(g.color, 0.5) }]}>
                 <View style={styles.dstat}>
-                  <T style={styles.dstatKey}>등급</T>
-                  <T bold style={[styles.dstatVal, { color: g.color }]}>{'★'.repeat(stars)}</T>
+                  <T style={[styles.dstatKey, { fontSize: f(9) }]}>등급</T>
+                  <T bold style={[styles.dstatVal, { fontSize: f(12), color: g.color }]}>{'★'.repeat(stars)}</T>
                 </View>
                 <View style={[styles.dstat, styles.dstatMid, { borderColor: pastel(g.color, 0.5) }]}>
-                  <T style={styles.dstatKey}>종류</T>
-                  <T bold style={styles.dstatVal}>{g.label}</T>
+                  <T style={[styles.dstatKey, { fontSize: f(9) }]}>종류</T>
+                  <T bold style={[styles.dstatVal, { fontSize: f(12) }]}>{g.label}</T>
                 </View>
                 <View style={styles.dstat}>
-                  <T style={styles.dstatKey}>도감</T>
-                  <T bold style={styles.dstatVal}>{first ? '해금!' : '등록'}</T>
+                  <T style={[styles.dstatKey, { fontSize: f(9) }]}>도감</T>
+                  <T bold style={[styles.dstatVal, { fontSize: f(12) }]}>{first && !book ? '해금!' : '등록'}</T>
                 </View>
               </View>
               <View style={styles.dfoot}>
-                <T style={styles.dfootText}>레어작물 도감</T>
-                <T style={styles.dfootText}>{no} / {ids.length}</T>
+                <T style={[styles.dfootText, { fontSize: f(8) }]}>레어작물 도감</T>
+                <T style={[styles.dfootText, { fontSize: f(8) }]}>{no} / {ids.length}</T>
               </View>
               <HoloSweep w={W} h={H} />
             </View>
