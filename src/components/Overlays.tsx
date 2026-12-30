@@ -24,7 +24,6 @@ import PopIn from './PopIn'
 import Sprite, { Icon } from './Sprite'
 import T from './T'
 import Trim from './Trim'
-import { Outlined } from './Shows'
 
 /** '#rrggbb' 를 흰색 쪽으로 섞은 파스텔 'rgb(...)'. k: 흰색 비율. */
 function pastel(hex: string, k: number) {
@@ -460,7 +459,7 @@ export function NightTransition({ bgActive, show, day, rain, scene, island, nigh
 
   return (
     <>
-    {morning > 0 && !reduce && <Morning key={morning} day={day} />}
+    {morning > 0 && !reduce && <Morning key={morning} />}
     <Animated.View style={[StyleSheet.absoluteFill, styles.nightWrap, bgStyle]} pointerEvents="none">
       {/* 낮 배경과 같은 자리에 놓아, 농장이 그대로 밤이 되는 것처럼 보인다. */}
       <Animated.View style={[StyleSheet.absoluteFill, pan]}>
@@ -503,8 +502,8 @@ function Zzz({ k }: { k: number }) {
   )
 }
 
-/** 아침: 화면이 햇빛으로 번쩍 밝아졌다 걷히고, 해가 위에서 쨍 하고 '좋은 아침!' 이 찍힌다. */
-function Morning({ day }: { day: number }) {
+/** 아침: 화면이 햇빛으로 번쩍 밝아졌다 걷히고, 해가 위에서 쨍 내려온다. */
+function Morning() {
   const t = useSharedValue(0)
   useEffect(() => {
     t.value = withTiming(1, { duration: 1500, easing: Easing.linear })
@@ -515,19 +514,11 @@ function Morning({ day }: { day: number }) {
     const out = t.value > 0.8 ? (1 - t.value) / 0.2 : 1
     return { opacity: out, transform: [{ translateY: Math.round((1 - u) * -30) * 2 }, { scale: u < 1 ? 1.6 - u * 0.6 : 1 + (Math.floor(t.value * 10) % 2) * 0.05 }] }
   })
-  const text = useAnimatedStyle(() => {
-    const u = (t.value - 0.12) / 0.08
-    const out = t.value > 0.8 ? (1 - t.value) / 0.2 : 1
-    return { opacity: u <= 0 ? 0 : out, transform: [{ scale: u < 1 ? 1.8 - Math.max(0, u) * 0.8 : 1 }] }
-  })
   return (
     <View style={[StyleSheet.absoluteFill, { zIndex: 60 }]} pointerEvents="none">
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#fff2b8' }, glow]} />
       <Animated.View style={[{ position: 'absolute', top: '14%', left: 0, right: 0, alignItems: 'center' }, sun]}>
         <Icon name="sun" size={72} />
-      </Animated.View>
-      <Animated.View style={[{ position: 'absolute', top: '34%', left: 0, right: 0, alignItems: 'center' }, text]}>
-        <Outlined size={30} color="#ffd23a">{`좋은 아침! Day ${day}`}</Outlined>
       </Animated.View>
     </View>
   )
