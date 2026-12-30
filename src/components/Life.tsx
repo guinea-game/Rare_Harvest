@@ -45,7 +45,6 @@ const THEMED_LIFE: Partial<Record<Island, { strip: keyof typeof lifeLoops | 'smo
 
 /** 계절 축제 꾸밈 자리 (밑동 가운데). 팻말 · 다리를 피해 섬 앞 귀퉁이에 둔다. */
 const FESTA: Record<Island, [number, number][]> = {
-  villa: [[84, 198], [398, 198]],
   farm: [[84, 198], [398, 198]],
   plaza: [[96, 118], [400, 190]],
   orchard: [[104, 194], [396, 194]],

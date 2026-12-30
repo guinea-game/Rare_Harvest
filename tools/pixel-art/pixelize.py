@@ -255,16 +255,11 @@ def main():
     work.mkdir(parents=True, exist_ok=True)
     jobs = [(k, s, 24) for k, s in src['sprites'].items()] + [(f'icon_{k}', s, 24 if k == 'moon' else 12 if k in ('heart', 'lock', 'lock_open', 'drag') else 16) for k, s in src['icons'].items()]
     jobs += [(f'{c}@18', src['sprites'][c], 18) for c in CROPS]
-    # 별장 가구 (24 · 48px) 는 칸이 커서 따로 한 장에 찍는다 (한 장에 몰면 그림이 너무 커진다).
-    furn = [(k, sn[0], sn[1]) for k, sn in src.get('furniture', {}).items()]
     done = {}
-    for group in (jobs, furn):
-        if not group:
-            continue
-        for (name, s, n), im in zip(group, raster([(s, n) for _, s, n in group], work)):
-            done[name] = build(s, im, n)
-            if '@' not in name:
-                save(done[name], out / f'{name}.png')
+    for (name, s, n), im in zip(jobs, raster([(s, n) for _, s, n in jobs], work)):
+        done[name] = build(s, im, n)
+        if '@' not in name:
+            save(done[name], out / f'{name}.png')
     for c in CROPS:
         for t in ('mythic', 'celestial', 'primordial', 'lucky', 'bond'):
             done[f'{c}_{t}'] = tier(t, done[f'{c}@18'])

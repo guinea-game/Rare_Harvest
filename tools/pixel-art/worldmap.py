@@ -297,17 +297,7 @@ def market():
     return pic
 
 
-def villa():
-    pic, rnd = isle(11)
-    house(pic, 7, 18, roof='#5a8ae8', roof_dark='#3a62b8', wall='#f0d0a0')
-    pic.ell(24, 17, 4.5, 2.6, '#5ab4e0', dark='#3a8ac0', light='#9ad8f8')  # 연못
-    for x, y, c in ((18, 13, '#ff8ab4'), (20, 12, '#ffe14a'), (29, 13, '#ff8ab4'), (16, 20, '#ffe14a')):
-        pic.p(x, y, c)
-    tree(pic, 27, 21)
-    return pic
-
-
-ISLES = {'farm': farm, 'orchard': orchard, 'plaza': plaza, 'fishery': fishery, 'mine': mine, 'ranch': ranch, 'castle': castle, 'mill': mill, 'village': village, 'market': market, 'villa': villa}
+ISLES = {'farm': farm, 'orchard': orchard, 'plaza': plaza, 'fishery': fishery, 'mine': mine, 'ranch': ranch, 'castle': castle, 'mill': mill, 'village': village, 'market': market}
 
 FOG = ('#d6bc8e', '#c4a678', '#a8885c')
 

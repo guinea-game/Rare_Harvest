@@ -18,7 +18,6 @@ type Isle = keyof typeof isleArt
 const SIZE: Record<Isle, [number, number]> = { castle: [114, 164], mill: [94, 114], home: [92, 84] }
 /** 섬마다 멀리 보이는 작은 섬의 왼쪽 위 자리 (배경 그림 기준 원본 px). */
 const FAR: Record<Island, { id: Isle; x: number; y: number; ms: number }[]> = {
-  villa: [{ id: 'castle', x: 400, y: -36, ms: 10400 }],
   farm: [
     { id: 'castle', x: -30, y: -40, ms: 11000 },
     { id: 'mill', x: 386, y: -18, ms: 8600 },
@@ -62,7 +61,7 @@ const FAR: Record<Island, { id: Isle; x: number; y: number; ms: number }[]> = {
 }
 /** 섬마다 그림 밖으로 이어지는 다리: 'out' 은 그림 밖 하늘 위, 'in' 은 그림 안쪽까지 새로 덧대는 다리. */
 type Links = { left?: 'out' | 'in'; right?: 'out' | 'in' }
-const LINKS: Record<Island, Links> = { villa: {}, ranch: { right: 'out' }, orchard: { right: 'out', left: 'in' }, farm: {}, plaza: { left: 'out', right: 'in' }, fishery: { left: 'out', right: 'in' }, mine: { left: 'out', right: 'in' }, mill: { left: 'out' }, castle: {}, village: {}, market: {} }
+const LINKS: Record<Island, Links> = { ranch: { right: 'out' }, orchard: { right: 'out', left: 'in' }, farm: {}, plaza: { left: 'out', right: 'in' }, fishery: { left: 'out', right: 'in' }, mine: { left: 'out', right: 'in' }, mill: { left: 'out' }, castle: {}, village: {}, market: {} }
 /** 날개 축이 풍차 그림의 (48, 22) 에 온다. */
 const SAILS = { left: (48 - 30) * PX, top: (22 - 30) * PX }
 

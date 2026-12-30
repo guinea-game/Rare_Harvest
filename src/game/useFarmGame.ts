@@ -143,7 +143,6 @@ import { FOLK_LEVEL, PLACES, PLAZA_SHOP_LEVEL, REVEAL_LEVEL, isleName } from './
 import { CHILD_GIFT_CHANCE, FRIENDS, giftPoints, perkOf, heartsOf, newFriend, type PersonId, type Gift } from './friends'
 import { CHAPTERS, chapterNow } from './story'
 import { personName } from './people'
-import { EXPAND, FLOORS, FLOOR_PACK, FURN, FURN_IDS, GRID, GUEST_LINES, GUEST_PLAIN, SEATS, VARIANTS, VILLA_LEVEL, VILLA_PRICE, canPlace, cellCount, cellOk, comfortTier, guestChance, placedAt, starsOf, villaComfort, type FloorId, type FurnId, type Placed, type VillaState } from './villa'
 import { LETTER_EVERY, makeRoyalLetter } from './letters'
 import { ASK_POINTS, HELLO_POINTS, MAIL_CHANCE, MAIL_MAX, makeMail, pickSender } from './mail'
 import { ATTEND_REWARDS, canAttend, nextAttendDay, rewardText, todayKey, type Reward } from './attendance'
@@ -166,8 +165,6 @@ const GROW_DELAY = 1250
 export const DEV_GOLD = 100000
 /** 개발용 버튼이 올려 주는 레벨. */
 export const DEV_LEVEL = 100
-/** 별장 손님이 될 수 있는 광장 사람. */
-const FOLK_IDS_ALL = Object.keys(FOLK_LINES) as FolkId[]
 /** 과수원 나무의 글자는 밭 칸 번호와 겹치지 않게 이 번호부터 쓴다. */
 export const TREE_FLOAT = 100
 /** 창고 패널에 보이는 방금 거둔 것의 수. */
@@ -335,9 +332,7 @@ export function useFarmGame() {
   /** 광장 사람과 친해져 받는 도움: 0 · 0.5 (♥3) · 1 (♥5). */
   const perk = (id: FolkId) => perkOf(extras.friends[id])
   /** 상인: 창고에서 파는 값. 대장장이: 도구 강화값. 귀부인: 묘목값. */
-  /** 별장 아늑함 혜택 (판매가 · 아침 기력 · 손님 선물). */
-  const villaPerk = comfortTier(extras.villa ? villaComfort(extras.villa) : 0)
-  const merch = (n: number) => Math.round(n * (1 + 0.1 * perk('merchant') + villaPerk.sell))
+  const merch = (n: number) => Math.round(n * (1 + 0.1 * perk('merchant')))
   const toolPrice = (n: number) => Math.round(n * (1 - 0.2 * perk('smith')))
   const treePrice = Math.round(TREE_PRICE * (1 - 0.3 * perk('lady')))
   /** 섬 도구: 지금 단계의 기력 · 덤 확률. */
@@ -370,7 +365,6 @@ export function useFarmGame() {
   const setCastle = (v: Partial<CastleState>) => setExtras((x) => ({ ...x, castle: { ...x.castle, ...v } }))
   const setVillage = (v: Partial<VillageState>) => setExtras((x) => ({ ...x, village: { ...x.village, ...v } }))
   const setMarket = (v: Partial<MarketState>) => setExtras((x) => ({ ...x, market: { ...x.market, ...v } }))
-  const setVilla = (v: Partial<VillaState>) => setExtras((x) => ({ ...x, villa: { ...x.villa, ...v } }))
   const setPal = (who: PalId, v: Partial<Pal>) => setExtras((x) => ({ ...x, village: { ...x.village, [who]: { ...x.village[who], ...v } } }))
   const setRanch = (v: Partial<RanchState>) => setExtras((x) => ({ ...x, ranch: { ...x.ranch, ...v } }))
 
@@ -1029,8 +1023,8 @@ export function useFarmGame() {
     earnedToday.current = 0
     setExtras((x) => ({ ...x, lastIncome: income }))
     setWishMiss(false)
-    // 밤새 기력은 가득 차고, 소원으로 넘치게 쌓인 기력은 사라진다. 별장이 아늑하면 조금 더 넘치게 차오른다.
-    setStamina(MAX_STAMINA + villaPerk.stamina)
+    // 밤새 기력은 가득 차고, 소원으로 넘치게 쌓인 기력은 사라진다.
+    setStamina(MAX_STAMINA)
     setRain(tomorrowRain)
     haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
 
@@ -1160,24 +1154,6 @@ export function useFarmGame() {
       const thanks = gifted.map((id, k) => makeMail(Math.max(0, ...base.map((m) => m.id)) + 1 + k, id, extras.friends[id], daySeason, itemName, wantPrice, Math.random, 'gift'))
       if (thanks.length) addLog({ day: next, who: '편지함', text: `눈 축제 답례 편지 ${thanks.length}통이 왔다.`, kind: 'system' })
       setExtras((x) => ({ ...x, mail: [...base, ...thanks] }))
-    }
-    // 별장 손님: 아늑할수록 자주, 섬에서 만난 광장 사람이 놀러 와 벤치 · 해먹 같은 자리에 앉는다 (없으면 빈 칸에 선다).
-    // 선물을 받으면 방명록에 별점 · 한마디를 남기고 떠난다.
-    {
-      const v = extras.villa
-      if (v?.open) {
-        const met0 = FOLK_IDS_ALL.filter((id) => met(id, fame))
-        const seats = v.placed.filter((p) => SEATS[p.furn])
-        const free: [number, number][] = []
-        for (let r = 0; r < GRID.rows; r++) for (let c = 0; c < GRID.cols; c++) if (cellOk(c, r, v.level ?? 0) && !placedAt(v.placed, c, r)) free.push([c, r])
-        if (met0.length && (seats.length || free.length) && Math.random() < guestChance(villaComfort(v))) {
-          const who = pick(met0)
-          const seat = seats.length && (Math.random() < 0.8 || !free.length) ? pick(seats) : null
-          const [c, r] = seat ? [seat.c, seat.r] : pick(free)
-          setVilla({ guest: { who, day: next, c, r, seat: seat?.id } })
-          addLog({ day: next, who: '별장', text: `${personName(who)}이(가) 별장에 놀러 왔다.`, kind: 'system' })
-        } else if (v.guest) setVilla({ guest: null })
-      }
     }
     // 낚시 대회: 끝난 대회는 아침에 상을 주고, 대회 날 아침엔 새 대회를 연다 (전날 예고).
     {
@@ -1943,105 +1919,6 @@ export function useFarmGame() {
     addLog({ day, who: '농사 일지', text: `시장섬으로 다리를 놓았다! (-${MARKET_PRICE}G)`, kind: 'system' })
     return true
   }
-  /* ---------- 별장섬 ---------- */
-
-  const openVilla = () => {
-    if (extras.villa.open || level < VILLA_LEVEL || !pay({ gold: VILLA_PRICE })) return false
-    setVilla({ open: true })
-    addLog({ day, who: '농사 일지', text: `별장섬으로 다리를 놓았다! (-${VILLA_PRICE}G)`, kind: 'system' })
-    return true
-  }
-  /** 가구 사기 (한 개): 별장 보관함에 들어간다. */
-  const buyFurn = (id: FurnId) => {
-    if (!pay(FURN[id].price)) return false
-    setVilla({ owned: { ...extras.villa.owned, [id]: (extras.villa.owned[id] ?? 0) + 1 } })
-    sfx('buy')
-    flash(`${FURN[id].name}을(를) 샀어요! 꾸미기에서 놓아 보세요.`)
-    return true
-  }
-  const villaRoom = extras.villa.room ?? []
-  /** 보관함의 가구 수 (가진 것 - 마당 · 실내에 놓은 것). */
-  const furnLeft = (id: FurnId) => (extras.villa.owned[id] ?? 0) - extras.villa.placed.filter((p) => p.furn === id).length - villaRoom.filter((p) => p.furn === id).length
-  const listOf = (indoor: boolean) => (indoor ? villaRoom : extras.villa.placed)
-  const putList = (indoor: boolean, list: Placed[]) => setVilla(indoor ? { room: list } : { placed: list })
-  const placeFurn = (id: FurnId, c: number, r: number, indoor = false) => {
-    const list = listOf(indoor)
-    if (furnLeft(id) <= 0 || !canPlace(list, id, c, r, undefined, extras.villa.level ?? 0, indoor)) return false
-    const nid = Math.max(0, ...extras.villa.placed.map((p) => p.id), ...villaRoom.map((p) => p.id)) + 1
-    putList(indoor, [...list, { id: nid, furn: id, c, r }])
-    sfx('pop')
-    return true
-  }
-  const moveFurn = (pid: number, c: number, r: number, indoor = false) => {
-    const list = listOf(indoor)
-    const p = list.find((x) => x.id === pid)
-    if (!p || !canPlace(list, p.furn, c, r, pid, extras.villa.level ?? 0, indoor)) return false
-    putList(indoor, list.map((x) => (x.id === pid ? { ...x, c, r } : x)))
-    sfx('pop')
-    return true
-  }
-  const flipFurn = (pid: number, indoor = false) => putList(indoor, listOf(indoor).map((x) => (x.id === pid ? { ...x, flip: !x.flip } : x)))
-  const stowFurn = (pid: number, indoor = false) => putList(indoor, listOf(indoor).filter((x) => x.id !== pid))
-  /** 색 바꾸기: 다른 색이 있는 가구만 (기본 → 1 → 2 → 기본). */
-  const recolorFurn = (pid: number, indoor = false) =>
-    putList(indoor, listOf(indoor).map((x) => (x.id === pid && VARIANTS[x.furn] ? { ...x, variant: ((x.variant ?? 0) + 1) % (VARIANTS[x.furn]! + 1) } : x)))
-  /** 되돌리기: 꾸미기 화면이 기억해 둔 앞 모습으로. */
-  const setVillaLayout = (placed: Placed[], room: Placed[], floor: Record<string, FloorId>) => setVilla({ placed, room, floor })
-  /** 바닥 타일 사기 (한 묶음). */
-  const buyFloor = (id: FloorId) => {
-    if (!pay({ gold: FLOORS[id].price })) return false
-    setVilla({ floors: { ...extras.villa.floors, [id]: (extras.villa.floors?.[id] ?? 0) + FLOOR_PACK } })
-    sfx('buy')
-    flash(`${FLOORS[id].name} ${FLOOR_PACK}칸을 샀어요!`)
-    return true
-  }
-  /** 바닥 칠하기 (null: 지우기, 타일은 돌려받는다). */
-  const paintFloor = (c: number, r: number, id: FloorId | null) => {
-    const key = `${c},${r}`
-    const floor = { ...(extras.villa.floor ?? {}) }
-    const floors = { ...(extras.villa.floors ?? {}) }
-    const had = floor[key]
-    if (had === id) return false
-    if (id && (floors[id] ?? 0) <= 0) {
-      flash(`${FLOORS[id].name} 타일이 없어요. 가구 상점에서 사 오세요.`)
-      return false
-    }
-    if (had) floors[had] = (floors[had] ?? 0) + 1
-    if (id) {
-      floors[id] = (floors[id] ?? 0) - 1
-      floor[key] = id
-    } else delete floor[key]
-    setVilla({ floor, floors })
-    return true
-  }
-  /** 칸 넓히기: 잔디밭을 한 단계 넓힌다. */
-  const expandVilla = () => {
-    const lv = extras.villa.level ?? 0
-    const nx = EXPAND[lv + 1]
-    if (!nx || !pay({ gold: nx.price })) return false
-    setVilla({ level: lv + 1 })
-    sfx('reward')
-    flash(`잔디밭이 넓어졌어요! (${cellCount(lv + 1)}칸)`, { color: '#4f8a2a' })
-    return true
-  }
-  /** 손님을 눌렀다: 선물 (골드 · 마음) 을 주고, 방명록에 별점 · 한마디를 남기고 떠난다. */
-  const greetGuest = () => {
-    const gst = extras.villa.guest
-    if (!gst || gst.day !== day) return null
-    const comfort = villaComfort(extras.villa)
-    const gold = Math.round((40 + comfort * 0.6) * villaPerk.guestGift / 10) * 10
-    const seat = gst.seat ? extras.villa.placed.find((p) => p.id === gst.seat) : undefined
-    const lines = (seat && GUEST_LINES[seat.furn]) || GUEST_PLAIN
-    const text = pick(lines)
-    const stars = starsOf(comfort)
-    earn(gold)
-    addPoints(gst.who, 2)
-    setVilla({ guest: null, book: [{ day, who: gst.who, stars, text }, ...(extras.villa.book ?? [])].slice(0, 30) })
-    addLog({ day, who: personName(gst.who), text: `별장 방명록에 ★${stars} "${text}" 를 남기고, 선물로 ${gold}G를 두고 갔다.`, kind: 'system' })
-    flash(`${personName(gst.who)}: "${text}" 선물 ${gold}G`, { color: '#4f8a2a' })
-    return text
-  }
-
   /** 진열대 칸을 채운다: 같은 물건이면 8개까지 더 얹고, 다른 물건이면 있던 것은 창고로 돌려놓는다. */
   const stockShelf = (slot: number, kind: 'dish' | 'potion', recipe: RecipeId, star: 1 | 2 | 3) => {
     const v = extras.village
@@ -2620,11 +2497,6 @@ export function useFarmGame() {
     setExtras((x) => ({ ...x, grown: { ...Object.fromEntries(all.map((c) => [c, Math.max(1, x.grown[c] ?? 0)])) } }))
     flash('도감을 다 채웠어요!')
   }
-  /** 개발용: 별장섬을 열고 가구를 종류마다 두 개씩, 바닥 타일을 20칸씩 받는다. */
-  const devVilla = () => {
-    setVilla({ open: true, owned: Object.fromEntries(FURN_IDS.map((id) => [id, (extras.villa.owned[id] ?? 0) + 2])), floors: Object.fromEntries((Object.keys(FLOORS) as FloorId[]).map((id) => [id, (extras.villa.floors?.[id] ?? 0) + 20])) })
-    flash('별장섬을 열고 가구 두 개씩, 바닥 타일 20칸씩 받았어요!')
-  }
   /** 개발용: 오늘 낚시 대회를 연다 (내일 아침 상을 준다). */
   const devTourney = () => {
     const t = makeTourney(day, season)
@@ -3134,7 +3006,6 @@ export function useFarmGame() {
     devDiscover,
     devFillBook,
     devTourney,
-    devVilla,
     devTame,
     setTheme,
     buyTheme,
@@ -3172,20 +3043,6 @@ export function useFarmGame() {
     ceremony,
     endCeremony: () => setCeremony(null),
     openMarket,
-    openVilla,
-    buyFurn,
-    furnLeft,
-    placeFurn,
-    moveFurn,
-    flipFurn,
-    stowFurn,
-    recolorFurn,
-    setVillaLayout,
-    buyFloor,
-    paintFloor,
-    expandVilla,
-    greetGuest,
-    villaPerk,
     stockShelf,
     setShelfPrice,
     hireWorker,

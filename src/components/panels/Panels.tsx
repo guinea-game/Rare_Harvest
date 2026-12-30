@@ -302,7 +302,6 @@ function SettingsPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
             <YellowButton label="몬스터 지금 불러내기" onPress={g.devMonsters} />
             <YellowButton label="도감 다 채우기" onPress={g.devFillBook} />
             <YellowButton label="낚시 대회 지금 열기" onPress={g.devTourney} />
-            <YellowButton label="별장 열고 가구 받기" onPress={g.devVilla} />
             <T style={{ fontSize: 11, color: '#5a4a8a' }}>희귀 발견 시험 (그 등급 작물을 바로 하나)</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {([3, 9, 4, 10, 5, 6, 7, 11, 12] as const).map((gr) => (

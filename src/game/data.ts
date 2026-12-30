@@ -2,7 +2,6 @@
 
 import type { Mood, NpcId } from './npcs'
 import { FISH, FISH_IDS, FISH_RARES, type FishId, type FishRareId } from './fishery'
-import type { FurnId } from './villa'
 import { FRUITS, FRUIT_IDS, type FruitId } from './orchard'
 import { GOODS, GOOD_IDS, GOOD_RARES, type GoodId, type GoodRareId } from './ranch'
 import type { DecoId, DogId, SkinId } from './shop'
@@ -1558,7 +1557,6 @@ export type SpriteName =
   | 'fishery'
   | 'mine'
   | 'map'
-  | `furn_${FurnId}`
   | 'mill'
   | 'castle'
   | 'decree'
