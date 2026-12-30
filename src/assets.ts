@@ -880,7 +880,7 @@ export const deck = {
   plain: { day: require('../assets/pixel/deck.png'), night: require('../assets/pixel/deck_night.png') },
   winter: { day: require('../assets/pixel/deck_winter.png'), night: require('../assets/pixel/deck_winter_night.png') },
 }
-export type Island = 'ranch' | 'orchard' | 'farm' | 'plaza' | 'fishery' | 'mine' | 'mill' | 'castle' | 'village' | 'market' | 'mushroom'
+export type Island = 'ranch' | 'orchard' | 'farm' | 'plaza' | 'fishery' | 'mine' | 'mill' | 'castle' | 'village' | 'market'
 /** 하늘섬 지도: 바탕 260×140px (섬 없음), 섬 36×32px (fog: 아직 못 가는 섬의 잉크 그림), 현재 위치 핀 9×13px. */
 export const worldMap = require('../assets/pixel/worldmap.png')
 export const mapPin = require('../assets/pixel/map_pin.png')
@@ -895,7 +895,6 @@ export const mapIsles = {
   mill: { on: require('../assets/pixel/map_mill.png'), fog: require('../assets/pixel/map_mill_fog.png') },
   village: { on: require('../assets/pixel/map_village.png'), fog: require('../assets/pixel/map_village_fog.png') },
   market: { on: require('../assets/pixel/map_market.png'), fog: require('../assets/pixel/map_market_fog.png') },
-  mushroom: { on: require('../assets/pixel/map_mushroom.png'), fog: require('../assets/pixel/map_mushroom_fog.png') },
 } as const
 /** 섬 안쪽에 덧대는 다리 61×46px (과수원 왼쪽 → 목장, 광장 오른쪽 → 어장). */
 export const bridgeIn = {
@@ -949,32 +948,6 @@ export const villageScenes = {
   spring: { front: require('../assets/pixel/village_front_spring.webp'), night: require('../assets/pixel/village_night_spring.webp') },
   autumn: { front: require('../assets/pixel/village_front_autumn.webp'), night: require('../assets/pixel/village_night_autumn.webp') },
   winter: { front: require('../assets/pixel/village_front_winter.webp'), night: require('../assets/pixel/village_night_winter.webp') },
-}
-export const mushroomScenes = {
-  green: { front: require('../assets/pixel/mushroom_front.webp'), night: require('../assets/pixel/mushroom_night.webp') },
-  spring: { front: require('../assets/pixel/mushroom_front_spring.webp'), night: require('../assets/pixel/mushroom_night_spring.webp') },
-  autumn: { front: require('../assets/pixel/mushroom_front_autumn.webp'), night: require('../assets/pixel/mushroom_night_autumn.webp') },
-  winter: { front: require('../assets/pixel/mushroom_front_winter.webp'), night: require('../assets/pixel/mushroom_night_winter.webp') },
-}
-/** 버섯섬: 버섯 5종 자라는 띠 (24px 4장: 핀 · 어린 것 · 다 자람 · 너무 핌), 썩은 버섯, 통나무 36×16, 동굴 막은 돌 40×32 3장. */
-export const mushArt = {
-  grow: {
-    oyster: require('../assets/pixel/mush_oyster_grow.png'),
-    shiitake: require('../assets/pixel/mush_shiitake_grow.png'),
-    reishi: require('../assets/pixel/mush_reishi_grow.png'),
-    matsutake: require('../assets/pixel/mush_matsutake_grow.png'),
-    truffle: require('../assets/pixel/mush_truffle_grow.png'),
-  },
-  icon: {
-    oyster: require('../assets/pixel/mush_oyster.png'),
-    shiitake: require('../assets/pixel/mush_shiitake.png'),
-    reishi: require('../assets/pixel/mush_reishi.png'),
-    matsutake: require('../assets/pixel/mush_matsutake.png'),
-    truffle: require('../assets/pixel/mush_truffle.png'),
-  },
-  rotten: require('../assets/pixel/mush_rotten.png'),
-  bed: require('../assets/pixel/mush_bed.png'),
-  boulder: require('../assets/pixel/mush_boulder.png'),
 }
 export const marketScenes = {
   green: { front: require('../assets/pixel/market_front.webp'), night: require('../assets/pixel/market_night.webp') },
@@ -1047,7 +1020,7 @@ export const plazaScenes = {
 type IsleArt = { front: number; night: number }
 /** 한 섬의 계절 그림. 봄이 없으면 여름 그림을 쓴다. */
 export type IsleSeasons = Record<Scene, IsleArt> & { spring?: IsleArt }
-const WEST_ISLES: Record<Exclude<Island, 'farm'>, IsleSeasons> = { orchard: orchardScenes, plaza: plazaScenes, ranch: ranchScenes, fishery: fisheryScenes, mine: mineScenes, mill: millScenes, castle: castleScenes, village: villageScenes, market: marketScenes, mushroom: mushroomScenes }
+const WEST_ISLES: Record<Exclude<Island, 'farm'>, IsleSeasons> = { orchard: orchardScenes, plaza: plazaScenes, ranch: ranchScenes, fishery: fisheryScenes, mine: mineScenes, mill: millScenes, castle: castleScenes, village: villageScenes, market: marketScenes }
 /** 테마마다 다시 그린 섬 (농장은 farmTheme 의 집 단계). 아직 안 그린 섬은 기본(서양) 그림. */
 const THEMED_ISLES = THEMED_ISLES_GEN as Partial<Record<ThemeId, Partial<Record<Exclude<Island, 'farm'>, IsleSeasons>>>>
 /** 이 테마 · 집 단계에서 섬의 계절 그림. */

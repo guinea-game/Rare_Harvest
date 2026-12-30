@@ -58,7 +58,6 @@ export const ROUTES: Record<Island, Route> = {
   ranch: RING,
   fishery: FISHERY,
   mine: YARD,
-  mushroom: YARD,
   mill: YARD,
   plaza: {
     nodes: [

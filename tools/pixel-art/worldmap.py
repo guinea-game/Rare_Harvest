@@ -297,18 +297,7 @@ def market():
     return pic
 
 
-def mushroom():
-    pic, rnd = isle(11)
-    # 커다란 빨간 버섯 둘과 보라 버섯 하나
-    for x, y, r, h, c in ((10, 16, 6, 6, ('#e25a44', '#b02e30', '#ff9a70')), (24, 15, 5, 5, ('#8a5cc8', '#56348a', '#c49af0')), (17, 11, 4, 7, ('#e25a44', '#b02e30', '#ff9a70'))):
-        pic.r(x - 1, y - h, 3, h, '#eee0c4')
-        pic.ell(x + 0.5, y - h, r, r * 0.7, c[0], dark=c[1], light=c[2])
-        pic.r(x - r + 1, y - h, r * 2 - 1, 1, c[1])
-        pic.p(x - 2, y - h - 2, '#fffaea'); pic.p(x + 2, y - h - 3, '#fffaea')
-    return pic
-
-
-ISLES = {'farm': farm, 'orchard': orchard, 'plaza': plaza, 'fishery': fishery, 'mine': mine, 'ranch': ranch, 'castle': castle, 'mill': mill, 'village': village, 'market': market, 'mushroom': mushroom}
+ISLES = {'farm': farm, 'orchard': orchard, 'plaza': plaza, 'fishery': fishery, 'mine': mine, 'ranch': ranch, 'castle': castle, 'mill': mill, 'village': village, 'market': market}
 
 FOG = ('#d6bc8e', '#c4a678', '#a8885c')
 

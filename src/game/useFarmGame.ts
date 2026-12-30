@@ -103,7 +103,6 @@ import {
   type RecipeId,
   type VillageState,
 } from './companions'
-import { BED_PRICE, BOULDER_COST, BOULDER_HP, CLIMATE, CLIMATE_COST, HARVEST_COST, MUSHES, MUSH_LEVEL, MUSH_PRICE, PLANT_COST, QUALITY, applyClimate, cleared, mushValue, nightMush, ready as mushReady, yieldOf, type Climate, type MushId, type MushState } from './mushroom'
 import { MARKET_LEVEL, MARKET_PRICE, SHELF_MAX, payDay, sellDay, workerOf, type MarketState } from './market'
 import { MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, MONSTER_LEVEL, SLIME_WATER, TAME_HEARTS, UPGRADES, isOn, levelOf, needsSnack, type MonsterId } from './monsters'
 import { RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
@@ -184,8 +183,6 @@ export const MILL_FLOAT = 420
 export const DECREE_FLOAT = 440
 /** 어장 낚싯대 찌 자리의 글자 번호. */
 export const ROD_FLOAT = 480
-/** 버섯섬: 돌무더기 (MUSH_FLOAT) 와 통나무 칸 (MUSH_FLOAT + 1 + 칸) 의 글자 번호. */
-export const MUSH_FLOAT = 500
 /** 낚싯대에 문 것: 던질 때 정해 두고, 제때 당기면 낚는다. */
 /** 호수의 물고기 그림자 하나 (헤엄칠 때부터 무엇인지 정해 둔다). */
 export type FishShadow = { fish: FishId; grade: Grade }
@@ -374,7 +371,6 @@ export function useFarmGame() {
   const setCastle = (v: Partial<CastleState>) => setExtras((x) => ({ ...x, castle: { ...x.castle, ...v } }))
   const setVillage = (v: Partial<VillageState>) => setExtras((x) => ({ ...x, village: { ...x.village, ...v } }))
   const setMarket = (v: Partial<MarketState>) => setExtras((x) => ({ ...x, market: { ...x.market, ...v } }))
-  const setMush = (v: Partial<MushState>) => setExtras((x) => ({ ...x, mushroom: { ...x.mushroom, ...v } }))
   const setPal = (who: PalId, v: Partial<Pal>) => setExtras((x) => ({ ...x, village: { ...x.village, [who]: { ...x.village[who], ...v } } }))
   const setRanch = (v: Partial<RanchState>) => setExtras((x) => ({ ...x, ranch: { ...x.ranch, ...v } }))
 
@@ -1129,14 +1125,6 @@ export function useFarmGame() {
         later(() => flash('포션 연구가 리라가 동료 마을에 이사 왔어요!'), 900)
       }
       if (spoiled) addLog({ day: next, who: '동료 마을', text: `요리 ${spoiled}개가 상해서 버렸다.`, kind: 'system' })
-    }
-    // 버섯섬: 오늘 공기로 통나무마다 품질을 따지고 하루 자란다. 공기는 밤새 마르고 계절 온도로 끌려간다.
-    if (extras.mushroom.open && cleared(extras.mushroom)) {
-      const before = extras.mushroom.beds.filter((b) => b?.rot).length
-      const m2 = nightMush(extras.mushroom, Math.floor(day / 28) % 4, rain)
-      const rotted = m2.beds.filter((b) => b?.rot).length - before
-      setMush(m2)
-      if (rotted > 0) addLog({ day: day + 1, who: '버섯섬', text: `버섯 ${rotted}통이 썩어 버렸다.`, kind: 'system' })
     }
     // 시장섬: 하루 장사 → 아침 일당 · 휴식, 오늘의 유행, 단골 손님, 진열대 요리도 상한다.
     if (extras.market.open) {
@@ -2555,111 +2543,6 @@ export function useFarmGame() {
     flash('도감을 다 채웠어요!')
   }
   /** 개발용: 오늘 낚시 대회를 연다 (내일 아침 상을 준다). */
-  /* ---------- 버섯섬 ---------- */
-
-  const openMushroom = () => {
-    if (extras.mushroom.open || level < MUSH_LEVEL || !pay({ gold: MUSH_PRICE })) return false
-    setMush({ open: true })
-    addLog({ day, who: '농사 일지', text: `버섯섬으로 다리를 놓았다! (-${MUSH_PRICE}G)`, kind: 'system' })
-    return true
-  }
-  /** 동굴 입구를 막은 돌무더기를 곡괭이로 한 번 친다. 50번이면 무너져 버섯 동굴이 열린다. */
-  const hitBoulder = () => {
-    const m = extras.mushroom
-    if (cleared(m)) return
-    if (stamina < BOULDER_COST) return tired()
-    setStamina((v) => v - BOULDER_COST)
-    const hits = m.hits + 1
-    setMush({ hits })
-    if (hits < BOULDER_HP) {
-      sfx('hit', 1 + (hits % 10) * 0.04)
-      float(MUSH_FLOAT, `${hits} / ${BOULDER_HP}`, undefined, false, false, { shards: 5 })
-      return haptic(() => Haptics.impactAsync(hits % 10 === 0 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light))
-    }
-    sfx('break')
-    show('shake', 3)
-    float(MUSH_FLOAT, '와르르!', 'unearth', true, false, { shards: 16 })
-    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
-    later(() => haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)), 200)
-    gainXp(XP.harvest * 5)
-    addLog({ day, who: '버섯섬', text: '돌무더기를 깨고 버섯 동굴을 열었다!', kind: 'rare' })
-    flash('동굴이 열렸어요! 통나무에 버섯 종균을 심어 보세요.', { color: '#7a4fd8' })
-  }
-  /** 빈 통나무에 종균을 심는다 (골드 + 기력). */
-  const plantMush = (slot: number, kind: MushId) => {
-    const m = extras.mushroom
-    const d = MUSHES[kind]
-    if (!cleared(m) || slot >= m.bedCount || m.beds[slot] || level < d.level) return false
-    if (stamina < PLANT_COST) return tired(), false
-    if (!pay({ gold: d.seed })) return false
-    setStamina((v) => v - PLANT_COST)
-    setMush({ beds: m.beds.map((b, i) => (i === slot ? { kind, growth: 0, q: 3, over: 0, rot: false } : b)) })
-    float(MUSH_FLOAT + 1 + slot, `${d.name} 심음`, 'sow')
-    return true
-  }
-  /** 통나무를 거둔다: 다 자랐으면 버섯 (하루 늦으면 품질 한 단계 아래), 썩었으면 치운다. */
-  const harvestMush = (slot: number) => {
-    const m = extras.mushroom
-    const b = m.beds[slot]
-    if (!b) return
-    const clear = m.beds.map((x, i) => (i === slot ? null : x))
-    if (b.rot) {
-      setMush({ beds: clear })
-      sfx('dig')
-      return float(MUSH_FLOAT + 1 + slot, '썩은 버섯을 치웠다')
-    }
-    if (!mushReady(b)) return flash(`아직 자라는 중이에요. (${b.growth}/${MUSHES[b.kind].days}일)`)
-    if (stamina < HARVEST_COST) return tired()
-    setStamina((v) => v - HARVEST_COST)
-    const q = b.over > 0 ? Math.max(1, b.q - 1) : b.q
-    const n = yieldOf(q)
-    const stock = { ...m.stock, [b.kind]: m.stock[b.kind].map((v, i) => (i === q - 1 ? v + n : v)) as [number, number, number] }
-    setMush({ beds: clear, stock })
-    gainXp(XP.harvest * 2)
-    float(MUSH_FLOAT + 1 + slot, `+${n} ${QUALITY[q].name} ${MUSHES[b.kind].name}`, q >= 3 ? 'burst' : 'harvest', q >= 3)
-    haptic(() => Haptics.impactAsync(q >= 3 ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light))
-    if (b.over > 0) later(() => flash('하루 늦게 거둬서 갓이 퍼졌어요. 다 자란 날 거두면 품질이 그대로예요.'), 500)
-  }
-  /** 섬 공기 바꾸기. */
-  const mushClimate = (c: Climate) => {
-    if (!cleared(extras.mushroom)) return
-    if (stamina < CLIMATE_COST) return tired()
-    setStamina((v) => v - CLIMATE_COST)
-    setMush(applyClimate(extras.mushroom, c))
-    sfx(c === 'mist' ? 'water' : 'click')
-    haptic(() => Haptics.selectionAsync())
-    flash(`${CLIMATE[c].label}: 습도 ${Math.max(0, Math.min(100, extras.mushroom.hum + CLIMATE[c].hum))}% · 온도 ${Math.max(0, Math.min(40, extras.mushroom.temp + CLIMATE[c].temp))}°C`)
-  }
-  const buyMushBed = () => {
-    const m = extras.mushroom
-    const price = BED_PRICE[m.bedCount]
-    if (price === undefined || !pay({ gold: price })) return false
-    setMush({ bedCount: m.bedCount + 1 })
-    sfx('buy')
-    return true
-  }
-  /** 버섯을 판다. q 를 주면 그 품질만, 없으면 그 종류 전부. */
-  const sellMush = (kind: MushId, q?: number) => {
-    const row = extras.mushroom.stock[kind]
-    let total = 0
-    let n = 0
-    const next = row.map((v, i) => {
-      if (q !== undefined && i !== q - 1) return v
-      total += v * mushValue(kind, i + 1)
-      n += v
-      return 0
-    }) as [number, number, number]
-    if (!n) return
-    const gold = merch(total)
-    earn(gold)
-    setMush({ stock: { ...extras.mushroom.stock, [kind]: next } })
-    addLog({ day, who: '장터', text: `${MUSHES[kind].name} ${n}개를 팔아 ${gold}G를 벌었다.`, kind: 'system' })
-  }
-  const devMushroom = () => {
-    setMush({ open: true, hits: BOULDER_HP })
-    flash('버섯섬을 열었어요.')
-  }
-
   const devTourney = () => {
     const t = makeTourney(day, season)
     setFishery({ tourney: t })
@@ -3168,14 +3051,6 @@ export function useFarmGame() {
     devDiscover,
     devFillBook,
     devTourney,
-    devMushroom,
-    openMushroom,
-    hitBoulder,
-    plantMush,
-    harvestMush,
-    mushClimate,
-    buyMushBed,
-    sellMush,
     devTame,
     setTheme,
     buyTheme,
