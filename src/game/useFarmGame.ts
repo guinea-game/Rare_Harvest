@@ -194,7 +194,7 @@ export type FishShadow = { fish: FishId; grade: Grade }
 export type RodBite = FishShadow & { /** 챔질 여유 (ms) · 물고기 힘 · 감는 힘 (배수) · 물때 좋은 낚시터인지 · 크기 (cm). */ window: number; pull: number; reel: number; hot: boolean; size: number }
 
 /** fresh: 처음 거둔 종류 (도감에 새로 오른 일반 등급) — 빛살과 테두리 글씨로 조금 더 크게. */
-export type Float = { id: number; idx: number; text: string; rare?: boolean; fx?: EffectName; fresh?: boolean; /** 수확: 칸에서 톡 튀어 오르는 작물 그림. */ pluck?: SpriteName; /** 연속 수확 콤보 수. */ combo?: number; /** 바위: 튀는 돌 조각 수. */ shards?: number; /** 동물을 쓰다듬음: 떠오르는 하트 수. */ hearts?: number }
+export type Float = { id: number; idx: number; text: string; rare?: boolean; fx?: EffectName; fresh?: boolean; /** 수확: 칸에서 톡 튀어 오르는 작물 그림. */ pluck?: SpriteName; /** 연속 수확 콤보 수. */ combo?: number; /** 바위: 튀는 돌 조각 수. */ shards?: number; /** 동물을 쓰다듬음: 떠오르는 하트 수. */ hearts?: number; /** 희귀 수확 예고: 칸이 이 색으로 두근두근. */ charge?: string }
 
 const START_LOG: LogEntry[] = [
   { id: 2, day: 1, who: '', npc: 'hero', mood: 'cold', text: NPCS.hero.lines.cold[0], kind: 'rumor' },
@@ -211,6 +211,8 @@ const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]
 const randInt = (lo: number, hi: number) => lo + Math.floor(Math.random() * (hi - lo + 1))
 const NO_UNSEEN: Unseen = { town: false, requests: false, trades: false }
 
+/** 희귀 수확 예고 (두근두근) 길이 (ms). */
+const CHARGE_MS = 450
 /** 연속 수확으로 치는 간격 (ms). */
 const COMBO_MS = 1200
 const haptic = (fn: () => Promise<void>) => {
@@ -426,7 +428,7 @@ export function useFarmGame() {
   const pitch = useRef(1)
   /** 밭일을 연달아 (쓸어서) 하면 소리가 칸마다 조금씩 올라간다. */
   const chain = useRef({ n: 0, at: 0 })
-  const float = (idx: number, text: string, fx?: EffectName, rare?: boolean, fresh?: boolean, more?: Pick<Float, 'pluck' | 'combo' | 'shards' | 'hearts'>) => {
+  const float = (idx: number, text: string, fx?: EffectName, rare?: boolean, fresh?: boolean, more?: Pick<Float, 'pluck' | 'combo' | 'shards' | 'hearts' | 'charge'>) => {
     const id = ++uid.current
     const s = fx && FX_SFX[fx]
     if (pitch.current === 1 && (fx === 'till' || fx === 'sow' || fx === 'sprinkle')) {
@@ -962,6 +964,15 @@ export function useFarmGame() {
         gainFame(1)
         float(idx, `+${1 + bonus} ${c.name}`, 'harvest', false, false, { pluck: crop as SpriteName, combo: cn >= 3 ? cn : undefined })
         haptic(() => Haptics.impactAsync(cn % 5 === 0 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light))
+      } else if (spotLevel(grade) >= 1) {
+        // 희귀 이상: 바로 터뜨리지 않고 칸이 등급 색으로 두근두근 (쿵 · 쿵) 한 뒤 연출.
+        float(idx, '', undefined, false, false, { charge: GRADES[grade].color })
+        haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
+        later(() => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)), 220)
+        later(() => {
+          discover(gradeId(crop, grade), idx)
+          askBonus(crop, grade)
+        }, CHARGE_MS)
       } else {
         discover(gradeId(crop, grade), idx)
         askBonus(crop, grade)
