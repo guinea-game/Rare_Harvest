@@ -213,23 +213,22 @@ function Badges({ badges }: { badges: string[] }) {
 
 /** 일기장: 펼친 일기장 한 장씩 넘겨 본다. 새 장은 그 자리에서 써진다. 이웃 부탁 · 왕국 이야기로도 간다. */
 export function TalesModal({ g, onClose, onRoyal }: { g: FarmGame; onClose: () => void; onRoyal: () => void }) {
-  const read = g.extras.tales.main
   const fresh = g.mainNow
-  const last = fresh !== null ? fresh : Math.max(0, read - 1)
-  const [page, setPage] = useState(last)
   // 넘겨 보는 장: 매일 일기 + 지금까지 써진 큰 줄기 장 (써진 날 자리에 끼운다, 같은 날이면 큰 줄기 장이 먼저).
   const daysOf = g.extras.tales.days ?? []
   const entries: DiaryEntry[] = [
     ...(g.extras.diary ?? []).filter((e) => e.kind !== 'main'),
     ...MAIN.slice(0, g.extras.tales.main).map((b, i) => ({ day: daysOf[i] ?? 0, weather: b.weather, lines: b.diary, doodles: [], kind: 'main' as const, art: i, badges: [b.title] })),
   ].sort((a, b) => a.day - b.day || (a.kind === 'main' ? -1 : b.kind === 'main' ? 1 : 0))
-  // 처음 펼치면: 새로 써질 대단원 장이 있으면 그 장, 아니면 가장 최근의 매일 일기.
-  const pinkUi = useUiPink()
-  const [view, setView] = useState<'diary' | 'daily' | 'asks' | { tale: string }>(fresh !== null ? 'diary' : 'daily')
-  const [dayPage, setDayPage] = useState(Math.max(0, entries.length - 1))
   const [written, setWritten] = useState(false)
+  // 새로 써질 큰 줄기 장은 맨 끝 장으로 붙는다: 그 장을 펴면 그 자리에서 써진다.
+  const freshIdx = fresh !== null && !written ? entries.length : -1
+  if (fresh !== null && !written) entries.push({ day: g.day, weather: MAIN[fresh].weather, lines: MAIN[fresh].diary, doodles: [], kind: 'main', art: fresh, badges: [MAIN[fresh].title] })
+  // 일기장을 펴면 늘 매일 일기: 맨 끝 장 (새 장이 있으면 그 장, 없으면 가장 최근 일기) 부터.
+  const pinkUi = useUiPink()
+  const [view, setView] = useState<'daily' | 'asks' | { tale: string }>('daily')
+  const [dayPage, setDayPage] = useState(Math.max(0, entries.length - 1))
   const done = g.extras.tales.done
-  const days = g.extras.tales.days ?? []
   const asksReady = g.talesOpen.filter((t) => !done.includes(t.id) && t.needs.every((x) => g.needHave(x) >= x.n)).length
   const asksOpen = g.talesOpen.filter((t) => !done.includes(t.id)).length
 
@@ -296,10 +295,20 @@ export function TalesModal({ g, onClose, onRoyal }: { g: FarmGame; onClose: () =
                 {e.mood && <MoodFace mood={e.mood} k={1.5} />}
               </View>
               {e.kind !== 'main' && <Badges badges={e.badges ?? []} />}
-              {e.kind === 'main' && e.art !== undefined ? <Drawing i={e.art} fresh={false} /> : <View style={[styles.picFrame, styles.doodles]}>
+              {e.kind === 'main' && e.art !== undefined ? <Drawing key={`dr${dayPage}`} i={e.art} fresh={dayPage === freshIdx} /> : <View style={[styles.picFrame, styles.doodles]}>
                 {e.doodles.length ? e.doodles.map((d, k) => <Sprite key={k} name={d} size={48} style={{ transform: [{ rotate: `${((k * 37) % 3) * 6 - 6}deg` }] }} />) : <T style={{ fontSize: 28 }}>{e.weather === '비' ? '☔' : e.weather === '눈' ? '⛄' : '☀'}</T>}
               </View>}
-              <Writing key={`dw${dayPage}`} lines={e.lines} fresh={false} onDone={() => {}} />
+              <Writing
+                key={`dw${dayPage}`}
+                lines={e.lines}
+                fresh={dayPage === freshIdx}
+                onDone={() => {
+                  if (dayPage === freshIdx && !written) {
+                    setWritten(true)
+                    g.readMain()
+                  }
+                }}
+              />
             </>
           ) : (
             <T style={styles.after}>아직 쓴 일기가 없어요. 하루를 마치고 잠들면 오늘 한 일이 일기로 써져요.</T>
@@ -320,7 +329,7 @@ export function TalesModal({ g, onClose, onRoyal }: { g: FarmGame; onClose: () =
   }
   if (view === 'asks') {
     return (
-      <Modal maxWidth={420} onClose={() => setView('diary')}>
+      <Modal maxWidth={420} onClose={() => setView('daily')}>
         <T bold style={{ fontSize: 17, color: '#5a4024' }}>이웃 부탁</T>
         <View style={styles.box}>
           {g.talesOpen.length === 0 && <T style={{ fontSize: 11, color: colors.muted }}>다른 섬으로 다리를 놓으면 이웃들이 찾아와요.</T>}
@@ -336,61 +345,14 @@ export function TalesModal({ g, onClose, onRoyal }: { g: FarmGame; onClose: () =
           })}
         </View>
         <View style={{ alignSelf: 'stretch' }}>
-          <YellowButton label="일기장으로" onPress={() => setView('diary')} />
+          <YellowButton label="일기장으로" onPress={() => setView('daily')} />
         </View>
       </Modal>
     )
   }
 
-  const b = MAIN[page]
-  const isFresh = page === fresh && !written
-  const total = fresh !== null ? fresh + 1 : read
-  const nextHint = fresh === null ? MAIN[read]?.hint : null
-  const dayOf = days[page] ?? (page === fresh ? g.day : null)
-  return (
-    <Modal maxWidth={400} onClose={onClose}>
-      <View style={[styles.diary, pinkUi && styles.diaryPink]}>
-        <View style={styles.rings}>
-          {[0, 1, 2, 3, 4, 5].map((k) => (
-            <View key={k} style={styles.ring} />
-          ))}
-        </View>
-        <View style={styles.diaryHead}>
-          <T bold style={styles.diaryDate}>{dayOf ? `Day ${dayOf}` : ''} · 날씨: {b.weather}</T>
-          <T bold style={styles.diaryTitle}>제목: {b.title}</T>
-        </View>
-        <Drawing key={`d${page}`} i={page} fresh={isFresh} />
-        <Writing
-          key={`w${page}`}
-          lines={b.diary}
-          fresh={isFresh}
-          onDone={() => {
-            if (page === fresh && !written) {
-              setWritten(true)
-              g.readMain()
-            }
-          }}
-        />
-        {page === fresh && written && (
-          <View style={{ gap: 4 }}>
-            <T bold style={{ fontSize: 11, color: '#4f8a2a', textAlign: 'right' }}>+{b.gold}G · 다이아 {b.diamonds}개</T>
-            <YellowButton label="매일 일기 보기" onPress={() => (setDayPage(entries.length - 1), setView('daily'))} />
-          </View>
-        )}
-        <View style={styles.pager}>
-          <Pressable disabled={page <= 0} onPress={() => setPage((p) => p - 1)} hitSlop={8} accessibilityRole="button" accessibilityLabel="앞 장">
-            <T bold style={[styles.arrow, page <= 0 && { opacity: 0.25 }]}>◀</T>
-          </Pressable>
-          <T style={{ fontSize: 11, color: colors.muted }}>{page + 1} / {total}</T>
-          <Pressable disabled={page >= total - 1} onPress={() => setPage((p) => p + 1)} hitSlop={8} accessibilityRole="button" accessibilityLabel="다음 장">
-            <T bold style={[styles.arrow, page >= total - 1 && { opacity: 0.25 }]}>▶</T>
-          </Pressable>
-        </View>
-        {nextHint && page === total - 1 && <T style={{ fontSize: 10, color: colors.muted, textAlign: 'center' }}>다음 장은… {nextHint}</T>}
-      </View>
-      {bottom}
-    </Modal>
-  )
+  return null
+
 }
 
 /** 잠들기 전: 오늘 일기가 빠르게 써지고 (기분 · 도장까지), 다 쓰면 잠깐 뒤 onDone. 누르면 바로 넘어간다. */
