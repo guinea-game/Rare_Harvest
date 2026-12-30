@@ -303,7 +303,7 @@ function Twinkle({ i, t, w, h, dot, color, fall }: { i: number; t: ReturnType<ty
 
 /** 메뉴 창보다도 위에서 도는 화면 연출. */
 /** 보상 받기: 가운데서 충격파와 색종이가 팡 터진다. */
-function RewardBurst({ w, h, cy, color }: { w: number; h: number; cy: number; color: string }) {
+function RewardBurst({ w, h, cy, color, label }: { w: number; h: number; cy: number; color: string; label?: string }) {
   const t = useSharedValue(0)
   useEffect(() => {
     t.value = withTiming(1, { duration: 1300, easing: Easing.linear })
@@ -315,7 +315,65 @@ function RewardBurst({ w, h, cy, color }: { w: number; h: number; cy: number; co
     <View style={StyleSheet.absoluteFill}>
       <Shock delay={0} x={cx - fx / 2} y={cy - fx / 2} size={fx} color={color} />
       {Array.from({ length: 26 }, (_, i) => <Confetti key={i} i={i} t={t} start={0.01} cx={cx} cy={cy} reach={Math.min(w, h) * 0.45} dot={dot} color={i % 3 ? color : i % 2 ? '#ffffff' : '#ffe14a'} />)}
+      {label && <SlamLabel t={t} cy={cy} color={color} label={label} />}
     </View>
+  )
+}
+/** 크게 찍혔다 쾅 줄어드는 글자 (낙찰! · 대물! · 다리 개통!). */
+function SlamLabel({ t, cy, color, label }: { t: ReturnType<typeof useSharedValue<number>>; cy: number; color: string; label: string }) {
+  const a = useAnimatedStyle(() => {
+    const u = t.value / 0.08
+    const out = t.value > 0.8 ? (1 - t.value) / 0.2 : 1
+    return { opacity: out, transform: [{ scale: u < 1 ? 2.2 - u * 1.3 : t.value < 0.14 ? 0.9 + ((t.value - 0.08) / 0.06) * 0.1 : 1 }] }
+  })
+  return (
+    <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: cy - 30, alignItems: 'center' }, a]}>
+      <Outlined size={34} color={color === '#4aa8e0' ? '#9ae0ff' : '#ffd23a'}>{label}</Outlined>
+    </Animated.View>
+  )
+}
+/** 다리 개통: 화면 아래쪽에 판자가 왼쪽부터 하나씩 떨어져 깔리고, 다 이어지면 '다리 개통!'. */
+function BridgeBuild({ w, h, label }: { w: number; h: number; label?: string }) {
+  const t = useSharedValue(0)
+  useEffect(() => {
+    t.value = withTiming(1, { duration: 2200, easing: Easing.linear })
+  }, [t])
+  const N = 10
+  const pw = Math.round(Math.min(w * 0.6, 420) / N)
+  const x0 = Math.round(w / 2 - (pw * N) / 2)
+  const y = Math.round(h * 0.6)
+  const fade = useAnimatedStyle(() => ({ opacity: t.value > 0.85 ? (1 - t.value) / 0.15 : 1 }))
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, fade]}>
+      <View style={{ position: 'absolute', left: x0 - 4, top: y - 22, width: pw * N + 8, height: 3, backgroundColor: '#e8d8b8' }} />
+      <View style={{ position: 'absolute', left: x0 - 4, top: y + 18, width: pw * N + 8, height: 3, backgroundColor: '#e8d8b8' }} />
+      {Array.from({ length: N }, (_, k) => <Plank key={k} k={k} t={t} x={x0 + k * pw} y={y} w={pw - 3} />)}
+      {label && <BridgeLabel t={t} y={y} label={label} />}
+    </Animated.View>
+  )
+}
+function Plank({ k, t, x, y, w }: { k: number; t: ReturnType<typeof useSharedValue<number>>; x: number; y: number; w: number }) {
+  const a = useAnimatedStyle(() => {
+    const u = (t.value - 0.05 - k * 0.041) / 0.06
+    if (u <= 0) return { opacity: 0 }
+    const fall = Math.min(1, u)
+    return { opacity: 1, transform: [{ translateY: Math.round((1 - fall) * -40) }] }
+  })
+  return (
+    <Animated.View style={[{ position: 'absolute', left: x, top: y - 10, width: w, height: 22, backgroundColor: '#c08a52', borderTopWidth: 3, borderColor: '#e0aa6c', borderBottomWidth: 3 }, a]}>
+      <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 3, backgroundColor: '#7a4a2a' }} />
+    </Animated.View>
+  )
+}
+function BridgeLabel({ t, y, label }: { t: ReturnType<typeof useSharedValue<number>>; y: number; label: string }) {
+  const a = useAnimatedStyle(() => {
+    const u = (t.value - 0.5) / 0.06
+    return { opacity: u <= 0 ? 0 : 1, transform: [{ scale: u < 1 ? 2 - Math.max(0, u) : 1 }] }
+  })
+  return (
+    <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: y - 80, alignItems: 'center' }, a]}>
+      <Outlined size={34} color="#ffd23a">{label}</Outlined>
+    </Animated.View>
   )
 }
 
@@ -367,7 +425,8 @@ export function Shows({ shows, w, h, cx, cy, scale, goldRef }: { shows: Show[]; 
               <Glory w={w} h={h} color={s.color ?? '#ffd23a'} />
             </View>
           )
-        if (s.kind === 'reward') return reduce ? null : <RewardBurst key={s.id} w={w} h={h} cy={cy} color={s.color ?? '#ffd23a'} />
+        if (s.kind === 'reward') return reduce ? null : <RewardBurst key={s.id} w={w} h={h} cy={cy} color={s.color ?? '#ffd23a'} label={s.label} />
+        if (s.kind === 'bridge') return reduce ? null : <BridgeBuild key={s.id} w={w} h={h} label={s.label} />
         if (s.kind === 'levelUp')
           return (
             <View key={s.id} style={StyleSheet.absoluteFill}>

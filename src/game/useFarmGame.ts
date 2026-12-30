@@ -114,7 +114,7 @@ import { FIELD2_SLIME_LEVEL, MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, MO
 import { RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
-import { FISH, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, BAITS, HOT_LUCK, HOT_MAGIC, TOURNEY_PRIZES, fishPull, isTourneyDay, makeTourney, rollSize, tourneyRank, type BaitId, hotSpot, rodFish, rodWindow, type FishId, type SpotId, type FisheryState } from './fishery'
+import { FISH, FISH_SIZE, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, BAITS, HOT_LUCK, HOT_MAGIC, TOURNEY_PRIZES, fishPull, isTourneyDay, makeTourney, rollSize, tourneyRank, type BaitId, hotSpot, rodFish, rodWindow, type FishId, type SpotId, type FisheryState } from './fishery'
 import { GROW_DAYS, MEATS, goodCount, growLeft, isGrown, meatOf, meatYield, penName, type MeatId, ANIMALS, GOODS, GOOD_IDS, HAY_PER_WHEAT, HAY_PRICE, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, loveBoost, newPen, nightPen, type AnimalId, type RanchState } from './ranch'
 import { FRUITS, ORCHARD_LEVEL, ORCHARD_PRICE, PICK_COST, PRUNE_AGE, TREE_DAYS, TREE_PRICE, FRUIT_IDS, FRUIT_LEVEL, DIG_COST, needsDig, bearing, canPrune, fruitsAt, treeExpansion, fruitLeft, fruitOrderDays, growTree, isRipe, ripen, type FruitId, type OrchardState, type Tree } from './orchard'
 import {
@@ -159,7 +159,7 @@ import { MULE_LOAD, dueMedals, isTribute, medalOf, tributeReward, type Load } fr
 
 
 /** 화면 전체 연출. levelUp: 레벨 업, coins: 돈이 들어옴, shake: 최고 등급 수확. */
-export type Show = { id: number; kind: 'levelUp' | 'coins' | 'shake' | 'glory' | 'reward'; /** levelUp: 레벨 · shake: 세기 (1~4). */ level?: number; color?: string; /** glory: 가운데 떠오를 희귀 작물. */ rare?: RareId }
+export type Show = { id: number; kind: 'levelUp' | 'coins' | 'shake' | 'glory' | 'reward' | 'bridge'; /** reward · bridge: 크게 찍히는 글자. */ label?: string; /** levelUp: 레벨 · shake: 세기 (1~4). */ level?: number; color?: string; /** glory: 가운데 떠오를 희귀 작물. */ rare?: RareId }
 
 /** 등급별 수확 효과 (0 일반 … 7 태초). */
 /** 밭일 · 발견 연출마다 효과음 (희귀는 등급이 높을수록 길고 화려한 소리). */
@@ -445,10 +445,10 @@ export function useFarmGame() {
 
   /** 희귀 작물 연출이 떠 있는 동안 (그동안 나온 다른 희귀 작물은 번쩍임만). */
   const spotlightUntil = useRef(0)
-  const show = (kind: Show['kind'], level?: number, color?: string, rareId?: RareId) => {
+  const show = (kind: Show['kind'], level?: number, color?: string, rareId?: RareId, label?: string) => {
     const id = ++uid.current
     const rare = rareId && Date.now() >= spotlightUntil.current ? rareId : undefined
-    setShows((s) => [...s, { id, kind, level, color, rare }])
+    setShows((s) => [...s, { id, kind, level, color, rare, label }])
     // 희귀 작물 연출은 등급이 높을수록 오래 머문다 (신화 이상 3초).
     const hold = rare ? SPOT_MS[spotLevel(RARES[rare].grade)] : 1600
     if (rare) spotlightUntil.current = Date.now() + hold
@@ -704,7 +704,9 @@ export function useFarmGame() {
     setGold((g) => g - field2Price)
     setOpened((o) => (o.includes(idx) ? o : [...o, idx]))
     sfx('coin')
-    float(idx, '새 밭!', 'till')
+    float(idx, '새 밭!', 'till', false, false, { shards: 12 })
+    show('shake', 1)
+    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
   }
 
   /** 확인 창에서 고른 한 칸만 산다. */
@@ -715,7 +717,9 @@ export function useFarmGame() {
     if (gold < expansion.price) return flash(`골드가 부족합니다. (${expansion.price}G 필요)`)
     setGold((g) => g - expansion.price)
     setOpened((o) => (o.includes(idx) ? o : [...o, idx]))
-    float(idx, '새 밭!', 'unearth')
+    float(idx, '새 밭!', 'unearth', false, false, { shards: 12 })
+    show('shake', 1)
+    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
     setExpandAsk(null)
     addLog({ day, who: '농사 일지', text: `밭 한 칸을 새로 개간했다. (-${expansion.price}G)`, kind: 'system' })
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
@@ -1593,6 +1597,15 @@ export function useFarmGame() {
     flash(`고급 비료 ${n}개! 비료를 들고 자라는 작물을 누르세요.`, { icon: 'fert_plus', color: '#8a62c0' })
   }
 
+  /** 다리를 놓았을 때: 판자가 하나씩 깔리는 소리와 '다리 개통!'. */
+  const bridgeFx = () => {
+    show('bridge', undefined, undefined, undefined, '다리 개통!')
+    for (let k = 0; k < 10; k++) later(() => sfx('hit', 0.9 + k * 0.05), 120 + k * 90)
+    later(() => {
+      sfx('reward')
+      haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+    }, 1100)
+  }
   /** 오늘 경매에 참여했는지 (하루 한 번). */
   const auctionedToday = extras.auctionDay === day
   /** 경매를 시작한다: 오늘 참여한 것으로 적어 둔다. 이미 했으면 false. */
@@ -1607,6 +1620,11 @@ export function useFarmGame() {
     setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], [grade]: inv[crop][grade] - 1 } }))
     earn(price)
     addLog({ day, who: '경매장', text: `${produceName(crop, grade)} 낙찰! +${price}G (${bidder})`, kind: 'system' })
+    // 망치가 쾅: 타격음 · 흔들림 · 금빛 터짐에 '낙찰!'.
+    sfx('hit')
+    show('shake', 2)
+    show('reward', undefined, '#ffd23a', undefined, '낙찰!')
+    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
     setAuctionAsk(Math.round(price * 0.5))
     return true
   }
@@ -1617,6 +1635,7 @@ export function useFarmGame() {
     if (extras.orchard.open || level < ORCHARD_LEVEL || !pay({ gold: ORCHARD_PRICE })) return false
     setOrchard({ open: true })
     addLog({ day, who: '농사 일지', text: `과수원섬으로 다리를 놓았다! (-${ORCHARD_PRICE}G)`, kind: 'system' })
+    bridgeFx()
     return true
   }
 
@@ -1778,6 +1797,7 @@ export function useFarmGame() {
     if (extras.mine.open || level < MINE_LEVEL || !pay({ gold: MINE_PRICE })) return false
     setMine({ open: true, rocks: refillRocks(extras.mine.rocks) })
     addLog({ day, who: '농사 일지', text: `광산섬으로 다리를 놓았다! (-${MINE_PRICE}G)`, kind: 'system' })
+    bridgeFx()
     return true
   }
   /** 바위를 한 번 두드린다. 다 두드리면 깨지며 광석이 나온다 (돌덩이는 가끔 구리, 어느 바위든 드물게 다이아). */
@@ -1832,6 +1852,7 @@ export function useFarmGame() {
     if (extras.village.open || level < VILLAGE_LEVEL || !pay({ gold: VILLAGE_PRICE })) return false
     setExtras((x) => ({ ...x, village: { ...x.village, open: true, alchemist: { ...x.village.alchemist, here: level >= ALCHEMIST_LEVEL } } }))
     addLog({ day, who: '농사 일지', text: `동료 마을섬으로 다리를 놓았다! (-${VILLAGE_PRICE}G)`, kind: 'system' })
+    bridgeFx()
     return true
   }
   /** 재료 하나의 창고 수 (광석은 등급이 없다). */
@@ -2026,6 +2047,7 @@ export function useFarmGame() {
     if (extras.market.open || level < MARKET_LEVEL || !pay({ gold: MARKET_PRICE })) return false
     setMarket({ open: true })
     addLog({ day, who: '농사 일지', text: `시장섬으로 다리를 놓았다! (-${MARKET_PRICE}G)`, kind: 'system' })
+    bridgeFx()
     return true
   }
   /** 진열대 칸을 채운다: 같은 물건이면 8개까지 더 얹고, 다른 물건이면 있던 것은 창고로 돌려놓는다. */
@@ -2098,6 +2120,7 @@ export function useFarmGame() {
     if (extras.mill.open || level < MILL_LEVEL || !pay({ gold: MILL_PRICE })) return false
     setMill({ open: true })
     addLog({ day, who: '농사 일지', text: `풍차섬으로 다리를 놓았다! (-${MILL_PRICE}G)`, kind: 'system' })
+    bridgeFx()
     return true
   }
   const buyMachine = (m: MachineId) => {
@@ -2279,6 +2302,7 @@ export function useFarmGame() {
     if (extras.fishery.open || level < FISHERY_LEVEL || !pay({ gold: FISHERY_PRICE })) return false
     setFishery({ open: true })
     addLog({ day, who: '농사 일지', text: `어장섬으로 다리를 놓았다! (-${FISHERY_PRICE}G)`, kind: 'system' })
+    bridgeFx()
     return true
   }
   /** 호수에 새 그림자 하나: 무엇이 될지 정한다. hot: 물때 좋은 자리에 생긴 그림자 (좋은 등급 1.5배, 판타지 물고기 더). */
@@ -2349,7 +2373,15 @@ export function useFarmGame() {
       }, 600)
       if (best > 0 && b.size > best) addLog({ day, who: '어장', text: `${FISH[b.fish].name} 신기록! ${b.size}cm (전 기록 ${best}cm)`, kind: 'system' })
     }
-    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium))
+    // 대물 (그 어종 크기 범위의 위쪽 15%): 화면이 흔들리고 진동이 세게, '대물!' 이 찍힌다.
+    const [lo, hi] = FISH_SIZE[b.fish]
+    if (b.size >= lo + (hi - lo) * 0.85) {
+      sfx('splash')
+      show('shake', 2)
+      show('reward', undefined, '#4aa8e0', undefined, `대물! ${b.size}cm`)
+      haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
+      later(() => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)), 160)
+    } else haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium))
   }
 
   /* ---------- 목장섬 ---------- */
@@ -2358,6 +2390,7 @@ export function useFarmGame() {
     if (extras.ranch.open || level < RANCH_LEVEL || !pay({ gold: RANCH_PRICE })) return false
     setRanch({ open: true })
     addLog({ day, who: '농사 일지', text: `목장섬으로 다리를 놓았다! (-${RANCH_PRICE}G)`, kind: 'system' })
+    bridgeFx()
     return true
   }
   const buyAnimal = (slot: number, animal: AnimalId) => {

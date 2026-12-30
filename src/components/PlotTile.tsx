@@ -162,10 +162,24 @@ function Drop({ k, p }: { k: number; p: ReturnType<typeof useSharedValue<number>
   const sz = (k % 3 === 0 ? 2 : 1) * PX
   return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: TILE_W / 2 - sz / 2, top: SOIL_Y - 8 * PX, width: sz, height: sz * (k % 2 ? 1 : 1.5), backgroundColor: DROP[k % 3] }, a]} />
 }
+/** 개간: 흙덩이가 사방으로 펑 터진다 (클수록 멀리). */
+function DirtBurst({ n }: { n: number }) {
+  const p = useSharedValue(0)
+  useEffect(() => {
+    p.value = withTiming(1, { duration: 650, easing: Easing.linear })
+  }, [p])
+  return (
+    <>
+      {Array.from({ length: n }, (_, k) => (
+        <Dirt key={k} k={k} p={p} big />
+      ))}
+    </>
+  )
+}
 const DIRT = ['#6b4424', '#8a5a30', '#4e3018']
-function Dirt({ k, p }: { k: number; p: ReturnType<typeof useSharedValue<number>> }) {
-  const ang = -Math.PI * (0.1 + (k / 5) * 0.8)
-  const sp = 22 + (k % 3) * 8
+function Dirt({ k, p, big }: { k: number; p: ReturnType<typeof useSharedValue<number>>; big?: boolean }) {
+  const ang = big ? -Math.PI * (0.02 + ((k * 0.618) % 1) * 0.96) : -Math.PI * (0.1 + (k / 5) * 0.8)
+  const sp = (big ? 34 : 22) + (k % 3) * 8
   const a = useAnimatedStyle(() => {
     const u = Math.min(1, p.value * 1.6)
     return {
@@ -173,7 +187,7 @@ function Dirt({ k, p }: { k: number; p: ReturnType<typeof useSharedValue<number>
       transform: [{ translateX: snap(Math.cos(ang) * sp * u) }, { translateY: snap(Math.sin(ang) * sp * u + 40 * u * u) }],
     }
   })
-  const sz = (k % 2 ? 1 : 2) * PX
+  const sz = (k % 2 ? 1 : 2) * PX * (big && k % 3 === 0 ? 1.5 : 1)
   return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: TILE_W / 2 - sz / 2, top: SOIL_Y - 4, width: sz, height: sz, backgroundColor: DIRT[k % 3] }, a]} />
 }
 /** 연속 수확 콤보 숫자: 쾅 찍혔다가 위로 사라진다. 5 의 배수는 금빛으로 더 크게. */
@@ -306,6 +320,7 @@ export function PlotFloats({ floats }: { floats: Float[] }) {
       {floats.map((f) => f.fx === 'sprinkle' && <Splash key={`sp${f.id}`} />)}
       {pink && floats.map((f) => (f.fx === 'harvest' || f.fx === 'burst') && <HeartBurst key={`hb${f.id}`} x={TILE_W / 2} y={SOIL_Y - 16} />)}
       {floats.map((f) => f.pluck && <Pluck key={`pl${f.id}`} sprite={f.pluck} seed={f.id} />)}
+      {floats.map((f) => !!f.shards && <DirtBurst key={`db${f.id}`} n={f.shards} />)}
       {floats.map((f) => f.text !== '' && <FloatText key={f.id} f={f} />)}
       {floats.map((f) => f.combo && <Combo key={`cb${f.id}`} n={f.combo} />)}
     </View>

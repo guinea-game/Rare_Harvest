@@ -1,7 +1,10 @@
 // 매일 출석 창.
 
 import { Image } from 'expo-image'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import * as Haptics from 'expo-haptics'
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import { sfx } from '../sfx'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { icons } from '../assets'
 import { ATTEND_REWARDS, STREAK_SEED, canAttend, currentStreak, nextAttendDay, type Attendance, type Reward } from '../game/attendance'
@@ -38,10 +41,11 @@ export function AttendanceModal({ attendance, date, onAttend, onClose, extra }: 
           const done = n <= stamped
           const now = n === today && open
           return (
-            <View key={n} style={[styles.cell, n === 7 && styles.cellBig, done && styles.cellDone, now && styles.cellNow]}>
+            <View key={n} style={[styles.cell, n === 7 && styles.cellBig, (done || (got !== null && n === today)) && styles.cellDone, now && got === null && styles.cellNow]}>
               <T bold style={{ fontSize: 10, color: colors.muted }}>{n}일째</T>
               <RewardIcon r={r} size={n === 7 ? 26 : 18} />
               <T bold style={{ fontSize: 11, color: '#5a4024' }}>{r.gold ? `${r.gold}G` : `${r.diamonds}개`}</T>
+              {got !== null && n === today && <Stamp big={n === 7} />}
             </View>
           )
         })}
@@ -57,6 +61,24 @@ export function AttendanceModal({ attendance, date, onAttend, onClose, extra }: 
         </View>
       )}
     </Modal>
+  )
+}
+
+/** 출석 도장: 크게 떨어져 쾅 찍히고 살짝 기울어 남는다 (7일째는 더 크게). */
+function Stamp({ big }: { big: boolean }) {
+  const t = useSharedValue(0)
+  useEffect(() => {
+    sfx('hit')
+    Haptics.impactAsync(big ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Medium).catch(() => {})
+    t.value = withTiming(1, { duration: 260, easing: Easing.in(Easing.quad) })
+  }, [t, big])
+  const a = useAnimatedStyle(() => ({ opacity: t.value > 0.05 ? 1 : 0, transform: [{ rotate: '-14deg' }, { scale: (big ? 1.25 : 1) * (2.6 - t.value * 1.6) }] }))
+  return (
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }, a]}>
+      <View style={{ paddingHorizontal: 4, paddingVertical: 1, borderWidth: 2, borderColor: '#d8344a', backgroundColor: 'rgba(255,240,240,0.6)' }}>
+        <T bold style={{ fontSize: 11, color: '#d8344a' }}>출석</T>
+      </View>
+    </Animated.View>
   )
 }
 

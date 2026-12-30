@@ -3,6 +3,7 @@ import { sfx } from '../../sfx'
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { MONSTERS, MONSTER_IDS } from '../../game/monsters'
 import Constants from 'expo-constants'
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
 import { Modal, Pressable, ScrollView, StyleSheet, View, type HostInstance, type ScrollViewInstance } from 'react-native'
 import { ALL_GRADES, CROPS, GRADES, START_CROPS, UNLOCKS, HIDDEN_TIERS, MANA_PRICE, PRODUCE, RARES, gradeId, produceName, sellPrice, type CropId, type Grade, type ProduceId, type RareId, type SpriteName } from '../../game/data'
 import { NPCS, RUMOR_TABS, npcLabel, type NpcId, type RumorTab } from '../../game/npcs'
@@ -523,14 +524,34 @@ function BagCardView({ c }: { c: BagCard }) {
 /** 고른 칸: 희귀 등급 (RareId) 또는 일반 등급 작물 (`common:작물`). */
 type BookPick = { selected: string | null; onSelect: (id: string | null) => void }
 
+/** 이번 실행에서 도감에서 이미 본 칸: 처음 보는 칸만 카드처럼 뒤집히며 나타난다. */
+const bookShown = new Set<string>()
+let flipOrder = 0
+/** 처음 보는 칸: 옆으로 누운 카드가 돌아 서며 나타난다 (차례로). */
+function FlipIn({ id, children }: { id: string; children: ReactNode }) {
+  const fresh = !bookShown.has(id)
+  const [order] = useState(() => (fresh ? flipOrder++ : 0))
+  const t = useSharedValue(fresh ? 0 : 1)
+  useEffect(() => {
+    if (!fresh) return
+    bookShown.add(id)
+    t.value = withDelay(Math.min(order, 20) * 45, withTiming(1, { duration: 360, easing: Easing.out(Easing.back(1.4)) }))
+    const reset = setTimeout(() => (flipOrder = 0), 600)
+    return () => clearTimeout(reset)
+  }, [fresh, id, order, t])
+  const a = useAnimatedStyle(() => ({ opacity: t.value > 0.02 ? 1 : 0, transform: [{ perspective: 400 }, { rotateY: `${(1 - t.value) * 90}deg` }] }))
+  return <Animated.View style={a}>{children}</Animated.View>
+}
 function BookCell({ id, selected, onSelect }: BookPick & { id: RareId }) {
   const r = RARES[id]
   return (
-    <Pressable onPress={() => onSelect(id)} accessibilityRole="button" accessibilityLabel={`${r.name} 설명 보기`} style={[styles.bookCell, selected === id && styles.rareCardActive]}>
-      <GradeTag grade={r.grade} />
-      <GradeSprite name={id} grade={r.grade} style={{ marginVertical: 4 }} />
-      <T bold numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 10, textAlign: 'center' }}>{r.name}</T>
-    </Pressable>
+    <FlipIn id={id}>
+      <Pressable onPress={() => onSelect(id)} accessibilityRole="button" accessibilityLabel={`${r.name} 설명 보기`} style={[styles.bookCell, selected === id && styles.rareCardActive]}>
+        <GradeTag grade={r.grade} />
+        <GradeSprite name={id} grade={r.grade} style={{ marginVertical: 4 }} />
+        <T bold numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 10, textAlign: 'center' }}>{r.name}</T>
+      </Pressable>
+    </FlipIn>
   )
 }
 
@@ -538,11 +559,13 @@ function BookCell({ id, selected, onSelect }: BookPick & { id: RareId }) {
 function CommonCell({ crop, selected, onSelect }: BookPick & { crop: ProduceId }) {
   const id = `common:${crop}`
   return (
-    <Pressable onPress={() => onSelect(id)} accessibilityRole="button" accessibilityLabel={`${PRODUCE[crop].name} 설명 보기`} style={[styles.bookCell, selected === id && styles.rareCardActive]}>
-      <GradeTag grade={0} />
-      <Sprite name={crop} style={{ marginVertical: 4 }} />
-      <T bold numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 10, textAlign: 'center' }}>{PRODUCE[crop].name}</T>
-    </Pressable>
+    <FlipIn id={id}>
+      <Pressable onPress={() => onSelect(id)} accessibilityRole="button" accessibilityLabel={`${PRODUCE[crop].name} 설명 보기`} style={[styles.bookCell, selected === id && styles.rareCardActive]}>
+        <GradeTag grade={0} />
+        <Sprite name={crop} style={{ marginVertical: 4 }} />
+        <T bold numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 10, textAlign: 'center' }}>{PRODUCE[crop].name}</T>
+      </Pressable>
+    </FlipIn>
   )
 }
 /** 일반 등급 설명 (장소마다 한 줄). */
