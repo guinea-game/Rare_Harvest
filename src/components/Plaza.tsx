@@ -9,7 +9,7 @@ import type { Friend, PersonId } from '../game/friends'
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated'
-import { folk, loops, type FolkId, plazaArtOf, plazaCoins, plazaFesta, plazaLife, type Scene } from '../assets'
+import { folk, loops, type FolkId, plazaArtOf, plazaCoins, plazaLife, type Scene } from '../assets'
 import { IsleFront, useIsleLook, useNpc } from './IsleLook'
 import type { SkinId } from '../game/shop'
 import { FOLK_ERRAND, FOLK_LINES, folkLine, type Errand, type FolkTalk } from '../game/folk'
@@ -136,7 +136,6 @@ const BUILDINGS: { id: PlazaShop; label: string; w: number; h: number; x: number
   { id: 'tools', label: '도구상점', w: 84, h: 83, x: 338, y: 169, sign: [22, 26, 40, 13] },
 ]
 
-const FESTA = { 봄: 'spring', 여름: 'summer', 가을: 'autumn', 겨울: 'winter' } as const
 
 /** 광장섬: 건물을 누르면 가게 창이 열린다. 분수 앞 장식은 계절마다 바뀐다. */
 export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, season, coins, burst, aura, wishPrice, onWish, castle, balloon, onBalloon, honor, weather = null, errand, heard, onErrand, onFriend, friends, onTell, rank, rankTitle, farmerName, call, level, onLocked, fame, children }: {
@@ -195,7 +194,6 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
   const thanker = first(heard?.folk)
   const talk: FolkTalk = { season, rain, weather, honor, rank: rank && rank >= 1 ? rankTitle : undefined, name: farmerName, call }
   const mute = level < FOLK_LEVEL ? () => onLocked(`광장 사람들과는 Lv.${FOLK_LEVEL}부터 이야기할 수 있어요.`) : undefined
-  const festa = FESTA[season as keyof typeof FESTA] ?? 'spring'
   const frame = backdropFrame(cx, cy)
   const { theme } = useIsleLook()
   const art = plazaArtOf(theme, scene === 'winter')
@@ -245,8 +243,6 @@ export default function Plaza({ rain, scene, cx, cy, skin, onOpen, fishery, seas
       <Image source={art.fountain} contentFit="fill" style={at(240, 186, 64, 48)} pointerEvents="none" />
       {coins > 0 && <Image source={plazaCoins[Math.min(3, coins) - 1]} contentFit="fill" style={at(240, 186, 64, 48)} pointerEvents="none" />}
       {theme === 'west' && <PixelStrip {...plazaLife.water} loop style={at(240, 186, 64, 48)} />}
-      {/* 화단은 분수와 같은 깊이: 앞을 걷는 귀부인을 가리지 않게. */}
-      <Image source={plazaFesta[festa]} contentFit="fill" style={[at(240, 208, 56, 28), { zIndex: 186 }]} pointerEvents="none" />
       <View style={[StyleSheet.absoluteFill, styles.top]} pointerEvents="none"><WishBurst burst={burst} x0={frame.left + 240 * PX} y0={frame.top + 141 * PX} /></View>
       <View style={[StyleSheet.absoluteFill, styles.top]} pointerEvents="none">
         {tosses.map((id) => <CoinToss key={id} x={frame.left + 240 * PX} y0={frame.top + 236 * PX} y1={frame.top + 162 * PX} />)}

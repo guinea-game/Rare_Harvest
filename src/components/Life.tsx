@@ -3,11 +3,10 @@
 import { TWO_VISITORS_AT } from '../game/crowd'
 import { heartsOf, type Friend, type PersonId } from '../game/friends'
 import { personLine } from '../game/people'
-import { Image } from 'expo-image'
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
-import { festaDecor, folk, lifeLoops, loops, type FolkId, type Island } from '../assets'
+import { folk, lifeLoops, loops, type FolkId, type Island } from '../assets'
 import { FOLK_LINES, folkLine, type FolkTalk } from '../game/folk'
 import { PX, snap } from '../theme'
 import { Walker } from './Farmyard'
@@ -43,20 +42,6 @@ const THEMED_LIFE: Partial<Record<Island, { strip: keyof typeof lifeLoops | 'smo
   mill: [{ strip: 'smoke', x: 368, y: 49, phase: 0.2 }],
 }
 
-/** 계절 축제 꾸밈 자리 (밑동 가운데). 팻말 · 다리를 피해 섬 앞 귀퉁이에 둔다. */
-const FESTA: Record<Island, [number, number][]> = {
-  farm: [[84, 198], [398, 198]],
-  plaza: [[96, 118], [400, 190]],
-  orchard: [[104, 194], [396, 194]],
-  ranch: [[104, 194], [396, 194]],
-  fishery: [[104, 194], [396, 194]],
-  mine: [[104, 194], [396, 194]],
-  village: [[104, 194], [396, 194]],
-  market: [[104, 194], [396, 194]],
-  mill: [[104, 194], [396, 194]],
-  castle: [[96, 190], [392, 192]],
-}
-
 /** 하늘을 가로질러 날아가는 새 한 마리. */
 function Bird({ cx, cy, y, ms, phase }: { cx: number; cy: number; y: number; ms: number; phase: number }) {
   const t = useLoop(ms, !useReducedMotion())
@@ -69,9 +54,8 @@ function Bird({ cx, cy, y, ms, phase }: { cx: number; cy: number; y: number; ms:
   )
 }
 
-/** 섬 위의 작은 움직임과 계절 꾸밈 (섬 그림 바로 위, 사람 · 건물 태그보다 아래에 깐다). */
+/** 섬 위의 작은 움직임 (섬 그림 바로 위, 사람 · 건물 태그보다 아래에 깐다). */
 export function IslandLife({ island, season, cx, cy }: { island: Island; season: string; cx: number; cy: number }) {
-  const decor = festaDecor[season as keyof typeof festaDecor]
   const { theme } = useIsleLook()
   const life = theme === 'west' ? LIFE[island] : (THEMED_LIFE[island] ?? LIFE[island])
   return (
@@ -87,11 +71,6 @@ export function IslandLife({ island, season, cx, cy }: { island: Island; season:
           <Bird cx={cx} cy={cy} y={44} ms={24000} phase={0.12} />
         </>
       )}
-      {decor &&
-        FESTA[island].map(([x, y], i) => {
-          const p = at(cx, cy, x, y)
-          return <Image key={i} source={decor.source} contentFit="fill" style={{ position: 'absolute', left: p.left - (decor.w * PX) / 2, top: p.top - decor.h * PX, width: decor.w * PX, height: decor.h * PX }} />
-        })}
     </View>
   )
 }
