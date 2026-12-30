@@ -7,7 +7,7 @@ import { Image } from 'expo-image'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AppState, BackHandler, Pressable, StyleSheet, View, type GestureResponderEvent, type HostInstance } from 'react-native'
 import * as SplashScreen from 'expo-splash-screen'
-import Animated from 'react-native-reanimated'
+import Animated, { useReducedMotion } from 'react-native-reanimated'
 import { type FolkId, LOWER_D, estateOf, farmLower, icons, isleLook, isleSeasons, lookOf, sceneOf, type Island } from '../assets'
 import { IsleLookProvider } from './IsleLook'
 import { Mongle, setUiPink } from './PinkLife'
@@ -56,7 +56,8 @@ import { ProfileSetup } from './Profile'
 import { talkOf } from './Talk'
 import { personLine } from '../game/people'
 import { setGender } from '../game/look'
-import { StoryModal, TalesModal } from './Story'
+import { DiaryWriteOverlay, StoryModal, TalesModal } from './Story'
+import type { DiaryEntry } from '../game/diary'
 import { callOf } from '../game/shop'
 import { RANKS, RANK_CARPET, rankOf } from '../game/castle'
 import { IslandMonster, TameModal } from './Monsters'
@@ -143,7 +144,11 @@ export default function GameScreen() {
   })
   /** 여름 불꽃놀이 밤인지 (밤 전환 화면 위에 불꽃). */
   const [fireworks, setFireworks] = useState(false)
-  const handleSleep = useCallback(() => {
+  /** 잠들기 전에 써지는 오늘 일기 (끝나면 밤으로). */
+  const [writing, setWriting] = useState<DiaryEntry | null>(null)
+  const reduceMotion = useReducedMotion()
+  const startNight = useCallback(() => {
+    setWriting(null)
     if (nightBg) return
     setNightBg(true)
     nightTimers.current.push(
@@ -162,6 +167,11 @@ export default function GameScreen() {
       }, 420),
     )
   }, [nightBg])
+  const handleSleep = useCallback(() => {
+    if (nightBg || writing) return
+    if (reduceMotion) return startNight()
+    setWriting(g.todayEntry())
+  }, [nightBg, writing, reduceMotion, startNight, g])
   const scene = sceneOf(g.season)
   const look = lookOf(g.season)
   // 기력을 쓸수록 해가 기운다 (노을).
@@ -1029,6 +1039,7 @@ export default function GameScreen() {
             </View>
           )}
           <Shows shows={g.shows} w={w} h={h} cx={cx} cy={cy} scale={scale} goldRef={wide ? panelGoldRef : goldRef} />
+          {writing && <DiaryWriteOverlay entry={writing} onDone={startNight} />}
           {started && !menuOpen && !nightBg && (
             <View style={[StyleSheet.absoluteFill, { zIndex: 54 }]} pointerEvents="box-none">
               <GoldenBird w={w} h={h} onCatch={g.catchGoldBird} />

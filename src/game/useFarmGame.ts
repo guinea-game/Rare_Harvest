@@ -151,7 +151,8 @@ import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './sto
 import { FOLK_LEVEL, PLACES, PLAZA_LEVEL, PLAZA_SHOP_LEVEL, REVEAL_LEVEL, isleName } from './world'
 import { CHILD_GIFT_CHANCE, FRIENDS, giftPoints, perkOf, heartsOf, newFriend, type PersonId, type Gift } from './friends'
 import { CHAPTERS, MAIN, chapterNow, taleOf, talesStatus } from './story'
-import { DIARY_MAX, composeDiary, emptyTally } from './diary'
+import { DIARY_MAX, STREAK_DAYS, composeDiary, emptyTally, seasonSummary, streakOf } from './diary'
+import { EVENT_LABEL as DIARY_EVENTS } from './events'
 import { personName } from './people'
 import { LETTER_EVERY, makeRoyalLetter } from './letters'
 import { ASK_POINTS, HELLO_POINTS, MAIL_CHANCE, MAIL_MAX, makeMail, pickSender } from './mail'
@@ -551,6 +552,7 @@ export function useFarmGame() {
     if (after > before) {
       addLog({ day, who: '농사 일지', text: `레벨 업! Lv.${after}`, kind: 'system' })
       show('levelUp', after)
+      daily.current.badges.push(`Lv.${after}`)
       sfx('levelup')
       // 제목이 쾅 찍히는 순간에 맞춰 흔들림 · 진동.
       later(() => {
@@ -610,6 +612,7 @@ export function useFarmGame() {
     const before = extras.grown[crop] ?? 0
     const after = before + n
     if (before === 0 && common) {
+      daily.current.badges.push(`첫 ${PRODUCE[crop].name}`)
       later(() => {
         sfx('reward')
         float(idx, `새 종류! ${PRODUCE[crop].name}`, undefined, false, true)
@@ -1090,13 +1093,32 @@ export function useFarmGame() {
     return null
   }
 
+  /** 지금까지 한 일로 오늘 일기 한 장 (저장하지 않는다: 잠들기 전 일기 쓰기 연출에도 쓴다). */
+  const todayEntry = () => {
+    const watch = ['농사 일지', '경매장', '하늘섬 이야기', '왕국 이야기', '날씨', '낚시 대회', '소원 분수', '출석', '왕실', '왕궁', '성섬', '광장', ...Object.values(DIARY_EVENTS), ...MONSTER_IDS.map((m) => MONSTERS[m].name)]
+    const events = log
+      .filter((e) => e.day === day && watch.includes(e.who) && !/거두었다|간식/.test(e.text))
+      .map((e) => (e.who && !['농사 일지', '날씨', '광장'].includes(e.who) ? `${e.who}: ` : '') + e.text.replace(/\s*\([^)]*\)\s*$/, ''))
+      .slice(0, 3)
+    const badges = [...daily.current.badges, ...(day % 100 === 0 ? [`${day}일째`] : [])]
+    const entry = composeDiary({ ...daily.current, badges }, { day, rain, winter: SEASONS[Math.floor(day / 28) % 4] === '겨울', special: extras.weather ? WEATHER_INFO[extras.weather].name : null, earned: earnedToday.current, events })
+    return { ...entry, day, doodles: daily.current.doodles.slice(0, 6) }
+  }
   const sleep = () => {
-    // 오늘 일기: 한 일을 모아 한 장 쓰고, 내일을 위해 비운다.
+    // 오늘 일기: 한 일을 모아 한 장 쓰고, 내일을 위해 비운다. 7일 연속 부지런하면 상, 계절 마지막 날엔 결산 한 장.
     {
-      const events = log.filter((e) => e.day === day && ['농사 일지', '경매장', '하늘섬 이야기', '왕국 이야기'].includes(e.who)).map((e) => e.text.replace(/\s*\([^)]*\)\s*$/, '')).slice(0, 3)
-      const entry = composeDiary(daily.current, { day, rain, winter: SEASONS[Math.floor(day / 28) % 4] === '겨울', special: extras.weather ? WEATHER_INFO[extras.weather].name : null, earned: earnedToday.current, events })
-      const doodles = daily.current.doodles.slice(0, 6)
-      setExtras((x) => ({ ...x, diary: [...(x.diary ?? []), { day, weather: entry.weather, lines: entry.lines, doodles }].slice(-DIARY_MAX) }))
+      const entry = todayEntry()
+      const prev = extras.diary ?? []
+      const busy = entry.stamp !== 'cheer'
+      const streak = streakOf(prev, busy)
+      const lines = streak > 0 && streak % STREAK_DAYS === 0 ? [...entry.lines.slice(0, -1), `${streak}일 연속으로 부지런히 일기를 썼다! 다이아를 하나 받았다.`, entry.lines[entry.lines.length - 1]] : entry.lines
+      if (streak > 0 && streak % STREAK_DAYS === 0) setDiamonds((v) => v + 1)
+      const today = { ...entry, lines }
+      const seasonEnd = day % 28 === 0
+      const thisSeason = SEASONS[Math.floor((day - 1) / 28) % 4]
+      const pages = [...prev, today]
+      const season = seasonEnd ? [seasonSummary(pages.filter((e) => e.day > day - 28), thisSeason, day)] : []
+      setExtras((x) => ({ ...x, diary: [...(x.diary ?? []), today, ...season].slice(-DIARY_MAX) }))
       daily.current = emptyTally()
     }
     setSleepHint(false)
@@ -1640,6 +1662,7 @@ export function useFarmGame() {
 
   /** 다리를 놓았을 때: 판자가 하나씩 깔리는 소리와 '다리 개통!'. */
   const bridgeFx = () => {
+    daily.current.badges.push('새 다리')
     show('bridge', undefined, undefined, undefined, '다리 개통!')
     for (let k = 0; k < 10; k++) later(() => sfx('hit', 0.9 + k * 0.05), 120 + k * 90)
     later(() => {
@@ -2898,7 +2921,11 @@ export function useFarmGame() {
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
     return true
   }
-  const tellLine = (id: PersonId) => setExtras((x) => ({ ...x, friends: { ...x.friends, [id]: { ...(x.friends[id] ?? newFriend()), told: (x.friends[id]?.told ?? 0) + 1 } } }))
+  const tellLine = (id: PersonId) => {
+    if (!daily.current.talked.includes(personName(id))) daily.current.talked.push(personName(id))
+    tellSave(id)
+  }
+  const tellSave = (id: PersonId) => setExtras((x) => ({ ...x, friends: { ...x.friends, [id]: { ...(x.friends[id] ?? newFriend()), told: (x.friends[id]?.told ?? 0) + 1 } } }))
   const storyNow = extras.castle.open ? chapterNow(extras.story, rankOf(extras.castle.favor)) : null
   /* ---------- 하늘섬 이야기 ---------- */
   const { mainNow, talesOpen } = talesStatus({ level, plaza: PLAZA_LEVEL, opened: { orchard: extras.orchard.open, fishery: extras.fishery.open, ranch: extras.ranch.open, mine: extras.mine.open, mill: extras.mill.open, castle: extras.castle.open, village: extras.village.open, market: extras.market.open }, rare: Object.values(found).some((v) => v > 0), tales: extras.tales })
@@ -3147,6 +3174,7 @@ export function useFarmGame() {
     talesOpen,
     talesNews,
     finishTale,
+    todayEntry,
     finishChapter,
     today,
     refreshToday,
