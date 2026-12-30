@@ -15,4 +15,7 @@ export function subscribeAdShowing(f: (showing: boolean) => void) {
 export function showRewardedAd(): Promise<AdResult> {
   return Promise.resolve(adsRemoved ? 'earned' : 'failed')
 }
+export function showInterstitial(): Promise<boolean> {
+  return Promise.resolve(false)
+}
 export function launchAdTestSuite() {}

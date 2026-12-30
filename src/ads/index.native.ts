@@ -1,7 +1,7 @@
 // 보상형 광고: Unity LevelPlay (비딩 미디에이션). 앱 키 · 광고 단위 ID 는 platform.ironsrc.com 에서 받는다.
 // 키가 아직 없으면 (TODO) SDK 를 건드리지 않고, 광고는 "불러올 수 없음" 으로 끝난다.
 import { AppState, Platform } from 'react-native'
-import { LevelPlay, LevelPlayInitRequest, LevelPlayPrivacySettings, LevelPlayRewardedAd } from 'unity-levelplay-mediation'
+import { LevelPlay, LevelPlayInitRequest, LevelPlayInterstitialAd, LevelPlayPrivacySettings, LevelPlayRewardedAd } from 'unity-levelplay-mediation'
 import { PermissionStatus, requestTrackingPermissionsAsync } from 'expo-tracking-transparency'
 
 export type AdResult = 'earned' | 'dismissed' | 'failed'
@@ -10,6 +10,9 @@ export type AdResult = 'earned' | 'dismissed' | 'failed'
 const APP_KEY = Platform.select({ ios: '2b04a09c5', default: '2afe475a5' })!
 const REWARDED_UNIT = Platform.select({ ios: 'scffmc0x9gsle2ja', default: 'xqxgv7i9nif1u0y1' })!
 const READY = !APP_KEY.startsWith('TODO') && !REWARDED_UNIT.startsWith('TODO')
+/** 전면 (인터스티셜) 광고 단위 ID. 대시보드에서 받아 넣으면 켜진다. */
+const INTERSTITIAL_UNIT = Platform.select({ ios: 'TODO-ios-interstitial', default: 'TODO-android-interstitial' })!
+const READY_I = READY && !INTERSTITIAL_UNIT.startsWith('TODO')
 
 /** 버튼을 누른 뒤 광고가 준비되기를 기다리는 시간. */
 const LOAD_TIMEOUT_MS = 12000
@@ -114,6 +117,32 @@ export function initAds(): Promise<boolean> {
     initOk = ok
     if (!ok) return
     load()
+    if (READY_I) {
+      inter = new LevelPlayInterstitialAd(INTERSTITIAL_UNIT)
+      inter.setListener({
+        onAdLoaded: () => {
+          interFails = 0
+        },
+        onAdLoadFailed: () => {
+          interFails += 1
+          setTimeout(() => inter?.loadAd(), RETRY_MS[Math.min(interFails, RETRY_MS.length) - 1])
+        },
+        onAdDisplayed: () => {},
+        onAdClosed: () => {
+          setShowing(false)
+          interDone?.()
+          interDone = null
+          inter?.loadAd()
+        },
+        onAdDisplayFailed: () => {
+          setShowing(false)
+          interDone?.()
+          interDone = null
+          inter?.loadAd()
+        },
+      })
+      inter.loadAd()
+    }
     // 오래 백그라운드에 있다 돌아오면 미리 불러 둔 광고가 만료됐을 수 있다.
     AppState.addEventListener('change', (s) => {
       if (s === 'active' && !showing) ad?.isAdReady().then((r) => !r && load())
@@ -151,6 +180,23 @@ export async function showRewardedAd(): Promise<AdResult> {
     onClosed = resolve
     setShowing(true)
     ad!.showAd()
+  })
+}
+
+let inter: LevelPlayInterstitialAd | null = null
+let interFails = 0
+let interDone: (() => void) | null = null
+/** 전면 광고 한 편 (보상 없음). 준비가 안 됐으면 건너뛴다. 띄웠으면 true. */
+export async function showInterstitial(): Promise<boolean> {
+  if (adsRemoved || !READY_I || showing || !inter) return false
+  if (!(await inter.isAdReady().catch(() => false))) {
+    inter.loadAd()
+    return false
+  }
+  return new Promise<boolean>((resolve) => {
+    interDone = () => resolve(true)
+    setShowing(true)
+    inter!.showAd()
   })
 }
 

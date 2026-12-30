@@ -11,7 +11,7 @@ import Animated from 'react-native-reanimated'
 import { type FolkId, estateOf, icons, isleLook, isleSeasons, lookOf, sceneOf, type Island } from '../assets'
 import { IsleLookProvider } from './IsleLook'
 import { AdButton, AdHubModal, BonusBanner, StaminaAdModal } from './AdButton'
-import { initAds } from '../ads'
+import { initAds, showInterstitial } from '../ads'
 import { isRipe } from '../game/orchard'
 import { MAX_STAMINA, CROPS, TOOLS, fieldOf, gradeId, type CropId, type SpriteName } from '../game/data'
 import { toolCost, toolSprite } from '../game/tools'
@@ -208,6 +208,12 @@ export default function GameScreen() {
   useEffect(() => {
     initAds()
   }, [])
+  // 게임 날짜로 7일마다 (7 · 14 · 21 … 일째) 밤이 걷혀 아침이 될 때 전면 광고 한 편.
+  const wasNight = useRef(false)
+  useEffect(() => {
+    if (wasNight.current && !nightBg && g.day > 0 && g.day % 7 === 0) showInterstitial()
+    wasNight.current = nightBg
+  }, [nightBg, g.day])
   const isleCtx = useMemo(() => ({ theme: g.extras.theme, look, tier: estateOf(rank) }), [g.extras.theme, look, rank])
   // 세이브를 초기화하면 다리도 사라지므로 농장으로 돌아온다.
   // 처음엔 농장섬만 보이고, 레벨이 오르면 섬마다 팻말 · 다리 · 지도가 하나씩 생긴다.
