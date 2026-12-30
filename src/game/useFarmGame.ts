@@ -154,7 +154,7 @@ import { MULE_LOAD, dueMedals, isTribute, medalOf, tributeReward, type Load } fr
 
 
 /** 화면 전체 연출. levelUp: 레벨 업, coins: 돈이 들어옴, shake: 최고 등급 수확. */
-export type Show = { id: number; kind: 'levelUp' | 'coins' | 'shake' | 'glory'; /** levelUp: 레벨 · shake: 세기 (1~4). */ level?: number; color?: string; /** glory: 가운데 떠오를 희귀 작물. */ rare?: RareId }
+export type Show = { id: number; kind: 'levelUp' | 'coins' | 'shake' | 'glory' | 'reward'; /** levelUp: 레벨 · shake: 세기 (1~4). */ level?: number; color?: string; /** glory: 가운데 떠오를 희귀 작물. */ rare?: RareId }
 
 /** 등급별 수확 효과 (0 일반 … 7 태초). */
 /** 밭일 · 발견 연출마다 효과음 (희귀는 등급이 높을수록 길고 화려한 소리). */
@@ -1945,6 +1945,9 @@ export function useFarmGame() {
     if (tamed) {
       addLog({ day, who: MONSTERS[m].name, text: '길들여져 함께 지내게 되었다!', kind: 'rare' })
       flash(`${MONSTERS[m].name}이(가) 친구가 됐어요! 내일 아침부터 일을 도와줘요.`)
+      show('reward', undefined, '#ff7ab0')
+      sfx('reward')
+      haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
     } else flash(`${MONSTERS[m].name}이(가) 맛있게 먹고 돌아갔어요. (마음 ${hearts}/${TAME_HEARTS})`)
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
     return true
@@ -2474,7 +2477,10 @@ export function useFarmGame() {
     if (d) setDiamonds((v) => v + d)
     addLog({ day, who: '도감', text: `${PRODUCE[crop].name} 도감 보상: ${stage.reward}${title ? ` 「${cropTitle(crop)}」` : ''}`, kind: 'rare' })
     flash(title ? `칭호 획득! 「${cropTitle(crop)}」` : `도감 보상 ${stage.reward}!`, { icon: crop, color: '#b87a1c' })
-    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+    show('reward', undefined, title ? '#ffd23a' : '#b87a1c')
+    sfx('reward')
+    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium))
+    later(() => haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)), 160)
   }
 
   /** 세이브 초기화: 저장된 내용을 지우고 지금 이 화면도 새 게임 상태로 되돌린다. */

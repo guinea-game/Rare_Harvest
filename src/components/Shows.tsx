@@ -302,6 +302,23 @@ function Twinkle({ i, t, w, h, dot, color, fall }: { i: number; t: ReturnType<ty
 }
 
 /** 메뉴 창보다도 위에서 도는 화면 연출. */
+/** 보상 받기: 가운데서 충격파와 색종이가 팡 터진다. */
+function RewardBurst({ w, h, cy, color }: { w: number; h: number; cy: number; color: string }) {
+  const t = useSharedValue(0)
+  useEffect(() => {
+    t.value = withTiming(1, { duration: 1300, easing: Easing.linear })
+  }, [t])
+  const dot = Math.max(PX * 2, Math.round((Math.min(w, h) * 0.95) / 80))
+  const fx = 64 * dot
+  const cx = Math.round(w / 2)
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      <Shock delay={0} x={cx - fx / 2} y={cy - fx / 2} size={fx} color={color} />
+      {Array.from({ length: 26 }, (_, i) => <Confetti key={i} i={i} t={t} start={0.01} cx={cx} cy={cy} reach={Math.min(w, h) * 0.45} dot={dot} color={i % 3 ? color : i % 2 ? '#ffffff' : '#ffe14a'} />)}
+    </View>
+  )
+}
+
 /** 레벨 업: 화면이 살짝 번쩍, 'LEVEL UP!' 이 크게 찍혔다 쾅 줄어들고, 금빛 충격파 · 색종이가 터진다. */
 function LevelBurst({ level, w, h, cy }: { level: number; w: number; h: number; cy: number }) {
   const t = useSharedValue(0)
@@ -350,6 +367,7 @@ export function Shows({ shows, w, h, cx, cy, scale, goldRef }: { shows: Show[]; 
               <Glory w={w} h={h} color={s.color ?? '#ffd23a'} />
             </View>
           )
+        if (s.kind === 'reward') return reduce ? null : <RewardBurst key={s.id} w={w} h={h} cy={cy} color={s.color ?? '#ffd23a'} />
         if (s.kind === 'levelUp')
           return (
             <View key={s.id} style={StyleSheet.absoluteFill}>
