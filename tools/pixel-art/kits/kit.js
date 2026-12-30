@@ -1,12 +1,11 @@
 // @ts-check
-// 테마 도구 모음: 섬 장면이 ?theme=hanok|wa|chinese|desert|pink 일 때 같은 자리에 테마 건물 · 나무 · 울타리를 그린다.
+// 테마 도구 모음: 섬 장면이 ?theme=hanok|wa|chinese|desert 일 때 같은 자리에 테마 건물 · 나무 · 울타리를 그린다.
 // 찍을 때 장면 main.js 옆에 engine/ 과 이 kit.js 를 함께 둔다 (tools/pixel-art/kits/README 참고).
 // 역할마다 함수 하나: tree (활엽수) · conifer (침엽수) · fence (울타리) · house (집 한 채) · roof · wall · base · chimney · jars · well · lamp · pavilion · gate · tower · banner · stall.
 import { rampFrom, shapeRect, shapePoly, shapeEllipse, shapeEdge, shapeOp, formFlat, formPlane, formRound, formRidged, patternOf, paintSurface, crownMass, treeTrunk, hash2 } from './engine/pixelcore.js';
 import { waKit } from './wa.js';
 import { chineseKit } from './chinese.js';
 import { desertKit } from './desert.js';
-import { pinkKit } from './pink.js';
 
 export const THEME = new URLSearchParams(globalThis.location?.search ?? '').get('theme') ?? 'west';
 export const THEMED = THEME !== 'west';
@@ -225,7 +224,7 @@ export function makeKit(R, shadow, keep = () => {}) {
   };
   // 다른 테마는 파일마다 따로 (kits/wa.js · chinese.js · desert.js): 한옥과 같은 역할 함수를 돌려준다.
   const ctx = { R, shadow, ink, MASK, MAG, YEL, paper, tileRoof, lin };
-  const kits = { hanok, wa: () => waKit(ctx), chinese: () => chineseKit(ctx), desert: () => desertKit(ctx), pink: () => pinkKit(ctx) };
+  const kits = { hanok, wa: () => waKit(ctx), chinese: () => chineseKit(ctx), desert: () => desertKit(ctx) };
   const pick = kits[/** @type {'hanok'} */ (THEME)];
   const K0 = typeof pick === 'function' ? pick() : pick;
   /* 테마 상징물: 섬마다 나무 자리 몇 곳에 선다 (한옥 장승 · 솟대, 일본풍 토리이 · 석등, 중국풍 탑 · 홍등, 사막 천막 · 물항아리). */
@@ -278,7 +277,7 @@ export function makeKit(R, shadow, keep = () => {}) {
     shadow(L, x0 + 2, y0 + 1, 9, 2); ink(L, 0.452);
     for (const [dx, h] of [[-5, 7], [0, 9], [5, 6]]) { B.r(x + dx - 2, y - h, 5, h, 0xc0844a); B.r(x + dx - 2, y - h, 1, h, 0xdca068); B.r(x + dx + 2, y - h, 1, h, 0x8a5a30); B.r(x + dx - 1, y - h - 1, 3, 1, 0x8a5a30); B.r(x + dx - 2, y - Math.round(h / 2), 5, 1, 0x3a8ac8); }
   }
-  const LANDMARKS = { hanok: [jangseung, sotdaeTrio], wa: [torii, ishidoro], chinese: [pagoda, lanternPole], desert: [tent, jarCluster], pink: [(L, x, y) => K0.totem(L, x, y), (L, x, y) => K0.jars(L, x, y)] }[THEME] ?? [];
+  const LANDMARKS = { hanok: [jangseung, sotdaeTrio], wa: [torii, ishidoro], chinese: [pagoda, lanternPole], desert: [tent, jarCluster] }[THEME] ?? [];
   const landmark = (L, x, y, seed = 0) => { const f = LANDMARKS[Math.abs(seed) % LANDMARKS.length]; if (f) { claim(x - 16, y - 36, x + 16, y + 1); f(L, x, y); } };
   // 테마마다 같은 자리 기록: 건물을 그리는 역할 함수를 감싼다.
   const K = { ...K0, later, flush, claim, landmark,
