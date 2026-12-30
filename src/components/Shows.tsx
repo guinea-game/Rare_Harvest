@@ -302,6 +302,41 @@ function Twinkle({ i, t, w, h, dot, color, fall }: { i: number; t: ReturnType<ty
 }
 
 /** 메뉴 창보다도 위에서 도는 화면 연출. */
+/** 레벨 업: 화면이 살짝 번쩍, 'LEVEL UP!' 이 크게 찍혔다 쾅 줄어들고, 금빛 충격파 · 색종이가 터진다. */
+function LevelBurst({ level, w, h, cy }: { level: number; w: number; h: number; cy: number }) {
+  const t = useSharedValue(0)
+  useEffect(() => {
+    t.value = withTiming(1, { duration: 1600, easing: Easing.linear })
+  }, [t])
+  const I = 0.075
+  const dot = Math.max(PX * 2, Math.round((Math.min(w, h) * 0.95) / 80))
+  const fx = 80 * dot
+  const cx = Math.round(w / 2)
+  const flash = useAnimatedStyle(() => ({ opacity: t.value >= I && t.value < I + 0.04 ? 0.45 : 0 }))
+  const title = useAnimatedStyle(() => {
+    const u = t.value / I
+    const pop = u < 1 ? 2.4 - u * 1.5 : t.value < I + 0.06 ? 0.9 + ((t.value - I) / 0.06) * 0.1 : 1
+    const out = t.value > 0.85 ? (1 - t.value) / 0.15 : 1
+    return { opacity: out, transform: [{ scale: pop }] }
+  })
+  const sub = useAnimatedStyle(() => ({ opacity: t.value < I + 0.05 ? 0 : t.value > 0.85 ? (1 - t.value) / 0.15 : 1, transform: [{ translateY: Math.round(t.value < I + 0.15 ? (I + 0.15 - t.value) * 80 : 0) }] }))
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#fff6c8' }, flash]} />
+      <Shock delay={120} x={cx - fx / 2} y={cy - fx / 2} size={fx} color="#ffd23a" />
+      {Array.from({ length: 30 }, (_, i) => <Confetti key={i} i={i} t={t} start={I} cx={cx} cy={cy} reach={Math.min(w, h) * 0.5} dot={dot} color={RAINBOW[i % RAINBOW.length]} />)}
+      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: cy - 46, alignItems: 'center' }, title]}>
+        <Outlined size={40} color="#ffd23a">LEVEL UP!</Outlined>
+      </Animated.View>
+      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: cy + 6, alignItems: 'center' }, sub]}>
+        <Trim corner={2} lip={4} style={{ backgroundColor: '#ffdb6c', paddingHorizontal: 16, paddingVertical: 4 }}>
+          <T bold style={{ fontSize: 18, color: '#6a3414' }}>Lv.{level}</T>
+        </Trim>
+      </Animated.View>
+    </View>
+  )
+}
+
 export function Shows({ shows, w, h, cx, cy, scale, goldRef }: { shows: Show[]; w: number; h: number; cx: number; cy: number; scale: number; goldRef: RefObject<HostInstance | null> }) {
   const reduce = useReducedMotion()
   return (
@@ -319,11 +354,15 @@ export function Shows({ shows, w, h, cx, cy, scale, goldRef }: { shows: Show[]; 
           return (
             <View key={s.id} style={StyleSheet.absoluteFill}>
               <Effect name="levelUp" x={cx} y={cy + 80} />
-              <PopIn style={{ position: 'absolute', left: 0, right: 0, top: cy - 34, alignItems: 'center' }}>
-                <Trim corner={2} lip={4} style={{ backgroundColor: '#ffdb6c', paddingHorizontal: 18, paddingVertical: 8 }}>
-                  <T bold style={{ fontSize: 20, color: '#6a3414' }}>레벨 업! Lv.{s.level}</T>
-                </Trim>
-              </PopIn>
+              {reduce ? (
+                <PopIn style={{ position: 'absolute', left: 0, right: 0, top: cy - 34, alignItems: 'center' }}>
+                  <Trim corner={2} lip={4} style={{ backgroundColor: '#ffdb6c', paddingHorizontal: 18, paddingVertical: 8 }}>
+                    <T bold style={{ fontSize: 20, color: '#6a3414' }}>레벨 업! Lv.{s.level}</T>
+                  </Trim>
+                </PopIn>
+              ) : (
+                <LevelBurst level={s.level ?? 0} w={w} h={h} cy={cy} />
+              )}
             </View>
           )
         return null

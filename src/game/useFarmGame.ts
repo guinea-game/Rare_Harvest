@@ -518,6 +518,12 @@ export function useFarmGame() {
       addLog({ day, who: '농사 일지', text: `레벨 업! Lv.${after}`, kind: 'system' })
       show('levelUp', after)
       sfx('levelup')
+      // 제목이 쾅 찍히는 순간에 맞춰 흔들림 · 진동.
+      later(() => {
+        show('shake', 1)
+        haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
+      }, 120)
+      later(() => haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)), 380)
       later(() => setLevelAsk(after), 1600)
       if (before < WIDE_FIELD_LEVEL && after >= WIDE_FIELD_LEVEL) {
         addLog({ day, who: '농사 일지', text: '밭터가 넓어졌다! (7칸씩 4줄)', kind: 'system' })
