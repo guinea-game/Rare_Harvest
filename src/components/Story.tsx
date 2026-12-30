@@ -179,7 +179,7 @@ function Drawing({ i, fresh }: { i: number; fresh: boolean }) {
   )
 }
 
-/* ---------- 일기 꾸밈: 기분 스티커 · 선생님 도장 · 기념일 리본 ---------- */
+/* ---------- 일기 꾸밈: 기분 스티커 · 기념일 리본 ---------- */
 const FACES: Record<Mood, { c: string; rows: string[] }> = {
   happy: { c: '#ffd23a', rows: ['.#####.', '#fffff#', '#efffe#', '#fffff#', '#efffe#', '#feeef#', '.#####.'] },
   proud: { c: '#ffb04a', rows: ['.#####.', '#fffff#', '#eefee#', '#fffff#', '#efffe#', '#feeef#', '.#####.'] },
@@ -195,14 +195,6 @@ export function MoodFace({ mood, k = 2 }: { mood: Mood; k?: number }) {
   return (
     <View style={{ width: 7 * u, height: 7 * u }}>
       {f.rows.map((row, y) => row.split('').map((ch, x) => (col[ch] ? <View key={`${x}-${y}`} style={{ position: 'absolute', left: x * u, top: y * u, width: u, height: u, backgroundColor: col[ch] }} /> : null)))}
-    </View>
-  )
-}
-/** 선생님 도장: 빨간 테두리 글씨, 살짝 기울어져 찍혀 있다. */
-function TeacherStamp({ kind }: { kind: 'good' | 'cheer' }) {
-  return (
-    <View style={[styles.stamp, kind === 'cheer' && { borderColor: '#5a8ad8' }]}>
-      <T bold style={{ fontSize: 11, color: kind === 'good' ? '#d8344a' : '#5a8ad8' }}>{kind === 'good' ? '참 잘했어요' : '내일은 힘내요'}</T>
     </View>
   )
 }
@@ -314,7 +306,6 @@ export function TalesModal({ g, onClose, onRoyal }: { g: FarmGame; onClose: () =
                 {e.doodles.length ? e.doodles.map((d, k) => <Sprite key={k} name={d} size={48} style={{ transform: [{ rotate: `${((k * 37) % 3) * 6 - 6}deg` }] }} />) : <T style={{ fontSize: 28 }}>{e.weather === '비' ? '☔' : e.weather === '눈' ? '⛄' : '☀'}</T>}
               </View>
               <Writing key={`dw${dayPage}`} lines={e.lines} fresh={false} onDone={() => {}} />
-              {e.stamp && <TeacherStamp kind={e.stamp} />}
             </>
           ) : (
             <T style={styles.after}>아직 쓴 일기가 없어요. 하루를 마치고 잠들면 오늘 한 일이 일기로 써져요.</T>
@@ -496,7 +487,6 @@ export function DiaryWriteOverlay({ entry, onDone }: { entry: DiaryEntry; onDone
             <T key={k} style={styles.diaryText}>{shown[k] ?? ''}{k === shown.length - 1 && n < full.length ? '▌' : ''}</T>
           ))}
         </View>
-        {entry.stamp && n >= full.length && <TeacherStamp kind={entry.stamp} />}
         <T style={{ fontSize: 10, color: colors.muted, textAlign: 'center' }}>누르면 넘어가요</T>
       </View>
     </Pressable>
@@ -524,7 +514,6 @@ const styles = StyleSheet.create({
   arrow: { fontSize: 16, color: '#a0603a' },
   tabs: { alignSelf: 'stretch', flexDirection: 'row', gap: 4 },
   diaryPink: { backgroundColor: '#fff0f6', borderColor: '#f4b8d0' },
-  stamp: { position: 'absolute', right: 12, bottom: 40, paddingHorizontal: 6, paddingVertical: 2, borderWidth: 2, borderColor: '#d8344a', backgroundColor: 'rgba(255,250,240,0.85)', transform: [{ rotate: '-12deg' }] },
   badge: { paddingHorizontal: 6, paddingVertical: 1, backgroundColor: '#e8706a' },
   calendar: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: 3, justifyContent: 'center' },
   calCell: { width: '13%', aspectRatio: 0.9, alignItems: 'center', justifyContent: 'space-between', paddingVertical: 2, backgroundColor: '#fffaf0', borderWidth: 1, borderColor: '#e8d4b0' },

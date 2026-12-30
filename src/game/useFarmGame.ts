@@ -152,7 +152,6 @@ import { FOLK_LEVEL, PLACES, PLAZA_LEVEL, PLAZA_SHOP_LEVEL, REVEAL_LEVEL, isleNa
 import { CHILD_GIFT_CHANCE, FRIENDS, giftPoints, perkOf, heartsOf, newFriend, type PersonId, type Gift } from './friends'
 import { CHAPTERS, MAIN, chapterNow, taleOf, talesStatus } from './story'
 import { DIARY_MAX, STREAK_DAYS, composeDiary, emptyTally, seasonSummary, streakOf } from './diary'
-import { EVENT_LABEL as DIARY_EVENTS } from './events'
 import { personName } from './people'
 import { LETTER_EVERY, makeRoyalLetter } from './letters'
 import { ASK_POINTS, HELLO_POINTS, MAIL_CHANCE, MAIL_MAX, makeMail, pickSender } from './mail'
@@ -1095,11 +1094,7 @@ export function useFarmGame() {
 
   /** 지금까지 한 일로 오늘 일기 한 장 (저장하지 않는다: 잠들기 전 일기 쓰기 연출에도 쓴다). */
   const todayEntry = () => {
-    const watch = ['농사 일지', '경매장', '하늘섬 이야기', '왕국 이야기', '날씨', '낚시 대회', '소원 분수', '출석', '왕실', '왕궁', '성섬', '광장', ...Object.values(DIARY_EVENTS), ...MONSTER_IDS.map((m) => MONSTERS[m].name)]
-    const events = log
-      .filter((e) => e.day === day && watch.includes(e.who) && !/거두었다|간식/.test(e.text))
-      .map((e) => (e.who && !['농사 일지', '날씨', '광장'].includes(e.who) ? `${e.who}: ` : '') + e.text.replace(/\s*\([^)]*\)\s*$/, ''))
-      .slice(0, 3)
+    const events = log.filter((e) => e.day === day && e.kind !== 'rumor').map((e) => ({ who: e.who, text: e.text }))
     const badges = [...daily.current.badges, ...(day % 100 === 0 ? [`${day}일째`] : [])]
     const entry = composeDiary({ ...daily.current, badges }, { day, rain, winter: SEASONS[Math.floor(day / 28) % 4] === '겨울', special: extras.weather ? WEATHER_INFO[extras.weather].name : null, earned: earnedToday.current, events })
     return { ...entry, day, doodles: daily.current.doodles.slice(0, 6) }
@@ -1109,7 +1104,7 @@ export function useFarmGame() {
     {
       const entry = todayEntry()
       const prev = extras.diary ?? []
-      const busy = entry.stamp !== 'cheer'
+      const busy = entry.mood !== 'sleepy'
       const streak = streakOf(prev, busy)
       const lines = streak > 0 && streak % STREAK_DAYS === 0 ? [...entry.lines.slice(0, -1), `${streak}일 연속으로 부지런히 일기를 썼다! 다이아를 하나 받았다.`, entry.lines[entry.lines.length - 1]] : entry.lines
       if (streak > 0 && streak % STREAK_DAYS === 0) setDiamonds((v) => v + 1)
