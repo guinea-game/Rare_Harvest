@@ -1,6 +1,7 @@
 // 효과음: 짧은 소리를 미리 만들어 둔 플레이어로 바로 튼다 (자주 나는 소리는 두 개씩 돌려 겹쳐도 끊기지 않게).
 // 소리 파일은 tools/sfx/make_sfx.py 가 합성한 것. 설정의 효과음 켜기 · 크기를 따른다.
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio'
+import * as Haptics from 'expo-haptics'
 import { getSound, VOLUME_STEPS } from './game/sound'
 
 const FILES = {
@@ -52,7 +53,16 @@ function get(name: Sfx): AudioPlayer | null {
 }
 
 /** rate: 1 보다 크면 높고 빠르게 (연속 수확할수록 음이 올라간다). */
+/** 버튼 · 창 소리는 소리를 꺼 둬도 손에 톡 하고 온다. */
+const TAP: Partial<Record<Sfx, 'select' | 'light'>> = { click: 'select', open: 'light', close: 'select', buy: 'light' }
+
 export function sfx(name: Sfx, rate = 1) {
+  const tap = TAP[name]
+  if (tap) {
+    try {
+      ;(tap === 'select' ? Haptics.selectionAsync() : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)).catch(() => {})
+    } catch {}
+  }
   const { sfx: on, volume } = getSound()
   if (!on) return
   const now = Date.now()
