@@ -14,70 +14,49 @@ export type Line = TaleLine & { text: string }
 
 /* ---------- 큰 줄기 ---------- */
 
-export type MainBeat = { title: string; lines: Line[]; gold: number; diamonds: number; /** 열리는 조건 설명 (아직 안 열렸을 때 보여 준다). */ hint: string }
+/** 그림일기 한 장: 그림 (diary_0~4), 날씨, 짧은 일기 글. 읽으면 상. */
+export type MainBeat = { title: string; weather: '맑음' | '흐림' | '구름' | '바람'; diary: string[]; gold: number; diamonds: number; /** 아직 안 써졌을 때 다음 장 안내. */ hint: string }
 /** 조건: 0 처음부터 · 1 희귀 작물을 처음 거둠 · 2 다리를 셋 놓음 · 3 소동극 다섯 · 4 성섬. */
 export const MAIN: MainBeat[] = [
   {
-    title: '0장 · 조용히 살고 싶었다',
+    title: '조용히 살고 싶었다',
+    weather: '맑음',
     hint: '',
     gold: 100,
     diamonds: 1,
-    lines: [
-      { who: 'narr', text: '구름 위 작은 하늘섬. 이웃도 없고, 시끄러운 사람도 없고, 부탁하는 사람도 없다.' },
-      { who: 'me', text: '완벽해. 여기서 감자나 키우면서 조용히 살아야지.' },
-      { who: 'narr', text: '농부는 씨앗을 심었다. 그게 모든 소동의 시작이었다.' },
-    ],
+    diary: ['오늘 하늘섬으로 이사를 왔다.', '이웃도 없고 시끄러운 사람도 없다. 완벽하다.', '여기서 감자나 키우면서 조용히 살 거다.', '…라고 생각했다.'],
   },
   {
-    title: '1장 · 반짝이는 감자의 소문',
-    hint: '희귀 작물을 처음 거두면 열려요.',
+    title: '반짝이는 감자',
+    weather: '맑음',
+    hint: '희귀 작물을 처음 거두면 다음 장이 써져요.',
     gold: 300,
     diamonds: 2,
-    lines: [
-      { who: 'narr', text: '평범하게 심었는데, 반짝반짝 빛나는 작물이 나왔다.' },
-      { who: 'me', text: '…이거 먹어도 되는 건가?' },
-      { who: 'npc_innkeeper', name: '여관 주인', text: '세상에, 진짜였어! 하늘섬 끝에 반짝이는 작물을 키우는 농부가 산다는 소문!' },
-      { who: 'npc_innkeeper', name: '여관 주인', text: '벌써 광장에 다 퍼졌어. 아, 내가 퍼뜨렸어. 미안. 근데 하나만 줘 봐.' },
-      { who: 'me', text: '조용히 살려고 했는데.' },
-    ],
+    diary: ['감자를 캤는데 반짝반짝 빛이 났다.', '먹어도 되는 건지 모르겠다.', '여관 주인이 보고 소리를 질렀다. 광장에 소문을 다 냈다고 한다.', '조용히 살려고 했는데.'],
   },
   {
-    title: '2장 · 문 앞에 줄 선 이웃들',
-    hint: '다리를 세 개 놓으면 열려요.',
+    title: '문 앞에 줄 선 이웃들',
+    weather: '구름',
+    hint: '다리를 세 개 놓으면 다음 장이 써져요.',
     gold: 600,
     diamonds: 3,
-    lines: [
-      { who: 'narr', text: '아침에 문을 열자, 이웃들이 부탁 쪽지를 들고 줄을 서 있었다.' },
-      { who: 'npc_knight', name: '기사', text: '농부여! 기사로서 명하노니… 아니, 부탁하노니. 섬마다 해결 못 한 일이 쌓여 있소.' },
-      { who: 'npc_knight', name: '기사', text: '나도 도우려 했으나, 젖소와 협상하는 법은 기사 수련에 없었소.' },
-      { who: 'me', text: '젖소랑 협상을 왜 해요?' },
-    ],
+    diary: ['아침에 문을 열었더니 이웃들이 쪽지를 들고 줄을 서 있었다.', '분수가 파업을 했다고 한다. 젖소가 단식을 한다고 한다.', '기사 아저씨는 젖소랑 협상하는 법은 안 배웠다고 했다.', '나도 안 배웠다.'],
   },
   {
-    title: '3장 · 해결사가 되어 버렸다',
-    hint: '섬 이야기를 다섯 개 마치면 열려요.',
+    title: '해결사가 되어 버렸다',
+    weather: '바람',
+    hint: '이웃 부탁을 다섯 개 들어주면 다음 장이 써져요.',
     gold: 1200,
     diamonds: 5,
-    lines: [
-      { who: 'narr', text: '광장 게시판에 큼지막한 벽보가 붙었다. 「무엇이든 해결해 드립니다 — 하늘섬 농부」' },
-      { who: 'me', text: '이거 누가 붙였어요?' },
-      { who: 'npc_mage', name: '마법사', text: '내가 붙였소. 그대 덕에 분수도, 젖소도, 바위도 기분이 좋아졌으니 말이오.' },
-      { who: 'npc_healer', name: '치유사', text: '농부님 오고 나서 섬이 훨씬 시끌벅적해졌어요. 좋은 뜻으로요!' },
-      { who: 'me', text: '…조용히 사는 건 글렀구나. 그래도 나쁘진 않네.' },
-    ],
+    diary: ['광장 게시판에 벽보가 붙었다. 「무엇이든 해결해 드립니다 — 하늘섬 농부」', '마법사 할아버지가 붙였다고 한다.', '섬이 시끌벅적해졌다. 조용히 사는 건 글렀다.', '그래도 이웃들이 웃으니까 나쁘진 않다.'],
   },
   {
-    title: '4장 · 왕실의 호출',
-    hint: '성섬에 가면 열려요.',
+    title: '왕실의 호출',
+    weather: '맑음',
+    hint: '성섬에 가면 다음 장이 써져요.',
     gold: 1500,
     diamonds: 5,
-    lines: [
-      { who: 'narr', text: '금빛 편지가 날아왔다. 「왕실로 와 주시오. 아주 은밀하고 급한 부탁이 있소.」' },
-      { who: 'npc_king', name: '왕', text: '그대가 소문의 해결사 농부로군. 이건 왕국의 운명이 걸린 일이네.' },
-      { who: 'npc_prince', name: '왕자', text: '아버지, 그냥 말씀하세요. 정원 시든 거 아버지가 물을 깜빡해서잖아요.' },
-      { who: 'npc_king', name: '왕', text: '…쉿. 자세한 건 「왕국 이야기」에서 하세.' },
-      { who: 'me', text: '왕도 이상한 부탁을 하는구나.' },
-    ],
+    diary: ['금빛 편지가 날아왔다. 왕실에서 아주 급한 부탁이 있다고 한다.', '왕자님이 몰래 알려 줬다. 정원이 시든 건 임금님이 물 주는 걸 깜빡해서라고.', '왕도 이상한 부탁을 하는구나.', '다음 이야기는 「왕국 이야기」에 적어야겠다.'],
   },
 ]
 
@@ -203,7 +182,7 @@ export const TALES: Tale[] = [
 export const taleOf = (id: string) => TALES.find((t) => t.id === id)
 
 /** 지금 읽을 큰 줄기 장 (없으면 null) 과 다리를 놓아 열린 섬의 소동극. */
-export function talesStatus({ level, plaza, opened, rare, tales }: { level: number; plaza: number; opened: Partial<Record<Island, boolean>>; rare: boolean; tales: { done: string[]; main: number } }) {
+export function talesStatus({ level, plaza, opened, rare, tales }: { level: number; plaza: number; opened: Partial<Record<Island, boolean>>; rare: boolean; tales: { done: string[]; main: number; days?: number[] } }) {
   const isleOpen = (i: Island) => (i === 'farm' ? true : i === 'plaza' ? level >= plaza : !!opened[i])
   const bridges = (['orchard', 'fishery', 'ranch', 'mine', 'mill', 'castle', 'village', 'market'] as Island[]).filter(isleOpen).length
   const gates = [true, rare, bridges >= 3, tales.done.length >= 5, !!opened.castle]

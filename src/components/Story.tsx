@@ -1,6 +1,9 @@
 // 왕국 이야기 창: 지금 장의 이야기 (왕실 사람 초상화와 대사), 부탁받은 물건, 바치기. 지난 장은 다시 읽을 수 있다.
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Image } from 'expo-image'
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import { diaryArt } from '../assets'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { RANKS } from '../game/castle'
 import { CHAPTERS, SPEAKER_NAME, type Chapter } from '../game/story'
@@ -137,36 +140,62 @@ function TaleLines({ lines }: { lines: Line[] }) {
   )
 }
 
-/** 이야기 창: 큰 줄기 (지금 장 · 지난 장), 열린 섬의 소동극, 성섬이 열렸으면 왕국 이야기로 가는 줄. */
+/** 일기 글: 새로 써지는 장이면 한 글자씩 써지고, 다 쓰면 onDone. */
+function Writing({ lines, fresh, onDone }: { lines: string[]; fresh: boolean; onDone: () => void }) {
+  const full = lines.join('\n')
+  const [n, setN] = useState(fresh ? 0 : full.length)
+  useEffect(() => {
+    if (!fresh) return
+    if (n >= full.length) {
+      onDone()
+      return
+    }
+    const id = setTimeout(() => setN((v) => v + 1), full[n] === '\n' ? 220 : 38)
+    return () => clearTimeout(id)
+  }, [n, fresh, full, onDone])
+  const shown = full.slice(0, n).split('\n')
+  return (
+    <View style={styles.paperLines}>
+      {lines.map((_, k) => (
+        <T key={k} style={styles.diaryText}>{shown[k] ?? ''}{fresh && k === shown.length - 1 && n < full.length ? '▌' : ''}</T>
+      ))}
+    </View>
+  )
+}
+/** 새로 그려지는 그림: 위에서부터 크레파스로 칠하듯 드러난다. */
+function Drawing({ i, fresh }: { i: number; fresh: boolean }) {
+  const t = useSharedValue(fresh ? 0 : 1)
+  useEffect(() => {
+    if (fresh) t.value = withTiming(1, { duration: 900, easing: Easing.linear })
+  }, [t, fresh])
+  const cover = useAnimatedStyle(() => ({ height: `${Math.round((1 - t.value) * 10) * 10}%` }))
+  return (
+    <View style={styles.picFrame}>
+      <Image source={diaryArt[i]} contentFit="fill" style={{ width: '100%', aspectRatio: 96 / 60 }} />
+      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#fffaf0' }, cover]} />
+    </View>
+  )
+}
+
+/** 그림일기 (하늘섬 이야기): 펼친 일기장 한 장씩 넘겨 본다. 새 장은 그 자리에서 써진다. 이웃 부탁 · 왕국 이야기로도 간다. */
 export function TalesModal({ g, onClose, onRoyal }: { g: FarmGame; onClose: () => void; onRoyal: () => void }) {
-  const [view, setView] = useState<{ kind: 'main'; i: number } | { kind: 'tale'; id: string } | null>(null)
+  const read = g.extras.tales.main
+  const fresh = g.mainNow
+  const last = fresh !== null ? fresh : Math.max(0, read - 1)
+  const [page, setPage] = useState(last)
+  const [view, setView] = useState<'diary' | 'asks' | { tale: string }>('diary')
+  const [written, setWritten] = useState(false)
   const done = g.extras.tales.done
-  if (view?.kind === 'main') {
-    const b = MAIN[view.i]
-    const fresh = g.mainNow === view.i
-    return (
-      <Modal maxWidth={420} onClose={() => setView(null)}>
-        <T bold style={styles.title}>{b.title}</T>
-        <TaleLines lines={b.lines} />
-        {fresh && <T style={{ fontSize: 11, color: colors.muted }}>읽으면: {b.gold}G · 다이아 {b.diamonds}개</T>}
-        <View style={{ alignSelf: 'stretch' }}>
-          <YellowButton
-            label={fresh ? '다 읽었어요' : '돌아가기'}
-            onPress={() => {
-              if (fresh) g.readMain()
-              setView(null)
-            }}
-          />
-        </View>
-      </Modal>
-    )
-  }
-  if (view?.kind === 'tale') {
-    const t = TALES.find((x) => x.id === view.id) as Tale
+  const days = g.extras.tales.days ?? []
+  const asksReady = g.talesOpen.filter((t) => !done.includes(t.id) && t.needs.every((x) => g.needHave(x) >= x.n)).length
+  const asksOpen = g.talesOpen.filter((t) => !done.includes(t.id)).length
+
+  if (typeof view === 'object') {
+    const t = TALES.find((x) => x.id === view.tale) as Tale
     const finished = done.includes(t.id)
     const ready = t.needs.every((x) => g.needHave(x) >= x.n)
     return (
-      <Modal maxWidth={420} onClose={() => setView(null)}>
+      <Modal maxWidth={420} onClose={() => setView('asks')}>
         <T bold style={styles.title}>{t.title}</T>
         <TaleLines lines={t.lines} />
         {finished ? (
@@ -195,48 +224,81 @@ export function TalesModal({ g, onClose, onRoyal }: { g: FarmGame; onClose: () =
       </Modal>
     )
   }
-  const read = g.extras.tales.main
-  const next = MAIN[read]
-  return (
-    <Modal maxWidth={420} onClose={onClose}>
-      <T bold style={{ fontSize: 17, color: '#5a4024' }}>하늘섬 이야기</T>
-      <T style={{ fontSize: 11, color: colors.muted, textAlign: 'center' }}>농사 좀 지으러 왔는데 왜 다들 나한테 이상한 걸 부탁하지?</T>
-      <View style={styles.box}>
-        <T bold style={{ fontSize: 12, color: '#a0603a' }}>나의 이야기</T>
-        {MAIN.slice(0, read).map((b, i) => (
-          <Pressable key={i} onPress={() => setView({ kind: 'main', i })} accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
-            <T style={{ flex: 1, fontSize: 12, color: colors.text }}>{b.title}</T>
-            <T style={{ fontSize: 11, color: '#a0603a' }}>다시 읽기 ›</T>
-          </Pressable>
-        ))}
-        {next && (g.mainNow !== null ? (
-          <Pressable onPress={() => setView({ kind: 'main', i: read })} accessibilityRole="button" style={({ pressed }) => [styles.row, styles.newRow, pressed && { opacity: 0.6 }]}>
-            <T bold style={{ flex: 1, fontSize: 12, color: '#8a4a2a' }}>{next.title}</T>
-            <T bold style={{ fontSize: 11, color: '#d8344a' }}>NEW ›</T>
-          </Pressable>
-        ) : (
-          <T style={{ fontSize: 11, color: colors.muted }}>다음 이야기: {next.hint}</T>
-        ))}
-      </View>
-      <View style={styles.box}>
-        <T bold style={{ fontSize: 12, color: '#a0603a' }}>섬 이야기</T>
-        {g.talesOpen.length === 0 && <T style={{ fontSize: 11, color: colors.muted }}>다른 섬으로 다리를 놓으면 이웃들이 찾아와요.</T>}
-        {g.talesOpen.map((t) => {
-          const fin = done.includes(t.id)
-          const ready = !fin && t.needs.every((x) => g.needHave(x) >= x.n)
-          return (
-            <Pressable key={t.id} onPress={() => setView({ kind: 'tale', id: t.id })} accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
-              <T style={{ flex: 1, fontSize: 12, color: fin ? colors.muted : colors.text }}>{t.title}</T>
-              <T bold style={{ fontSize: 11, color: fin ? colors.muted : ready ? '#4f8a2a' : '#a0603a' }}>{fin ? '해결 ✓' : ready ? '건네줄 수 있어요 ›' : '부탁 보기 ›'}</T>
-            </Pressable>
-          )
-        })}
-      </View>
-      {g.extras.castle.open && (
-        <View style={{ alignSelf: 'stretch' }}>
-          <YellowButton label="왕국 이야기 보기" onPress={onRoyal} />
+  if (view === 'asks') {
+    return (
+      <Modal maxWidth={420} onClose={() => setView('diary')}>
+        <T bold style={{ fontSize: 17, color: '#5a4024' }}>이웃 부탁</T>
+        <View style={styles.box}>
+          {g.talesOpen.length === 0 && <T style={{ fontSize: 11, color: colors.muted }}>다른 섬으로 다리를 놓으면 이웃들이 찾아와요.</T>}
+          {g.talesOpen.map((t) => {
+            const fin = done.includes(t.id)
+            const ready = !fin && t.needs.every((x) => g.needHave(x) >= x.n)
+            return (
+              <Pressable key={t.id} onPress={() => setView({ tale: t.id })} accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
+                <T style={{ flex: 1, fontSize: 12, color: fin ? colors.muted : colors.text }}>{t.title}</T>
+                <T bold style={{ fontSize: 11, color: fin ? colors.muted : ready ? '#4f8a2a' : '#a0603a' }}>{fin ? '해결 ✓' : ready ? '건네줄 수 있어요 ›' : '부탁 보기 ›'}</T>
+              </Pressable>
+            )
+          })}
         </View>
-      )}
+        <View style={{ alignSelf: 'stretch' }}>
+          <YellowButton label="일기장으로" onPress={() => setView('diary')} />
+        </View>
+      </Modal>
+    )
+  }
+
+  const b = MAIN[page]
+  const isFresh = page === fresh && !written
+  const total = fresh !== null ? fresh + 1 : read
+  const nextHint = fresh === null ? MAIN[read]?.hint : null
+  const dayOf = days[page] ?? (page === fresh ? g.day : null)
+  return (
+    <Modal maxWidth={400} onClose={onClose}>
+      <View style={styles.diary}>
+        <View style={styles.rings}>
+          {[0, 1, 2, 3, 4, 5].map((k) => (
+            <View key={k} style={styles.ring} />
+          ))}
+        </View>
+        <View style={styles.diaryHead}>
+          <T bold style={styles.diaryDate}>{dayOf ? `Day ${dayOf}` : ''} · 날씨: {b.weather}</T>
+          <T bold style={styles.diaryTitle}>제목: {b.title}</T>
+        </View>
+        <Drawing key={`d${page}`} i={page} fresh={isFresh} />
+        <Writing
+          key={`w${page}`}
+          lines={b.diary}
+          fresh={isFresh}
+          onDone={() => {
+            if (page === fresh && !written) {
+              setWritten(true)
+              g.readMain()
+            }
+          }}
+        />
+        {page === fresh && written && <T bold style={{ fontSize: 11, color: '#4f8a2a', textAlign: 'right' }}>참 잘했어요 · {b.gold}G · 다이아 {b.diamonds}개</T>}
+        <View style={styles.pager}>
+          <Pressable disabled={page <= 0} onPress={() => setPage((p) => p - 1)} hitSlop={8} accessibilityRole="button" accessibilityLabel="앞 장">
+            <T bold style={[styles.arrow, page <= 0 && { opacity: 0.25 }]}>◀</T>
+          </Pressable>
+          <T style={{ fontSize: 11, color: colors.muted }}>{page + 1} / {total}</T>
+          <Pressable disabled={page >= total - 1} onPress={() => setPage((p) => p + 1)} hitSlop={8} accessibilityRole="button" accessibilityLabel="다음 장">
+            <T bold style={[styles.arrow, page >= total - 1 && { opacity: 0.25 }]}>▶</T>
+          </Pressable>
+        </View>
+        {nextHint && page === total - 1 && <T style={{ fontSize: 10, color: colors.muted, textAlign: 'center' }}>다음 장은… {nextHint}</T>}
+      </View>
+      <View style={{ alignSelf: 'stretch', flexDirection: 'row', gap: 6 }}>
+        <View style={{ flex: 1 }}>
+          <YellowButton label={`이웃 부탁${asksOpen ? ` (${asksReady ? `${asksReady}개 가능` : asksOpen})` : ''}`} onPress={() => setView('asks')} />
+        </View>
+        {g.extras.castle.open && (
+          <View style={{ flex: 1 }}>
+            <YellowButton label="왕국 이야기" onPress={onRoyal} />
+          </View>
+        )}
+      </View>
     </Modal>
   )
 }
@@ -249,5 +311,16 @@ const styles = StyleSheet.create({
   box: { alignSelf: 'stretch', gap: 4, padding: 6, borderWidth: 2, borderColor: '#e0cca0', backgroundColor: '#fffaf0' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 2 },
   newRow: { backgroundColor: '#fff0d8', paddingHorizontal: 4 },
+  diary: { alignSelf: 'stretch', gap: 6, padding: 10, paddingTop: 14, backgroundColor: '#fffaf0', borderWidth: 2, borderColor: '#e8d4b0' },
+  rings: { position: 'absolute', top: -6, left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between' },
+  ring: { width: 6, height: 12, backgroundColor: '#c8b090', borderWidth: 1, borderColor: '#8a6a4a' },
+  diaryHead: { borderBottomWidth: 2, borderColor: '#f0a0a0', paddingBottom: 4, gap: 2 },
+  diaryDate: { fontSize: 11, color: '#8a6a4a' },
+  diaryTitle: { fontSize: 15, color: '#5a3a2a' },
+  picFrame: { borderWidth: 3, borderColor: '#d8b888', overflow: 'hidden' },
+  paperLines: { gap: 0 },
+  diaryText: { fontSize: 13, lineHeight: 24, color: '#4a3a5a', borderBottomWidth: 1, borderColor: '#d8e4f0', minHeight: 24 },
+  pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16, marginTop: 2 },
+  arrow: { fontSize: 16, color: '#a0603a' },
   me: { backgroundColor: '#eef8e0', borderColor: '#c4dca0' },
 })

@@ -207,7 +207,7 @@ export type Extras = {
   /** 왕국 이야기: 마친 장 수. */
   story: number
   /** 하늘섬 이야기: 마친 섬 소동극 id, 읽은 큰 줄기 장 수. */
-  tales: { done: string[]; main: number }
+  tales: { done: string[]; main: number; /** 그림일기 장마다 써진 날. */ days?: number[] }
   /** 광장 사람 하나의 부탁 (없으면 null). */
   errand: Errand | null
   ranch: RanchState

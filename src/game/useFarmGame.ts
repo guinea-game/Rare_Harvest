@@ -2876,7 +2876,7 @@ export function useFarmGame() {
     if (mainNow === null) return
     const b = MAIN[mainNow]
     grant({ gold: b.gold, diamonds: b.diamonds })
-    setExtras((x) => ({ ...x, tales: { ...x.tales, main: x.tales.main + 1 } }))
+    setExtras((x) => ({ ...x, tales: { ...x.tales, main: x.tales.main + 1, days: [...(x.tales.days ?? []), day] } }))
     addLog({ day, who: '하늘섬 이야기', text: `「${b.title}」를 읽었다. +${b.gold}G · 다이아 ${b.diamonds}개`, kind: 'rare' })
     sfx('reward')
   }

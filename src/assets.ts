@@ -1066,6 +1066,14 @@ export const breeze = {
   /** 핑크 테마 마스코트 몽글이 20×22, 4칸 (서기 · 움츠림 · 뜀 · 착지). */
   mongle: require('../assets/pixel/mongle.png'),
 }
+/** 그림일기 그림 96×60 (tools/pixel-art/diary.py): 하늘섬 이야기 큰 줄기 장마다. */
+export const diaryArt = [
+  require('../assets/pixel/diary_0.png'),
+  require('../assets/pixel/diary_1.png'),
+  require('../assets/pixel/diary_2.png'),
+  require('../assets/pixel/diary_3.png'),
+  require('../assets/pixel/diary_4.png'),
+]
 export const isleFolk = { fisher: require('../assets/pixel/folk_fisher.png'), miner: require('../assets/pixel/folk_miner.png'), foreman: require('../assets/pixel/folk_foreman.png'), marta: require('../assets/pixel/folk_marta.png'), shepherd: require('../assets/pixel/folk_shepherd.png'), otto: require('../assets/pixel/folk_otto.png'), mira: require('../assets/pixel/folk_mira.png'), luca: require('../assets/pixel/folk_luca.png'), lily: require('../assets/pixel/folk_lily.png'), elsa: require('../assets/pixel/folk_elsa.png'), kong: require('../assets/pixel/folk_kong.png'), pipi: require('../assets/pixel/folk_pipi.png'), ahmad: require('../assets/pixel/folk_ahmad.png'), hanna: require('../assets/pixel/folk_hanna.png'), ben: require('../assets/pixel/folk_ben.png') }
 /** 테마 옷을 입은 NPC 그림 (tools/pixel-art/npc_themes.py). name: 원본 파일 이름 (folk_knight · pal_king · castle_guard). */
 export const themedNpc = (name: string, base: number, theme: ThemeId): number => THEMED_NPC[theme]?.[name] ?? base

@@ -262,6 +262,14 @@ export default function GameScreen() {
   const [friend, setFriend] = useState<{ id: PersonId; line: string } | null>(null)
   const [storyOpen, setStoryOpen] = useState(false)
   const [talesOpen, setTalesOpen] = useState(false)
+  // 처음 시작하면 그림일기가 펼쳐진 채로 시작한다 (첫 장이 아직 안 써졌을 때, 이름을 정한 뒤 한 번).
+  const diaryShown = useRef(false)
+  useEffect(() => {
+    if (started && g.extras.profile && g.mainNow === 0 && !diaryShown.current) {
+      diaryShown.current = true
+      setTalesOpen(true)
+    }
+  }, [started, g.extras.profile, g.mainNow])
   /** 출석 창. 출석은 받을 게 있으면 켜자마자 연다 (처음 며칠은 빼고). */
   const [attendOpen, setAttendOpen] = useState(() => g.attendable && g.level >= 3 && g.extras.profile !== null)
   /** 광장 사람의 부탁 창, 들어준 뒤 그 사람이 하는 고맙다는 말. */
