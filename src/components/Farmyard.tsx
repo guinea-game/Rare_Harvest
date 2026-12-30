@@ -15,12 +15,12 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated'
-import { estateOf, isleLook, themeArt, barnImages, boardImage, bridgeImages, dogStrips, farmerWalks, farmerWalksF, loops, type Scene } from '../assets'
+import { LOWER_D, LOWER_TOP, estateOf, farmLower, isleLook, themeArt, barnImages, boardImage, bridgeImages, dogStrips, farmerWalks, farmerWalksF, loops, type Scene } from '../assets'
 import { useIsleLook } from './IsleLook'
 import type { SpriteName } from '../game/data'
 import type { DecoId, DogId, SkinId } from '../game/shop'
 import { GroundLife, SkyLife } from './Ambience'
-import { PX, snap } from '../theme'
+import { BG_W, PX, snap } from '../theme'
 import Backdrop, { backdropFrame } from './Backdrop'
 import { NewsDot } from './Signpost'
 import Sprite, { Icon } from './Sprite'
@@ -423,9 +423,9 @@ const COOPS = CHICKENS.map((c) => ({ x: 240 + (c.from + c.to) / 2 / PX, y: 135 -
 
 
 /** (cx, cy): 밭 한가운데. 배경은 여기에 맞춰 놓이고 남는 가장자리는 잘린다. */
-type Props = { /** 우체통: 왕실 편지가 있는지, 안 읽은 편지 수. */ letterRoyal?: boolean; letterCount?: number; rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 광장으로 가는 오른쪽 다리가 보이는지. */ plaza: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 집을 눌렀을 때 (훈장 진열장). */ onHouse?: () => void; /** 왕궁 작위 단계: 오를수록 집이 큰 집 · 저택 · 대저택으로 바뀐다 (배경 그림 자체가 바뀜). */ rank?: number; /** 우체통을 눌렀을 때 (편지함 창). */ onLetter?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void; /** 농장 테마 (집 · 마당 · 창고 · 게시판 그림). */ theme?: string; /** 밭 크기 (화면 px): 밭 한가운데 위로 up 만큼 올라간 데서 w × h. 사람 · 동물이 밭 위를 걷지 않게. */ field?: { w: number; h: number; up: number } }
+type Props = { /** 우체통: 왕실 편지가 있는지, 안 읽은 편지 수. */ letterRoyal?: boolean; letterCount?: number; rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 광장으로 가는 오른쪽 다리가 보이는지. */ plaza: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 집을 눌렀을 때 (훈장 진열장). */ onHouse?: () => void; /** 왕궁 작위 단계: 오를수록 집이 큰 집 · 저택 · 대저택으로 바뀐다 (배경 그림 자체가 바뀜). */ rank?: number; /** 우체통을 눌렀을 때 (편지함 창). */ onLetter?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void; /** 농장 테마 (집 · 마당 · 창고 · 게시판 그림). */ theme?: string; /** 밭 크기 (화면 px): 밭 한가운데 위로 up 만큼 올라간 데서 w × h. 사람 · 동물이 밭 위를 걷지 않게. */ field?: { w: number; h: number; up: number }; /** 섬 아래쪽 땅 (두 번째 밭, Lv.40) 을 보일지. */ lower?: boolean }
 
-export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, letterRoyal = false, letterCount = 0, onLetter, theme, field }: Props) {
+export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, letterRoyal = false, letterCount = 0, onLetter, theme, field, lower = false }: Props) {
   const tier = estateOf(rank)
   const fw = field?.w ?? 0
   const fh = field?.h ?? 0
@@ -462,13 +462,14 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
       <View style={frame} pointerEvents="none">
         <SkyLife rain={rain} />
         <Image source={isleLook(art.tiers[estateOf(rank)], look).front} onLoad={() => onLoad('front')} contentFit="fill" style={StyleSheet.absoluteFill} />
+        {lower && <Image source={isleLook(farmLower, look).front} contentFit="fill" style={{ position: 'absolute', left: 0, top: LOWER_TOP * PX, width: BG_W, height: (270 + LOWER_D - LOWER_TOP) * PX }} />}
         <Breeze island="farm" scene={scene} rain={rain} />
         {/* 왼쪽은 과수원섬, 오른쪽은 광장섬. 덧댄 하늘까지 뒤집어 가며 이어 붙인다. */}
         {bridge && SPANS.map((k) => <Image key={k} source={bridgeImages[scene]} contentFit="fill" style={[styles.bridge, { left: -k * 47 * PX }, k % 2 === 1 && styles.flip]} />)}
         {plaza && SPANS.map((k) => (
           <Image key={k} source={bridgeImages[scene]} contentFit="fill" style={[styles.bridge, { left: (432 + k * 47) * PX }, k % 2 === 0 && styles.flip]} />
         ))}
-        <GroundLife tier={estateOf(rank)} theme={theme} />
+        <GroundLife tier={estateOf(rank)} theme={theme} fallDy={lower ? LOWER_D : 0} />
       </View>
       <Barn scene={scene} source={art.barn[scene]} style={[barn, barnDown && { transform: [{ translateY: 2 }] }]} />
       <Board crops={boardCrops} source={art.board} style={[board, boardDown && { transform: [{ translateY: 2 }] }]} />

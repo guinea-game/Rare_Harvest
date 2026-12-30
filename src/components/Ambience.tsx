@@ -274,13 +274,13 @@ const CHIMNEYS: Record<string, [number, number][][]> = {
 }
 
 /** 섬 위: 굴뚝 연기, 폭포. 나비는 밭보다 위에 따로 그린다 (GameScreen). tier: 집 단계 (estateOf). */
-export function GroundLife({ tier = 0, theme }: { tier?: number; theme?: string }) {
+export function GroundLife({ tier = 0, theme, fallDy = 0 }: { tier?: number; theme?: string; /** 섬이 아래로 넓어졌으면 폭포가 이만큼 아래 절벽으로 (설계 px). */ fallDy?: number }) {
   return (
     <View style={{ position: 'absolute' }}>
       {(CHIMNEYS[theme ?? 'west'] ?? CHIMNEYS.west)[tier].map(([x, y], i) => (
         <PixelStrip key={i} {...loops.smoke} loop phase={i * 0.4} style={{ position: 'absolute', left: (x - 8) * PX, top: (y - 38) * PX }} />
       ))}
-      <PixelStrip {...loops.waterfall} loop style={{ position: 'absolute', left: 73 * PX, top: 197 * PX }} />
+      <PixelStrip {...loops.waterfall} loop style={{ position: 'absolute', left: 73 * PX, top: (197 + fallDy) * PX }} />
     </View>
   )
 }

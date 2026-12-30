@@ -29,9 +29,9 @@ import { ALL_GRADES, CROPS, PRODUCE, gradeId, isHidden, isQuick, isSeasonal, typ
 /* ---------- 제철 ---------- */
 
 export const SEASON_CROPS: Record<string, CropId[]> = {
-  봄: ['potato', 'strawberry'],
-  여름: ['tomato', 'corn', 'eggplant', 'watermelon', 'melon'],
-  가을: ['pumpkin', 'sweetpotato', 'grape'],
+  봄: ['potato', 'strawberry', 'ginseng'],
+  여름: ['tomato', 'corn', 'eggplant', 'watermelon', 'melon', 'chili', 'pineapple', 'dragonfruit'],
+  가을: ['pumpkin', 'sweetpotato', 'grape', 'saffron'],
   겨울: ['turnip', 'carrot', 'wheat'],
 }
 /** 제철 작물은 고급 이상이 나올 확률이 이만큼 곱해진다. 제철이 아니어도 손해는 없다. */
@@ -231,6 +231,8 @@ export type Extras = {
   boostUntil?: number
   /** 기력이 떨어져 충전 창을 자동으로 띄운 실제 날짜 (YYYY-MM-DD): 하루 한 번만. */
   tiredDate?: string
+  /** 두 번째 밭 땅을 다이아로 열었는지 (칸은 따로 골드로 하나씩 일군다). */
+  field2?: boolean
   /** 오늘의 특별한 날씨 (없으면 맑음이나 그냥 비). */
   weather: Special | null
   /** 화면 고정: 켜면 섬을 끌거나 확대 · 축소하지 않는다. */

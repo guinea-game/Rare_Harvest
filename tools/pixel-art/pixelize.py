@@ -189,7 +189,7 @@ def save(g, path, scale=SCALE):
 
 # ---------- 신화 · 천계 · 태초 · 히든(럭키 · 인연): 18px 로 다시 찍은 작물 + 24px 등급 장식 ----------
 
-CROPS = ['potato', 'wheat', 'turnip', 'carrot', 'pumpkin', 'strawberry', 'corn', 'tomato', 'eggplant', 'sweetpotato', 'watermelon', 'grape', 'melon', 'cherry', 'peach', 'apple', 'mandarin', 'apricot', 'plum', 'pear', 'persimmon', 'lemon', 'carp', 'trout', 'salmon', 'smelt', 'merfish', 'seadrake', 'goldfish', 'catfish', 'eel', 'puffer', 'seahorse', 'jellyfish', 'octopus', 'ray', 'angler', 'sunfish', 'shark', 'mermaid', 'milk', 'wool', 'goatmilk', 'mane', 'feather']
+CROPS = ['potato', 'wheat', 'turnip', 'carrot', 'pumpkin', 'strawberry', 'corn', 'tomato', 'eggplant', 'sweetpotato', 'watermelon', 'grape', 'melon', 'ginseng', 'chili', 'pineapple', 'dragonfruit', 'saffron', 'cherry', 'peach', 'apple', 'mandarin', 'apricot', 'plum', 'pear', 'persimmon', 'lemon', 'carp', 'trout', 'salmon', 'smelt', 'merfish', 'seadrake', 'goldfish', 'catfish', 'eel', 'puffer', 'seahorse', 'jellyfish', 'octopus', 'ray', 'angler', 'sunfish', 'shark', 'mermaid', 'milk', 'wool', 'goatmilk', 'mane', 'feather']
 
 
 def ring(g, r0, r1, pick, cy=12):

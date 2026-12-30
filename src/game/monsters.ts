@@ -17,30 +17,61 @@ export const monsterOn = (island: Island) => MONSTER_IDS.find((m) => MONSTERS[m]
 export const TAME_HEARTS = 3
 /** 길들이기 전, 그 섬에 아침마다 나타날 확률. */
 export const APPEAR_CHANCE = 0.3
-/** 레벨(1~5)마다 슬라임이 물 주는 칸. 큰 밭(7×4)이 28칸. */
-export const SLIME_WATER = [6, 12, 20, 24, 28]
-export const MAX_LEVEL = 5
+/** 슬라임이 한 밭에서 하는 물 주기: 마른 칸 n 개에 물, 그중 soak 개는 이틀치 물 (밤을 한 번 더 지나도 촉촉). */
+export type SlimeWork = { n: number; soak: number }
+/** 한 밭의 단계: 6 → 12 → 20 → 28칸, 그다음 이틀치 칸이 7칸씩 늘어 28칸까지. */
+const TRACK: SlimeWork[] = [
+  { n: 6, soak: 0 },
+  { n: 12, soak: 0 },
+  { n: 20, soak: 0 },
+  { n: 28, soak: 0 },
+  { n: 28, soak: 7 },
+  { n: 28, soak: 14 },
+  { n: 28, soak: 21 },
+  { n: 28, soak: 28 },
+]
+/** 레벨(1~16)마다 [첫 번째 밭, 두 번째 밭]. Lv.1~8 은 첫 번째 밭, 그걸 다 마친 Lv.9~16 은 두 번째 밭이 같은 순서로 늘어난다. */
+export const slimeWork = (lv: number): [SlimeWork, SlimeWork | null] => [TRACK[Math.min(lv, TRACK.length) - 1], lv > TRACK.length ? TRACK[lv - TRACK.length - 1] : null]
+export const MAX_LEVEL = TRACK.length * 2
 /** 이 레벨부터 간식을 이틀에 한 번만 먹는다. */
 export const LAZY_SNACK_LEVEL = 3
-/** 다음 레벨로 올리는 값: [Lv.2, Lv.3, Lv.4, Lv.5]. 골드 + 좋아하는 먹이(일반). */
-export const UPGRADES = [
-  { gold: 600, food: 5 },
-  { gold: 2000, food: 12 },
-  { gold: 5000, food: 20 },
-  { gold: 10000, food: 30 },
+/** 이 레벨부터는 두 번째 밭 물 주기 (두 번째 밭 땅을 열어야 올릴 수 있다). */
+export const FIELD2_SLIME_LEVEL = TRACK.length + 1
+/** 다음 레벨로 올리는 값: [Lv.2 … Lv.16]. 골드 + 좋아하는 먹이 (grade: 0 일반 · 1 고급 · 2 최상급). */
+export const UPGRADES: { gold: number; food: number; grade: 0 | 1 | 2 }[] = [
+  { gold: 600, food: 5, grade: 0 },
+  { gold: 2000, food: 12, grade: 0 },
+  { gold: 5000, food: 20, grade: 0 },
+  // 이틀치 물 칸을 늘릴 때는 고급, 두 번째 밭은 최상급.
+  { gold: 7000, food: 10, grade: 1 },
+  { gold: 9000, food: 12, grade: 1 },
+  { gold: 12000, food: 14, grade: 1 },
+  { gold: 15000, food: 16, grade: 1 },
+  { gold: 20000, food: 5, grade: 2 },
+  { gold: 25000, food: 8, grade: 2 },
+  { gold: 30000, food: 10, grade: 2 },
+  { gold: 36000, food: 12, grade: 2 },
+  { gold: 42000, food: 14, grade: 2 },
+  { gold: 50000, food: 16, grade: 2 },
+  { gold: 60000, food: 18, grade: 2 },
+  { gold: 70000, food: 20, grade: 2 },
 ]
 export const levelOf = (m: Monster) => m.level ?? 1
 export const isOn = (m: Monster) => m.on !== false
 /** 오늘 아침 간식을 먹어야 하는지: Lv.3 부터는 이틀에 한 번. */
 export const needsSnack = (m: Monster, day: number) => levelOf(m) < LAZY_SNACK_LEVEL || day - m.fed >= 2
 
+const phrase = (w: SlimeWork) => (w.soak ? `${w.n}칸에 물을 주고, 그중 ${w.soak}칸은 이틀치로 줘요` : `${w.n}칸에 물을 줘요`)
 /** 레벨마다 하는 일 (창에 보여 줄 말). */
 export const JOBS: Record<MonsterId, string[]> = {
-  slime: ['마른 밭 6칸에 물을 줘요.', '마른 밭 12칸에 물을 줘요.', '마른 밭 20칸에 물을 줘요.', '마른 밭 24칸에 물을 줘요.', '마른 밭 28칸에 물을 줘요.'],
+  slime: Array.from({ length: MAX_LEVEL }, (_, k) => {
+    const [a, b] = slimeWork(k + 1)
+    return b ? `첫 번째 밭 마른 칸 ${phrase(a)}. 두 번째 밭에도 ${phrase(b)}.` : `마른 밭 ${phrase(a)}.`
+  }),
 }
 
 /** wild: 오늘 섬에 나와 있다 (길들이기 전). fed: 마지막으로 간식을 먹은 날 (못 먹었으면 그날 쉰다).
- * level: 1~5 (옛 세이브엔 없다). on: 꺼 두면 일도 안 하고 간식도 안 먹는다. */
+ * level: 1~16 (옛 세이브엔 없다). on: 꺼 두면 일도 안 하고 간식도 안 먹는다. */
 export type Monster = { hearts: number; tamed: boolean; wild: boolean; fed: number; level?: number; on?: boolean; }
 export const emptyMonsters = (): Record<MonsterId, Monster> =>
   Object.fromEntries(MONSTER_IDS.map((id) => [id, { hearts: 0, tamed: false, wild: false, fed: 0 }])) as Record<MonsterId, Monster>

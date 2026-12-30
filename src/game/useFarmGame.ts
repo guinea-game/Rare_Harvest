@@ -39,6 +39,12 @@ import {
   gradeId,
   HIDDEN_TIERS,
   initialPlots,
+  FIELD2_GEMS,
+  field2PlotPrice,
+  nextField2,
+  FIELD2_LEVEL,
+  PLOT_COUNT,
+  TOTAL_PLOTS,
   orderDays,
   rollGrade,
   produceName,
@@ -104,7 +110,7 @@ import {
   type VillageState,
 } from './companions'
 import { MARKET_LEVEL, MARKET_PRICE, SHELF_MAX, payDay, sellDay, workerOf, type MarketState } from './market'
-import { MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, MONSTER_LEVEL, SLIME_WATER, TAME_HEARTS, UPGRADES, isOn, levelOf, needsSnack, type MonsterId } from './monsters'
+import { FIELD2_SLIME_LEVEL, MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, MONSTER_LEVEL, TAME_HEARTS, UPGRADES, slimeWork, isOn, levelOf, needsSnack, type MonsterId } from './monsters'
 import { RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
@@ -223,9 +229,11 @@ export function useFarmGame() {
   const [plots, setPlots] = useState<Plot[]>(() => save?.plots ?? initialPlots())
   const [xp, setXp] = useState(save?.xp ?? 0)
   /** 열린 밭 칸 번호. 같은 단계 안에서는 어느 칸부터 사도 된다. */
-  const [opened, setOpened] = useState<number[]>(save?.opened ?? startOpened)
+  const [ownOpened, setOpened] = useState<number[]>(save?.opened ?? startOpened)
   /** 개간 확인 창을 띄운 칸 번호 (없으면 null). */
   const [expandAsk, setExpandAsk] = useState<number | null>(null)
+  /** 두 번째 밭: 땅을 다이아로 열지 묻는 창 (true), 칸 하나를 골드로 일굴지 묻는 창 (칸 번호). */
+  const [field2Ask, setField2Ask] = useState<true | number | null>(null)
   /** 황폐한 땅을 한 번이라도 겪으면 툴바에 비료가 생긴다. */
   const [fertilizerUnlocked, setFertilizerUnlocked] = useState(save?.fertilizerUnlocked ?? false)
   /** 돌·뿌리를 치우다 캔 다이아몬드 (아직 쓰임새 없음, 창고에 보관). */
@@ -253,7 +261,7 @@ export function useFarmGame() {
   if (PRODUCE_IDS.some((k) => !inventory[k])) setInventory({ ...emptyInventory(), ...inventory })
   const [found, setFound] = useState<Record<RareId, number>>(save?.found ?? emptyFound)
   // 도감 항목이 새로 생기면 (켜 둔 채로 코드가 바뀐 경우) 빠진 칸을 0으로 채운다.
-  if (found.crown_melon === undefined) setFound({ ...emptyFound(), ...found })
+  if (found.golden_saffron === undefined) setFound({ ...emptyFound(), ...found })
   const [harvests, setHarvests] = useState(save?.harvests ?? 0)
   /** 출석에 쓰는 실제 날짜. 켤 때, 다시 열 때 (refreshToday) 바뀐다. */
   const [today, setToday] = useState(todayKey)
@@ -300,8 +308,8 @@ export function useFarmGame() {
 
   /* ---------- 자동 저장 ---------- */
   const snapshot = useMemo<SaveData>(
-    () => ({ plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots, manaMushrooms, extras }),
-    [plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots, manaMushrooms, extras],
+    () => ({ plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, opened: ownOpened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots, manaMushrooms, extras }),
+    [plots, tool, day, stamina, gold, fame, rain, inventory, found, harvests, log, xp, unlocked, unlockStage, ownOpened, fertilizerUnlocked, diamonds, npcs, orders, unseen, dragSlots, manaMushrooms, extras],
   )
   const latest = useRef(snapshot)
 
@@ -354,7 +362,12 @@ export function useFarmGame() {
   /** 레벨이 닿았는데 아직 고르지 않은 해금 단계 (발견 창이 먼저). */
   const nextUnlock = unlockAt(unlocked)
   const pendingUnlock = nextUnlock && level >= nextUnlock.level ? nextUnlock : null
+  const opened = ownOpened
+  // 두 번째 밭 칸은 땅을 연 뒤(extras.field2)에만 열려 있을 수 있다. 예전 코드가 미리 열어 둔 칸은 다시 잠근다.
+  if (!extras.field2 && ownOpened.some((i) => i >= PLOT_COUNT)) setOpened(ownOpened.filter((i) => i < PLOT_COUNT))
   const expansion = nextExpansion(opened)
+  // 밭 칸 수가 늘었으면 (켜 둔 채로 코드가 바뀐 경우 포함) 빈 칸을 이어 붙인다.
+  if (plots.length < TOTAL_PLOTS) setPlots([...plots, ...initialPlots().slice(plots.length)])
   const readyCount = useMemo(() => plots.filter((p) => p.crop && p.growth >= CROPS[p.crop].days).length, [plots])
 
   /* ---------- 동작 ---------- */
@@ -656,10 +669,42 @@ export function useFarmGame() {
 
   /** 잠긴 밭을 눌렀을 때: 바로 다음 칸이면 개간 창, 아니면 안내. */
   const tapLocked = (idx: number) => {
+    if (idx >= PLOT_COUNT) {
+      if (level < FIELD2_LEVEL) return flash(`Lv.${FIELD2_LEVEL}부터 열 수 있어요.`)
+      if (!extras.field2) return setField2Ask(true)
+      if (!nextField2(opened).includes(idx)) return flash('앞쪽 밭부터 차례로 개간할 수 있어요.')
+      return setField2Ask(idx)
+    }
     if (!expansion) return
     if (!expansion.plots.includes(idx)) return flash('앞쪽 밭부터 차례로 개간할 수 있어요.')
     if (level < expansion.level) return flash(`Lv.${expansion.level}부터 개간할 수 있어요. (칸당 ${expansion.price}G)`)
     setExpandAsk(idx)
+  }
+
+  /** 두 번째 밭에서 이미 일군 칸 수 · 다음 칸 값. */
+  const field2Count = opened.filter((i) => i >= PLOT_COUNT).length
+  const field2Price = field2PlotPrice(field2Count)
+  /** 두 번째 밭 땅을 다이아로 연다 (칸은 아직 잠겨 있다). */
+  const openField2 = () => {
+    setField2Ask(null)
+    if (level < FIELD2_LEVEL || extras.field2) return
+    if (diamonds < FIELD2_GEMS) return flash(`다이아몬드가 부족해요. (${FIELD2_GEMS}개 필요)`)
+    setDiamonds((d) => d - FIELD2_GEMS)
+    setExtras((x) => ({ ...x, field2: true }))
+    sfx('levelup')
+    flash('두 번째 밭 땅이 열렸어요! 칸마다 골드로 일굴 수 있어요.')
+    addLog({ day, who: '농사 일지', text: `다이아몬드 ${FIELD2_GEMS}개로 섬 아래쪽 두 번째 밭 땅을 열었다.`, kind: 'system' })
+  }
+  /** 두 번째 밭 칸 하나를 골드로 일군다. */
+  const buyField2Plot = () => {
+    const idx = field2Ask
+    setField2Ask(null)
+    if (typeof idx !== 'number' || !extras.field2 || !nextField2(opened).includes(idx)) return
+    if (gold < field2Price) return flash(`골드가 부족합니다. (${field2Price.toLocaleString()}G 필요)`)
+    setGold((g) => g - field2Price)
+    setOpened((o) => (o.includes(idx) ? o : [...o, idx]))
+    sfx('coin')
+    float(idx, '새 밭!', 'till')
   }
 
   /** 확인 창에서 고른 한 칸만 산다. */
@@ -1033,9 +1078,10 @@ export function useFarmGame() {
     const field = plots.map((x) => {
       if (!x.crop) return x
       const c = CROPS[x.crop]
-      if (x.growth >= c.days || !x.watered) return { ...x, watered: tomorrowRain, sip: undefined }
+      if (x.growth >= c.days || !x.watered) return { ...x, watered: tomorrowRain, sip: undefined, soak: undefined }
       const growth = Math.min(c.days, x.growth + step)
-      return { ...x, growth, watered: tomorrowRain || Math.random() < keep, sip: undefined }
+      // 이틀치 물(soak)은 하룻밤 더 촉촉하다.
+      return { ...x, growth, watered: tomorrowRain || Boolean(x.soak) || Math.random() < keep, sip: undefined, soak: undefined }
     })
     // 쫓지 않은 까마귀는 밤사이 작물 하나를 물어 간다.
     const { event } = extras
@@ -1058,14 +1104,19 @@ export function useFarmGame() {
     }
     // 꼬마 슬라임: 마른 밭에 물을 준다.
     if (works.slime) {
-      let n = SLIME_WATER[lv('slime')]
-      for (let i = 0; i < field.length && n > 0; i++) {
-        const x = field[i]
-        if (x.crop && !x.watered && x.growth < CROPS[x.crop].days) {
-          field[i] = { ...x, watered: true }
+      // 밭마다 따로: 마른 칸 n 개에 물, 그중 앞의 soak 개는 이틀치 물.
+      slimeWork(lv('slime')).forEach((w, f) => {
+        if (!w || (f === 1 && !extras.field2)) return
+        let n = w.n
+        let soak = w.soak
+        for (let i = f * PLOT_COUNT; i < (f + 1) * PLOT_COUNT && i < field.length && n > 0; i++) {
+          const x = field[i]
+          if (!(x.crop && !x.watered && x.growth < CROPS[x.crop].days)) continue
+          field[i] = { ...x, watered: true, ...(soak > 0 && { soak: true }) }
           n--
+          soak--
         }
-      }
+      })
     }
     setPlots(field)
     setExtras((x) => ({ ...x, weather: sky.special }))
@@ -1922,13 +1973,18 @@ export function useFarmGame() {
     const lvNow = levelOf(mon)
     if (!mon.tamed || lvNow >= MAX_LEVEL) return false
     const cost = UPGRADES[lvNow - 1]
+    if (lvNow + 1 >= FIELD2_SLIME_LEVEL && !extras.field2) {
+      flash('두 번째 밭 땅을 열어야 올릴 수 있어요.')
+      return false
+    }
     const f = MONSTERS[m].food
-    if ((isOre(f) ? extras.mine.ores[f.slice(4) as OreId] : inventory[f][0]) < cost.food) {
-      flash(`${ingName(f)}(일반)이 ${cost.food}개 있어야 해요.`)
+    const gName = ['일반', '고급', '최상급'][cost.grade]
+    if ((isOre(f) ? (cost.grade ? 0 : extras.mine.ores[f.slice(4) as OreId]) : inventory[f][cost.grade]) < cost.food) {
+      flash(`${ingName(f)}(${gName})이 ${cost.food}개 있어야 해요.`)
       return false
     }
     if (!pay({ gold: cost.gold })) return false
-    spendItems([{ id: f, grade: 0 }], cost.food)
+    spendItems([{ id: f, grade: cost.grade }], cost.food)
     setExtras((x) => ({ ...x, monsters: { ...x.monsters, [m]: { ...x.monsters[m], level: lvNow + 1 } } }))
     addLog({ day, who: MONSTERS[m].name, text: `Lv.${lvNow + 1}이 되었다!`, kind: 'rare' })
     flash(`${MONSTERS[m].name} Lv.${lvNow + 1}! 더 많이 도와줘요.`)
@@ -3029,6 +3085,12 @@ export function useFarmGame() {
     expansion,
     expandAsk,
     setExpandAsk,
+    field2Ask,
+    setField2Ask,
+    openField2,
+    buyField2Plot,
+    field2Price,
+    field2Next: nextField2(opened),
     expand,
     pendingUnlock,
     nextUnlock,

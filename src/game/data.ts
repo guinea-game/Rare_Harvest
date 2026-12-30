@@ -22,6 +22,12 @@ export type CropId =
   | 'grape'
   /** 출석 21일째에만 받는 씨앗으로 기르는 작물 (상점 · 해금 없음). */
   | 'melon'
+  /** Lv.40~80 에 받는 작물. */
+  | 'ginseng'
+  | 'chili'
+  | 'pineapple'
+  | 'dragonfruit'
+  | 'saffron'
 /** 거두는 모든 것: 밭작물, 과수원 과일, 어장 물고기, 목장 산물. 등급 · 창고 · 도감 · 의뢰가 똑같이 다룬다. */
 export type ProduceId = CropId | FruitId | FishId | GoodId
 export type Tool = 'hoe' | 'water' | 'fertilizer' | 'sickle' | CropId
@@ -85,6 +91,26 @@ export type RareId =
   | 'melon_top'
   | 'moonlight_melon'
   | 'crown_melon'
+  | 'ginseng_ripe'
+  | 'ginseng_top'
+  | 'wild_ginseng'
+  | 'millennium_ginseng'
+  | 'chili_ripe'
+  | 'chili_top'
+  | 'flame_chili'
+  | 'dragon_chili'
+  | 'pineapple_ripe'
+  | 'pineapple_top'
+  | 'star_pineapple'
+  | 'sun_pineapple'
+  | 'dragonfruit_ripe'
+  | 'dragonfruit_top'
+  | 'azure_dragonfruit'
+  | 'golden_dragonfruit'
+  | 'saffron_ripe'
+  | 'saffron_top'
+  | 'frost_saffron'
+  | 'golden_saffron'
   | 'cherry_ripe'
   | 'cherry_top'
   | 'sakura_cherry'
@@ -258,6 +284,8 @@ export type Plot = {
   crop: CropId | null
   growth: number
   watered: boolean
+  /** 슬라임이 준 이틀치 물: 밤을 한 번 더 지나도 촉촉하다. */
+  soak?: boolean
   harvested?: boolean
   /** 이 칸에서 수확한 횟수 (방해물·황폐화 주기 계산용). */
   cycles?: number
@@ -433,6 +461,56 @@ export const CROPS: Record<
     rare: 'moonlight_melon',
     legend: 'crown_melon',
   },
+  ginseng: {
+    name: '인삼',
+    days: 6,
+    color: '#ecd096',
+    price: 70,
+    ripe: 'ginseng_ripe',
+    top: 'ginseng_top',
+    rare: 'wild_ginseng',
+    legend: 'millennium_ginseng',
+  },
+  chili: {
+    name: '고추',
+    days: 5,
+    color: '#ea4a36',
+    price: 80,
+    ripe: 'chili_ripe',
+    top: 'chili_top',
+    rare: 'flame_chili',
+    legend: 'dragon_chili',
+  },
+  pineapple: {
+    name: '파인애플',
+    days: 7,
+    color: '#f4c444',
+    price: 110,
+    ripe: 'pineapple_ripe',
+    top: 'pineapple_top',
+    rare: 'star_pineapple',
+    legend: 'sun_pineapple',
+  },
+  dragonfruit: {
+    name: '용과',
+    days: 8,
+    color: '#f0508e',
+    price: 130,
+    ripe: 'dragonfruit_ripe',
+    top: 'dragonfruit_top',
+    rare: 'azure_dragonfruit',
+    legend: 'golden_dragonfruit',
+  },
+  saffron: {
+    name: '사프란',
+    days: 9,
+    color: '#b48ae8',
+    price: 160,
+    ripe: 'saffron_ripe',
+    top: 'saffron_top',
+    rare: 'frost_saffron',
+    legend: 'golden_saffron',
+  },
 }
 
 export const CROP_IDS = Object.keys(CROPS) as CropId[]
@@ -496,6 +574,11 @@ export const UNLOCKS: { level: number; options: CropId[] }[] = [
   { level: 25, options: ['sweetpotato'] },
   { level: 30, options: ['watermelon'] },
   { level: 35, options: ['grape'] },
+  { level: 40, options: ['ginseng'] },
+  { level: 50, options: ['chili'] },
+  { level: 60, options: ['pineapple'] },
+  { level: 70, options: ['dragonfruit'] },
+  { level: 80, options: ['saffron'] },
 ]
 
 export const START_CROPS: CropId[] = ['potato']
@@ -503,6 +586,25 @@ export const START_CROPS: CropId[] = ['potato']
 /* ---------- 밭 개간 ---------- */
 
 export const PLOT_COUNT = 28
+/** 두 번째 밭: 이 레벨에 섬 아래쪽 땅과 잠긴 28칸(7×4)이 생긴다. 다이아로 땅을 연 뒤, 칸은 골드로 하나씩 일군다. 칸 번호는 28~55.
+ * 나중에 28칸 밭 네 개까지 늘릴 생각이라 칸 번호는 밭마다 28개씩 이어 붙인다. */
+export const FIELD2_LEVEL = 100
+export const FIELD2_GEMS = 100
+/** 두 번째 밭 개간: 첫 번째 밭처럼 앞에서부터 2칸씩 한 단계로 열리고, 칸은 하나씩 산다. n: 이미 일군 칸 수. */
+export const field2PlotPrice = (n: number) => 3000 + 500 * Math.floor(n / EXPAND_STEP)
+/** 지금 살 수 있는 두 번째 밭 칸들 (아직 잠긴 단계의 칸, 최대 2칸). */
+export function nextField2(opened: number[]) {
+  for (let t = 0; t < PLOT_COUNT / EXPAND_STEP; t++) {
+    const plots = [0, 1].map((k) => PLOT_COUNT + t * EXPAND_STEP + k).filter((i) => !opened.includes(i))
+    if (plots.length) return plots
+  }
+  return []
+}
+export const FIELD_COUNT = 2
+export const TOTAL_PLOTS = PLOT_COUNT * FIELD_COUNT
+/** 몇 번째 밭의 칸인지 (0부터). */
+export const fieldIndex = (i: number) => Math.floor(i / PLOT_COUNT)
+export const field2Plots = () => Array.from({ length: PLOT_COUNT }, (_, i) => PLOT_COUNT + i)
 /** 이 레벨부터 밭이 5×3 에서 7×4 로 넓어진다. 16번째 칸을 개간할 수 있는 레벨과 같다. */
 export const WIDE_FIELD_LEVEL = 12
 /** 처음 열린 밭 (윗줄 왼쪽 5칸, 인덱스 0~4). */
@@ -1328,6 +1430,166 @@ const BASE_RARES: Record<Exclude<RareId, HighRareId | SeasonFruitId>, RareInfo> 
     desc: '꼭지에 작은 왕관이 돋은 멜론. 한 해 동안 매일 찾아온 농부에게만 열린다는 이야기가 있다.',
     from: '멜론 수확 (전설)',
   },
+  ginseng_ripe: {
+    name: '잘여문 인삼',
+    grade: 1,
+    fame: 4,
+    color: '#e0c080',
+    desc: '잔뿌리가 고르게 뻗었다. 흙 냄새 사이로 쌉싸름한 향이 올라온다.',
+    from: '인삼 수확 (고급)',
+  },
+  ginseng_top: {
+    name: '육년근 인삼',
+    grade: 2,
+    fame: 10,
+    color: '#f6c870',
+    desc: '여섯 해를 기다린 듯 굵고 단단하다. 약방 할머니가 두 손으로 받는다.',
+    from: '인삼 수확 (최상급)',
+  },
+  wild_ginseng: {
+    name: '산삼',
+    grade: 3,
+    fame: 33,
+    color: '#cfe4a8',
+    desc: '밭에서 났는데도 산 냄새가 난다. 잔뿌리 끝에 이끼가 맺혀 있다.',
+    from: '인삼 수확',
+  },
+  millennium_ginseng: {
+    name: '천년 산삼',
+    grade: 4,
+    fame: 74,
+    color: '#ffd84a',
+    desc: '뿌리마다 금빛이 돈다. 캐는 날 밤 꿈에 하얀 사슴이 나왔다는 이야기가 있다.',
+    from: '인삼 수확 (전설)',
+  },
+  chili_ripe: {
+    name: '잘익은 고추',
+    grade: 1,
+    fame: 5,
+    color: '#d8322a',
+    desc: '끝까지 빨갛게 물들었다. 한 입만 깨물어도 땀이 난다.',
+    from: '고추 수확 (고급)',
+  },
+  chili_top: {
+    name: '태양초',
+    grade: 2,
+    fame: 12,
+    color: '#c0201e',
+    desc: '햇볕에 바짝 말린 듯 윤이 난다. 장 담그는 집마다 찾는 고추.',
+    from: '고추 수확 (최상급)',
+  },
+  flame_chili: {
+    name: '불꽃 고추',
+    grade: 3,
+    fame: 36,
+    color: '#ff7a2a',
+    desc: '꼭지에서 작은 불꽃이 일렁인다. 겨울에 주머니에 넣으면 손이 따뜻하다.',
+    from: '고추 수확',
+  },
+  dragon_chili: {
+    name: '용의 고추',
+    grade: 4,
+    fame: 78,
+    color: '#8a1424',
+    desc: '검붉은 껍질에 금빛 비늘무늬가 돋았다. 용도 울고 간다는 매운맛.',
+    from: '고추 수확 (전설)',
+  },
+  pineapple_ripe: {
+    name: '잘익은 파인애플',
+    grade: 1,
+    fame: 5,
+    color: '#f0b02e',
+    desc: '눈마다 노랗게 익었다. 잎을 당기면 쏙 빠진다.',
+    from: '파인애플 수확 (고급)',
+  },
+  pineapple_top: {
+    name: '골드 파인애플',
+    grade: 2,
+    fame: 12,
+    color: '#ffd84a',
+    desc: '껍질까지 금빛으로 익었다. 자르면 단물이 접시에 고인다.',
+    from: '파인애플 수확 (최상급)',
+  },
+  star_pineapple: {
+    name: '별빛 파인애플',
+    grade: 3,
+    fame: 36,
+    color: '#cfe0ff',
+    desc: '밤이면 껍질 눈마다 별이 하나씩 켜진다.',
+    from: '파인애플 수확',
+  },
+  sun_pineapple: {
+    name: '태양 파인애플',
+    grade: 4,
+    fame: 78,
+    color: '#ffcf2a',
+    desc: '둘레로 햇살이 뻗는다. 비 오는 날에도 밭이 환하다.',
+    from: '파인애플 수확 (전설)',
+  },
+  dragonfruit_ripe: {
+    name: '잘익은 용과',
+    grade: 1,
+    fame: 6,
+    color: '#e03a7e',
+    desc: '비늘 끝까지 초록이 또렷하다. 속은 하얗고 까만 씨가 콕콕 박혔다.',
+    from: '용과 수확 (고급)',
+  },
+  dragonfruit_top: {
+    name: '노란 용과',
+    grade: 2,
+    fame: 14,
+    color: '#ffd84a',
+    desc: '노랗게 익은 귀한 용과. 꿀처럼 달아 금방 동난다.',
+    from: '용과 수확 (최상급)',
+  },
+  azure_dragonfruit: {
+    name: '청룡 용과',
+    grade: 3,
+    fame: 39,
+    color: '#4ab8d8',
+    desc: '푸른 껍질에 서늘한 기운이 감돈다. 한여름에도 차갑다.',
+    from: '용과 수확',
+  },
+  golden_dragonfruit: {
+    name: '황룡 용과',
+    grade: 4,
+    fame: 82,
+    color: '#ffc82a',
+    desc: '비늘마다 금빛이 타오른다. 왕궁 잔칫상에만 오른다는 열매.',
+    from: '용과 수확 (전설)',
+  },
+  saffron_ripe: {
+    name: '잘핀 사프란',
+    grade: 1,
+    fame: 7,
+    color: '#a070e0',
+    desc: '꽃잎이 활짝 열렸다. 붉은 암술 세 가닥이 곧게 섰다.',
+    from: '사프란 수확 (고급)',
+  },
+  saffron_top: {
+    name: '진홍 사프란',
+    grade: 2,
+    fame: 16,
+    color: '#c89cf4',
+    desc: '암술이 유난히 붉고 길다. 한 꼬집에 금화 한 닢이라는 향신료.',
+    from: '사프란 수확 (최상급)',
+  },
+  frost_saffron: {
+    name: '서리 사프란',
+    grade: 3,
+    fame: 42,
+    color: '#e8f4ff',
+    desc: '첫서리를 맞고도 피어났다. 꽃잎이 눈처럼 하얗다.',
+    from: '사프란 수확',
+  },
+  golden_saffron: {
+    name: '황금 사프란',
+    grade: 4,
+    fame: 86,
+    color: '#ffd84a',
+    desc: '꽃잎까지 금빛으로 핀 사프란. 향이 밭 전체에 퍼진다.',
+    from: '사프란 수확 (전설)',
+  },
   millennium_grape: {
     name: '천년 포도',
     grade: 4,
@@ -1568,6 +1830,11 @@ export const TOOLS: { id: Tool; label: string; cost: number }[] = [
   { id: 'watermelon', label: '수박 씨앗', cost: 2 },
   { id: 'grape', label: '포도 씨앗', cost: 2 },
   { id: 'melon', label: '멜론 씨앗', cost: 2 },
+  { id: 'ginseng', label: '인삼 씨앗', cost: 2 },
+  { id: 'chili', label: '고추 씨앗', cost: 2 },
+  { id: 'pineapple', label: '파인애플 씨앗', cost: 2 },
+  { id: 'dragonfruit', label: '용과 씨앗', cost: 2 },
+  { id: 'saffron', label: '사프란 씨앗', cost: 2 },
   { id: 'water', label: '물뿌리개', cost: 2 },
   { id: 'fertilizer', label: '비료', cost: 3 },
   { id: 'sickle', label: '낫', cost: 3 },
@@ -1579,7 +1846,7 @@ export const SEASONS = ['봄', '여름', '가을', '겨울']
 export const empty = (): Plot => ({ tilled: false, crop: null, growth: 0, watered: false })
 
 export function initialPlots(): Plot[] {
-  return Array.from({ length: PLOT_COUNT }, empty)
+  return Array.from({ length: TOTAL_PLOTS }, empty)
 }
 
 export function tierIndex(fame: number) {

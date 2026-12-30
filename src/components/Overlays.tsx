@@ -13,9 +13,9 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated'
-import type { Island, Scene } from '../assets'
+import { LOWER_D, LOWER_TOP, type Island, type Scene } from '../assets'
 import { CROPS, GRADES, RARES, spotLevel, type CropId, type Grade, type RareId, type SpriteName } from '../game/data'
-import { BG_H, CASTLE_UP, colors } from '../theme'
+import { BG_H, BG_W, CASTLE_UP, PX, colors } from '../theme'
 import type { usePan } from '../usePan'
 import Backdrop, { backdropFrame } from './Backdrop'
 import Dim from './Dim'
@@ -329,6 +329,30 @@ export function UnlockModal({ level, options, onChoose }: { level: number; optio
 }
 
 /** 밭 개간 확인 창. */
+/** 두 번째 밭 28칸을 다이아로 한꺼번에 열지 묻는 창. */
+export function Field2Modal({ price, diamonds, onConfirm, onClose }: { price: number; diamonds: number; onConfirm: () => void; onClose: () => void }) {
+  const enough = diamonds >= price
+  return (
+    <Dim style={styles.discoveryBg} onClose={onClose}>
+      <PopIn style={[styles.card, { maxWidth: 320 }]}>
+        <View accessibilityViewIsModal>
+          <Trim corner={2} lip={4} style={[styles.cardInner, { flexDirection: 'column', alignItems: 'center', gap: 10 }]}>
+          <T style={styles.kicker}>두 번째 밭</T>
+          <T bold style={{ fontSize: 17, color: '#5a4024' }}>섬 아래쪽 밭 땅을 열까요?</T>
+          <T style={{ fontSize: 12, color: colors.muted }}>연 뒤에는 칸마다 골드로 일궈요.</T>
+          <T style={{ fontSize: 13, color: '#6b5a3e' }}>
+            다이아몬드 {price}개 · 보유 {diamonds}개
+          </T>
+          <View style={{ alignSelf: 'stretch' }}>
+            <YellowButton label={enough ? `다이아 ${price}개로 열기` : '다이아몬드가 부족해요'} onPress={enough ? onConfirm : onClose} />
+          </View>
+          </Trim>
+        </View>
+      </PopIn>
+    </Dim>
+  )
+}
+
 export function ExpandModal({
   price,
   gold,
@@ -416,7 +440,7 @@ const TIPS = [
 ]
 
 /** 하루가 바뀔 때 화면이 잠깐 밤하늘로 덮였다 돌아오는 전환 연출. bgActive 동안 화면을 덮고, show 동안만 달/글자/로딩바를 보여준다. */
-export function NightTransition({ bgActive, show, day, rain, scene, island, night, pan, cx, cy, open }: { scene: Scene; island: Island; /** 새로 놓은 다리. */ open?: { left?: boolean; right?: boolean }; /** 지금 있는 섬의 밤 그림. */ night: number; /** 섬을 옮기고 확대한 만큼. */ pan: ReturnType<typeof usePan>['style']; bgActive: boolean; show: boolean; day: number; rain: boolean; cx: number; cy: number }) {
+export function NightTransition({ bgActive, show, day, rain, scene, island, night, lower, pan, cx, cy, open }: { /** 농장 섬 아래쪽 땅의 밤 그림 (두 번째 밭). */ lower?: number; scene: Scene; island: Island; /** 새로 놓은 다리. */ open?: { left?: boolean; right?: boolean }; /** 지금 있는 섬의 밤 그림. */ night: number; /** 섬을 옮기고 확대한 만큼. */ pan: ReturnType<typeof usePan>['style']; bgActive: boolean; show: boolean; day: number; rain: boolean; cx: number; cy: number }) {
   const reduce = useReducedMotion()
   const bg = useSharedValue(bgActive ? 1 : 0)
   useEffect(() => {
@@ -464,6 +488,7 @@ export function NightTransition({ bgActive, show, day, rain, scene, island, nigh
       <Animated.View style={[StyleSheet.absoluteFill, pan]}>
         <Backdrop island={island} scene={scene} night cx={cx} cy={cy} open={open} />
         <Image source={night} contentFit="fill" style={island === 'castle' ? { ...backdropFrame(cx, cy), top: cy - BG_H / 2 - CASTLE_UP, height: BG_H + CASTLE_UP } : backdropFrame(cx, cy)} />
+        {lower !== undefined && <Image source={lower} contentFit="fill" style={{ position: 'absolute', left: cx - BG_W / 2, top: cy - BG_H / 2 + LOWER_TOP * PX, width: BG_W, height: (270 + LOWER_D - LOWER_TOP) * PX }} />}
       </Animated.View>
       {rain && <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(14,18,48,0.35)' }]} />}
       {STARS.map((s, i) => (

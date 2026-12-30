@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
 import { monsterWalks, type Island } from '../assets'
 import { ingName, isOre } from '../game/companions'
-import { JOBS, LAZY_SNACK_LEVEL, MAX_LEVEL, MONSTERS, MONSTER_LEVEL, TAME_HEARTS, UPGRADES, isOn, levelOf, monsterOn, needsSnack, type MonsterId } from '../game/monsters'
+import { FIELD2_SLIME_LEVEL, JOBS, LAZY_SNACK_LEVEL, MAX_LEVEL, MONSTERS, MONSTER_LEVEL, TAME_HEARTS, UPGRADES, isOn, levelOf, monsterOn, needsSnack, type MonsterId } from '../game/monsters'
 import type { OreId } from '../game/mine'
 import type { FarmGame } from '../game/useFarmGame'
 import { PX, colors, snap } from '../theme'
@@ -23,10 +23,11 @@ const W = 16 * PX
 const H = 24 * PX
 const at = (cx: number, cy: number, x: number, y: number) => ({ left: cx + (x - 240) * PX, top: cy + (y - 135) * PX })
 
-const foodHave = (g: FarmGame, m: MonsterId) => {
+const foodHave = (g: FarmGame, m: MonsterId, grade: 0 | 1 | 2 = 0) => {
   const f = MONSTERS[m].food
-  return isOre(f) ? g.extras.mine.ores[f.slice(4) as OreId] : g.inventory[f][0]
+  return isOre(f) ? (grade ? 0 : g.extras.mine.ores[f.slice(4) as OreId]) : g.inventory[f][grade]
 }
+const GRADE_WORD = ['일반', '고급', '최상급']
 
 /** 길들이기 전: 섬 한쪽에서 통통 튀며 기다린다. */
 function Wild({ m, cx, cy, onPress }: { m: MonsterId; cx: number; cy: number; onPress: () => void }) {
@@ -95,6 +96,8 @@ export function TameModal({ g, m, onClose }: { g: FarmGame; m: MonsterId; onClos
   const lv = levelOf(mon)
   const on = isOn(mon)
   const up = lv < MAX_LEVEL ? UPGRADES[lv - 1] : null
+  const upHave = up ? foodHave(g, m, up.grade) : 0
+  const needField2 = lv + 1 >= FIELD2_SLIME_LEVEL && !g.extras.field2
   return (
     <Modal maxWidth={380} onClose={onClose}>
       <View style={{ width: W * 2, height: H * 2, overflow: 'hidden' }}>
@@ -131,9 +134,10 @@ export function TameModal({ g, m, onClose }: { g: FarmGame; m: MonsterId; onClos
         <View style={[styles.up, { alignSelf: 'stretch' }]}>
           <T bold style={{ fontSize: 13, color: '#5a4024' }}>Lv.{lv + 1}로 올리기</T>
           <T style={styles.note}>{JOBS[m][lv]}{lv + 1 === LAZY_SNACK_LEVEL ? ' 간식은 이틀에 한 번만 먹어요.' : ''}</T>
-          <T bold style={{ fontSize: 12, color: g.gold >= up.gold && have >= up.food ? '#4f8a2a' : '#b0452f' }}>
-            {up.gold}G (보유 {g.gold}G) · {ingName(info.food)} {up.food}개 (가진 것 {have})
+          <T bold style={{ fontSize: 12, color: g.gold >= up.gold && upHave >= up.food ? '#4f8a2a' : '#b0452f' }}>
+            {up.gold.toLocaleString()}G (보유 {g.gold.toLocaleString()}G) · {ingName(info.food)}({GRADE_WORD[up.grade]}) {up.food}개 (가진 것 {upHave})
           </T>
+          {needField2 && <T style={styles.note}>두 번째 밭 땅을 열어야 올릴 수 있어요.</T>}
           <YellowButton label="레벨 올리기" onPress={() => g.upgradeMonster(m)} />
         </View>
       )}
