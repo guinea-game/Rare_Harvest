@@ -189,7 +189,7 @@ export type FishShadow = { fish: FishId; grade: Grade }
 export type RodBite = FishShadow & { /** 챔질 여유 (ms) · 물고기 힘 · 감는 힘 (배수) · 물때 좋은 낚시터인지 · 크기 (cm). */ window: number; pull: number; reel: number; hot: boolean; size: number }
 
 /** fresh: 처음 거둔 종류 (도감에 새로 오른 일반 등급) — 빛살과 테두리 글씨로 조금 더 크게. */
-export type Float = { id: number; idx: number; text: string; rare?: boolean; fx?: EffectName; fresh?: boolean; /** 수확: 칸에서 톡 튀어 오르는 작물 그림. */ pluck?: SpriteName; /** 연속 수확 콤보 수. */ combo?: number; /** 바위: 튀는 돌 조각 수. */ shards?: number }
+export type Float = { id: number; idx: number; text: string; rare?: boolean; fx?: EffectName; fresh?: boolean; /** 수확: 칸에서 톡 튀어 오르는 작물 그림. */ pluck?: SpriteName; /** 연속 수확 콤보 수. */ combo?: number; /** 바위: 튀는 돌 조각 수. */ shards?: number; /** 동물을 쓰다듬음: 떠오르는 하트 수. */ hearts?: number }
 
 const START_LOG: LogEntry[] = [
   { id: 2, day: 1, who: '', npc: 'hero', mood: 'cold', text: NPCS.hero.lines.cold[0], kind: 'rumor' },
@@ -413,7 +413,7 @@ export function useFarmGame() {
   const pitch = useRef(1)
   /** 밭일을 연달아 (쓸어서) 하면 소리가 칸마다 조금씩 올라간다. */
   const chain = useRef({ n: 0, at: 0 })
-  const float = (idx: number, text: string, fx?: EffectName, rare?: boolean, fresh?: boolean, more?: Pick<Float, 'pluck' | 'combo' | 'shards'>) => {
+  const float = (idx: number, text: string, fx?: EffectName, rare?: boolean, fresh?: boolean, more?: Pick<Float, 'pluck' | 'combo' | 'shards' | 'hearts'>) => {
     const id = ++uid.current
     const s = fx && FX_SFX[fx]
     if (pitch.current === 1 && (fx === 'till' || fx === 'sow' || fx === 'sprinkle')) {
@@ -1705,7 +1705,7 @@ export function useFarmGame() {
     const [best, ...rest] = grades
     if (best === 0) {
       gainFame(1)
-      float(idx, `+${grades.length} ${label}`, 'harvest')
+      float(idx, `+${grades.length} ${label}`, 'harvest', false, false, idx >= PEN_FLOAT && idx < ROCK_FLOAT ? { pluck: crop as SpriteName } : undefined)
       return haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
     }
     let bonus = 0
@@ -2381,8 +2381,9 @@ export function useFarmGame() {
     if (!p.petted) {
       sfx('pet')
       setRanch({ pens: pens.map((x, i) => (i === slot ? { ...p, petted: true, love: Math.min(LOVE_MAX, p.love + 1) } : x)) })
-      float(PEN_FLOAT + slot, p.love + 1 >= LOVE_MAX ? '♥ 최고예요!' : '♥')
-      return haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
+      float(PEN_FLOAT + slot, p.love + 1 >= LOVE_MAX ? '최고예요!' : '', undefined, false, false, { hearts: p.love + 1 >= LOVE_MAX ? 5 : 3 })
+      haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
+      return later(() => haptic(() => Haptics.selectionAsync()), 140)
     }
     if (!isGrown(p)) return flash(`${penName(p)}${p.fed ? '' : '가 배고파 보여요.'} ${growLeft(p)}일 뒤에 다 자라요.`)
     flash(p.fed ? `${penName(p)}가 배불러요. 내일 아침 산물을 내놓아요.` : `${penName(p)}가 배고파 보여요. 건초를 주세요.`)

@@ -5,7 +5,7 @@ import { Crowd, Fisher, Miners } from './IsleFolk'
 import type { PersonId } from '../game/friends'
 import { Pressable, StyleSheet, TextInput, View } from 'react-native'
 import { Image } from 'expo-image'
-import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
+import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated'
 import { animalWalks, loops, rockStrips, type Scene } from '../assets'
 import { IsleFront } from './IsleLook'
 import { FISHERY_LEVEL, FISHERY_PRICE } from '../game/fishery'
@@ -14,6 +14,7 @@ import { ANIMALS, ANIMAL_IDS, GOODS, GROW_DAYS, HAY_PER_WHEAT, LOVE_MAX, MEATS, 
 import { NAME_MAX } from '../game/shop'
 import { PEN_FLOAT, ROCK_FLOAT, type FarmGame, type Float } from '../game/useFarmGame'
 import { PX, colors, fonts, snap } from '../theme'
+import type { SpriteName } from '../game/data'
 import { SkyLife } from './Ambience'
 import Backdrop, { backdropFrame } from './Backdrop'
 import { IsleBarn, Walker } from './Farmyard'
@@ -228,7 +229,8 @@ function Animal({ pen, index, floats, onPress }: { pen: Pen; index: number; floa
   const hop = useSharedValue(0)
   const got = floats.length
   useEffect(() => {
-    if (got && !reduce) hop.value = withSequence(withTiming(1, { duration: 120, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 160 }))
+    // 눌린 듯 살짝 내려앉았다가 (꾹) 통 튀어 오른다.
+    if (got && !reduce) hop.value = withSequence(withTiming(-0.4, { duration: 60 }), withTiming(1, { duration: 120, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 180, easing: Easing.in(Easing.quad) }))
   }, [got, reduce, hop])
   const move = useAnimatedStyle(() => {
     const u = (t.value + index * 0.17) % 1
@@ -260,9 +262,45 @@ function Animal({ pen, index, floats, onPress }: { pen: Pen; index: number; floa
         </View>
       )}
       {floats.map((f) => f.fx && <Effect key={`fx${f.id}`} name={f.fx} x={ANIMAL_W / 2} y={ANIMAL_H} />)}
-      {floats.map((f) => (
-        <FloatText key={f.id} f={f} />
-      ))}
+      {floats.map((f) => !!f.hearts && Array.from({ length: f.hearts }, (_, k) => <Heart key={`h${f.id}-${k}`} k={k} n={f.hearts!} />))}
+      {floats.map((f) => f.pluck && <PopGood key={`pg${f.id}`} sprite={f.pluck} />)}
+      {floats.map((f) => f.text !== '' && <FloatText key={f.id} f={f} />)}
+    </Animated.View>
+  )
+}
+
+/** 도트 하트 (7×6 칸): 쓰다듬으면 동물 위로 흔들리며 떠오른다. */
+const HEART_ROWS = ['.##.##.', '#ab#bb#', '#bbbbb#', '.#bbb#.', '..#b#..', '...#...']
+const HEART_C: Record<string, string> = { '#': '#b8304a', a: '#ffffff', b: '#ff6a8a' }
+function Heart({ k, n }: { k: number; n: number }) {
+  const p = useSharedValue(0)
+  useEffect(() => {
+    p.value = withDelay(k * 90, withTiming(1, { duration: 900, easing: Easing.out(Easing.quad) }))
+  }, [p, k])
+  const x0 = (k - (n - 1) / 2) * 6 * PX
+  const a = useAnimatedStyle(() => {
+    const u = p.value
+    return { opacity: u > 0 && u < 0.85 ? 1 : 0, transform: [{ translateX: snap(x0 + Math.sin(u * Math.PI * 3 + k) * 3 * PX) }, { translateY: -snap(u * 26 * PX) }, { scale: u < 0.15 ? 0.5 + u * 3.3 : 1 }] }
+  })
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: ANIMAL_W / 2 - 3.5 * PX, top: 0, width: 7 * PX, height: 6 * PX }, a]}>
+      {HEART_ROWS.map((row, y) => row.split('').map((c, x) => (c === '.' ? null : <View key={`${x}-${y}`} style={{ position: 'absolute', left: x * PX, top: y * PX, width: PX, height: PX, backgroundColor: HEART_C[c] }} />)))}
+    </Animated.View>
+  )
+}
+/** 산물을 거두면 동물 위로 톡 튀어 올랐다 사라진다. */
+function PopGood({ sprite }: { sprite: SpriteName }) {
+  const p = useSharedValue(0)
+  useEffect(() => {
+    p.value = withTiming(1, { duration: 650, easing: Easing.linear })
+  }, [p])
+  const a = useAnimatedStyle(() => {
+    const u = p.value
+    return { opacity: u < 0.8 ? 1 : (1 - u) / 0.2, transform: [{ translateY: -snap(70 * u - 60 * u * u) - snap(10 * u) }, { scale: u < 0.12 ? 0.6 + u * 3.3 : 1 }] }
+  })
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: ANIMAL_W / 2 - 15, top: -10 }, a]}>
+      <Sprite name={sprite} size={30} />
     </Animated.View>
   )
 }
