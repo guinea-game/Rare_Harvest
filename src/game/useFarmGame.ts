@@ -435,11 +435,15 @@ export function useFarmGame() {
   const earnedToday = useRef(0)
   const earn = (amount: number) => {
     setGold((g) => g + amount)
+    // 많이 벌수록 동전이 많이 쏟아진다 (1~4단계). 동전이 재산 칸에 닿을 때마다 짤랑 소리가 올라가고, 큰돈은 진동.
+    const lv = amount >= 2000 ? 4 : amount >= 500 ? 3 : amount >= 100 ? 2 : 1
     if (amount > 0) {
       earnedToday.current += amount
       sfx('coin')
+      for (let k = 0; k < lv + 2; k++) later(() => sfx('coin', 1 + k * 0.07), 520 + k * 70)
+      if (lv >= 3) later(() => haptic(() => Haptics.impactAsync(lv >= 4 ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Medium)), 600)
     }
-    show('coins')
+    show('coins', lv)
   }
 
   const gainFame = (amount: number) => {

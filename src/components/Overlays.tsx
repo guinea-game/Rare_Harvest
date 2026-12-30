@@ -1,6 +1,6 @@
 import { Image } from 'expo-image'
-import { useEffect, type ReactNode } from 'react'
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, {
   Easing,
   cancelAnimation,
@@ -192,8 +192,9 @@ function HoloSweep({ w, h }: { w: number; h: number }) {
 export function DiscoveryModal({ id, first, book, onClose }: { id: RareId; first: boolean; /** 도감에서 열었을 때: 리본 없이. */ book?: boolean; onClose: () => void }) {
   const rare = RARES[id]
   const g = GRADES[rare.grade]
-  const win = useWindowDimensions()
-  const H = Math.round(Math.min(win.height - 20, 760, (win.width - 28) * 1.4))
+  // 카드가 놓이는 칸 크기 (게임 화면은 통째로 확대돼 있어서 창 크기가 아니라 실제 칸을 잰다).
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null)
+  const H = box ? Math.round(Math.min(box.h - 24, 760, (box.w - 28) * 1.4)) : 0
   // 글씨 · 여백은 카드 높이에 맞춰 키운다 (높이 360 기준).
   const k = Math.max(1, H / 360)
   const f = (n: number) => Math.round(n * k)
@@ -205,6 +206,8 @@ export function DiscoveryModal({ id, first, book, onClose }: { id: RareId; first
   const spriteSize = Math.max(48, Math.floor((art * 0.7) / 24) * 24)
   return (
     <Dim style={styles.discoveryBg} onClose={onClose}>
+      <View pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} />
+      {box && (
       <CardFlip>
         <View accessibilityViewIsModal accessibilityLabel="희귀 작물 발견" style={{ width: W, height: H, boxShadow: `0 0 28px ${pastel(g.color, 0.2)}` }}>
           <Trim
@@ -287,6 +290,7 @@ export function DiscoveryModal({ id, first, book, onClose }: { id: RareId; first
           </Pressable>
         </View>
       </CardFlip>
+      )}
     </Dim>
   )
 }

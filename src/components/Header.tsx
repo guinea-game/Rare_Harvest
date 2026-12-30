@@ -5,7 +5,9 @@ import { skinSprite, type SkinId } from '../game/shop'
 import { useGender } from '../game/look'
 import { MAX_STAMINA } from '../game/data'
 import { WEATHER_INFO, type Special } from '../game/weather'
-import { colors } from '../theme'
+import { PX, colors } from '../theme'
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated'
+import { Outlined } from './Shows'
 import Medallion from './Medallion'
 import Sprite, { Icon } from './Sprite'
 import T from './T'
@@ -111,11 +113,18 @@ export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina,
 /** 돈이 늘면 동전이 닿을 즈음부터 숫자가 차르륵 올라간다. 쓸 때는 바로 줄어든다. */
 export function GoldCounter({ gold }: { gold: number }) {
   const [shown, setShown] = useState(gold)
+  const [gain, setGain] = useState<{ id: number; n: number } | null>(null)
   const from = useRef(gold)
+  const hop = useSharedValue(0)
   useEffect(() => {
     const start = from.current
     from.current = gold
     if (start === gold) return
+    // 늘어날 때: 동전이 닿는 때에 맞춰 칸이 톡톡 튀고 '+N' 이 떠오른다.
+    if (gold > start) {
+      setGain({ id: Date.now(), n: gold - start })
+      hop.value = withDelay(800, withSequence(withTiming(1, { duration: 60 }), withTiming(0, { duration: 90 }), withTiming(1, { duration: 60 }), withTiming(0, { duration: 120 })))
+    }
     const steps = gold > start ? 12 : 1
     let n = 0
     let tick: ReturnType<typeof setInterval>
@@ -131,8 +140,29 @@ export function GoldCounter({ gold }: { gold: number }) {
       clearInterval(tick)
       setShown(gold)
     }
-  }, [gold])
-  return <Counter label="재산" value={shown.toLocaleString()} icon="coin" plain />
+  }, [gold, hop])
+  const a = useAnimatedStyle(() => ({ transform: [{ translateY: -Math.round(hop.value * 2) * PX }] }))
+  return (
+    <View>
+      <Animated.View style={a}>
+        <Counter label="재산" value={shown.toLocaleString()} icon="coin" plain />
+      </Animated.View>
+      {gain && <GainPop key={gain.id} n={gain.n} />}
+    </View>
+  )
+}
+/** 재산 칸 아래로 떠올랐다 사라지는 '+N'. */
+function GainPop({ n }: { n: number }) {
+  const p = useSharedValue(0)
+  useEffect(() => {
+    p.value = withDelay(780, withTiming(1, { duration: 1000, easing: Easing.out(Easing.quad) }))
+  }, [p])
+  const a = useAnimatedStyle(() => ({ opacity: p.value > 0 && p.value < 0.85 ? 1 : 0, transform: [{ translateY: Math.round(p.value * -10) * 2 }, { scale: p.value < 0.1 ? 1.5 - p.value * 5 : 1 }] }))
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: '100%', left: 0, right: 0, alignItems: 'center' }, a]}>
+      <Outlined size={n >= 500 ? 18 : 14} color="#ffd23a">{`+${n.toLocaleString()}`}</Outlined>
+    </Animated.View>
+  )
 }
 
 /** plain: 아이콘만으로 알아보는 칸은 글자 이름을 빼고 숫자만 보인다 (읽어 주는 이름은 남김). */

@@ -37,17 +37,18 @@ export function useShake(key: number, power = 2) {
   })
 }
 
-const COINS = 9
+/** 버는 돈 단계 (1~4) 마다 쏟아지는 동전 수. */
+const COINS_BY = [9, 7, 11, 18, 28]
 const COIN = 13 * PX
 
 /** 아래에서 튀어 올라 잠깐 흩어졌다가 재산 칸으로 빨려 들어가는 동전 하나. */
-function Coin({ i, from, to }: { i: number; from: { x: number; y: number }; to: { x: number; y: number } }) {
+function Coin({ i, n, from, to }: { i: number; n: number; from: { x: number; y: number }; to: { x: number; y: number } }) {
   const t = useSharedValue(0)
   useEffect(() => {
-    t.value = withDelay(i * 45, withTiming(1, { duration: 820, easing: Easing.linear }))
-  }, [t, i])
-  const side = (i - (COINS - 1) / 2) * 20
-  const up = 60 + ((i * 37) % 40)
+    t.value = withDelay(i * Math.max(18, 45 - n), withTiming(1, { duration: 820, easing: Easing.linear }))
+  }, [t, i, n])
+  const side = (i - (n - 1) / 2) * Math.max(8, 20 - n * 0.4)
+  const up = 60 + ((i * 37) % (40 + n * 2))
   const a = useAnimatedStyle(() => {
     const u = t.value
     const burst = Math.min(1, u / 0.4)
@@ -63,13 +64,14 @@ function Coin({ i, from, to }: { i: number; from: { x: number; y: number }; to: 
   )
 }
 
-function CoinFlight({ w, h, scale, goldRef }: { w: number; h: number; scale: number; goldRef: RefObject<HostInstance | null> }) {
+function CoinFlight({ w, h, scale, goldRef, level = 0 }: { w: number; h: number; scale: number; goldRef: RefObject<HostInstance | null>; level?: number }) {
   const [to, setTo] = useState<{ x: number; y: number } | null>(null)
   useEffect(() => {
     goldRef.current?.measureInWindow((x, y, _w, height) => setTo({ x: x / scale + 4, y: (y + height / 2) / scale }))
   }, [goldRef, scale])
   if (!to) return null
-  return Array.from({ length: COINS }, (_, i) => <Coin key={i} i={i} from={{ x: w / 2, y: h * 0.72 }} to={to} />)
+  const n = COINS_BY[level] ?? COINS_BY[0]
+  return Array.from({ length: n }, (_, i) => <Coin key={i} i={i} n={n} from={{ x: w / 2, y: h * 0.72 }} to={to} />)
 }
 
 /** 전설 이상 발견: 화면이 하얗게 번쩍였다 사라지고, 등급 색 반짝이가 화면 가득 흩어져 떨어진다. */
@@ -305,7 +307,7 @@ export function Shows({ shows, w, h, cx, cy, scale, goldRef }: { shows: Show[]; 
   return (
     <View style={[StyleSheet.absoluteFill, { zIndex: 55 }]} pointerEvents="none">
       {shows.map((s) => {
-        if (s.kind === 'coins') return reduce ? null : <CoinFlight key={s.id} w={w} h={h} scale={scale} goldRef={goldRef} />
+        if (s.kind === 'coins') return reduce ? null : <CoinFlight key={s.id} w={w} h={h} scale={scale} goldRef={goldRef} level={s.level} />
         if (s.kind === 'glory')
           return reduce ? null : (
             <View key={s.id} style={StyleSheet.absoluteFill}>
