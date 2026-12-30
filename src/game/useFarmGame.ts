@@ -610,13 +610,13 @@ export function useFarmGame() {
     if (lv >= 1) {
       later(() => show('glory', undefined, GRADES[r.grade].color, id), 250)
       later(() => {
-        show('shake', lv)
+        if (lv >= 2) show('shake', lv)
         sfx('hit')
         haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
       }, 250 + impactMs(lv))
       // 진동 여운: 꽂힌 뒤 점점 약하게.
-      for (let k = 1; k <= lv + 1; k++) later(() => haptic(() => Haptics.impactAsync(k <= 1 ? Haptics.ImpactFeedbackStyle.Heavy : k <= 3 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light)), 250 + impactMs(lv) + HITSTOP_MS[lv] + k * 110)
-      later(() => haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)), 250 + impactMs(lv) + HITSTOP_MS[lv] + (lv + 2) * 110)
+      for (let k = 1; k <= lv - 2; k++) later(() => haptic(() => Haptics.impactAsync(k <= 1 ? Haptics.ImpactFeedbackStyle.Heavy : k <= 3 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light)), 250 + impactMs(lv) + HITSTOP_MS[lv] + k * 110)
+      later(() => haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)), 250 + impactMs(lv) + HITSTOP_MS[lv] + 120)
     } else haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
     if (!found[id]) later(() => setDiscovery(id), DISCOVERY_DELAY)
     else flash(`${label} · ${r.name} 발견! (명성 +${r.fame + bonusFame})`, { grade: r.grade, icon: id, key: `found:${id}`, add: r.fame + bonusFame, merge: (n, sum) => `${label} · ${r.name} ${n}개 발견! (명성 +${sum})` })
