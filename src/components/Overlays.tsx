@@ -14,7 +14,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import type { Island, Scene } from '../assets'
-import { CROPS, GRADES, RARES, type CropId, type Grade, type RareId, type SpriteName } from '../game/data'
+import { CROPS, GRADES, RARES, spotLevel, type CropId, type Grade, type RareId, type SpriteName } from '../game/data'
 import { BG_H, CASTLE_UP, colors } from '../theme'
 import type { usePan } from '../usePan'
 import Backdrop, { backdropFrame } from './Backdrop'
@@ -137,7 +137,10 @@ export function DiscoveryModal({ id, first, onClose }: { id: RareId; first: bool
   const win = useWindowDimensions()
   const H = Math.round(Math.min(win.height - 28, 480, (win.width - 28) * 1.4))
   const W = Math.round(H / 1.4)
-  const art = Math.round(H * 0.4)
+  const art = Math.round(H * 0.36)
+  const ids = Object.keys(RARES)
+  const no = String(ids.indexOf(id) + 1).padStart(3, '0')
+  const stars = spotLevel(rare.grade) + 1
   const spriteSize = Math.max(48, Math.floor((art * 0.7) / 24) * 24)
   return (
     <Dim style={styles.discoveryBg} onClose={onClose}>
@@ -155,6 +158,10 @@ export function DiscoveryModal({ id, first, onClose }: { id: RareId; first: bool
                   <T bold style={styles.gradeText}>{g.label}</T>
                 </View>
                 <T bold numberOfLines={1} style={[styles.dname, { fontSize: Math.round(H / 22) }]}>{rare.name}</T>
+                <View style={styles.dfame}>
+                  <T style={styles.dfameSmall}>명성</T>
+                  <T bold style={[styles.dfameNum, { color: deep(g.color, 0.2) }]}>+{rare.fame}</T>
+                </View>
               </View>
               <View
                 style={[
@@ -173,19 +180,37 @@ export function DiscoveryModal({ id, first, onClose }: { id: RareId; first: bool
                   ))}
                 </View>
                 <Sprite name={id} size={spriteSize} />
+                <View style={[styles.dribbon, { backgroundColor: deep(g.color, 0.1) }]}>
+                  <T bold style={styles.dribbonText}>{first ? '첫 발견!' : 'NEW!'}</T>
+                </View>
+                <View style={styles.dno}>
+                  <T bold style={styles.dnoText}>No.{no}</T>
+                </View>
               </View>
               <View style={[styles.dstrip, { backgroundImage: `linear-gradient(to right, ${pastel(g.color, 0.75)}, ${pastel(g.color, 0.35)}, ${pastel(g.color, 0.75)})` }]}>
-                <T bold numberOfLines={1} style={styles.dstripText}>{first ? '어라? 평소에 키우던 작물과 달라요!' : '✦ 새로운 발견!! ✦'}</T>
+                <T bold numberOfLines={1} style={styles.dstripText}>{first ? '어라? 평소에 키우던 작물과 달라요!' : rare.from}</T>
               </View>
               <View style={[styles.ddesc, { borderColor: pastel(g.color, 0.6) }]}>
-                <T style={styles.ddescText}>{rare.desc}</T>
+                <T style={styles.ddescText} numberOfLines={4}>{rare.desc}</T>
               </View>
-              {first && (
-                <View style={styles.unlock}>
-                  <Sprite name="book" size={20} />
-                  <T bold style={{ fontSize: 12 }}>희귀 작물 도감 해금!</T>
+              <View style={[styles.dstats, { borderColor: pastel(g.color, 0.5) }]}>
+                <View style={styles.dstat}>
+                  <T style={styles.dstatKey}>등급</T>
+                  <T bold style={[styles.dstatVal, { color: g.color }]}>{'★'.repeat(stars)}</T>
                 </View>
-              )}
+                <View style={[styles.dstat, styles.dstatMid, { borderColor: pastel(g.color, 0.5) }]}>
+                  <T style={styles.dstatKey}>종류</T>
+                  <T bold style={styles.dstatVal}>{g.label}</T>
+                </View>
+                <View style={styles.dstat}>
+                  <T style={styles.dstatKey}>도감</T>
+                  <T bold style={styles.dstatVal}>{first ? '해금!' : '등록'}</T>
+                </View>
+              </View>
+              <View style={styles.dfoot}>
+                <T style={styles.dfootText}>레어작물 도감</T>
+                <T style={styles.dfootText}>{no} / {ids.length}</T>
+              </View>
               <HoloSweep w={W} h={H} />
             </View>
             </View>
@@ -417,13 +442,27 @@ const styles = StyleSheet.create({
   dcardFrame: { flex: 1, padding: 3 },
   dfoil: { flex: 1, padding: 6 },
   dcardInner: { flex: 1, padding: 8, gap: 6, overflow: 'hidden' },
-  dhead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 22 },
+  dhead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 24 },
   dname: { flexShrink: 1, fontSize: 18, color: '#3a2416' },
   dart: { borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   dstrip: { paddingVertical: 3, alignItems: 'center' },
   dstripText: { fontSize: 11, color: '#3a2416' },
-  ddesc: { flex: 1, borderTopWidth: 2, borderBottomWidth: 2, paddingVertical: 6, justifyContent: 'center' },
-  ddescText: { fontSize: 12, lineHeight: 18, color: '#5a4630' },
+  ddesc: { flex: 1, paddingHorizontal: 2, justifyContent: 'center' },
+  ddescText: { fontSize: 11, lineHeight: 16, color: '#5a4630' },
+  dfame: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'baseline', gap: 2 },
+  dfameSmall: { fontSize: 9, color: '#7a6448' },
+  dfameNum: { fontSize: 16 },
+  dribbon: { position: 'absolute', top: 6, left: 0, paddingHorizontal: 8, paddingVertical: 1 },
+  dribbonText: { fontSize: 10, color: '#ffffff', letterSpacing: 1 },
+  dno: { position: 'absolute', right: 4, bottom: 3, paddingHorizontal: 4, backgroundColor: 'rgba(255,255,255,0.6)' },
+  dnoText: { fontSize: 9, color: '#5a4630' },
+  dstats: { flexDirection: 'row', borderTopWidth: 2, borderBottomWidth: 2, backgroundColor: 'rgba(255,255,255,0.45)' },
+  dstat: { flex: 1, alignItems: 'center', paddingVertical: 2 },
+  dstatMid: { borderLeftWidth: 2, borderRightWidth: 2 },
+  dstatKey: { fontSize: 9, color: '#7a6448' },
+  dstatVal: { fontSize: 12, color: '#3a2416' },
+  dfoot: { flexDirection: 'row', justifyContent: 'space-between', marginTop: -2 },
+  dfootText: { fontSize: 8, color: '#9a8466' },
   dclose: { position: 'absolute', top: 10, right: 10, width: 24, height: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: '#5a4024' },
   cardInner: {
     flexDirection: 'row',
