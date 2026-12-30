@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Ref } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Pressable, StyleSheet, View, type HostInstance } from 'react-native'
 import type { IconName } from '../assets'
 import { skinSprite, type SkinId } from '../game/shop'
@@ -24,6 +24,8 @@ type Props = {
   levelXp: number
   levelXpNeed: number
   stamina: number
+  /** 기력이 모자랄 때마다 늘어나는 수: 바뀌면 기력 바가 빨갛게 번쩍이며 덜덜. */
+  tiredPing?: number
   gold: number
   /** 0 이면 다이아 칸을 숨긴다 (처음 캐면 재산 옆에 나타남). */
   diamonds: number
@@ -41,7 +43,7 @@ type Props = {
   attendable?: boolean
 }
 
-export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina, gold, diamonds, fame, onProfile, onSettings, goldRef, rank = 0, onAttend, attendable, onEnergy }: Props) {
+export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina, tiredPing = 0, gold, diamonds, fame, onProfile, onSettings, goldRef, rank = 0, onAttend, attendable, onEnergy }: Props) {
   const gender = useGender()
   return (
     <View style={styles.row} pointerEvents="box-none">
@@ -60,6 +62,7 @@ export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina,
             <T bold style={[chipText, styles.title]} numberOfLines={1}>{name || '레어작물 키우기'}</T>
           </View>
           {/* 프로필 버튼 안이라 버튼 태그를 겹치지 않게 터치를 직접 받는다 (웹에서 button 안 button 경고). */}
+          <TiredShake ping={tiredPing}>
           <View
             style={styles.energy}
             onStartShouldSetResponder={() => !!onEnergy}
@@ -78,7 +81,9 @@ export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina,
             <T bold style={styles.energyText}>
               기력 {stamina} / {MAX_STAMINA}
             </T>
+            <TiredFlash ping={tiredPing} />
           </View>
+          </TiredShake>
           <View style={styles.xpTrack}>
             <View style={[styles.xpFill, { width: `${Math.min(100, (levelXp / levelXpNeed) * 100)}%` }]} />
           </View>
@@ -150,6 +155,24 @@ export function GoldCounter({ gold }: { gold: number }) {
       {gain && <GainPop key={gain.id} n={gain.n} />}
     </View>
   )
+}
+/** 기력이 모자랄 때: 바가 좌우로 덜덜 (px 단위). */
+function TiredShake({ ping, children }: { ping: number; children: ReactNode }) {
+  const s = useSharedValue(0)
+  useEffect(() => {
+    if (ping) s.value = withSequence(withTiming(1, { duration: 40 }), withTiming(-1, { duration: 60 }), withTiming(1, { duration: 60 }), withTiming(-1, { duration: 60 }), withTiming(0, { duration: 50 }))
+  }, [ping, s])
+  const a = useAnimatedStyle(() => ({ transform: [{ translateX: Math.round(s.value * 2) * PX }] }))
+  return <Animated.View style={a}>{children}</Animated.View>
+}
+/** 기력이 모자랄 때: 바 위로 빨간 빛이 두 번 번쩍. */
+function TiredFlash({ ping }: { ping: number }) {
+  const s = useSharedValue(0)
+  useEffect(() => {
+    if (ping) s.value = withSequence(withTiming(1, { duration: 0 }), withTiming(0.2, { duration: 120 }), withTiming(1, { duration: 60 }), withTiming(0, { duration: 240 }))
+  }, [ping, s])
+  const a = useAnimatedStyle(() => ({ opacity: s.value * 0.75 }))
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#ff3a3a' }, a]} />
 }
 /** 재산 칸 아래로 떠올랐다 사라지는 '+N'. */
 function GainPop({ n }: { n: number }) {

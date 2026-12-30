@@ -397,7 +397,12 @@ export function useFarmGame() {
   /** 기력이 떨어졌을 때: 그날 처음이면 광고로 채우기 창을 띄운다 (값이 바뀌면 화면이 연다). */
   const [tiredAsk, setTiredAsk] = useState(0)
   const tiredDay = useRef(-1)
+  /** 기력이 모자랄 때마다 늘어난다: 기력 바가 빨갛게 번쩍이며 덜덜. */
+  const [tiredPing, setTiredPing] = useState(0)
   const tired = () => {
+    setTiredPing((n) => n + 1)
+    sfx('error')
+    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error))
     if (tiredDay.current !== day) {
       tiredDay.current = day
       setTiredAsk((n) => n + 1)
@@ -406,9 +411,16 @@ export function useFarmGame() {
 
   /** 다음 float 소리의 높이 (콤보). */
   const pitch = useRef(1)
+  /** 밭일을 연달아 (쓸어서) 하면 소리가 칸마다 조금씩 올라간다. */
+  const chain = useRef({ n: 0, at: 0 })
   const float = (idx: number, text: string, fx?: EffectName, rare?: boolean, fresh?: boolean, more?: Pick<Float, 'pluck' | 'combo' | 'shards'>) => {
     const id = ++uid.current
     const s = fx && FX_SFX[fx]
+    if (pitch.current === 1 && (fx === 'till' || fx === 'sow' || fx === 'sprinkle')) {
+      const now = Date.now()
+      chain.current = now - chain.current.at < 450 ? { n: chain.current.n + 1, at: now } : { n: 1, at: now }
+      pitch.current = 1 + Math.min(chain.current.n - 1, 10) * 0.05
+    }
     if (s) sfx(s, pitch.current)
     pitch.current = 1
     // 밭일 (갈기 · 씨뿌리기 · 물주기 · 개간) 은 손에 톡 하고 가볍게.
@@ -2895,6 +2907,7 @@ export function useFarmGame() {
     adLeft,
     adReward,
     tiredAsk,
+    tiredPing,
     bonusAsk,
     dismissBonus: () => setBonusAsk(null),
     giftReady: extras.giftDay < day,

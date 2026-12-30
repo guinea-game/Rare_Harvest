@@ -128,6 +128,38 @@ function Pluck({ sprite, seed }: { sprite: SpriteName; seed: number }) {
     </>
   )
 }
+/** 물주기: 흙이 가운데부터 젖은 색으로 번지고, 물방울이 사방으로 튄다. */
+function Splash() {
+  const p = useSharedValue(0)
+  useEffect(() => {
+    p.value = withTiming(1, { duration: 700, easing: Easing.linear })
+  }, [p])
+  const wet = useAnimatedStyle(() => {
+    const u = p.value
+    const k = Math.min(3, Math.floor(u * 8)) // 세 걸음으로 넓어진다
+    const w = (8 + k * 8) * PX
+    return { opacity: u < 0.6 ? 0.45 : Math.max(0, (1 - u) / 0.4) * 0.45, width: w, height: Math.round(w * 0.45), left: TILE_W / 2 - w / 2, top: SOIL_Y - 6 * PX - Math.round(w * 0.225) }
+  })
+  return (
+    <>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', backgroundColor: '#3a2412' }, wet]} />
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((k) => (
+        <Drop key={k} k={k} p={p} />
+      ))}
+    </>
+  )
+}
+const DROP = ['#7cc8f0', '#b8e6ff', '#4aa0d8']
+function Drop({ k, p }: { k: number; p: ReturnType<typeof useSharedValue<number>> }) {
+  const ang = -Math.PI * (0.08 + (k / 7) * 0.84)
+  const sp = 18 + (k % 3) * 7
+  const a = useAnimatedStyle(() => {
+    const u = Math.min(1, p.value * 1.4)
+    return { opacity: u < 1 ? 1 : 0, transform: [{ translateX: snap(Math.cos(ang) * sp * u) }, { translateY: snap(Math.sin(ang) * sp * 0.8 * u + 36 * u * u) }] }
+  })
+  const sz = (k % 3 === 0 ? 2 : 1) * PX
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: TILE_W / 2 - sz / 2, top: SOIL_Y - 8 * PX, width: sz, height: sz * (k % 2 ? 1 : 1.5), backgroundColor: DROP[k % 3] }, a]} />
+}
 const DIRT = ['#6b4424', '#8a5a30', '#4e3018']
 function Dirt({ k, p }: { k: number; p: ReturnType<typeof useSharedValue<number>> }) {
   const ang = -Math.PI * (0.1 + (k / 5) * 0.8)
@@ -267,6 +299,7 @@ export function PlotFloats({ floats }: { floats: Float[] }) {
   return (
     <View pointerEvents="none" style={styles.plot}>
       {floats.map((f) => f.fx && <Effect key={`fx${f.id}`} name={f.fx} x={TILE_W / 2} y={SOIL_Y} />)}
+      {floats.map((f) => f.fx === 'sprinkle' && <Splash key={`sp${f.id}`} />)}
       {floats.map((f) => f.pluck && <Pluck key={`pl${f.id}`} sprite={f.pluck} seed={f.id} />)}
       {floats.map((f) => f.text !== '' && <FloatText key={f.id} f={f} />)}
       {floats.map((f) => f.combo && <Combo key={`cb${f.id}`} n={f.combo} />)}
