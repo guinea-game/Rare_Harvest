@@ -203,32 +203,32 @@ for name, P in save_list:
     P.image().resize((W * 8, H * 8), Image.NEAREST).save(out / f'{name}.png', optimize=True)
 print('diary →', out)
 
-# ---------- 헤더 일기장 아이콘 (18x18): 링 달린 분홍 공책, 표지에 하트, 옆에 연필 ----------
+# ---------- 헤더 일기장 아이콘 (18x18): 다른 헤더 아이콘처럼 몸 12x12 + 진한 갈색 외곽선 두 칸 (모서리는 둥글게) ----------
 ic = {}
 def ip(x, y, c):
     if 0 <= x < 18 and 0 <= y < 18:
         ic[x, y] = c
-for y in range(2, 16):
-    for x in range(3, 14):
-        ip(x, y, '#f08cbc' if x < 12 else '#d468a0')
 for y in range(3, 15):
-    ip(4, y, '#ffd0e4')
+    for x in range(3, 15):
+        ip(x, y, '#f08cbc' if x < 13 else '#d468a0')
+for y in range(3, 15):
+    ip(5, y, '#ffd0e4')                      # 책등 쪽 밝은 줄
 for y in (4, 7, 10, 13):
-    ip(2, y, '#c8b090'); ip(3, y, '#8a6a4a')
-for x in range(6, 11):
-    ip(x, 5, '#fff6f0'); ip(x, 6, '#fff6f0')
-for dx, dy in ((7, 8), (9, 8), (6, 9), (7, 9), (8, 9), (9, 9), (10, 9), (7, 10), (8, 10), (9, 10), (8, 11)):
-    ip(dx, dy, '#e8406e')
-for k in range(7):
-    ip(15 - k // 2, 4 + k, '#ffd23a')
-ip(16, 3, '#e8a0a0'); ip(13, 11, '#4a3a3a')
-edge = {}
-for (x, y), c in ic.items():
-    for ddx, ddy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        q = (x + ddx, y + ddy)
-        if q not in ic and 0 <= q[0] < 18 and 0 <= q[1] < 18:
-            edge.setdefault(q, dark(c, 0.5))
-ic.update(edge)
+    ip(3, y, '#fff6f0'); ip(4, y, '#c8b090')  # 스프링 고리
+for x in range(7, 12):
+    ip(x, 5, '#fff6f0')                      # 이름표
+for dx, dy in ((8, 8), (10, 8), (7, 9), (8, 9), (9, 9), (10, 9), (11, 9), (8, 10), (9, 10), (10, 10), (9, 11)):
+    ip(dx, dy, '#e8406e')                    # 하트
+ip(8, 8, '#ff9ab8')
+# 외곽선 두 칸: 몸 둘레 한 칸, 그 둘레 한 칸 (대각선은 안 채워서 모서리가 둥글다).
+for _ in range(2):
+    ring = {}
+    for (x, y) in list(ic):
+        for ddx, ddy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            q = (x + ddx, y + ddy)
+            if q not in ic and 0 <= q[0] < 18 and 0 <= q[1] < 18:
+                ring[q] = '#4a2a2c'
+    ic.update(ring)
 im = Image.new('RGBA', (18, 18))
 for p, c in ic.items():
     im.putpixel(p, rgb(c) + (255,))
