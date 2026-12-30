@@ -1,5 +1,5 @@
 import { Image } from 'expo-image'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, {
   Easing,
@@ -24,6 +24,7 @@ import PopIn from './PopIn'
 import Sprite, { Icon } from './Sprite'
 import T from './T'
 import Trim from './Trim'
+import { Outlined } from './Shows'
 
 /** '#rrggbb' 를 흰색 쪽으로 섞은 파스텔 'rgb(...)'. k: 흰색 비율. */
 function pastel(hex: string, k: number) {
@@ -442,8 +443,24 @@ export function NightTransition({ bgActive, show, day, rain, scene, island, nigh
     else bar.value = 0
   }, [show, bar, reduce])
   const barStyle = useAnimatedStyle(() => ({ width: `${Math.floor(bar.value * 20) * 5}%` }))
+  // 달은 숨쉬듯 둥실 (2px 걸음).
+  const bob = useSharedValue(0)
+  useEffect(() => {
+    if (show && !reduce) bob.value = withRepeat(withTiming(1, { duration: 900, easing: Easing.inOut(Easing.sin) }), -1, true)
+    else bob.value = 0
+  }, [show, bob, reduce])
+  const moonStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -Math.round(bob.value * 3) * 2 }] }))
+  // 밤이 걷히는 순간 (덮여 있다가 벗겨질 때): 아침 해가 쨍.
+  const [morning, setMorning] = useState(0)
+  const wasDark = useRef(bgActive)
+  useEffect(() => {
+    if (wasDark.current && !bgActive) setMorning(Date.now())
+    wasDark.current = bgActive
+  }, [bgActive])
 
   return (
+    <>
+    {morning > 0 && !reduce && <Morning key={morning} day={day} />}
     <Animated.View style={[StyleSheet.absoluteFill, styles.nightWrap, bgStyle]} pointerEvents="none">
       {/* 낮 배경과 같은 자리에 놓아, 농장이 그대로 밤이 되는 것처럼 보인다. */}
       <Animated.View style={[StyleSheet.absoluteFill, pan]}>
@@ -455,7 +472,10 @@ export function NightTransition({ bgActive, show, day, rain, scene, island, nigh
         <Star key={i} def={s} active={bgActive} />
       ))}
       <Animated.View style={[{ alignItems: 'center' }, contentStyle]}>
-        <Icon name="moon" size={72} />
+        <Animated.View style={moonStyle}>
+          <Icon name="moon" size={72} />
+          {show && !reduce && [0, 1, 2].map((k) => <Zzz key={k} k={k} />)}
+        </Animated.View>
         <T bold style={styles.nightDay}>Day {day}</T>
         {rain && <T style={styles.nightRain}>밤새 {scene === 'winter' ? '눈이' : '비가'} 내려요</T>}
         <View style={styles.nightBarTrack}>
@@ -464,6 +484,52 @@ export function NightTransition({ bgActive, show, day, rain, scene, island, nigh
         <T style={styles.nightTip}>TIP. {TIPS[day % TIPS.length]}</T>
       </Animated.View>
     </Animated.View>
+    </>
+  )
+}
+
+/** 달 옆으로 'z' 가 하나씩 커지며 떠오른다. */
+function Zzz({ k }: { k: number }) {
+  const t = useSharedValue(0)
+  useEffect(() => {
+    t.value = withDelay(k * 450, withRepeat(withTiming(1, { duration: 1350, easing: Easing.linear }), -1))
+    return () => cancelAnimation(t)
+  }, [t, k])
+  const a = useAnimatedStyle(() => ({ opacity: t.value < 0.85 ? 1 : (1 - t.value) / 0.15, transform: [{ translateX: Math.round(t.value * 10) * 2 }, { translateY: -Math.round(t.value * 14) * 2 }, { scale: 0.6 + t.value * 0.6 }] }))
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', right: -14, top: 4 }, a]}>
+      <T bold style={{ fontSize: 16, color: '#fff4c8' }}>z</T>
+    </Animated.View>
+  )
+}
+
+/** 아침: 화면이 햇빛으로 번쩍 밝아졌다 걷히고, 해가 위에서 쨍 하고 '좋은 아침!' 이 찍힌다. */
+function Morning({ day }: { day: number }) {
+  const t = useSharedValue(0)
+  useEffect(() => {
+    t.value = withTiming(1, { duration: 1500, easing: Easing.linear })
+  }, [t])
+  const glow = useAnimatedStyle(() => ({ opacity: t.value < 0.08 ? (t.value / 0.08) * 0.55 : Math.max(0, 0.55 * (1 - (t.value - 0.08) / 0.5)) }))
+  const sun = useAnimatedStyle(() => {
+    const u = Math.min(1, t.value / 0.2)
+    const out = t.value > 0.8 ? (1 - t.value) / 0.2 : 1
+    return { opacity: out, transform: [{ translateY: Math.round((1 - u) * -30) * 2 }, { scale: u < 1 ? 1.6 - u * 0.6 : 1 + (Math.floor(t.value * 10) % 2) * 0.05 }] }
+  })
+  const text = useAnimatedStyle(() => {
+    const u = (t.value - 0.12) / 0.08
+    const out = t.value > 0.8 ? (1 - t.value) / 0.2 : 1
+    return { opacity: u <= 0 ? 0 : out, transform: [{ scale: u < 1 ? 1.8 - Math.max(0, u) * 0.8 : 1 }] }
+  })
+  return (
+    <View style={[StyleSheet.absoluteFill, { zIndex: 60 }]} pointerEvents="none">
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#fff2b8' }, glow]} />
+      <Animated.View style={[{ position: 'absolute', top: '14%', left: 0, right: 0, alignItems: 'center' }, sun]}>
+        <Icon name="sun" size={72} />
+      </Animated.View>
+      <Animated.View style={[{ position: 'absolute', top: '34%', left: 0, right: 0, alignItems: 'center' }, text]}>
+        <Outlined size={30} color="#ffd23a">{`좋은 아침! Day ${day}`}</Outlined>
+      </Animated.View>
+    </View>
   )
 }
 
