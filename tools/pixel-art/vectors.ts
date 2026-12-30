@@ -1440,18 +1440,46 @@ const seadrakeLeviathan = drakeArt('#2c5ab8', '#8ab4f0', '#183a80', { back: aura
 
 /* ---------- 새 어종 ---------- */
 
-/** 꾸불꾸불 긴 몸의 장어 (왼쪽이 머리). */
-const eelArt = (body: string, belly: string, fin: string, o: Deco = {}) => svg(`
+/** 꾸불꾸불 긴 몸의 장어 (왼쪽이 머리): S 자로 휘며 꼬리로 갈수록 가늘어지는 몸, 등 · 배를 따라 이어지는 지느러미. */
+const eelSpine = (t: number) => ({ x: 20 + 74 * t, y: 54 + Math.sin(t * Math.PI * 2 + 0.2) * (2 + 8 * t) })
+const eelBand = (w: (t: number) => number, off = 0, from = 0, to = 1) => {
+  const top: string[] = []
+  const bot: string[] = []
+  for (let i = 0; i <= 24; i++) {
+    const t = from + ((to - from) * i) / 24
+    const a = eelSpine(Math.max(0, t - 0.01))
+    const b = eelSpine(Math.min(1, t + 0.01))
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    const n = Math.hypot(dx, dy) || 1
+    const nx = -dy / n
+    const ny = dx / n
+    const p = eelSpine(t)
+    const h = w(t)
+    top.push(`${(p.x + nx * (off - h)).toFixed(1)} ${(p.y + ny * (off - h)).toFixed(1)}`)
+    bot.push(`${(p.x + nx * (off + h)).toFixed(1)} ${(p.y + ny * (off + h)).toFixed(1)}`)
+  }
+  return `M${top.join(' L')} L${bot.reverse().join(' L')}Z`
+}
+const eelArt = (body: string, belly: string, fin: string, o: Deco = {}) => {
+  const thick = (t: number) => 8.5 * (1 - 0.7 * t ** 1.2)
+  // 머리: 앞으로 뾰족한 주둥이, 아래턱은 밝게.
+  const head = 'M2 55 C2 47 10 43 20 44 C26 45 28 50 28 55 C28 61 24 65 18 65 C10 65 2 62 2 55Z'
+  return svg(`
   ${o.back ?? ''}
-  <path d="M20 52 C34 38 46 66 60 52 C72 40 84 58 96 50" fill="none" stroke="${INK}" stroke-width="22"/>
-  <path d="M20 52 C34 38 46 66 60 52 C72 40 84 58 96 50" fill="none" stroke="${body}" stroke-width="14"/>
-  <path d="M22 56 C34 44 46 70 60 56 C72 46 84 62 94 54" fill="none" stroke="${belly}" stroke-width="4"/>
-  <path d="M26 42 C38 30 48 56 60 42 C72 32 82 46 94 42" fill="none" stroke="${fin}" stroke-width="3"/>
-  <path d="M4 52 C4 40 14 36 24 40 C32 44 32 60 24 64 C14 68 4 64 4 52Z" fill="${body}" stroke="${INK}" stroke-width="4"/>
-  <path d="M4 54 L14 55" fill="none" stroke="${INK}" stroke-width="3"/>
+  <path d="${eelBand((t) => 1.6 + 2.6 * t, -thick(0.4) - 1.2, 0.3, 1)}" fill="${fin}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="${eelBand(thick)}" fill="${INK}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+  <path d="${head}" fill="${INK}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+  <path d="${eelBand(thick)}" fill="${body}"/>
+  <path d="${head}" fill="${body}"/>
+  <path d="${eelBand((t) => thick(t) * 0.35, thick(0.1) * 0.55, 0, 0.9)}" fill="${belly}"/>
+  <path d="M4 58 C8 63 16 64 24 61 C20 65 10 66 4 60Z" fill="${belly}"/>
+  <path d="M3 57 L15 58" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M25 49 C27 53 27 57 25 61" fill="none" stroke="${INK}" stroke-width="2" opacity="0.55"/>
   ${o.on ?? ''}
-  <!--eye 13 48-->
+  <!--eye 12 51-->
   ${o.front ?? ''}`)
+}
 /** 가시 돋은 동그란 복어. */
 const pufferArt = (body: string, belly: string, fin: string, o: Deco = {}) => svg(`
   ${o.back ?? ''}

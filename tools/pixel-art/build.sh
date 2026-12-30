@@ -11,6 +11,7 @@ python pixelize.py "$work/vectors.json" ../../assets/pixel "$work"
 python portraits.py ../../assets/pixel
 python weather.py ../../assets/pixel
 python mine.py ../../assets/pixel
+python mushrooms.py ../../assets/pixel
 python worldmap.py ../../assets/pixel
 python millcastle.py ../../assets/pixel
 python companions.py ../../assets/pixel
