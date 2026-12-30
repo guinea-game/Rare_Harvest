@@ -1,6 +1,6 @@
 import { Image } from 'expo-image'
 import { useEffect } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
 import Animated, {
   Easing,
   cancelAnimation,
@@ -10,6 +10,7 @@ import Animated, {
   useSharedValue,
   withDelay,
   withRepeat,
+  withSequence,
   withTiming,
 } from 'react-native-reanimated'
 import type { Island, Scene } from '../assets'
@@ -78,36 +79,116 @@ function Spark({ x, y, s, delay, hue }: (typeof SPARKS)[number] & { hue: number 
   )
 }
 
-/** 고급 이상 작물을 처음 찾았을 때만 뜨는 발견 창 — 카드처럼: 위에 등급 · 이름, 가운데 그림 창, 아래에 설명. */
+/** '#rrggbb' 를 검정 쪽으로 섞은 진한 'rgb(...)'. k: 검정 비율. */
+function deep(hex: string, k: number) {
+  const n = parseInt(hex.replace('#', '').slice(0, 6), 16)
+  const mix = (c: number) => Math.round(c * (1 - k))
+  return `rgb(${mix((n >> 16) & 255)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`
+}
+
+/** 그림 창 뒤에서 천천히 도는 은은한 빛살. */
+function CardRays({ size }: { size: number }) {
+  const still = useReducedMotion()
+  const r = useSharedValue(0)
+  useEffect(() => {
+    if (!still) r.value = withRepeat(withTiming(1, { duration: 14000, easing: Easing.linear }), -1)
+    return () => cancelAnimation(r)
+  }, [r, still])
+  const spin = useAnimatedStyle(() => ({ transform: [{ rotate: `${r.value * 360}deg` }] }))
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: size, height: size, alignItems: 'center', justifyContent: 'center' }, spin]}>
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <View
+          key={i}
+          style={{
+            position: 'absolute',
+            width: size * 0.09,
+            height: size,
+            transform: [{ rotate: `${i * 30}deg` }],
+            backgroundImage: 'linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0.55) 50%, rgba(255,255,255,0))',
+          }}
+        />
+      ))}
+    </Animated.View>
+  )
+}
+
+/** 카드 위를 비스듬히 훑고 지나가는 홀로그램 빛줄기 (몇 초마다). */
+function HoloSweep({ w, h }: { w: number; h: number }) {
+  const still = useReducedMotion()
+  const t = useSharedValue(0)
+  useEffect(() => {
+    if (!still) t.value = withDelay(500, withRepeat(withSequence(withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.quad) }), withTiming(1, { duration: 1800 }), withTiming(0, { duration: 0 })), -1))
+    return () => cancelAnimation(t)
+  }, [t, still])
+  const a = useAnimatedStyle(() => ({ transform: [{ translateX: -w + t.value * w * 2.2 }, { rotate: '22deg' }] }))
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        {
+          position: 'absolute',
+          top: -h * 0.3,
+          left: 0,
+          width: w * 0.45,
+          height: h * 1.6,
+          backgroundImage: 'linear-gradient(to right, rgba(255,255,255,0), rgba(255,250,220,0.18) 30%, rgba(255,255,255,0.6) 50%, rgba(220,240,255,0.18) 70%, rgba(255,255,255,0))',
+        },
+        a,
+      ]}
+    />
+  )
+}
+
+/** 고급 이상 작물을 처음 찾았을 때만 뜨는 발견 창 — 트럼프 카드 비율 (1 : 1.4): 위에 등급 · 이름, 가운데 그림 창, 아래에 설명. */
 export function DiscoveryModal({ id, first, onClose }: { id: RareId; first: boolean; onClose: () => void }) {
   const rare = RARES[id]
   const g = GRADES[rare.grade]
+  const win = useWindowDimensions()
+  const H = Math.round(Math.min(win.height - 28, 480, (win.width - 28) * 1.4))
+  const W = Math.round(H / 1.4)
+  const art = Math.round(H * 0.4)
+  const spriteSize = Math.max(48, Math.floor((art * 0.7) / 24) * 24)
   return (
     <Dim style={styles.discoveryBg} onClose={onClose}>
-      <PopIn style={styles.dcard}>
-        <View accessibilityViewIsModal accessibilityLabel="희귀 작물 발견">
-          <Trim corner={2} lip={4} style={[styles.dcardFrame, { backgroundColor: g.color }]}>
-            <View style={styles.dcardInner}>
+      <PopIn>
+        <View accessibilityViewIsModal accessibilityLabel="희귀 작물 발견" style={{ width: W, height: H }}>
+          <Trim
+            corner={2}
+            lip={4}
+            style={[styles.dcardFrame, { backgroundColor: g.color }]}
+          >
+            <View style={[styles.dfoil, { backgroundImage: `linear-gradient(135deg, ${pastel(g.color, 0.6)}, ${g.color} 25%, ${deep(g.color, 0.25)} 50%, ${g.color} 75%, ${pastel(g.color, 0.6)})` }]}>
+            <View style={[styles.dcardInner, { backgroundImage: `linear-gradient(to bottom, #fffdf6, ${pastel(g.color, 0.85)})` }]}>
               <View style={styles.dhead}>
                 <View style={[styles.gradeTag, { backgroundColor: g.color }]}>
                   <T bold style={styles.gradeText}>{g.label}</T>
                 </View>
-                <T bold numberOfLines={1} style={styles.dname}>{rare.name}</T>
+                <T bold numberOfLines={1} style={[styles.dname, { fontSize: Math.round(H / 22) }]}>{rare.name}</T>
               </View>
-              <View style={[styles.dart, { backgroundColor: pastel(rare.color, 0.72), borderColor: pastel(g.color, 0.1) }]}>
-                <View style={[styles.dartGround, { backgroundColor: pastel(rare.color, 0.5) }]} />
+              <View
+                style={[
+                  styles.dart,
+                  {
+                    height: art,
+                    borderColor: deep(g.color, 0.15),
+                    backgroundImage: `radial-gradient(circle at 50% 45%, #ffffff 0%, ${pastel(rare.color, 0.6)} 45%, ${pastel(g.color, 0.25)} 100%)`,
+                  },
+                ]}
+              >
+                <CardRays size={art * 1.8} />
                 <View style={styles.glow} pointerEvents="none">
                   {SPARKS.map((p, i) => (
                     <Spark key={i} {...p} hue={i / SPARKS.length} />
                   ))}
                 </View>
-                <Sprite name={id} size={88} />
+                <Sprite name={id} size={spriteSize} />
               </View>
-              <View style={[styles.dstrip, { backgroundColor: pastel(g.color, 0.45) }]}>
-                <T bold numberOfLines={1} style={styles.dstripText}>{first ? '어라? 평소에 키우던 작물과 달라요!' : '새로운 발견!!'}</T>
+              <View style={[styles.dstrip, { backgroundImage: `linear-gradient(to right, ${pastel(g.color, 0.75)}, ${pastel(g.color, 0.35)}, ${pastel(g.color, 0.75)})` }]}>
+                <T bold numberOfLines={1} style={styles.dstripText}>{first ? '어라? 평소에 키우던 작물과 달라요!' : '✦ 새로운 발견!! ✦'}</T>
               </View>
-              <View style={styles.ddesc}>
-                <T style={styles.desc}>{rare.desc}</T>
+              <View style={[styles.ddesc, { borderColor: pastel(g.color, 0.6) }]}>
+                <T style={styles.ddescText}>{rare.desc}</T>
               </View>
               {first && (
                 <View style={styles.unlock}>
@@ -115,6 +196,8 @@ export function DiscoveryModal({ id, first, onClose }: { id: RareId; first: bool
                   <T bold style={{ fontSize: 12 }}>희귀 작물 도감 해금!</T>
                 </View>
               )}
+              <HoloSweep w={W} h={H} />
+            </View>
             </View>
           </Trim>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" hitSlop={10} style={styles.dclose}>
@@ -341,16 +424,16 @@ const styles = StyleSheet.create({
   },
   nightBarFill: { height: '100%', backgroundColor: '#ffe589' },
   card: { width: '100%', maxWidth: 540, maxHeight: '100%' },
-  dcard: { width: 276, maxHeight: '100%' },
-  dcardFrame: { padding: 6 },
-  dcardInner: { backgroundColor: '#fff9e9', padding: 8, gap: 6 },
+  dcardFrame: { flex: 1, padding: 3 },
+  dfoil: { flex: 1, padding: 6 },
+  dcardInner: { flex: 1, padding: 8, gap: 6, overflow: 'hidden' },
   dhead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 22 },
   dname: { flexShrink: 1, fontSize: 18, color: '#3a2416' },
-  dart: { height: 124, borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  dartGround: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 34 },
-  dstrip: { paddingVertical: 2, alignItems: 'center' },
+  dart: { borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  dstrip: { paddingVertical: 3, alignItems: 'center' },
   dstripText: { fontSize: 11, color: '#3a2416' },
-  ddesc: { borderTopWidth: 2, borderBottomWidth: 2, borderColor: '#e6d6b0', paddingVertical: 6 },
+  ddesc: { flex: 1, borderTopWidth: 2, borderBottomWidth: 2, paddingVertical: 6, justifyContent: 'center' },
+  ddescText: { fontSize: 12, lineHeight: 18, color: '#5a4630' },
   dclose: { position: 'absolute', top: 10, right: 10, width: 24, height: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: '#5a4024' },
   cardInner: {
     flexDirection: 'row',
