@@ -41,7 +41,7 @@ export function pickSender(people: PersonId[], friends: Partial<Record<PersonId,
 }
 
 /** 편지 한 통 만들기. nameOf: 물건 이름, priceOf: 물건 값 (부탁 사례금), season: 새 날의 계절. */
-export function makeMail(id: number, from: PersonId, friend: Friend | undefined, season: string, nameOf: (x: Need) => string, priceOf: (w: Want) => number, rnd: () => number, kind?: 'gift'): Mail {
+export function makeMail(id: number, from: PersonId, friend: Friend | undefined, season: string, nameOf: (x: Need) => string, priceOf: (w: Want) => number, rnd: () => number, kind?: 'gift', /** 부탁: 지금 내가 구할 수 있는 것만 (없으면 다 된다). */ canGet: (w: Want) => boolean = () => true): Mail {
   const pick = <T,>(a: readonly T[]) => a[Math.floor(rnd() * a.length)]
   const f = FRIENDS[from]
   const book = BOOKS[VOICE[from] ?? 'p']
@@ -55,8 +55,9 @@ export function makeMail(id: number, from: PersonId, friend: Friend | undefined,
     const gift = { ...w, n: 1 + (t >= 2 ? 1 : 0) + Math.floor(rnd() * 2) } as Need
     return { id, from, kind: 'gift', text: write(`${rnd() < 0.35 ? `${pick(PERSONAL[from])} ` : ''}${pick(book.gift[t])}`), gift }
   }
-  if (goods.length && roll < 0.6) {
-    const w = pick(goods)
+  const askable = goods.filter(canGet)
+  if (askable.length && roll < 0.6) {
+    const w = pick(askable)
     const need = { ...w, n: 1 + Math.floor(rnd() * 3) } as Need
     const gold = Math.max(20, Math.round((priceOf(w) * need.n * 1.5) / 10) * 10)
     return { id, from, kind: 'ask', text: write(pick(book.ask[t]).replace('{thing}', `${nameOf(need)} ${need.n}개`)), need, gold, daysLeft: ASK_DAYS }

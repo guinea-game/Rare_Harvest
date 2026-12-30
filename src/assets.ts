@@ -761,6 +761,7 @@ export const icons = {
   attend: require('../assets/pixel/icon_attend.png'),
   /** 출석 창 안에서 쓰는 달력 (연한 한 줄 테두리). */
   attendSoft: require('../assets/pixel/icon_attend_soft.png'),
+  diary: require('../assets/pixel/icon_diary.png'),
   ad: require('../assets/pixel/icon_ad.png'),
   adgift: require('../assets/pixel/icon_adgift.png'),
   coin: require('../assets/pixel/icon_coin.png'),

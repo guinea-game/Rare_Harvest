@@ -202,3 +202,34 @@ save_list.append(('diary_4', P))
 for name, P in save_list:
     P.image().resize((W * 8, H * 8), Image.NEAREST).save(out / f'{name}.png', optimize=True)
 print('diary →', out)
+
+# ---------- 헤더 일기장 아이콘 (18x18): 링 달린 분홍 공책, 표지에 하트, 옆에 연필 ----------
+ic = {}
+def ip(x, y, c):
+    if 0 <= x < 18 and 0 <= y < 18:
+        ic[x, y] = c
+for y in range(2, 16):
+    for x in range(3, 14):
+        ip(x, y, '#f08cbc' if x < 12 else '#d468a0')
+for y in range(3, 15):
+    ip(4, y, '#ffd0e4')
+for y in (4, 7, 10, 13):
+    ip(2, y, '#c8b090'); ip(3, y, '#8a6a4a')
+for x in range(6, 11):
+    ip(x, 5, '#fff6f0'); ip(x, 6, '#fff6f0')
+for dx, dy in ((7, 8), (9, 8), (6, 9), (7, 9), (8, 9), (9, 9), (10, 9), (7, 10), (8, 10), (9, 10), (8, 11)):
+    ip(dx, dy, '#e8406e')
+for k in range(7):
+    ip(15 - k // 2, 4 + k, '#ffd23a')
+ip(16, 3, '#e8a0a0'); ip(13, 11, '#4a3a3a')
+edge = {}
+for (x, y), c in ic.items():
+    for ddx, ddy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        q = (x + ddx, y + ddy)
+        if q not in ic and 0 <= q[0] < 18 and 0 <= q[1] < 18:
+            edge.setdefault(q, dark(c, 0.5))
+ic.update(edge)
+im = Image.new('RGBA', (18, 18))
+for p, c in ic.items():
+    im.putpixel(p, rgb(c) + (255,))
+im.resize((144, 144), Image.NEAREST).save(out / 'icon_diary.png', optimize=True)

@@ -113,7 +113,7 @@ export function StoryModal({ g, onClose }: { g: FarmGame; onClose: () => void })
   )
 }
 
-/* ---------- 하늘섬 이야기 ---------- */
+/* ---------- 일기 ---------- */
 
 function TaleLines({ lines }: { lines: Line[] }) {
   return (
@@ -211,13 +211,18 @@ function Badges({ badges }: { badges: string[] }) {
   )
 }
 
-/** 그림일기 (하늘섬 이야기): 펼친 일기장 한 장씩 넘겨 본다. 새 장은 그 자리에서 써진다. 이웃 부탁 · 왕국 이야기로도 간다. */
+/** 일기장: 펼친 일기장 한 장씩 넘겨 본다. 새 장은 그 자리에서 써진다. 이웃 부탁 · 왕국 이야기로도 간다. */
 export function TalesModal({ g, onClose, onRoyal }: { g: FarmGame; onClose: () => void; onRoyal: () => void }) {
   const read = g.extras.tales.main
   const fresh = g.mainNow
   const last = fresh !== null ? fresh : Math.max(0, read - 1)
   const [page, setPage] = useState(last)
-  const entries = g.extras.diary ?? []
+  // 넘겨 보는 장: 매일 일기 + 지금까지 써진 큰 줄기 장 (써진 날 자리에 끼운다, 같은 날이면 큰 줄기 장이 먼저).
+  const daysOf = g.extras.tales.days ?? []
+  const entries: DiaryEntry[] = [
+    ...(g.extras.diary ?? []).filter((e) => e.kind !== 'main'),
+    ...MAIN.slice(0, g.extras.tales.main).map((b, i) => ({ day: daysOf[i] ?? 0, weather: b.weather, lines: b.diary, doodles: [], kind: 'main' as const, art: i, badges: [b.title] })),
+  ].sort((a, b) => a.day - b.day || (a.kind === 'main' ? -1 : b.kind === 'main' ? 1 : 0))
   // 처음 펼치면: 새로 써질 대단원 장이 있으면 그 장, 아니면 가장 최근의 매일 일기.
   const pinkUi = useUiPink()
   const [view, setView] = useState<'diary' | 'daily' | 'asks' | { tale: string }>(fresh !== null ? 'diary' : 'daily')
@@ -366,7 +371,12 @@ export function TalesModal({ g, onClose, onRoyal }: { g: FarmGame; onClose: () =
             }
           }}
         />
-        {page === fresh && written && <T bold style={{ fontSize: 11, color: '#4f8a2a', textAlign: 'right' }}>참 잘했어요 · {b.gold}G · 다이아 {b.diamonds}개</T>}
+        {page === fresh && written && (
+          <View style={{ gap: 4 }}>
+            <T bold style={{ fontSize: 11, color: '#4f8a2a', textAlign: 'right' }}>+{b.gold}G · 다이아 {b.diamonds}개</T>
+            <YellowButton label="매일 일기 보기" onPress={() => (setDayPage(entries.length - 1), setView('daily'))} />
+          </View>
+        )}
         <View style={styles.pager}>
           <Pressable disabled={page <= 0} onPress={() => setPage((p) => p - 1)} hitSlop={8} accessibilityRole="button" accessibilityLabel="앞 장">
             <T bold style={[styles.arrow, page <= 0 && { opacity: 0.25 }]}>◀</T>

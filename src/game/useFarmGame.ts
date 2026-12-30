@@ -1311,7 +1311,9 @@ export function useFarmGame() {
       }
       const people = (Object.keys(FRIENDS) as PersonId[]).filter((id) => met(id, fame) && isleOpen[id] !== false)
       const from = kept.length < MAIL_MAX && Math.random() < MAIL_CHANCE ? pickSender(people, extras.friends, Math.random) : null
-      const fresh = from ? makeMail(Math.max(0, ...kept.map((m) => m.id)) + 1, from, extras.friends[from], daySeason, itemName, wantPrice, Math.random) : null
+      // 부탁 편지는 지금 구할 수 있는 것만 바란다 (해금한 작물 · 다리를 놓은 섬의 산물 · 광산을 열었으면 광석 · 풍차섬을 열었으면 가공품).
+      const canGet = (w: Want) => (w.kind === 'produce' ? produce.includes(w.id) : w.kind === 'ore' ? extras.mine.open : w.kind === 'art' ? extras.mill.open : false)
+      const fresh = from ? makeMail(Math.max(0, ...kept.map((m) => m.id)) + 1, from, extras.friends[from], daySeason, itemName, wantPrice, Math.random, undefined, canGet) : null
       if (fresh) {
         addLog({ day: next, who: '편지함', text: `${personName(fresh.from)}에게서 편지가 왔다.`, kind: 'system' })
         daily.current.mail.push({ from: personName(fresh.from), line: (fresh.text.split(/(?<=[.!?…])\s/)[0] ?? fresh.text).slice(0, 40) })
@@ -2929,9 +2931,8 @@ export function useFarmGame() {
     if (mainNow === null) return
     const b = MAIN[mainNow]
     grant({ gold: b.gold, diamonds: b.diamonds })
-    // 큰 줄기 장도 그날 일기장에 그림이 든 한 장으로 끼워 넣는다.
-    const page = { day, weather: b.weather, lines: b.diary, doodles: [], kind: 'main' as const, art: mainNow, badges: [b.title] }
-    setExtras((x) => ({ ...x, tales: { ...x.tales, main: x.tales.main + 1, days: [...(x.tales.days ?? []), day] }, diary: [...(x.diary ?? []), page].slice(-DIARY_MAX) }))
+    // 써진 날을 적어 둔다: 일기장이 이 날 자리에 그림이 든 한 장으로 끼워 보여 준다.
+    setExtras((x) => ({ ...x, tales: { ...x.tales, main: x.tales.main + 1, days: [...(x.tales.days ?? []), day] } }))
     addLog({ day, who: '하늘섬 이야기', text: `「${b.title}」를 읽었다. +${b.gold}G · 다이아 ${b.diamonds}개`, kind: 'rare' })
     sfx('reward')
   }
