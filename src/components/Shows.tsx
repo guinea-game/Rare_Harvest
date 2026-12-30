@@ -157,13 +157,14 @@ function RareSpotlight({ id, w, h }: { id: RareId; w: number; h: number }) {
   const rays = useAnimatedStyle(() => ({ opacity: open(0.85) }))
   const rays2 = useAnimatedStyle(() => ({ opacity: lv >= 2 ? open(0.5) : 0 }))
   const halo = useAnimatedStyle(() => ({ opacity: t.value < I ? 0 : fade(t.value) * (lv >= 3 ? (Math.floor(t.value * 16) % 2 ? 1 : 0.7) : 0.85) }))
-  // 작물: 화면 위에서 떨어져 '쾅' 꽂힌다. 꽂힐 때 납작하게 눌렸다가 튀어 오르고 (도트 단위), 그 뒤 둥실.
+  // 작물: 제자리에서 커지다가 '쾅' 꽂힌다. 꽂힐 때 납작하게 눌렸다가 튀어 오르고 (도트 단위), 그 뒤 둥실.
   const lift = useAnimatedStyle(() => {
     const step = (v: number) => Math.round(v / itemDot) * itemDot
     const v = t.value
     if (v < I) {
-      const fall = 1 - v / I
-      return { opacity: 1, transform: [{ translateY: step(-fall * (cy + item)) }, { scaleX: 0.86 }, { scaleY: 1.18 }] }
+      // 꽂히기 전: 제자리에서 작게 나타나 점점 커진다 (네 단계로 뚝뚝).
+      const g = Math.max(1, Math.round((v / I) * 4)) / 4
+      return { opacity: v < 0.02 ? 0 : 1, transform: [{ scale: g }] }
     }
     const u = (v - I) / 0.1
     const squash = v < I + 0.0005 ? 1 : u < 1 ? Math.max(0, 1 - u) : 0
