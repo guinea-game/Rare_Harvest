@@ -3,8 +3,11 @@
 
 export type AdPlace = 'stamina' | 'gems' | 'attend' | 'harvest' | 'gift' | 'grow' | 'rewish' | 'income' | 'market'
   | 'orchard' | 'ranch' | 'rod' | 'rocks' | 'mill' | 'pal' | 'decree' | 'level' | 'fest' | 'auction' | 'weather' | 'crow'
+/** 기력 광고: 보면 오늘부터 AD_BOOST_DAYS 일 동안 하루 기력이 AD_STAMINA 더 찬다 (100을 넘어 쌓인다). */
+export const AD_STAMINA = 25
+export const AD_BOOST_DAYS = 5
 export const AD_PLACES: Record<AdPlace, { cap: number; label: string }> = {
-  stamina: { cap: Infinity, label: '기력 +50' },
+  stamina: { cap: Infinity, label: `${AD_BOOST_DAYS}일 동안 기력 +${AD_STAMINA}` },
   gems: { cap: 3, label: '다이아 2개' },
   attend: { cap: 1, label: '출석 보상 한 번 더' },
   harvest: { cap: Infinity, label: '한 개 더' },
@@ -26,7 +29,6 @@ export const AD_PLACES: Record<AdPlace, { cap: number; label: string }> = {
   weather: { cap: Infinity, label: '날씨 맑게 개기' },
   crow: { cap: Infinity, label: '까마귀에게서 되찾기' },
 }
-export const AD_STAMINA = 50
 export const AD_GEMS = 2
 
 /** date: 그날 (YYYY-MM-DD), seen: 자리마다 본 횟수. */

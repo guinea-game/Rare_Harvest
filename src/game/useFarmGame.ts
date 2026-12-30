@@ -36,6 +36,7 @@ import {
   xpForLevel,
   emptyFound,
   emptyInventory,
+  PRODUCE_IDS,
   gradeId,
   HIDDEN_TIERS,
   initialPlots,
@@ -148,8 +149,8 @@ import { CHAPTERS, chapterNow } from './story'
 import { personName } from './people'
 import { LETTER_EVERY, makeRoyalLetter } from './letters'
 import { ASK_POINTS, HELLO_POINTS, MAIL_CHANCE, MAIL_MAX, makeMail, pickSender } from './mail'
-import { ATTEND_REWARDS, canAttend, nextAttendDay, rewardText, todayKey, type Reward } from './attendance'
-import { AD_GEMS, AD_MILEAGE, AD_STAMINA, adsLeft, countAd, rollGift, type AdPlace } from './adRewards'
+import { ATTEND_REWARDS, STREAK_SEED, canAttend, nextAttendDay, nextStreak, rewardText, todayKey, type Reward } from './attendance'
+import { AD_BOOST_DAYS, AD_GEMS, AD_MILEAGE, AD_STAMINA, adsLeft, countAd, rollGift, type AdPlace } from './adRewards'
 import { MULE_LOAD, dueMedals, isTribute, medalOf, tributeReward, type Load } from './medal'
 
 
@@ -250,7 +251,11 @@ export function useFarmGame() {
   const [fame, setFame] = useState(save?.fame ?? 0)
   const [rain, setRain] = useState(save?.rain ?? false)
   const [inventory, setInventory] = useState<Inventory>(save?.inventory ?? emptyInventory)
+  // 작물이 새로 생기면 (켜 둔 채로 코드가 바뀐 경우 포함) 빠진 창고 칸을 0으로 채운다.
+  if (PRODUCE_IDS.some((k) => !inventory[k])) setInventory({ ...emptyInventory(), ...inventory })
   const [found, setFound] = useState<Record<RareId, number>>(save?.found ?? emptyFound)
+  // 도감 항목이 새로 생기면 (켜 둔 채로 코드가 바뀐 경우) 빠진 칸을 0으로 채운다.
+  if (found.crown_melon === undefined) setFound({ ...emptyFound(), ...found })
   const [harvests, setHarvests] = useState(save?.harvests ?? 0)
   /** 출석에 쓰는 실제 날짜. 켤 때, 다시 열 때 (refreshToday) 바뀐다. */
   const [today, setToday] = useState(todayKey)
@@ -394,19 +399,19 @@ export function useFarmGame() {
   const [levelAsk, setLevelAsk] = useState(0)
   const [festAsk, setFestAsk] = useState(0)
   const [auctionAsk, setAuctionAsk] = useState(0)
-  /** 기력이 떨어졌을 때: 그날 처음이면 광고로 채우기 창을 띄운다 (값이 바뀌면 화면이 연다). */
+  /** 기력이 떨어졌을 때: 실제 날짜로 하루에 한 번만 기력 충전 창을 띄운다 (값이 바뀌면 화면이 연다). 끄고 켜도 같은 날엔 다시 안 뜬다. */
   const [tiredAsk, setTiredAsk] = useState(0)
-  const tiredDay = useRef(-1)
   /** 기력이 모자랄 때마다 늘어난다: 기력 바가 빨갛게 번쩍이며 덜덜. */
   const [tiredPing, setTiredPing] = useState(0)
   const tired = () => {
     setTiredPing((n) => n + 1)
     sfx('error')
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error))
-    if (tiredDay.current !== day) {
-      tiredDay.current = day
+    const now = todayKey()
+    if (extras.tiredDate !== now) {
+      setExtras((x) => ({ ...x, tiredDate: now }))
       setTiredAsk((n) => n + 1)
-    } else flash('기력이 부족해요. 기력 바를 누르면 광고를 보고 채울 수 있어요.')
+    } else flash('기력이 부족해요. 기력 바를 누르면 광고를 보고 채울 수 있어요.', { key: 'tired' })
   }
 
   /** 다음 float 소리의 높이 (콤보). */
@@ -606,7 +611,7 @@ export function useFarmGame() {
   }
 
   const setTool = (t: Tool) => {
-    if (t in CROPS && !unlocked.includes(t as CropId)) return
+    if (t in CROPS && !unlocked.includes(t as CropId) && !(extras.seedBag?.[t as CropId] ?? 0)) return
     setToolRaw(t)
   }
 
@@ -940,8 +945,15 @@ export function useFarmGame() {
     if (plot.crop) return skip('이미 무언가 자라고 있습니다.')
     if (plot.debris) return skip(plot.debris === 'stone' ? '돌이 있어요. 괭이로 먼저 치워 주세요.' : '뿌리가 있어요. 괭이로 먼저 캐내 주세요.')
     if (plot.depleted) return skip('땅이 황폐해요. 비료를 먼저 뿌려 주세요.')
-    if (!unlocked.includes(tool)) return skip('아직 심을 수 없는 작물입니다.')
+    // 출석 씨앗 (멜론 등): 받은 씨앗이 있을 때만 심고, 하나씩 쓴다.
+    const bagged = !unlocked.includes(tool) && (extras.seedBag?.[tool] ?? 0) > 0
+    if (!unlocked.includes(tool) && !bagged) return skip(tool === STREAK_SEED.crop ? `${CROPS[tool].name} 씨앗은 ${STREAK_SEED.every}일 연속 출석하면 받을 수 있어요.` : '아직 심을 수 없는 작물입니다.')
     if (!spend()) return
+    if (bagged) {
+      setExtras((x) => ({ ...x, seedBag: { ...x.seedBag, [tool]: Math.max(0, (x.seedBag?.[tool] ?? 0) - 1) } }))
+      // 마지막 씨앗을 심으면 도구바에서 사라지므로 괭이로 돌려 둔다.
+      if ((extras.seedBag?.[tool] ?? 0) <= 1) setToolRaw('hoe')
+    }
     // 소원 '고급 작물 한 번 더' 가 오늘 남아 있으면 이 칸에 붙인다 (남은 횟수 하나를 쓴다).
     const wishRare = extras.wishRareDay === day && extras.wishRareLeft > 0
     if (wishRare) setExtras((x) => ({ ...x, wishRareLeft: Math.max(0, x.wishRareLeft - 1) }))
@@ -1072,8 +1084,8 @@ export function useFarmGame() {
     earnedToday.current = 0
     setExtras((x) => ({ ...x, lastIncome: income }))
     setWishMiss(false)
-    // 밤새 기력은 가득 차고, 소원으로 넘치게 쌓인 기력은 사라진다.
-    setStamina(MAX_STAMINA)
+    // 밤새 기력은 가득 차고, 소원으로 넘치게 쌓인 기력은 사라진다. 기력 광고 효과가 남아 있으면 그만큼 더 찬다.
+    setStamina(MAX_STAMINA + (next <= (extras.boostUntil ?? 0) ? AD_STAMINA : 0))
     setRain(tomorrowRain)
     haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
 
@@ -2802,8 +2814,12 @@ export function useFarmGame() {
       later(() => flash(`광고 마일리지 ${total}편! 선물로 ${d.name} 장식을 받았어요.`, { color: '#8a5ac0' }), 1200)
     }
     if (place === 'stamina') {
-      setStamina((s) => Math.min(MAX_STAMINA, s + AD_STAMINA))
-      flash(`기력이 ${AD_STAMINA} 찼어요!`, { color: '#4f8a2a' })
+      // 오늘부터 5일: 이미 효과 중이면 남은 날 뒤로 5일을 더 잇고, 오늘 기력은 처음 켤 때만 더한다.
+      const on = (extras.boostUntil ?? 0) >= day
+      const until = (on ? extras.boostUntil! : day - 1) + AD_BOOST_DAYS
+      setExtras((x) => ({ ...x, boostUntil: until }))
+      if (!on) setStamina((s) => s + AD_STAMINA)
+      flash(on ? `기력 충전이 ${AD_BOOST_DAYS}일 늘었어요! (${until - day + 1}일 남음)` : `${AD_BOOST_DAYS}일 동안 기력이 ${AD_STAMINA} 더 차요!`, { color: '#4f8a2a' })
     } else if (place === 'gems') {
       setDiamonds((d) => d + AD_GEMS)
       flash(`다이아 ${AD_GEMS}개를 받았어요!`, { color: '#3a8ac8' })
@@ -2889,17 +2905,28 @@ export function useFarmGame() {
       grant(r)
       flash(`출석 보상을 한 번 더 받았어요! ${rewardText(r)}`, { color: '#8a5ac0' })
     }
-    addLog({ day, who: '광고', text: `광고 보상: ${{ stamina: `기력 +${AD_STAMINA}`, gems: `다이아 ${AD_GEMS}개`, attend: '출석 보상 한 번 더', harvest: '희귀 작물 한 개 더', gift: '아침 선물 상자', grow: '밭 하루치 키우기', rewish: '소원 다시 빌기', income: '어제 번 골드 2배', market: '시장 매출 2배', orchard: '과수원 하루치', ranch: '아기 동물 하루치', rod: '기력 없이 낚싯대 5번', rocks: '바위 채우기', mill: '기계 앞당기기', pal: '요리 · 포션 완성', decree: '왕실 의뢰 바꾸기', level: '레벨 업 선물', fest: '축제 상품 한 번 더', auction: '낙찰가 웃돈', weather: '날씨 맑게', crow: '까마귀에게서 되찾기' }[place]}`, kind: 'system' })
+    addLog({ day, who: '광고', text: `광고 보상: ${{ stamina: `${AD_BOOST_DAYS}일 동안 기력 +${AD_STAMINA}`, gems: `다이아 ${AD_GEMS}개`, attend: '출석 보상 한 번 더', harvest: '희귀 작물 한 개 더', gift: '아침 선물 상자', grow: '밭 하루치 키우기', rewish: '소원 다시 빌기', income: '어제 번 골드 2배', market: '시장 매출 2배', orchard: '과수원 하루치', ranch: '아기 동물 하루치', rod: '기력 없이 낚싯대 5번', rocks: '바위 채우기', mill: '기계 앞당기기', pal: '요리 · 포션 완성', decree: '왕실 의뢰 바꾸기', level: '레벨 업 선물', fest: '축제 상품 한 번 더', auction: '낙찰가 웃돈', weather: '날씨 맑게', crow: '까마귀에게서 되찾기' }[place]}`, kind: 'system' })
   }
   const attend = () => {
     const now = todayKey()
     setToday(now)
     if (!canAttend(extras.attendance, now)) return null
     const n = nextAttendDay(extras.attendance, now)
+    const streak = nextStreak(extras.attendance, now)
     const r = ATTEND_REWARDS[n - 1]
     grant(r)
-    setExtras((x) => ({ ...x, attendance: { last: now, day: n } }))
+    // 21일 연속 출석할 때마다 출석으로만 받는 씨앗.
+    const seed = streak % STREAK_SEED.every === 0
+    setExtras((x) => ({
+      ...x,
+      attendance: { last: now, day: n, streak },
+      seedBag: seed ? { ...x.seedBag, [STREAK_SEED.crop]: (x.seedBag?.[STREAK_SEED.crop] ?? 0) + STREAK_SEED.n } : x.seedBag,
+    }))
     addLog({ day, who: '출석', text: `${n}일째 출석! ${rewardText(r)}`, kind: 'system' })
+    if (seed) {
+      addLog({ day, who: '출석', text: `${streak}일 연속 출석! ${CROPS[STREAK_SEED.crop].name} 씨앗 ${STREAK_SEED.n}개를 받았다.`, kind: 'rare' })
+      flash(`${streak}일 연속 출석! ${CROPS[STREAK_SEED.crop].name} 씨앗 ${STREAK_SEED.n}개를 받았어요.`, { color: '#4f8a2a' })
+    }
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
     return n
   }

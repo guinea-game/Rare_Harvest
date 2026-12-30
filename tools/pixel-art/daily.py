@@ -21,12 +21,12 @@ class Pic:
             for i in range(x, x + w):
                 self.p(i, j, c)
 
-    def outline(self, n=1):
+    def outline(self, n=1, color=INK):
         for _ in range(n - 1):
-            self.outline()
+            self.outline(1, color)
         edge = {(x + dx, y + dy) for x, y in self.g for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))} - set(self.g)
         for x, y in edge:
-            self.p(x, y, INK)
+            self.p(x, y, color)
         return self
 
     def save(self, name, k=8):
@@ -36,7 +36,7 @@ class Pic:
         im.resize((self.w * k, self.h * k), Image.NEAREST).save(out / f'{name}.png', optimize=True)
 
 
-def calendar():
+def calendar(n=2, color=INK):
     """아웃라인 2px: 바깥 테두리가 들어가도록 18px 캔버스에 1px 안쪽으로 그린다."""
     p = Pic(18, 18)
     draw = p.p
@@ -52,7 +52,7 @@ def calendar():
     p.p(9, 9, '#5ab84a'); p.p(10, 10, '#5ab84a'); p.p(11, 9, '#5ab84a'); p.p(12, 8, '#5ab84a')
     p.r(2, 13, 12, 1, '#e8d4b0')
     p.p = draw
-    return p.outline(2)
+    return p.outline(n, color)
 
 
 def envelope():
@@ -69,5 +69,44 @@ def envelope():
     return p.outline()
 
 
+def clapper():
+    """광고 보기: 크림색 슬레이트 + 빨간 빗금 막대 (달력 머리와 같은 빨강) (위 막대가 열려 있음) + 가운데 빨간 재생 삼각형. 18×18.
+    색은 게임 창 (크림 · 진갈색 테두리 · 빨강) 에 맞추고, 막대 · 몸통 사이는 테두리 한 줄로 또렷이 나눈다."""
+    P = Pic(18, 18)
+    CR, CL, CS, BR, RE, RD = '#fff0c8', '#fffaf0', '#e8c48a', '#d8503c', '#e8483a', '#a82a22'
+    # 몸통 (y 10~16)
+    P.r(1, 10, 16, 7, CR)
+    P.r(1, 10, 16, 1, CL)
+    P.r(1, 16, 16, 1, CS)
+    # 재생 삼각형 (가운데, 오른쪽을 가리킴)
+    for j, w in enumerate((2, 3, 4, 3, 2)):
+        P.r(7, 11 + j, w, 1, RE if j < 3 else RD)
+    # 아래 막대 (y 7~8): 굵은 빗금 (갈색 3칸 · 크림 3칸)
+    for x in range(1, 17):
+        for y in (7, 8):
+            P.p(x, y, BR if ((x + (8 - y)) // 3) % 2 else CR)
+    # 위 막대: 왼쪽 경첩에서 오른쪽 위로 열림 (두께 2), 같은 빗금
+    for x in range(1, 17):
+        y = 5 - (x - 1) * 4 // 15
+        for k in (0, 1):
+            P.p(x, y - k, BR if ((x + k) // 3) % 2 else CR)
+    return P.outline()
+
+
 envelope().save('mail_letter')
 calendar().save('icon_attend')
+calendar(1).save('icon_attend_soft')  # 출석 창 안: 광고 아이콘과 같은 한 줄 테두리
+clapper().save('icon_ad')
+
+
+# 기력 충전 미리 보기용 달: 게임 달 아이콘에서 진한 테두리만 걷어 낸 것 (out 에 icon_moon.png 가 있어야 한다).
+moon = out / 'icon_moon.png'
+if moon.exists():
+    m = Image.open(moon).convert('RGBA')
+    px = m.load()
+    for y in range(m.height):
+        for x in range(m.width):
+            r, g, b, a = px[x, y]
+            if a and r * 0.3 + g * 0.59 + b * 0.11 < 90:
+                px[x, y] = (0, 0, 0, 0)
+    m.save(out / 'icon_moon_soft.png', optimize=True)

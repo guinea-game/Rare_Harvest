@@ -32,7 +32,7 @@ export const seedPrice = (crop: CropId) => CROPS[crop].price * 30
 
 export const SEASON_CROPS: Record<string, CropId[]> = {
   봄: ['potato', 'strawberry'],
-  여름: ['tomato', 'corn', 'eggplant', 'watermelon'],
+  여름: ['tomato', 'corn', 'eggplant', 'watermelon', 'melon'],
   가을: ['pumpkin', 'sweetpotato', 'grape'],
   겨울: ['turnip', 'carrot', 'wheat'],
 }
@@ -227,6 +227,12 @@ export type Extras = {
   wishRareLeft: number
   /** 소원 '내일 심는 작물은 희귀 · 전설 · 신화 중 하나': 이 날 심은 작물에 축복이 붙는다. */
   wishBlessDay: number
+  /** 출석 보상으로 받은 씨앗 (멜론 등): 심을 때마다 하나씩 쓴다. */
+  seedBag?: Partial<Record<CropId, number>>
+  /** 기력 광고 효과가 이어지는 마지막 날 (게임 날짜): 그날까지 아침 기력이 AD_STAMINA 더 찬다. */
+  boostUntil?: number
+  /** 기력이 떨어져 충전 창을 자동으로 띄운 실제 날짜 (YYYY-MM-DD): 하루 한 번만. */
+  tiredDate?: string
   /** 오늘의 특별한 날씨 (없으면 맑음이나 그냥 비). */
   weather: Special | null
   /** 화면 고정: 켜면 섬을 끌거나 확대 · 축소하지 않는다. */

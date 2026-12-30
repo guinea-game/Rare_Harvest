@@ -1835,6 +1835,49 @@ const animalGoat = head('#e8d4b0', { horn: '<path d="M30 20 C20 8 10 12 8 22 M70
 const animalUnicorn = head('#ffffff', { horn: '<path d="M44 18 L50 -4 L56 18Z" fill="#ffd84a" stroke="' + INK + '" stroke-width="3"/>', mane: '<path d="M70 14 C90 20 96 44 90 64 M76 20 C92 34 92 52 84 70" fill="none" stroke="#ff9ad0" stroke-width="10"/><path d="M80 24 C90 40 88 56 80 74" fill="none" stroke="#7cc0ff" stroke-width="6"/>', snout: '#ffe0ec' })
 const animalGriffin = head('#ffcc4a', { beak: true, ears: '<path d="M18 30 L6 8 L30 20Z M82 30 L94 8 L70 20Z" fill="#e8962a" stroke="' + INK + '" stroke-width="4"/>', spots: '<path d="M20 74 C30 84 40 90 50 90 C60 90 70 84 80 74 L80 92 L20 92Z" fill="#fff0c8"/>' })
 
+/* ---------- 멜론 (출석 21일째에만 받는 씨앗) ---------- */
+// 수박과 헷갈리지 않게: 살짝 가로로 긴 몸 + 밝은 그물무늬 + T자 꼭지와 덩굴손.
+const muskBody = (fill: string, net: string, id: string) => `
+  <defs><clipPath id="mk${id}"><ellipse cx="50" cy="62" rx="40" ry="35"/></clipPath></defs>
+  <ellipse cx="50" cy="62" rx="40" ry="35" fill="${fill}"/>
+  <g clip-path="url(#mk${id})" fill="none" stroke="${net}" stroke-width="3.2">
+    <path d="M4 40 L60 100 M4 62 L44 104 M18 26 L80 96 M38 24 L96 84 M62 24 L98 62"/>
+    <path d="M96 40 L40 100 M96 62 L56 104 M82 26 L20 96 M62 24 L4 84 M38 24 L2 62"/>
+  </g>
+  ${shade('M88 66 C86 84 70 96 50 97 C72 90 84 80 86 60Z', 0.22)}
+  ${gloss(28, 46, 8, 4.5, 0.55)}
+  <ellipse cx="50" cy="62" rx="40" ry="35" fill="none" stroke="${INK}" stroke-width="4"/>
+  <path d="M50 28 L50 18 M42 16 L58 16" fill="none" stroke="${INK}" stroke-width="8"/>
+  <path d="M50 28 L50 18 M43 16 L57 16" fill="none" stroke="#8a6a3a" stroke-width="3.5"/>
+  <path d="M58 16 C70 6 84 10 84 20 C84 26 78 26 78 22" fill="none" stroke="${INK}" stroke-width="5"/>
+  <path d="M58 16 C70 6 84 10 84 20 C84 26 78 26 78 22" fill="none" stroke="#6cab48" stroke-width="2"/>
+  <path d="M42 18 C34 6 20 8 16 16 C24 26 36 26 42 18Z" fill="#8cc95e" stroke="${INK}" stroke-width="3.5"/>`
+const melon = svg(`${muskBody('#b6dc7a', '#f4ffd8', 'a')}${face(50, 64)}`)
+const melonRipe = svg(`${muskBody('#9ccc5a', '#eaf8c4', 'b')}${face(50, 64)}${sparkle(90, 34, 5.5, '#f4ffd8')}`)
+const melonTop = svg(`
+  ${aura('#fff0c8')}
+  ${muskBody('#f0b45a', '#fff2d0', 'c')}${face(50, 64)}
+  ${sparkle(10, 34, 6, '#fff8c8')}${sparkle(90, 36, 5, '#fff8c8')}${sparkle(86, 92, 4, '#fff8c8')}`)
+const melonMoon = svg(`
+  ${aura('#e4eeff')}
+  ${muskBody('#cfe4ff', '#ffffff', 'd')}${face(50, 64)}
+  <path d="M88 8 C78 10 74 22 80 30 C72 28 68 18 74 10 C78 6 84 6 88 8Z" fill="#ffe36e" stroke="${INK}" stroke-width="2.6"/>
+  ${sparkle(10, 34, 6, '#ffffff')}${sparkle(90, 90, 4.5, '#e4eeff')}`)
+const melonCrown = svg(`
+  ${aura('#fff3c0', 48, 58)}
+  ${muskBody('#ffd84a', '#fff8c8', 'e')}${face(50, 64)}
+  ${crown3(50, 8)}
+  ${sparkle(10, 34, 6, '#fff8c8')}${sparkle(90, 36, 5, '#ffffff')}${sparkle(86, 92, 4, '#fff3b0')}`)
+const sproutMelon = svg(`
+  <path d="M47.9 98 L47.9 60" stroke="${INK}" stroke-width="12.5" stroke-linecap="butt"/>
+  <path d="M47.9 94 L47.9 60" stroke="${LEAF_DARK}" stroke-width="4.6" stroke-linecap="butt"/>
+  <path d="M48 62 C36 66 20 60 18 46 C16 34 30 28 40 36 C46 42 48 52 48 62Z" fill="${LEAF}" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M50 58 C62 62 80 56 82 42 C84 30 70 24 60 32 C54 38 50 48 50 58Z" fill="${LEAF}" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M46 58 C40 52 32 46 26 44 M52 54 C58 48 66 40 74 38" stroke="${LEAF_DARK}" stroke-width="2.2"/>
+  <path d="M50 60 C58 70 70 70 74 64 C78 58 70 54 68 60" fill="none" stroke="${INK}" stroke-width="5"/>
+  <path d="M50 60 C58 70 70 70 74 64 C78 58 70 54 68 60" fill="none" stroke="${LEAF_DARK}" stroke-width="2"/>
+  ${faceS(50, 78, 0.5)}`)
+
 export const SPRITES = {
   carp, carp_ripe: carpRipe, carp_top: carpTop, sakura_carp: carpSakura, dragon_carp: carpDragon,
   trout, trout_ripe: troutRipe, trout_top: troutTop, falls_trout: troutFalls, moon_trout: troutMoon,
@@ -1906,6 +1949,7 @@ export const SPRITES = {
   sprout,
   seeds: seedPile,
   hoe,
+  melon, melon_ripe: melonRipe, melon_top: melonTop, moonlight_melon: melonMoon, crown_melon: melonCrown,
   sickle,
   water,
   bag,
@@ -1981,5 +2025,6 @@ export const SPRITES = {
   sprout_sweetpotato: sproutSweetPotato,
   sprout_watermelon: sproutWatermelon,
   sprout_grape: sproutGrape,
+  sprout_melon: sproutMelon,
 } as const
 

@@ -6,15 +6,23 @@ import Sprite from './Sprite'
 import T from './T'
 import Trim from './Trim'
 
+export type BagDrawerState = ReturnType<typeof useBagDrawer>
+
+/** '방금 거둔 것' 패널이 펼쳐졌는지와 마지막으로 본 것. 섬을 옮겨도 그대로 두려고 GameScreen 이 들고 있는다. */
+export function useBagDrawer() {
+  const [open, setOpen] = useState(false)
+  const [seen, setSeen] = useState(0)
+  return { open, setOpen, seen, setSeen }
+}
+
 const iconOf = (crop: FarmGame['recent'][number]['crop'], grade: Grade): SpriteName => (grade === 0 ? crop : gradeId(crop, grade as Exclude<Grade, 0>))
 
 /**
  * 왼쪽 아래 작은 버튼. 누르면 위로 패널이 펼쳐져 방금 거둔 것을 최신부터 미니 아이콘으로 보여 준다. 같은 종류는 한 칸에 수로 묶는다.
  * 아이콘이나 '창고 열기'를 누르면 창고 전체가 열린다. 닫혀 있는 동안 새로 거둔 게 있으면 점을 찍는다.
  */
-export default function BagDrawer({ g, onOpenBag }: { g: FarmGame; onOpenBag: () => void }) {
-  const [open, setOpen] = useState(false)
-  const [seen, setSeen] = useState(0)
+export default function BagDrawer({ g, onOpenBag, state }: { g: FarmGame; onOpenBag: () => void; /** 펼침 · 본 것: 섬을 옮겨 버튼이 다시 그려져도 이어지게 부모가 들고 있는다 (useBagDrawer). */ state: BagDrawerState }) {
+  const { open, setOpen, seen, setSeen } = state
   const latest = g.recent[0]?.id ?? 0
   const toggle = () => {
     setOpen((o) => !o)

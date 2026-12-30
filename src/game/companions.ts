@@ -48,7 +48,7 @@ const T: Partial<Record<Ingredient, Tag[]>> = {
   potato: ['root'], carrot: ['root', 'veg'], turnip: ['root', 'veg'], sweetpotato: ['root', 'sweet'],
   wheat: ['grain'], corn: ['grain', 'veg'],
   tomato: ['veg'], eggplant: ['veg'], pumpkin: ['veg', 'sweet'],
-  strawberry: ['sweet'], watermelon: ['sweet'], grape: ['sweet'],
+  strawberry: ['sweet'], watermelon: ['sweet'], grape: ['sweet'], melon: ['sweet'],
   cherry: ['sweet'], peach: ['sweet'], apple: ['sweet'], mandarin: ['sweet'],
   apricot: ['sweet'], plum: ['sweet'], pear: ['sweet'], persimmon: ['sweet'], lemon: ['sweet'],
   carp: ['sea'], trout: ['sea'], salmon: ['sea'], smelt: ['sea'], merfish: ['sea', 'mystic'], seadrake: ['sea', 'mystic'],

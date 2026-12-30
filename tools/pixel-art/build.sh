@@ -42,4 +42,5 @@ for t in hanok wa chinese desert; do [ -f shops-scene/shops_$t.png ] && python p
 python themed_props.py ../../assets/pixel
 python skies.py ../../assets/pixel "$work" hanok wa chinese desert   # 테마 먼 섬 (isles-scene/isles_<테마>.png)
 python theme_assets.py
+python farm_falls.py ../../assets/pixel   # 농장 폭포를 연못처럼 (모든 농장 그림을 만든 뒤에)
 echo "미리보기: $work/contact.png, $work/tiles.png"

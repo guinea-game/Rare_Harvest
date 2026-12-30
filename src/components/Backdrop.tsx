@@ -2,11 +2,11 @@ import { Image } from 'expo-image'
 import { useContext } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
-import { bridgeIn, deck, farIsleArt, isleArt, sails, sky, type Island, type Scene } from '../assets'
+import { bridgeIn, deck, farIsleArt, isleArt, rainbowImage, sails, sky, type Island, type Scene } from '../assets'
 import { useIsleLook } from './IsleLook'
 import { BG_H, BG_W, PX, SIDE_W, SKY_UP, snap } from '../theme'
 import { PixelStrip } from './PixelStrip'
-import { SeenIsles } from './seen'
+import { SeenIsles, SkyWeather } from './seen'
 import { useLoop } from './useLoop'
 import { DuskSky } from './Dusk'
 
@@ -86,6 +86,7 @@ export default function Backdrop({ island, scene, night, cx, cy, onLoad, open = 
   const bridge = deck[kind][time]
   const links = LINKS[island]
   const seen = useContext(SeenIsles)
+  const weather = useContext(SkyWeather)
   const shown = (side: 'left' | 'right') => links[side] === 'out' || (links[side] === 'in' && open[side])
   // 덱 그림은 다리가 왼쪽으로 나가는 모양이다. 오른쪽에 둘 때는 뒤집는다.
   const flip = { transform: [{ scaleX: -1 }] }
@@ -94,6 +95,8 @@ export default function Backdrop({ island, scene, night, cx, cy, onLoad, open = 
       <View style={{ position: 'absolute', left: -BG_W * 2, right: -BG_W * 2, top: -SKY_UP - BG_H * 4, height: BG_H * 4 + PX, backgroundColor: sky[time].top }} />
       <Image source={sky[time].source} onLoad={onLoad} contentFit="fill" style={{ position: 'absolute', left: -SIDE_W, top: -SKY_UP, width: BG_W + SIDE_W * 2, height: BG_H + SKY_UP }} />
       {!night && <DuskSky top={-SKY_UP - BG_H * 4} from={-SKY_UP} horizon={BG_H * 0.5} bottom={BG_H * 1.6} />}
+      {/* 무지개: 하늘에만 걸리고 섬 그림 뒤로 넘어간다 (섬 위의 건물 · 작물을 가리지 않는다). */}
+      {!night && weather === 'rainbow' && <Image source={rainbowImage} contentFit="fill" style={{ position: 'absolute', left: BG_W / 2 - 120 * PX, top: 2 * PX, width: 240 * PX, height: 72 * PX, opacity: 0.6 }} />}
       {FAR[island].filter((f) => !seen || seen[f.id === 'home' ? 'farm' : f.id]).map((f) => (
         <FarIsle key={f.id} {...f} scene={scene} time={time} />
       ))}

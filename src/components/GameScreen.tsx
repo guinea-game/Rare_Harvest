@@ -18,7 +18,7 @@ import { toolCost, toolSprite } from '../game/tools'
 import { useFarmGame, type Float } from '../game/useFarmGame'
 import { PLACES, seenIsles } from '../game/world'
 import { loadLastPlace, saveLastPlace } from '../game/lastPlace'
-import { SeenIsles } from './seen'
+import { SeenIsles, SkyWeather } from './seen'
 import { BG_H, BG_W, CASTLE_UP, PX, colors, snap } from '../theme'
 import { usePan } from '../usePan'
 import { useStage } from '../useStage'
@@ -70,7 +70,7 @@ import { AudienceModal, HomeModal, LoadModal, MuleRun, MuleStall, type TributeRe
 import { setBgmWinter } from './Bgm'
 import { CASTLE_BRIDGE, Castle, DecreeModal, MILL_BRIDGE, MachineModal, Mill, canFulfill } from './SkyIsles'
 import type { MachineId } from '../game/mill'
-import BagDrawer from './BagDrawer'
+import BagDrawer, { useBagDrawer } from './BagDrawer'
 import Toolbar, { BadgeButton, OrchardToolbar, SleepButton, SleepHint, RanchToolbar, type RanchTool } from './Toolbar'
 
 const NO_FLOATS: Float[] = []
@@ -112,6 +112,7 @@ export default function GameScreen() {
   /** 농장의 처음 자리. 좁은 밭은 원래 크기로 다 보이고, 넓은 밭은 앞줄이 도구 막대에 가리지 않게 조금 줄인다. */
   const seeFarm = (ms?: number) => (rows > 3 ? pan.showField(fieldH - FIELD_UP, h - edges.bottom - TOOLBAR_H - 4, ms) : pan.reset(ms))
   const [tab, setTab] = useState<Tab | null>(null)
+  const bagDrawer = useBagDrawer()
 
   const showUnlock = Boolean(g.pendingUnlock && !g.discovery)
   // 밤 전환: 하루 마치기를 누르면 화면이 까매졌다가(nightBg), 그 뒤에 실제로 하루를 넘기고
@@ -317,15 +318,15 @@ export default function GameScreen() {
     setPlace(to)
   }
   /** 왼쪽 아래 '방금 거둔 것' 버튼 (어느 섬에서나). 펼친 패널에서 창고를 연다. */
-  const bag = <BagDrawer g={g} onOpenBag={() => setTab('bag')} />
+  const bag = <BagDrawer g={g} state={bagDrawer} onOpenBag={() => setTab('bag')} />
   const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || butcherAsk !== null || nameAsk !== null || festOpen || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || villageAsk || marketAsk || villageOpen !== null || marketOpen !== null || monsterAsk !== null || letterOpen || attendOpen || (started && !g.extras.profile) || friend !== null || storyOpen || g.ceremony !== null || merchantOpen || nightBg)
   const ex = g.expansion
   // 다음 개간 칸 표시: 레벨 부족 / 골드 부족 / 지금 가능 을 확실히 구분한다.
   const lockState: LockState | undefined = ex ? (g.level < ex.level ? 'level' : g.gold < ex.price ? 'poor' : 'ready') : undefined
   const lockTag = !ex ? undefined : lockState === 'level' ? `Lv.${ex.level} 필요` : lockState === 'poor' ? `${ex.price}G 부족` : `${ex.price}G 개간`
   const tools = TOOLS.filter((t) =>
-    t.id in CROPS ? g.unlocked.includes(t.id as CropId) : t.id !== 'fertilizer' || g.fertilizerUnlocked,
-  ).map((t) => (t.id === 'hoe' || t.id === 'water' || t.id === 'sickle' ? { ...t, cost: toolCost(t.id, g.extras.tools), sprite: toolSprite(t.id, g.extras.tools[t.id]) } : t.id === 'fertilizer' && g.extras.fertPlus > 0 ? { ...t, label: `${t.label} (고급 ${g.extras.fertPlus})` } : t))
+    t.id in CROPS ? g.unlocked.includes(t.id as CropId) || (g.extras.seedBag?.[t.id as CropId] ?? 0) > 0 : t.id !== 'fertilizer' || g.fertilizerUnlocked,
+  ).map((t) => (t.id in CROPS && !g.unlocked.includes(t.id as CropId) ? { ...t, label: `${t.label} ${g.extras.seedBag?.[t.id as CropId] ?? 0}` } : t.id === 'hoe' || t.id === 'water' || t.id === 'sickle' ? { ...t, cost: toolCost(t.id, g.extras.tools), sprite: toolSprite(t.id, g.extras.tools[t.id]) } : t.id === 'fertilizer' && g.extras.fertPlus > 0 ? { ...t, label: `${t.label} (고급 ${g.extras.fertPlus})` } : t))
   const { setDiscovery, setExpandAsk } = g
 
   // Android back = the web build's Escape key.
@@ -450,10 +451,11 @@ export default function GameScreen() {
   if (!started)
     return (
       <SeenIsles.Provider value={seen}>
+      <SkyWeather.Provider value={g.weather}>
       <View style={styles.root}>
         <View style={{ width: w, height: h, transform: [{ scale }] }}>
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
-            <Farmyard theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} onReady={() => setSceneReady(true)} />
+            <Farmyard field={{ w: fieldW, h: fieldH, up: FIELD_UP }} theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} onReady={() => setSceneReady(true)} />
             {signs}
             <Weather rain={g.rain} special={g.weather} season={g.season} w={w} h={h} cx={cx} cy={cy} island="farm" />
           </View>
@@ -464,11 +466,13 @@ export default function GameScreen() {
           )}
         </View>
       </View>
-      </SeenIsles.Provider>
+      </SkyWeather.Provider>
+    </SeenIsles.Provider>
     )
 
   return (
     <SeenIsles.Provider value={seen}>
+      <SkyWeather.Provider value={g.weather}>
     <View style={styles.root}>
       <View style={{ width: w, height: h, transform: [{ scale }] }}>
         <Animated.View style={[StyleSheet.absoluteFill, shake]} pointerEvents="box-none">
@@ -542,7 +546,7 @@ export default function GameScreen() {
         ) : (
         <>
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <Farmyard theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onHouse={() => setHomeOpen(true)} onLetter={() => setLetterOpen(true)} letterRoyal={Boolean(castle.letter)} letterCount={g.extras.mail.filter((m) => !m.read).length + (castle.letter ? 1 : 0)} />
+          <Farmyard field={{ w: fieldW, h: fieldH, up: FIELD_UP }} theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onHouse={() => setHomeOpen(true)} onLetter={() => setLetterOpen(true)} letterRoyal={Boolean(castle.letter)} letterCount={g.extras.mail.filter((m) => !m.read).length + (castle.letter ? 1 : 0)} />
         </View>
 
         {/* 밭 */}
@@ -886,7 +890,7 @@ export default function GameScreen() {
           {started && !g.extras.profile && <ProfileSetup onDone={g.setProfile} />}
           {friend && <FriendModal key={friend.id} g={g} id={friend.id} line={friend.line} onClose={() => setFriend(null)} />}
           {storyOpen && <StoryModal g={g} onClose={() => setStoryOpen(false)} />}
-          {attendOpen && <AttendanceModal attendance={g.extras.attendance} date={g.today} onAttend={g.attend} onClose={() => setAttendOpen(false)} extra={<AdButton g={g} place="attend" />} />}
+          {attendOpen && <AttendanceModal attendance={g.extras.attendance} date={g.today} onAttend={g.attend} onClose={() => setAttendOpen(false)} extra={<AdButton g={g} place="attend" short="한 번 더" />} />}
           {staminaOpen && <StaminaAdModal g={g} onClose={closeStamina} />}
           {adHub && <AdHubModal g={g} onClose={() => setAdHub(false)} />}
           <BonusBanner g={g} />
@@ -939,6 +943,7 @@ export default function GameScreen() {
         </View>
       </View>
     </View>
+    </SkyWeather.Provider>
     </SeenIsles.Provider>
   )
 }
