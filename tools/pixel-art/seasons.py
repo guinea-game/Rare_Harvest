@@ -23,6 +23,7 @@ BLOSSOM = {
     'wa': ('#d87898', '#ffb8d0', '#ffe8f0'),
     'chinese': ('#c83a5a', '#f47a90', '#ffc0c8'),
     'desert': ('#c8306a', '#f070a0', '#ffd0e0'),
+    'pink': ('#c04a9a', '#f08ac8', '#ffd8f0'),
 }
 
 

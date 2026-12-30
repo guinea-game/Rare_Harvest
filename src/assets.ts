@@ -38,6 +38,10 @@ export const sprites: Record<SpriteName, number> = {
   skin_f_kungfu: require('../assets/pixel/skin_f_kungfu.png'),
   skin_nomad: require('../assets/pixel/skin_nomad.png'),
   skin_f_nomad: require('../assets/pixel/skin_f_nomad.png'),
+  skin_ribbon: require('../assets/pixel/skin_ribbon.png'),
+  skin_f_ribbon: require('../assets/pixel/skin_f_ribbon.png'),
+  skin_lace: require('../assets/pixel/skin_lace.png'),
+  skin_f_lace: require('../assets/pixel/skin_f_lace.png'),
   skin_merchant: require('../assets/pixel/skin_merchant.png'),
   skin_f_merchant: require('../assets/pixel/skin_f_merchant.png'),
   skin_king: require('../assets/pixel/skin_king.png'),
@@ -830,6 +834,7 @@ const THEMED_FARM_PROPS = {
   wa: { barn: { green: require('../assets/pixel/barn_wa.png'), autumn: require('../assets/pixel/barn_wa.png'), winter: require('../assets/pixel/barn_wa_winter.png') }, board: require('../assets/pixel/board_wa.png') },
   chinese: { barn: { green: require('../assets/pixel/barn_chinese.png'), autumn: require('../assets/pixel/barn_chinese.png'), winter: require('../assets/pixel/barn_chinese_winter.png') }, board: require('../assets/pixel/board_chinese.png') },
   desert: { barn: { green: require('../assets/pixel/barn_desert.png'), autumn: require('../assets/pixel/barn_desert.png'), winter: require('../assets/pixel/barn_desert_winter.png') }, board: require('../assets/pixel/board_desert.png') },
+  pink: { barn: { green: require('../assets/pixel/barn_pink.png'), autumn: require('../assets/pixel/barn_pink.png'), winter: require('../assets/pixel/barn_pink_winter.png') }, board: require('../assets/pixel/board_pink.png') },
 }
 /** 테마의 농장 집 · 창고 · 게시판. 일본풍 · 중국풍 · 사막은 집만 다시 그렸고 (themeAssets.ts) 창고 · 게시판은 기본. */
 export const themeArt = (t: string | undefined) => {
@@ -1179,6 +1184,8 @@ export const farmerWalks: Record<SkinId, number> = {
   silk: require('../assets/pixel/farmer_walk_silk.png'),
   kungfu: require('../assets/pixel/farmer_walk_kungfu.png'),
   nomad: require('../assets/pixel/farmer_walk_nomad.png'),
+  ribbon: require('../assets/pixel/farmer_walk_ribbon.png'),
+  lace: require('../assets/pixel/farmer_walk_lace.png'),
   merchant: require('../assets/pixel/farmer_walk_merchant.png'),
   king: require('../assets/pixel/farmer_walk_king.png'),
   noble: require('../assets/pixel/farmer_walk_noble.png'),
@@ -1201,6 +1208,8 @@ export const farmerWalksF: Record<SkinId, number> = {
   silk: require('../assets/pixel/farmer_walk_f_silk.png'),
   kungfu: require('../assets/pixel/farmer_walk_f_kungfu.png'),
   nomad: require('../assets/pixel/farmer_walk_f_nomad.png'),
+  ribbon: require('../assets/pixel/farmer_walk_f_ribbon.png'),
+  lace: require('../assets/pixel/farmer_walk_f_lace.png'),
   merchant: require('../assets/pixel/farmer_walk_f_merchant.png'),
   king: require('../assets/pixel/farmer_walk_f_king.png'),
   noble: require('../assets/pixel/farmer_walk_f_noble.png'),

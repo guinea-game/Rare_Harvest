@@ -78,6 +78,12 @@ THEMES = {
                 'E': 'e0b47a', 'e': 'cc9c62', 'n': '8a5a30', 'D': 'a87040', 'k': 'b8885a',
                 'W': '8a5a32', 'w': '6e4428', 'd': '5a3a22', 'q': '3a8ac8'},
                {'L': 'f0c88a', 'R': 'd8a868', 'r': 'c49254', 'm': '3a8ac8', 'M': 'b07c40', 'W': 'a87040', 'w': '8a5a30', 'G': 'b07c40'}),
+    # 핑크 리본 마을: 분홍 지붕, 크림 벽, 라벤더 문, 하트빛 테
+    'pink': ('tile',
+             {'#': '6a2a4e', 'T': 'f08cbc', 't': 'd468a0', 'U': 'fff6f4', 'r': 'b04a82', 's': '7a3a5e',
+              'E': 'fff2ee', 'e': 'eedcd8', 'n': '7a5a6a', 'D': 'b09ae0', 'k': 'c8b4c0',
+              'W': 'e8aab4', 'w': 'b87884', 'd': '7a4652', 'q': 'ff86a8'},
+             {'L': 'ffd4e6', 'R': 'f08cbc', 'r': 'd468a0', 'm': 'b09ae0', 'M': 'b04a82', 'W': 'e8aab4', 'w': 'b87884', 'G': 'b04a82'}),
 }
 for name, (roof, pal, board) in THEMES.items():
     save(f'board_{name}', BOARD, {**BOARD_PAL, **board})

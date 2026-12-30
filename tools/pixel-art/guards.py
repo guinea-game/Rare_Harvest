@@ -77,6 +77,8 @@ LOOKS = {
                     hat=['.......RR.......', '......RKKR......', '.....KKKKKK.....', '....KKKKKKKK....'], hc={'K': '#24222a', 'R': '#d84040'}),
     'desert': dict(coat='#e8dcc0', shade='#c8b898', belt='#3a8ac8', leg='#d8c8a4',           # 흰 로브 · 터번
                    hat=['......TTTT......', '.....TTtTTT.....', '.....TtTTTt.....', '.....TTTTTT.....'], hc={'T': '#f0ece0', 't': '#d0c4a8'}),
+    'pink': dict(coat='#f08cbc', shade='#c0508a', belt='#fff2ee', leg='#f4d8e4',             # 분홍 제복 · 하트 깃 모자
+                 hat=['.......HH.......', '......LLLL......', '.....LLLLLL.....', '....LLLLLLLL....'], hc={'L': '#b09ae0', 'H': '#ff5a8a'}),
 }
 
 

@@ -136,6 +136,15 @@ SKINS.update({
         ['................', '................', '......kkkk......', '.....kRRRRk.....', '.....kRRRRkk....', '.....kRRRRkyk...', '....kkkkkkk.....'],
         {'R': '#c83838', 'y': '#ffd35e', 'b': '#6a3a8a', 'w': '#fff4e0', 'g': '#ffd35e', 'B': '#e8dcc0', 'o': '#c83838'}, None,
     ),
+    # 핑크 리본 마을: 큰 분홍 리본 머리띠에 분홍 원피스, 라벤더 보닛에 검정 레이스 원피스 (특정 캐릭터 없는 오리지널).
+    'ribbon': (
+        ['................', '...kkk....kkk...', '..kPPPk..kPPPk..', '..kPpPPkkPPpPk..', '..kPPPkPPkPPPk..', '...kkkkPPkkkk...', '....khhhhhhk....'],
+        {'P': '#ff86b4', 'p': '#ffd0e4', 'h': '#7a4a4a', 'b': '#f8a8c8', 'w': '#ffffff', 'g': '#ff5a8a', 'B': '#fff0f6', 'o': '#e88aa8'}, None,
+    ),
+    'lace': (
+        ['................', '................', '.....kkkkkk.....', '....kLLLLLLk....', '...kLlLLLLlLk...', '..kWLLLLLLLLWk..', '..kWkkkkkkkkWk..'],
+        {'L': '#b09ae0', 'l': '#dcd0f8', 'W': '#ffffff', 'b': '#3a2a40', 'w': '#ffb8d8', 'g': '#ff86a8', 'B': '#3a2a40', 'o': '#2a2230', 'h': '#f4b8d0'}, None,
+    ),
 })
 
 
