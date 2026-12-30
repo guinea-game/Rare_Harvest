@@ -78,56 +78,48 @@ function Spark({ x, y, s, delay, hue }: (typeof SPARKS)[number] & { hue: number 
   )
 }
 
-/** 작물 뒤의 연한 파스텔 빛 (가운데가 진하고 바깥으로 옅어진다) 과 반짝이. */
-function Glow({ color }: { color: string }) {
-  const tint = pastel(color, 0.55)
-  return (
-    <View pointerEvents="none" style={styles.glow}>
-      {[120, 104, 88, 72, 56].map((d) => (
-        <View key={d} style={{ position: 'absolute', width: d, height: d, borderRadius: d / 2, backgroundColor: tint, opacity: 0.22 }} />
-      ))}
-      {SPARKS.map((p, i) => (
-        <Spark key={i} {...p} hue={i / SPARKS.length} />
-      ))}
-    </View>
-  )
-}
-
-/** 고급 이상 작물을 처음 찾았을 때만 뜨는 발견 창 — two-column card so it fits a landscape phone without scrolling. */
+/** 고급 이상 작물을 처음 찾았을 때만 뜨는 발견 창 — 카드처럼: 위에 등급 · 이름, 가운데 그림 창, 아래에 설명. */
 export function DiscoveryModal({ id, first, onClose }: { id: RareId; first: boolean; onClose: () => void }) {
   const rare = RARES[id]
-  const grade = GRADES[rare.grade].label
+  const g = GRADES[rare.grade]
   return (
     <Dim style={styles.discoveryBg} onClose={onClose}>
-      <PopIn style={styles.card}>
+      <PopIn style={styles.dcard}>
         <View accessibilityViewIsModal accessibilityLabel="희귀 작물 발견">
-          <Trim corner={2} lip={4} style={styles.cardInner}>
-          <View style={styles.left}>
-            <View style={styles.glowBox}>
-              <Glow color={rare.color} />
-              <Sprite name={id} size={72} />
-            </View>
-            <T bold style={styles.name}>{rare.name}</T>
-          </View>
-          <View style={styles.right}>
-            <View style={styles.titleRow}>
-              <View style={[styles.gradeTag, { backgroundColor: GRADES[rare.grade].color }]}>
-                <T bold style={styles.gradeText}>{grade}</T>
+          <Trim corner={2} lip={4} style={[styles.dcardFrame, { backgroundColor: g.color }]}>
+            <View style={styles.dcardInner}>
+              <View style={styles.dhead}>
+                <View style={[styles.gradeTag, { backgroundColor: g.color }]}>
+                  <T bold style={styles.gradeText}>{g.label}</T>
+                </View>
+                <T bold numberOfLines={1} style={styles.dname}>{rare.name}</T>
               </View>
-              <T bold style={{ flexShrink: 1, fontSize: 14, color: '#5a4024' }}>{first ? '어라? 평소에 키우던 작물과 달라요!' : '새로운 발견!!'}</T>
-            </View>
-            <T style={styles.desc}>{rare.desc}</T>
-            {first && (
-              <View style={styles.unlock}>
-                <Sprite name="book" size={24} />
-                <T bold style={{ fontSize: 13 }}>희귀 작물 도감 해금!</T>
+              <View style={[styles.dart, { backgroundColor: pastel(rare.color, 0.72), borderColor: pastel(g.color, 0.1) }]}>
+                <View style={[styles.dartGround, { backgroundColor: pastel(rare.color, 0.5) }]} />
+                <View style={styles.glow} pointerEvents="none">
+                  {SPARKS.map((p, i) => (
+                    <Spark key={i} {...p} hue={i / SPARKS.length} />
+                  ))}
+                </View>
+                <Sprite name={id} size={88} />
               </View>
-            )}
-          </View>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" hitSlop={10} style={styles.closeX}>
-            <T bold style={{ fontSize: 16, color: '#5a4024' }}>✕</T>
-          </Pressable>
+              <View style={[styles.dstrip, { backgroundColor: pastel(g.color, 0.45) }]}>
+                <T bold numberOfLines={1} style={styles.dstripText}>{first ? '어라? 평소에 키우던 작물과 달라요!' : '새로운 발견!!'}</T>
+              </View>
+              <View style={styles.ddesc}>
+                <T style={styles.desc}>{rare.desc}</T>
+              </View>
+              {first && (
+                <View style={styles.unlock}>
+                  <Sprite name="book" size={20} />
+                  <T bold style={{ fontSize: 12 }}>희귀 작물 도감 해금!</T>
+                </View>
+              )}
+            </View>
           </Trim>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" hitSlop={10} style={styles.dclose}>
+            <T bold style={{ fontSize: 14, color: '#ffffff' }}>✕</T>
+          </Pressable>
         </View>
       </PopIn>
     </Dim>
@@ -349,30 +341,35 @@ const styles = StyleSheet.create({
   },
   nightBarFill: { height: '100%', backgroundColor: '#ffe589' },
   card: { width: '100%', maxWidth: 540, maxHeight: '100%' },
+  dcard: { width: 276, maxHeight: '100%' },
+  dcardFrame: { padding: 6 },
+  dcardInner: { backgroundColor: '#fff9e9', padding: 8, gap: 6 },
+  dhead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 22 },
+  dname: { flexShrink: 1, fontSize: 18, color: '#3a2416' },
+  dart: { height: 124, borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  dartGround: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 34 },
+  dstrip: { paddingVertical: 2, alignItems: 'center' },
+  dstripText: { fontSize: 11, color: '#3a2416' },
+  ddesc: { borderTopWidth: 2, borderBottomWidth: 2, borderColor: '#e6d6b0', paddingVertical: 6 },
+  dclose: { position: 'absolute', top: 10, right: 10, width: 24, height: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: '#5a4024' },
   cardInner: {
     flexDirection: 'row',
     gap: 18,
     padding: 20,
     backgroundColor: '#fff9e9',
   },
-  left: { width: 170, alignItems: 'center', justifyContent: 'center' },
-  right: { flex: 1, justifyContent: 'center', gap: 10 },
   kicker: { fontSize: 11, letterSpacing: 3, color: colors.muted },
   glow: { position: 'absolute', width: 120, height: 120, alignItems: 'center', justifyContent: 'center' },
   spark: { position: 'absolute', width: 18, height: 18 },
   sparkBar: { position: 'absolute' },
   sparkCore: { position: 'absolute' },
   // 빛 상자 위쪽은 빈 빛이라 끌어올려서, 작물과 이름이 카드 가운데보다 아래로 처져 보이지 않게.
-  glowBox: { width: 120, height: 120, marginTop: -20, marginBottom: 10, alignItems: 'center', justifyContent: 'center' },
   // 작물 그림 바로 밑에 붙게 빛 상자 아래 여백만큼 끌어올린다.
-  name: { fontSize: 20, textAlign: 'center', marginTop: -18 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 24 },
   // 등급 강조 프레임: 등급 색 바탕에 진한 테두리.
   gradeTag: { paddingHorizontal: 6, paddingVertical: 1, borderWidth: 2, borderColor: '#3a2416' },
   gradeText: { fontSize: 10, color: '#ffffff', letterSpacing: 1, textShadowColor: '#3a2416', textShadowOffset: { width: 1, height: 1 }, textShadowRadius: 0 },
   desc: { fontSize: 13, lineHeight: 20, color: '#6b5a3e' },
   unlock: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#ffe7a3', paddingVertical: 6 },
-  closeX: { position: 'absolute', top: 6, right: 8, width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   option: {
     flex: 1,
     maxWidth: 160,
