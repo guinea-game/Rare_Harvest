@@ -86,30 +86,20 @@ function deep(hex: string, k: number) {
   return `rgb(${mix((n >> 16) & 255)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`
 }
 
-/** 그림 창 뒤에서 천천히 도는 은은한 빛살. */
-function CardRays({ size }: { size: number }) {
+/** 그림 뒤의 은은한 빛: 천천히 숨쉬듯 커졌다 작아진다. */
+function CardGlow({ size, color }: { size: number; color: string }) {
   const still = useReducedMotion()
-  const r = useSharedValue(0)
+  const t = useSharedValue(0)
   useEffect(() => {
-    if (!still) r.value = withRepeat(withTiming(1, { duration: 14000, easing: Easing.linear }), -1)
-    return () => cancelAnimation(r)
-  }, [r, still])
-  const spin = useAnimatedStyle(() => ({ transform: [{ rotate: `${r.value * 360}deg` }] }))
+    if (!still) t.value = withRepeat(withTiming(1, { duration: 2200, easing: Easing.inOut(Easing.sin) }), -1, true)
+    return () => cancelAnimation(t)
+  }, [t, still])
+  const a = useAnimatedStyle(() => ({ opacity: 0.7 + t.value * 0.3, transform: [{ scale: 0.9 + t.value * 0.15 }] }))
   return (
-    <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: size, height: size, alignItems: 'center', justifyContent: 'center' }, spin]}>
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <View
-          key={i}
-          style={{
-            position: 'absolute',
-            width: size * 0.09,
-            height: size,
-            transform: [{ rotate: `${i * 30}deg` }],
-            backgroundImage: 'linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0.55) 50%, rgba(255,255,255,0))',
-          }}
-        />
-      ))}
-    </Animated.View>
+    <Animated.View
+      pointerEvents="none"
+      style={[{ position: 'absolute', width: size, height: size, backgroundImage: `radial-gradient(circle, rgba(255,255,255,0.95) 0%, ${color} 35%, rgba(255,255,255,0) 70%)` }, a]}
+    />
   )
 }
 
@@ -176,7 +166,7 @@ export function DiscoveryModal({ id, first, onClose }: { id: RareId; first: bool
                   },
                 ]}
               >
-                <CardRays size={art * 1.8} />
+                <CardGlow size={art * 1.3} color={pastel(rare.color, 0.45)} />
                 <View style={styles.glow} pointerEvents="none">
                   {SPARKS.map((p, i) => (
                     <Spark key={i} {...p} hue={i / SPARKS.length} />
