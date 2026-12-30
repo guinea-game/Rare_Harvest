@@ -137,6 +137,11 @@ export const spotLevel = (grade: Grade) => {
 }
 /** 연출 길이 (밀리초). */
 export const SPOT_MS = [0, 2000, 2800, 3600, 4600]
+/** 타격감: 작물이 위에서 떨어져 꽂히는 때 (연출 길이의 몫) · 꽂힌 순간 잠깐 멈추는 시간 (히트스톱, ms). */
+export const IMPACT_AT = 0.14
+export const HITSTOP_MS = [0, 70, 90, 110, 140]
+/** 연출이 시작되고 작물이 꽂히기까지 (ms). */
+export const impactMs = (lv: number) => Math.round(SPOT_MS[lv] * IMPACT_AT)
 
 export const GRADES: Record<Grade, { label: string; color: string }> = {
   0: { label: '일반', color: '#8a7a62' },

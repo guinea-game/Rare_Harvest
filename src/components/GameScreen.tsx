@@ -274,7 +274,9 @@ export default function GameScreen() {
   const panelGoldRef = useRef<HostInstance>(null)
   /** 상단바의 재산 칸을 가리는 넓은 창. 제목줄에 재산 칸이 따로 있다. */
   const wide = tab === 'bag' || tab === 'shop' || tab === 'tools' || (tab === 'book' && g.bookUnlocked)
-  const shake = useShake(g.shows.some((s) => s.kind === 'shake'))
+  // 흔들림 세기: 떠 있는 흔들림 중 가장 센 것 (희귀 발견이 꽂히는 순간, 등급만큼).
+  const shakes = g.shows.filter((s) => s.kind === 'shake')
+  const shake = useShake(shakes.length > 0 ? shakes[shakes.length - 1].id : 0, Math.max(0, ...shakes.map((s) => s.level ?? 2)))
   /** 섬을 한 번이라도 옮겼는지. 처음 켤 때는 미끄러져 들어오지 않는다. */
   const [moved, setMoved] = useState(false)
   /** 새 섬이 들어오는 쪽: 1 이면 오른쪽에서. */
