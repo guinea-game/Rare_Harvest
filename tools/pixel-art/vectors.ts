@@ -1509,17 +1509,18 @@ const octoArt = (body: string, belly: string, o: Deco = {}) => svg(`
   ${faceS(50, 46, 0.85)}
   ${o.front ?? ''}`)
 /** 해마: 주둥이 긴 머리, 볼록한 배, 돌돌 말린 꼬리. */
+/** 해마 (왼쪽을 본다): 긴 주둥이, 왕관 가시, 휜 목, 둥근 배 (마디 줄), 등지느러미, 돌돌 말린 꼬리. 한 덩어리 실루엣. */
+const SEAHORSE = 'M26 22 L38 19 C40 10 47 5 55 6 C64 7 68 15 65 24 C74 29 78 40 74 52 C71 61 64 66 62 72 C61 78 64 82 69 84 C76 86 80 80 78 74 C76 70 70 70 68 74 C66 78 70 80 72 78 C70 86 60 88 56 82 C52 76 54 68 56 62 C58 54 54 48 48 42 C44 38 42 33 40 30 C38 28 34 28 26 28Z'
 const seahorseArt = (body: string, belly: string, fin: string, o: Deco = {}) => svg(`
   ${o.back ?? ''}
-  <path d="M60 30 C78 36 76 54 62 62 C48 70 50 84 62 88 C72 92 76 80 66 78" fill="none" stroke="${INK}" stroke-width="22"/>
-  <path d="M60 30 C78 36 76 54 62 62 C48 70 50 84 62 88 C72 92 76 80 66 78" fill="none" stroke="${body}" stroke-width="14"/>
-  <path d="M58 40 C66 46 64 54 56 58" fill="none" stroke="${belly}" stroke-width="5"/>
-  <path d="M72 44 C82 44 86 52 78 58Z" fill="${fin}" stroke="${INK}" stroke-width="3"/>
-  <path d="M24 26 L42 22 L44 32 L24 32Z" fill="${body}" stroke="${INK}" stroke-width="3.5"/>
-  <path d="M40 24 C40 10 64 8 68 20 C72 32 62 40 52 38 C44 36 40 32 40 24Z" fill="${body}" stroke="${INK}" stroke-width="4"/>
-  <path d="M50 10 L54 2 L58 10 L62 4 L64 14" fill="${fin}" stroke="${INK}" stroke-width="3"/>
+  <path d="M70 32 C84 30 90 42 80 50 C78 44 74 38 70 32Z" fill="${fin}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M48 8 L52 0 L56 6 L62 1 L62 10Z" fill="${fin}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="${SEAHORSE}" fill="${body}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M50 34 C60 38 66 46 64 56 C62 62 60 66 58 68 C54 60 56 54 54 48 C52 44 48 40 50 34Z" fill="${belly}"/>
+  <path d="M51 40 L62 40 M53 48 L66 48 M54 56 L65 56 M56 63 L62 64" fill="none" stroke="${INK}" stroke-width="2.2" opacity="0.55"/>
+  <path d="M42 14 C48 10 56 10 60 14" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
   ${o.on ?? ''}
-  <!--eye 52 22-->
+  <!--eye 50 17-->
   ${o.front ?? ''}`)
 /** 해파리: 둥근 우산, 하늘하늘 다리. */
 const jellyArt = (body: string, belly: string, fin: string, o: Deco = {}) => svg(`
@@ -1566,19 +1567,21 @@ const sunfishArt = (body: string, belly: string, fin: string, o: Deco = {}) => s
   <!--eye 26 46-->
   ${o.front ?? ''}`)
 /** 인어: 동그란 얼굴, 긴 머리카락, 조개 옷, 물고기 꼬리. */
+/** 인어: 어깨까지 흘러내린 긴 머리, 동그란 얼굴, 조개 윗옷, 비늘 무늬 꼬리가 휘어 큰 꼬리지느러미. */
 const mermaidArt = (tail: string, hair: string, top: string, o: Deco = {}) => svg(`
   ${o.back ?? ''}
-  <path d="M40 58 C40 76 56 86 72 82 C80 80 84 86 82 92" fill="none" stroke="${INK}" stroke-width="22"/>
-  <path d="M40 58 C40 76 56 86 72 82 C80 80 84 86 82 92" fill="none" stroke="${tail}" stroke-width="14"/>
-  <path d="M74 84 C84 72 98 76 96 86 C98 96 86 100 80 94Z" fill="${tail}" stroke="${INK}" stroke-width="3.5"/>
-  <path d="M46 70 C50 66 54 66 56 70 M54 78 C58 74 62 74 64 78" fill="none" stroke="#ffffff" stroke-width="2.5"/>
-  <path d="M26 48 C26 40 52 40 52 48 L52 62 C46 66 32 66 26 62Z" fill="#ffe0cc" stroke="${INK}" stroke-width="3.5"/>
-  <path d="M28 50 C30 44 36 44 38 50Z M40 50 C42 44 48 44 50 50Z" fill="${top}" stroke="${INK}" stroke-width="2.5"/>
-  <path d="M14 34 C10 12 26 2 40 4 C56 6 66 18 62 38 C64 50 58 58 52 58 L52 34 L28 34 L28 58 C20 58 12 50 14 34Z" fill="${hair}" stroke="${INK}" stroke-width="3.5"/>
-  <circle cx="40" cy="30" r="14" fill="#ffe0cc" stroke="${INK}" stroke-width="3.5"/>
-  <path d="M26 24 C30 12 50 12 54 24 C46 18 34 18 26 24Z" fill="${hair}"/>
+  <path d="M18 34 C14 14 28 4 42 4 C58 4 68 16 64 36 C62 50 66 60 58 66 C54 56 52 50 52 42 L30 42 C30 52 26 60 20 66 C12 58 18 48 18 34Z" fill="${hair}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M38 60 C36 76 50 88 66 84 C74 82 78 86 78 90" fill="none" stroke="${INK}" stroke-width="20" stroke-linecap="round"/>
+  <path d="M38 60 C36 76 50 88 66 84 C74 82 78 86 78 90" fill="none" stroke="${tail}" stroke-width="12" stroke-linecap="round"/>
+  <path d="M44 70 C47 67 50 67 52 70 M52 78 C55 75 58 75 60 78 M42 62 C45 59 48 59 50 62" fill="none" stroke="#ffffff" stroke-width="2.2" opacity="0.7"/>
+  <path d="M72 88 C78 74 96 74 96 84 C98 94 88 100 80 96 C78 100 70 98 72 88Z" fill="${tail}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M28 48 C28 42 52 42 52 48 L50 66 C42 70 34 70 30 66Z" fill="#ffe0cc"/>
+  <path d="M28 50 C30 43 39 43 40 50Z M40 50 C41 43 50 43 52 50Z" fill="${top}"/>
+  <circle cx="40" cy="30" r="13" fill="#ffe0cc" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M27 26 C28 17 36 13 44 14 C51 15 55 19 54 25 C48 21 41 20 35 22 C31 23 29 25 27 26Z" fill="${hair}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M30 18 C34 14 40 13 44 14" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
   ${o.on ?? ''}
-  ${faceS(40, 32, 0.8)}
+  ${faceS(40, 33, 0.75)}
   ${o.front ?? ''}`)
 const pearls = '<circle cx="30" cy="14" r="3.5" fill="#ffffff" stroke="#c8b0e8" stroke-width="1.5"/><circle cx="40" cy="10" r="3.5" fill="#ffffff" stroke="#c8b0e8" stroke-width="1.5"/><circle cx="50" cy="14" r="3.5" fill="#ffffff" stroke="#c8b0e8" stroke-width="1.5"/>'
 const helm = (x: number, y: number) => `<path d="M${x - 10} ${y + 4} C${x - 10} ${y - 10} ${x + 10} ${y - 10} ${x + 10} ${y + 4}Z" fill="#c8d0e0" stroke="${INK}" stroke-width="3"/><path d="M${x} ${y - 8} L${x + 4} ${y - 18} L${x + 8} ${y - 8}" fill="#e85a4a" stroke="${INK}" stroke-width="2.5"/>`
@@ -1672,12 +1675,17 @@ const starCream = svg(`
   ${starOf(50, 22, 12, '#ffe36e')}
   ${faceS(50, 74, 0.7)}
   ${sparkle(12, 24, 6, '#fff8c8')}${sparkle(90, 30, 5, '#ffffff')}`)
+/** 양털 뭉치: 몽글몽글한 둥근 혹이 모인 구름 모양, 아래쪽은 그늘, 안쪽에 곱슬 결. */
+const WOOL_PUFFS: [number, number, number][] = [[30, 34, 16], [52, 26, 18], [72, 36, 16], [80, 58, 15], [66, 76, 16], [42, 78, 16], [22, 62, 15], [50, 54, 24]]
 const yarnArt = (fill: string, line: string, o: Deco = {}) => svg(`
   ${o.back ?? ''}
-  <path d="M50 12 C74 10 92 30 90 54 C88 80 70 94 48 92 C24 90 8 72 10 50 C12 28 28 14 50 12Z" fill="${fill}" stroke="${INK}" stroke-width="4"/>
-  <path d="M20 34 C34 30 44 40 42 54 M64 18 C56 32 62 44 80 46 M18 66 C32 62 48 70 54 86 M60 60 C70 58 80 66 82 74" fill="none" stroke="${line}" stroke-width="4"/>
+  ${WOOL_PUFFS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${INK}" stroke="${INK}" stroke-width="8"/>`).join('')}
+  ${WOOL_PUFFS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${line}"/>`).join('')}
+  ${WOOL_PUFFS.map(([x, y, r]) => `<circle cx="${x - r * 0.15}" cy="${y - r * 0.18}" r="${r * 0.82}" fill="${fill}"/>`).join('')}
+  <path d="M28 30 C32 24 40 26 38 32 M60 22 C66 18 72 24 66 28 M74 54 C80 52 82 60 76 60 M36 74 C40 68 48 72 44 76" fill="none" stroke="${line}" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M40 22 C46 16 56 16 60 20" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.8"/>
   ${o.on ?? ''}
-  ${faceS(50, 58, 0.75)}
+  ${faceS(50, 56, 0.75)}
   ${o.front ?? ''}`)
 const wool = yarnArt('#fff6ea', '#e4d4c0')
 const woolRipe = yarnArt('#ffffff', '#e8dcc8', { front: sparkle(90, 18, 5.5, '#ffffff') })
@@ -1761,11 +1769,31 @@ const hay = svg(`
   <path d="M10 34 C10 46 90 46 90 34" fill="none" stroke="${INK}" stroke-width="4"/>
   <path d="M30 40 L30 88 M70 40 L70 88" stroke="#b06a30" stroke-width="6"/>
   <path d="M18 56 L24 62 M46 54 L50 60 M58 70 L62 76 M80 58 L84 52" stroke="#c89a30" stroke-width="3"/>`)
+/** 지렁이 미끼: S 자로 꿈틀, 양 끝이 가늘고 마디 줄, 가운데 밝은 띠. */
+const wormSpine = (t: number) => ({ x: 12 + 76 * t, y: 60 + Math.sin(t * Math.PI * 2.2 + 0.6) * 18 })
+const wormBand = (w: (t: number) => number, from = 0, to = 1) => {
+  const top: string[] = []
+  const bot: string[] = []
+  for (let i = 0; i <= 28; i++) {
+    const t = from + ((to - from) * i) / 28
+    const a = wormSpine(Math.max(0, t - 0.01))
+    const b = wormSpine(Math.min(1, t + 0.01))
+    const n = Math.hypot(b.x - a.x, b.y - a.y) || 1
+    const nx = -(b.y - a.y) / n
+    const ny = (b.x - a.x) / n
+    const p = wormSpine(t)
+    top.push(`${(p.x + nx * -w(t)).toFixed(1)} ${(p.y + ny * -w(t)).toFixed(1)}`)
+    bot.push(`${(p.x + nx * w(t)).toFixed(1)} ${(p.y + ny * w(t)).toFixed(1)}`)
+  }
+  return `M${top.join(' L')} L${bot.reverse().join(' L')}Z`
+}
+const wormW = (t: number) => 3 + 6 * Math.sin(Math.PI * Math.min(1, Math.max(0, t)) ** 0.9)
 const baitWorm = svg(`
-  <path d="M10 80 C10 50 40 60 50 44 C60 28 86 36 84 58 C82 76 60 70 54 84" fill="none" stroke="${INK}" stroke-width="20"/>
-  <path d="M10 80 C10 50 40 60 50 44 C60 28 86 36 84 58 C82 76 60 70 54 84" fill="none" stroke="#f0908a" stroke-width="12"/>
-  <path d="M26 60 L30 66 M44 50 L48 56 M70 38 L70 46" stroke="#d06a64" stroke-width="3"/>
-  ${faceS(80, 52, 0.5)}`)
+  <path d="${wormBand(wormW)}" fill="#f0908a" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+  <path d="${wormBand((t) => wormW(t) * 0.35, 0.04, 0.96)}" fill="#ffb8b0" transform="translate(-1 -2)"/>
+  <path d="${wormBand((t) => wormW(t) * 1.02, 0.6, 0.72)}" fill="#e86e78"/>
+  ${[0.15, 0.25, 0.35, 0.45, 0.8, 0.88].map((t) => { const p = wormSpine(t); return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="1.6" fill="#c85a60"/>` }).join('')}
+  ${faceS(84, 52, 0.5)}`)
 const baitShiny = svg(`
   ${aura('#fff4c0', 40, 52)}
   <path d="M30 20 C60 14 80 40 70 70 C60 92 30 88 26 66Z" fill="#ffd23a" stroke="${INK}" stroke-width="4"/>
