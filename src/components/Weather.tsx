@@ -2,7 +2,7 @@ import { memo } from 'react'
 import { Image } from 'expo-image'
 import { StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion, type SharedValue } from 'react-native-reanimated'
-import { boltImage, clouds, loops, rainbowImage, rainSheet, seasonSheets, type Island } from '../assets'
+import { boltImage, clouds, loops, rainSheet, seasonSheets, type Island } from '../assets'
 import type { Special } from '../game/weather'
 import { BG_H, BG_W, PX, snap } from '../theme'
 import { PixelStrip } from './PixelStrip'
@@ -196,7 +196,6 @@ function Weather({ rain, special, season, w, h, cx, cy, island }: { rain: boolea
   const top = cy - BG_H / 2
   return (
     <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} pointerEvents="none">
-      {special === 'rainbow' && <Image source={rainbowImage} contentFit="fill" style={{ position: 'absolute', left: cx - 120 * PX, top: top + 2 * PX, width: 240 * PX, height: 72 * PX, opacity: 0.5 }} />}
       {special === 'heat' && (
         <>
           <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,140,40,0.13)' }]} />

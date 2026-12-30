@@ -20,6 +20,8 @@ export type CropId =
   | 'sweetpotato'
   | 'watermelon'
   | 'grape'
+  /** 출석 21일째에만 받는 씨앗으로 기르는 작물 (상점 · 해금 없음). */
+  | 'melon'
 /** 거두는 모든 것: 밭작물, 과수원 과일, 어장 물고기, 목장 산물. 등급 · 창고 · 도감 · 의뢰가 똑같이 다룬다. */
 export type ProduceId = CropId | FruitId | FishId | GoodId
 export type Tool = 'hoe' | 'water' | 'fertilizer' | 'sickle' | CropId
@@ -79,6 +81,10 @@ export type RareId =
   | 'grape_top'
   | 'wine_grape'
   | 'millennium_grape'
+  | 'melon_ripe'
+  | 'melon_top'
+  | 'moonlight_melon'
+  | 'crown_melon'
   | 'cherry_ripe'
   | 'cherry_top'
   | 'sakura_cherry'
@@ -416,6 +422,16 @@ export const CROPS: Record<
     top: 'grape_top',
     rare: 'wine_grape',
     legend: 'millennium_grape',
+  },
+  melon: {
+    name: '멜론',
+    days: 6,
+    color: '#9ccc5a',
+    price: 60,
+    ripe: 'melon_ripe',
+    top: 'melon_top',
+    rare: 'moonlight_melon',
+    legend: 'crown_melon',
   },
 }
 
@@ -1275,6 +1291,38 @@ const BASE_RARES: Record<Exclude<RareId, HighRareId | SeasonFruitId>, RareInfo> 
     desc: '송이 끝에서 붉은 방울이 똑 떨어진다. 주점 주인이 눈독 들이는 포도.',
     from: '포도 수확',
   },
+  melon_ripe: {
+    name: '잘익은 멜론',
+    grade: 1,
+    fame: 3,
+    color: '#7fb84a',
+    desc: '그물무늬가 촘촘하게 올라왔다. 꼭지 쪽에서 달콤한 향이 난다.',
+    from: '멜론 수확 (고급)',
+  },
+  melon_top: {
+    name: '머스크 멜론',
+    grade: 2,
+    fame: 8,
+    color: '#f0b45a',
+    desc: '하루도 빠짐없이 돌본 밭에서만 나는 멜론. 속살이 주황빛으로 녹아내린다.',
+    from: '멜론 수확 (최상급)',
+  },
+  moonlight_melon: {
+    name: '달빛 멜론',
+    grade: 3,
+    fame: 30,
+    color: '#cfe4ff',
+    desc: '밤마다 달빛을 받아 그물무늬가 은빛으로 빛난다. 새벽에 따야 가장 달다.',
+    from: '멜론 수확',
+  },
+  crown_melon: {
+    name: '왕관 멜론',
+    grade: 4,
+    fame: 70,
+    color: '#ffd84a',
+    desc: '꼭지에 작은 왕관이 돋은 멜론. 한 해 동안 매일 찾아온 농부에게만 열린다는 이야기가 있다.',
+    from: '멜론 수확 (전설)',
+  },
   millennium_grape: {
     name: '천년 포도',
     grade: 4,
@@ -1514,6 +1562,7 @@ export const TOOLS: { id: Tool; label: string; cost: number }[] = [
   { id: 'sweetpotato', label: '고구마 씨앗', cost: 2 },
   { id: 'watermelon', label: '수박 씨앗', cost: 2 },
   { id: 'grape', label: '포도 씨앗', cost: 2 },
+  { id: 'melon', label: '멜론 씨앗', cost: 2 },
   { id: 'water', label: '물뿌리개', cost: 2 },
   { id: 'fertilizer', label: '비료', cost: 3 },
   { id: 'sickle', label: '낫', cost: 3 },

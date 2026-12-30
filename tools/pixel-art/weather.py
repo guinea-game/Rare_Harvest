@@ -82,7 +82,7 @@ W, H = 240, 72
 bow = Image.new('RGBA', (W, H))
 for x in range(W):
     for y in range(H):
-        d = math.hypot((x + 0.5 - W / 2) / 1.6, y + 0.5 - H - 6)
+        d = math.hypot((x + 0.5 - W / 2) / 1.5, y + 0.5 - H - 9)  # 위 끝도, 좌우 끝도 바깥 빨강이 잘리지 않게
         k = int((78 - d) // 3)
         if 0 <= k < 7:
             bow.putpixel((x, y), rgb(('#e03c3c', '#f08030', '#ffd84a', '#5fbf4a', '#4ab4d8', '#4a6ad8', '#8a5ad0')[k]) + (255,))

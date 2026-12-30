@@ -262,6 +262,17 @@ export const sprites: Record<SpriteName, number> = {
   grape_bond: require('../assets/pixel/grape_bond.png'),
   grape_ripe: require('../assets/pixel/grape_ripe.png'),
   grape_top: require('../assets/pixel/grape_top.png'),
+  melon: require('../assets/pixel/melon.png'),
+  melon_celestial: require('../assets/pixel/melon_celestial.png'),
+  melon_mythic: require('../assets/pixel/melon_mythic.png'),
+  melon_primordial: require('../assets/pixel/melon_primordial.png'),
+  melon_lucky: require('../assets/pixel/melon_lucky.png'),
+  melon_bond: require('../assets/pixel/melon_bond.png'),
+  melon_ripe: require('../assets/pixel/melon_ripe.png'),
+  melon_top: require('../assets/pixel/melon_top.png'),
+  moonlight_melon: require('../assets/pixel/moonlight_melon.png'),
+  crown_melon: require('../assets/pixel/crown_melon.png'),
+  sprout_melon: require('../assets/pixel/sprout_melon.png'),
   grass: require('../assets/pixel/grass.png'),
   heart_strawberry: require('../assets/pixel/heart_strawberry.png'),
   heaven_wheat: require('../assets/pixel/heaven_wheat.png'),
@@ -689,6 +700,9 @@ export const sprites: Record<SpriteName, number> = {
 /** 작은 아이콘 (원본 12 · 16px, 달만 24px). */
 export const icons = {
   attend: require('../assets/pixel/icon_attend.png'),
+  /** 출석 창 안에서 쓰는 달력 (연한 한 줄 테두리). */
+  attendSoft: require('../assets/pixel/icon_attend_soft.png'),
+  ad: require('../assets/pixel/icon_ad.png'),
   adgift: require('../assets/pixel/icon_adgift.png'),
   coin: require('../assets/pixel/icon_coin.png'),
   drag: require('../assets/pixel/icon_drag.png'),
@@ -699,6 +713,8 @@ export const icons = {
   lock: require('../assets/pixel/icon_lock.png'),
   lock_open: require('../assets/pixel/icon_lock_open.png'),
   moon: require('../assets/pixel/icon_moon.png'),
+  /** 테두리 없는 달 (기력 충전 미리 보기). */
+  moonSoft: require('../assets/pixel/icon_moon_soft.png'),
   rain_cloud: require('../assets/pixel/icon_rain_cloud.png'),
   snow_cloud: require('../assets/pixel/icon_snow_cloud.png'),
   star: require('../assets/pixel/icon_star.png'),

@@ -275,7 +275,7 @@ export function SleepButton({ unit, onPress }: { unit: number; onPress: () => vo
   )
 }
 
-export default function Toolbar({ drag, tools, tool, setTool, season, readyCount, onSleep, unit, width, bag }: Props) {
+export default function Toolbar({ drag, tools, tool, setTool, season, onSleep, unit, width, bag }: Props) {
   // CSS: .tool-grid { width: min(70%, 114dvh); max-width: calc(100% - 168px) }
   const gridWidth = Math.min(width * 0.7, width - 168, 445)
   // 괭이 | 씨앗 (3칸, 스크롤) | 물뿌리개 · 비료 · 낫
@@ -286,17 +286,6 @@ export default function Toolbar({ drag, tools, tool, setTool, season, readyCount
     <View style={styles.bar} pointerEvents="box-none">
       <View style={styles.left} pointerEvents="box-none">
         {bag}
-        {readyCount > 0 && (
-          <Pressable
-            onPress={() => setTool('sickle')}
-            accessibilityRole="button"
-            style={({ pressed }) => pressed && { transform: [{ scale: 0.96 }] }}
-          >
-            <Trim lip={4} style={styles.ready}>
-              <T bold style={styles.readyText}>수확 가능 {readyCount}</T>
-            </Trim>
-          </Pressable>
-        )}
         {drag.visible && <DragPanel {...drag} />}
       </View>
 
@@ -455,6 +444,4 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   dragBuyPoor: { backgroundColor: '#d8c8ac' },
-  ready: { backgroundColor: '#795137', paddingVertical: 7, paddingHorizontal: 10 },
-  readyText: { fontSize: 11, color: '#fff6da', textShadowColor: '#503427', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
 })

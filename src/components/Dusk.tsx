@@ -43,12 +43,25 @@ export function DuskSky({ top, from, horizon, bottom }: { top: number; from: num
   const fadeN = 16
   const grad = horizon - from
   const tail = bottom - horizon
-  const band = (key: string, y: number, h: number, color: string, op: number) => <View key={key} style={{ position: 'absolute', left: 0, right: 0, top: y - top, height: h + 1, backgroundColor: color, opacity: op }} />
+  // 겹친 반투명 띠가 진한 줄로 보이지 않게:
+  // · 물드는 부분은 불투명 띠를 1px 씩 겹쳐 깔고, 투명도(K)는 묶음 전체에 한 번만 준다.
+  // · 지평선 아래로 옅어지는 부분은 지평선에서 각 경계까지 내려오는 막을 포개서, 아래로 갈수록 덜 겹치게 한다 (경계마다 막 끝이 하나뿐).
+  const want = (j: number) => K * (1 - (j + 1) / (fadeN + 1)) // 옅어지는 부분 j 번째 칸의 목표 진하기
+  const veil = Array.from({ length: fadeN }, (_, j) => (j === fadeN - 1 ? want(j) : 1 - (1 - want(j)) / (1 - want(j + 1))))
+  const h0 = horizon - top
   return (
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: -2000, right: -2000, top, height: bottom - top }, fade]}>
-      {band('top', top, from - top, mixc(0), K)}
-      {Array.from({ length: n }, (_, i) => band(`g${i}`, from + (i * grad) / n, grad / n, mixc(i / (n - 1)), K))}
-      {Array.from({ length: fadeN }, (_, i) => band(`f${i}`, horizon + (i * tail) / fadeN, tail / fadeN, mixc(1), K * (1 - (i + 1) / (fadeN + 1))))}
+      <View needsOffscreenAlphaCompositing style={{ position: 'absolute', left: 0, right: 0, top: 0, height: h0, opacity: K }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: from - top + 1, backgroundColor: mixc(0) }} />
+        {Array.from({ length: n }, (_, i) => {
+          const y0 = from - top + (i * grad) / n
+          const y1 = i === n - 1 ? h0 : from - top + ((i + 1) * grad) / n + 1
+          return <View key={i} style={{ position: 'absolute', left: 0, right: 0, top: y0, height: y1 - y0, backgroundColor: mixc(i / (n - 1)) }} />
+        })}
+      </View>
+      {veil.map((op, j) => (
+        <View key={`f${j}`} style={{ position: 'absolute', left: 0, right: 0, top: h0, height: ((j + 1) * tail) / fadeN, backgroundColor: mixc(1), opacity: op }} />
+      ))}
     </Animated.View>
   )
 }

@@ -1,5 +1,5 @@
 import { Breeze } from './Breeze'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useGender } from '../game/look'
 import { currentGoal, isHeld, setRest, takeGoal, useFarmerGoal } from './farmerGoal'
 import { Above, InWorld, WorldHost } from './Above'
@@ -8,7 +8,6 @@ import { Image } from 'expo-image'
 import Animated, {
   cancelAnimation,
   Easing,
-  interpolate,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -27,7 +26,8 @@ import { NewsDot } from './Signpost'
 import Sprite, { Icon } from './Sprite'
 import T from './T'
 import { useLoop } from './useLoop'
-import { ROUTES, type Route } from './routes'
+import type { Route } from './routes'
+import { blockRect, farmWalk, findPath, largestRegion, placeSpots, randomSpot, type Pt, type WalkMap } from '../game/walkmap'
 
 /** 걷기 · 일하기 프레임을 넘기는 시계 한 바퀴. */
 const WALK_MS = 22000
@@ -83,12 +83,67 @@ function standAt(b: Body, x: number, y: number, face?: 'left' | 'right') {
   if (face) b.left.value = face === 'left' ? 1 : 0
 }
 
+/**
+ * 걷는 지도(map) 위를 돌아다닌다: 갈 곳을 하나 골라 막힌 곳을 돌아가는 길로 걸어가고, 도착하면 쉰다.
+ * near: 이 둘레 r 안에서만 갈 곳을 고른다 (닭은 마당 근처). x · y 는 발 자리 (섬 그림 px).
+ */
+const REST_FARMER = [1200, 4000] as const
+const REST_CRITTER = [900, 3600] as const
+
+function useWander(map: WalkMap | undefined, { speed = WALK_SPEED, rest = REST_FARMER, near }: { speed?: number; rest?: readonly [number, number]; near?: { x: number; y: number; r: number } } = {}) {
+  const reduce = useReducedMotion()
+  const start = useMemo(() => (map ? (near ? randomSpot(map, near) : randomSpot(map)) : null), [map, near])
+  const x = useSharedValue(start?.[0] ?? 240)
+  const y = useSharedValue(start?.[1] ?? 135)
+  const walking = useSharedValue(0)
+  const left = useSharedValue(0)
+  useEffect(() => {
+    if (!map || !start) return
+    let here: Pt = start
+    let timer: ReturnType<typeof setTimeout> | undefined
+    x.value = here[0]
+    y.value = here[1]
+    walking.value = 0
+    if (reduce) return
+    const pause = () => {
+      walking.value = 0
+      timer = setTimeout(go, rest[0] + Math.random() * (rest[1] - rest[0]))
+    }
+    const go = () => {
+      let path: Pt[] | null = null
+      for (let k = 0; k < 8 && !path?.length; k++) {
+        const to = randomSpot(map, near)
+        if (to && Math.hypot(to[0] - here[0], to[1] - here[1]) > 12) path = findPath(map, here, to)
+      }
+      if (!path?.length) return pause()
+      leg(path, 0)
+    }
+    const leg = (path: Pt[], i: number) => {
+      if (i >= path.length) return pause()
+      const [tx, ty] = path[i]
+      const ms = Math.max(120, ((Math.hypot(tx - here[0], ty - here[1]) * PX) / speed) * 1000)
+      if (Math.abs(tx - here[0]) > 1) left.value = tx < here[0] ? 1 : 0
+      walking.value = 1
+      x.value = withTiming(tx, { duration: ms, easing: Easing.linear })
+      y.value = withTiming(ty, { duration: ms, easing: Easing.linear })
+      here = [tx, ty]
+      timer = setTimeout(() => leg(path, i + 1), ms)
+    }
+    pause()
+    return () => clearTimeout(timer)
+  }, [map, start, near, reduce, speed, rest, x, y, walking, left])
+  return { x, y, walking, left }
+}
+
 /** 섬 길(route)을 따라 갈림목마다 쉬며 일하다가, 이어진 길 하나를 골라 걸어가는 농부. */
-export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부', onPress, onLongPress, children }: {
+export function Walker({ cx, cy, skin, route, map, sheet, tall = 22, label = '농부', onPress, onLongPress, children }: {
   cx: number
   cy: number
   skin?: SkinId
-  route: Route
+  /** 갈림목 길 (걷는 지도가 없는 섬). */
+  route?: Route
+  /** 걷는 지도: 있으면 길 대신 이 위를 마음대로 돌아다닌다 (농장). */
+  map?: WalkMap
   /** 농부 대신 걸을 다른 사람의 걷기 띠 (6프레임, 폭 16px). */
   sheet?: number
   /** 그림 높이 (원본 px). */
@@ -105,10 +160,16 @@ export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부'
   const reduce = useReducedMotion()
   const clock = useLoop(WALK_MS, !reduce)
   const { jump, pop, poke } = useReaction()
-  const x = useSharedValue(route.nodes[0][0])
-  const y = useSharedValue(route.nodes[0][1])
+  const roam = useWander(map)
+  const x = useSharedValue(route?.nodes[0][0] ?? 240)
+  const y = useSharedValue(route?.nodes[0][1] ?? 135)
   const walking = useSharedValue(0)
   const left = useSharedValue(0)
+  // 걷는 지도가 있으면 그쪽 몸을 그린다.
+  const bx = map ? roam.x : x
+  const by = map ? roam.y : y
+  const bWalking = map ? roam.walking : walking
+  const bLeft = map ? roam.left : left
   const restRef = useRef<(ms?: number) => void>(() => {})
 
   // 농부만 낚시터에 세울 수 있다 (다른 사람은 sheet 가 있다).
@@ -121,6 +182,7 @@ export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부'
   }
 
   useEffect(() => {
+    if (!route) return
     const n = nav.current
     n.at = 0
     n.prev = -1
@@ -167,7 +229,7 @@ export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부'
   // 낚시터에 세우기: 걷지 않고 그 자리에 바로 선다 (바라볼 쪽도 맞춘다). 한동안 그 자리에 머문다.
   useEffect(() => {
     const n = nav.current
-    if (!farmer || !goal || goal.n === n.seen) return
+    if (!route || !farmer || !goal || goal.n === n.seen) return
     n.seen = goal.n
     takeGoal(goal)
     clearTimeout(n.timer)
@@ -175,20 +237,20 @@ export function Walker({ cx, cy, skin, route, sheet, tall = 22, label = '농부'
     n.at = -1
     restRef.current(9000)
     goal.onArrive?.()
-  }, [goal, farmer, x, y, left, walking])
+  }, [goal, farmer, route, x, y, left, walking])
 
   const move = useAnimatedStyle(() => ({
     // 발 높이가 아래일수록 앞에 그린다 (바위 · 나무 · 다른 사람과 겹칠 때).
-    zIndex: Math.round(y.value),
+    zIndex: Math.round(by.value),
     transform: [
-      { translateX: snap(cx + (x.value - 240) * PX - FARMER_W / 2) },
-      { translateY: snap(cy + (y.value - 135) * PX - H) - snap(jump.value * 10) },
+      { translateX: snap(cx + (bx.value - 240) * PX - FARMER_W / 2) },
+      { translateY: snap(cy + (by.value - 135) * PX - H) - snap(jump.value * 10) },
     ],
   }))
-  const face = useAnimatedStyle(() => ({ transform: [{ scaleX: left.value ? -1 : 1 }] }))
+  const face = useAnimatedStyle(() => ({ transform: [{ scaleX: bLeft.value ? -1 : 1 }] }))
   const frame = useAnimatedStyle(() => {
     const t = clock.value * WALK_MS
-    const f = walking.value ? Math.floor(t / 150) % 4 : 4 + (Math.floor(t / 280) % 2)
+    const f = bWalking.value ? Math.floor(t / 150) % 4 : 4 + (Math.floor(t / 280) % 2)
     return { transform: [{ translateX: -f * FARMER_W }] }
   })
 
@@ -233,25 +295,25 @@ const CHICKENS: Beat[] = [
 ]
 const PUPPY: Beat = { strip: loops.dog, label: '강아지', from: -190, to: 190, up: 88, ms: 19000, phase: 0.3 }
 
-/** from ↔ to 를 오가다 끝에서 멈춰 딴짓하는 동물. 탭하면 폴짝 뛰고 하트가 뜬다. */
-function Critter({ strip, label, from, to, up, ms, phase, cx, cy }: Beat & { cx: number; cy: number }) {
-  const t = useLoop(ms, !useReducedMotion())
+/** 걷는 지도 위를 종종거리며 돌아다니는 동물 (닭 · 강아지). 탭하면 폴짝 뛰고 하트가 뜬다. 발 높이가 아래일수록 앞에. */
+function Roamer({ strip, label, cx, cy, map, near, speed }: { strip: typeof loops.chicken; label: string; cx: number; cy: number; map: WalkMap; near?: { x: number; y: number; r: number }; speed: number }) {
+  const { x, y, walking, left } = useWander(map, { speed, rest: REST_CRITTER, near })
+  const t = useLoop(2400, !useReducedMotion())
   const { jump, pop, poke } = useReaction()
   const w = strip.w * PX
   const h = strip.h * PX
-  const move = useAnimatedStyle(() => {
-    const u = (t.value + phase) % 1
-    return { transform: [{ translateX: snap(interpolate(u, [0, 0.35, 0.5, 0.85, 1], [from, to, to, from, from])) }, { translateY: -snap(jump.value * 10) }] }
-  })
-  const face = useAnimatedStyle(() => ({ transform: [{ scaleX: (t.value + phase) % 1 < 0.5 ? 1 : -1 }] }))
+  const move = useAnimatedStyle(() => ({
+    zIndex: Math.round(y.value),
+    transform: [{ translateX: snap(cx + (x.value - 240) * PX - w / 2) }, { translateY: snap(cy + (y.value - 135) * PX - h) - snap(jump.value * 10) }],
+  }))
+  const face = useAnimatedStyle(() => ({ transform: [{ scaleX: left.value ? -1 : 1 }] }))
   const frame = useAnimatedStyle(() => {
-    const u = (t.value + phase) % 1
-    const idle = (u > 0.35 && u < 0.5) || u > 0.85
-    const tick = Math.floor((u * ms) / (idle ? 320 : 160)) % 2
-    return { transform: [{ translateX: -(idle ? 2 + tick : tick) * w }] }
+    const ms = t.value * 2400
+    const f = walking.value ? Math.floor(ms / 160) % 2 : 2 + (Math.floor(ms / 320) % 2)
+    return { transform: [{ translateX: -f * w }] }
   })
   return (
-    <Animated.View style={[{ position: 'absolute', left: snap(cx - w / 2), top: cy - up - h, width: w, height: h, zIndex: Math.round(135 - up / PX) }, move]}>
+    <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: w, height: h }, move]}>
       <Pressable onPress={poke} hitSlop={10} accessibilityLabel={label} style={StyleSheet.absoluteFill}>
         <View style={styles.shadow} />
         <Animated.View style={[{ width: w, height: h, overflow: 'hidden' }, face]}>
@@ -351,11 +413,36 @@ const DECO_AT = [
   [302, 20],
   [296, 70],
 ]
+const DECO_TARGETS: Pt[] = DECO_AT.map(([dx, dy]) => [240 + dx / PX, 135 + dy / PX])
+
+/** 게임이 섬 위에 얹는 것들의 발판 (섬 그림 px): 걷는 지도에서 막는다. 그 위쪽 몸통은 발 높이 순서로 앞뒤가 정해진다. */
+const BARN_FOOT = 135 - BARN_UP / PX
+const BOARD_FOOT = 135 - BOARD_UP / PX
+/** 닭이 노는 마당: 예전 닭 자리 가운데. */
+const COOPS = CHICKENS.map((c) => ({ x: 240 + (c.from + c.to) / 2 / PX, y: 135 - c.up / PX, r: 46 }))
+
 
 /** (cx, cy): 밭 한가운데. 배경은 여기에 맞춰 놓이고 남는 가장자리는 잘린다. */
-type Props = { /** 우체통: 왕실 편지가 있는지, 안 읽은 편지 수. */ letterRoyal?: boolean; letterCount?: number; rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 광장으로 가는 오른쪽 다리가 보이는지. */ plaza: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 집을 눌렀을 때 (훈장 진열장). */ onHouse?: () => void; /** 왕궁 작위 단계: 오를수록 집이 큰 집 · 저택 · 대저택으로 바뀐다 (배경 그림 자체가 바뀜). */ rank?: number; /** 우체통을 눌렀을 때 (편지함 창). */ onLetter?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void; /** 농장 테마 (집 · 마당 · 창고 · 게시판 그림). */ theme?: string }
+type Props = { /** 우체통: 왕실 편지가 있는지, 안 읽은 편지 수. */ letterRoyal?: boolean; letterCount?: number; rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 광장으로 가는 오른쪽 다리가 보이는지. */ plaza: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 집을 눌렀을 때 (훈장 진열장). */ onHouse?: () => void; /** 왕궁 작위 단계: 오를수록 집이 큰 집 · 저택 · 대저택으로 바뀐다 (배경 그림 자체가 바뀜). */ rank?: number; /** 우체통을 눌렀을 때 (편지함 창). */ onLetter?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void; /** 농장 테마 (집 · 마당 · 창고 · 게시판 그림). */ theme?: string; /** 밭 크기 (화면 px): 밭 한가운데 위로 up 만큼 올라간 데서 w × h. 사람 · 동물이 밭 위를 걷지 않게. */ field?: { w: number; h: number; up: number } }
 
-export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, letterRoyal = false, letterCount = 0, onLetter, theme }: Props) {
+export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, letterRoyal = false, letterCount = 0, onLetter, theme, field }: Props) {
+  const tier = estateOf(rank)
+  const fw = field?.w ?? 0
+  const fh = field?.h ?? 0
+  const fup = field?.up ?? 0
+  const filled = decoSlots.map((d) => (d ? 1 : 0)).join('')
+  // 걷는 지도: 배경 그림 속 나무 · 건물 · 연못을 피하고, 밭 · 창고 · 게시판 · 장식 발판도 피한다.
+  const { walk, decoAt } = useMemo(() => {
+    let m = farmWalk(theme, tier)
+    if (fw) m = blockRect(m, 240 - fw / 2 / PX - 4, 135 - fup / PX - 2, 240 + fw / 2 / PX + 4, 135 - fup / PX + fh / PX + 24)
+    m = blockRect(m, 240 + BARN_X / PX - BARN_W / 2 / PX - 2, BARN_FOOT - 8, 240 + BARN_X / PX + BARN_W / 2 / PX + 2, BARN_FOOT + 2)
+    m = blockRect(m, 240 + BOARD_X / PX - BOARD_W / 2 / PX, BOARD_FOOT - 5, 240 + BOARD_X / PX + BOARD_W / 2 / PX, BOARD_FOOT + 2)
+    const at = placeSpots(m, DECO_TARGETS, 20, 8, 24, 100).map((p, i) => p ?? DECO_TARGETS[i])
+    at.forEach(([x, y], i) => {
+      if (filled[i] === '1') m = blockRect(m, x - 10, y - 6, x + 10, y + 2)
+    })
+    return { walk: largestRegion(m), decoAt: at }
+  }, [theme, tier, fw, fh, fup, filled])
   const art = themeArt(theme)
   const { look } = useIsleLook()
   const [boardDown, setBoardDown] = useState(false)
@@ -385,13 +472,13 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
       </View>
       <Barn scene={scene} source={art.barn[scene]} style={[barn, barnDown && { transform: [{ translateY: 2 }] }]} />
       <Board crops={boardCrops} source={art.board} style={[board, boardDown && { transform: [{ translateY: 2 }] }]} />
-      {decoSlots.map((id, i) => id && <Sprite key={i} name={id} style={{ position: 'absolute', left: cx + DECO_AT[i][0] - 24, top: cy + DECO_AT[i][1] - 48, zIndex: Math.round(135 + DECO_AT[i][1] / PX) }} />)}
-      {CHICKENS.slice(0, chickens).map((c) => (
-        <Critter key={c.phase} {...c} cx={cx} cy={cy} />
+      {decoSlots.map((id, i) => id && <Sprite key={i} name={id} style={{ position: 'absolute', left: snap(cx + (decoAt[i][0] - 240) * PX) - 24, top: snap(cy + (decoAt[i][1] - 135) * PX) - 48, zIndex: Math.round(decoAt[i][1]) }} />)}
+      {CHICKENS.slice(0, chickens).map((c, i) => (
+        <Roamer key={c.phase} strip={c.strip} label={c.label} cx={cx} cy={cy} map={walk} near={COOPS[i]} speed={18} />
       ))}
-      <Walker cx={cx} cy={cy} skin={skin} route={ROUTES.farm} />
+      <Walker cx={cx} cy={cy} skin={skin} map={walk} />
       <WorldHost />
-      {dog && <Critter {...PUPPY} strip={{ ...loops.dog, source: dogStrips[dog] }} cx={cx} cy={cy} />}
+      {dog && <Roamer strip={{ ...loops.dog, source: dogStrips[dog] }} label={PUPPY.label} cx={cx} cy={cy} map={walk} speed={40} />}
       {boardDot && <NewsDot style={{ left: board.left + BOARD_W - 10, top: board.top - 4, zIndex: 1000 }} />}
       {/* 농부나 동물이 앞을 지나가도 게시판이 눌리게 맨 위에 둔다. */}
       <Pressable
