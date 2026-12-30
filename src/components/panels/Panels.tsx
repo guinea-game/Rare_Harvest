@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { MONSTERS, MONSTER_IDS } from '../../game/monsters'
 import Constants from 'expo-constants'
 import { Modal, Pressable, ScrollView, StyleSheet, View, type HostInstance, type ScrollViewInstance } from 'react-native'
-import { ALL_GRADES, CROPS, GRADES, HIDDEN_TIERS, MANA_PRICE, PRODUCE, RARES, gradeId, produceName, sellPrice, type Grade, type ProduceId, type RareId, type SpriteName } from '../../game/data'
+import { ALL_GRADES, CROPS, GRADES, START_CROPS, UNLOCKS, HIDDEN_TIERS, MANA_PRICE, PRODUCE, RARES, gradeId, produceName, sellPrice, type CropId, type Grade, type ProduceId, type RareId, type SpriteName } from '../../game/data'
 import { NPCS, RUMOR_TABS, npcLabel, type NpcId, type RumorTab } from '../../game/npcs'
 import { EVENT_KINDS, EVENT_LABEL } from '../../game/events'
 import { VOLUME_STEPS, setSound, useSound } from '../../game/sound'
@@ -231,11 +231,7 @@ function FarmerPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
           <T style={{ fontSize: 12, lineHeight: 18 }}>괭이로 땅을 갈고 씨앗을 심어 보세요. 물을 준 날에만 작물이 자라요. 다 자라면 낫으로 수확하세요.</T>
         </View>
         <Bar label={`레벨 ${g.level} · 경험치`} value={g.levelXp} max={g.levelXpNeed} color="#ffc23a" />
-        <T style={{ fontSize: 12, color: colors.mutedDark }}>
-          {g.nextUnlock
-            ? `Lv.${g.nextUnlock.level}에 새 작물 ${g.nextUnlock.options.length === 1 ? '지급' : `${g.nextUnlock.options.length}개 중 1개 선택`}`
-            : '모든 해금 단계를 지났어요.'}
-        </T>
+        <LevelRoadmap level={g.level} unlocked={g.unlocked} />
         <Bar
           label={g.next ? `명성 · 다음 칭호 「${g.next.title}」` : '명성 · 최고 칭호'}
           value={g.fame}
@@ -249,6 +245,42 @@ function FarmerPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
       </View>
       <T style={{ marginTop: 12, fontSize: 12, lineHeight: 18, color: colors.mutedDark }}>{g.tier.note}</T>
     </Panel>
+  )
+}
+
+/** 레벨 로드맵: 작물이 나오는 레벨마다 한 칸. 받은 작물은 그림, 아직이면 ?. */
+function LevelRoadmap({ level, unlocked }: { level: number; unlocked: CropId[] }) {
+  const steps = [...START_CROPS.map((c) => ({ level: 1, crop: c })), ...UNLOCKS.map((u) => ({ level: u.level, crop: u.options[0] }))]
+  const ref = useRef<ScrollViewInstance>(null)
+  const nextIdx = steps.findIndex((s) => !unlocked.includes(s.crop))
+  const STEP_W = 64
+  return (
+    <View style={{ gap: 6 }}>
+      <T bold style={{ fontSize: 13, color: '#5a4024' }}>레벨 로드맵</T>
+      <ScrollView
+        ref={ref}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        onLayout={() => ref.current?.scrollTo({ x: Math.max(0, (nextIdx < 0 ? steps.length : nextIdx) - 2) * STEP_W, animated: false })}
+        contentContainerStyle={{ paddingVertical: 4 }}
+      >
+        {steps.map((s, i) => {
+          const got = unlocked.includes(s.crop)
+          const next = i === nextIdx
+          const reached = level >= s.level
+          return (
+            <View key={s.crop} style={{ width: STEP_W, alignItems: 'center' }}>
+              {i > 0 && <View style={[styles.roadLine, (got || reached) && styles.roadLineOn]} />}
+              <View style={[styles.roadNode, got && styles.roadNodeGot, next && styles.roadNodeNext]}>
+                {got ? <Sprite name={s.crop} size={32} /> : <T bold style={styles.roadQ}>?</T>}
+              </View>
+              <T bold style={[styles.roadLv, next && { color: '#c0502e' }]}>Lv.{s.level}</T>
+              <T style={styles.roadName} numberOfLines={1}>{got ? CROPS[s.crop].name : '새 작물'}</T>
+            </View>
+          )
+        })}
+      </ScrollView>
+    </View>
   )
 }
 
@@ -970,6 +1002,14 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   tip: { backgroundColor: '#fbebc9', padding: 12 },
+  roadLine: { position: 'absolute', top: 21, right: 32 + 21, width: 64 - 42, height: 4, backgroundColor: '#e0cfa8' },
+  roadLineOn: { backgroundColor: '#9bc45a' },
+  roadNode: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', backgroundColor: '#efe1bf', borderWidth: 2, borderColor: '#cdb588' },
+  roadNodeGot: { backgroundColor: '#e4f1c8', borderColor: '#8fb35a' },
+  roadNodeNext: { backgroundColor: '#fff3cf', borderColor: '#d8503c' },
+  roadQ: { fontSize: 20, color: '#a88a5c' },
+  roadLv: { marginTop: 4, fontSize: 11, color: '#5a4024' },
+  roadName: { fontSize: 10, color: colors.mutedDark },
   buttonWrap: { paddingBottom: 4 },
   button: { alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12, backgroundColor: colors.button },
   grid2: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

@@ -25,8 +25,6 @@ import { ALL_GRADES, CROPS, PRODUCE, gradeId, isHidden, isQuick, isSeasonal, typ
 
 /* ---------- 종자 상점 ---------- */
 
-/** 씨앗값 = 작물 판매가의 30배. 한 번 사면 계속 심을 수 있다. */
-export const seedPrice = (crop: CropId) => CROPS[crop].price * 30
 
 /* ---------- 제철 ---------- */
 

@@ -322,7 +322,6 @@ export function UnlockModal({ level, options, onChoose }: { level: number; optio
               </View>
             ))}
           </View>
-          {!single && <T style={{ fontSize: 11, color: colors.muted }}>고르지 않은 작물은 상점에서 살 수 있어요.</T>}
         </Trim>
       </PopIn>
     </View>
