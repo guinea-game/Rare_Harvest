@@ -999,6 +999,10 @@ export const breeze = {
   tuft: { green: require('../assets/pixel/grass_tuft_green.png'), autumn: require('../assets/pixel/grass_tuft_autumn.png') },
   shadow: require('../assets/pixel/cloud_shadow.png'),
   airship: require('../assets/pixel/airship.png'),
+  balloon: require('../assets/pixel/sky_balloon.png'),
+  plane: require('../assets/pixel/sky_plane.png'),
+  kite: require('../assets/pixel/sky_kite.png'),
+  birdGold: require('../assets/pixel/bird_gold.png'),
 }
 export const isleFolk = { fisher: require('../assets/pixel/folk_fisher.png'), miner: require('../assets/pixel/folk_miner.png'), foreman: require('../assets/pixel/folk_foreman.png'), marta: require('../assets/pixel/folk_marta.png'), shepherd: require('../assets/pixel/folk_shepherd.png'), otto: require('../assets/pixel/folk_otto.png'), mira: require('../assets/pixel/folk_mira.png'), luca: require('../assets/pixel/folk_luca.png'), lily: require('../assets/pixel/folk_lily.png'), elsa: require('../assets/pixel/folk_elsa.png'), kong: require('../assets/pixel/folk_kong.png'), pipi: require('../assets/pixel/folk_pipi.png'), ahmad: require('../assets/pixel/folk_ahmad.png'), hanna: require('../assets/pixel/folk_hanna.png'), ben: require('../assets/pixel/folk_ben.png') }
 /** 테마 옷을 입은 NPC 그림 (tools/pixel-art/npc_themes.py). name: 원본 파일 이름 (folk_knight · pal_king · castle_guard). */

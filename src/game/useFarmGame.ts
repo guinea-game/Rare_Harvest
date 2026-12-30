@@ -2568,6 +2568,29 @@ export function useFarmGame() {
     flash('도감을 다 채웠어요!')
   }
   /** 개발용: 오늘 낚시 대회를 연다 (내일 아침 상을 준다). */
+  /** 황금 새를 잡았다: 골드 (가끔 다이아). 하루 3마리까지. */
+  const goldBirds = useRef({ day: -1, n: 0 })
+  const catchGoldBird = () => {
+    if (goldBirds.current.day !== day) goldBirds.current = { day, n: 0 }
+    if (goldBirds.current.n >= 3) {
+      flash('황금 새가 휙 날아가 버렸어요. (하루 3마리까지)')
+      return false
+    }
+    goldBirds.current.n++
+    sfx('jackpot')
+    haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
+    later(() => haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)), 150)
+    if (Math.random() < 0.15) {
+      setDiamonds((d) => d + 1)
+      flash('황금 새가 다이아몬드를 떨어뜨렸어요!', { icon: 'diamond', color: '#4aa8e0' })
+    } else {
+      const gold = 30 + level * 4
+      earn(gold)
+      flash(`황금 새가 금화를 떨어뜨렸어요! +${gold}G`, { color: '#c8901a' })
+    }
+    return true
+  }
+
   const devTourney = () => {
     const t = makeTourney(day, season)
     setFishery({ tourney: t })
@@ -3092,6 +3115,7 @@ export function useFarmGame() {
     devDiscover,
     devFillBook,
     devTourney,
+    catchGoldBird,
     devTame,
     setTheme,
     buyTheme,

@@ -1,6 +1,8 @@
 import { Image } from 'expo-image'
-import { View } from 'react-native'
-import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
+import { useEffect, useState } from 'react'
+import { Pressable, View } from 'react-native'
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated'
+import { useDusk } from './Dusk'
 import { breeze, clouds, loops } from '../assets'
 import { BG_W, PX, SIDE_W, snap } from '../theme'
 import { PixelStrip } from './PixelStrip'
@@ -72,9 +74,70 @@ function Airship({ y }: { y: number }) {
   )
 }
 
-/** 하늘과 섬 사이: 구름, 새. */
+/** 열기구: 둥실 떠오르며 바람에 흘러간다. */
+function Balloon({ y }: { y: number }) {
+  const t = useLoop(210000, true)
+  const a = useAnimatedStyle(() => {
+    const u = ((t.value + 0.55) % 1) / 0.45
+    return { opacity: u < 1 ? 1 : 0, transform: [{ translateX: snap(u * (SKY_W + 40 * PX)) - 20 * PX - SIDE_W }, { translateY: snap((30 - u * 50 + Math.sin(u * 8) * 3) * PX) }] }
+  })
+  return (
+    <Animated.View style={[{ position: 'absolute', top: y }, a]}>
+      <Image source={breeze.balloon} contentFit="fill" style={{ width: 20 * PX, height: 28 * PX }} />
+    </Animated.View>
+  )
+}
+/** 종이비행기: 휙 날아가며 살짝 출렁. */
+function Plane({ y }: { y: number }) {
+  const t = useLoop(95000, true)
+  const a = useAnimatedStyle(() => {
+    const u = ((t.value + 0.8) % 1) / 0.12
+    return { opacity: u < 1 ? 1 : 0, transform: [{ translateX: snap(u * (SKY_W + 20 * PX)) - 10 * PX - SIDE_W }, { translateY: snap((Math.sin(u * 7) * 6 + u * 10) * PX) }, { rotate: `${Math.round(Math.cos(u * 7) * 2) * 6}deg` }] }
+  })
+  return (
+    <Animated.View style={[{ position: 'absolute', top: y }, a]}>
+      <Image source={breeze.plane} contentFit="fill" style={{ width: 10 * PX, height: 7 * PX }} />
+    </Animated.View>
+  )
+}
+/** 연: 줄 끊긴 연이 흔들흔들 바람을 타고 간다. */
+function Kite({ y }: { y: number }) {
+  const t = useLoop(160000, true)
+  const a = useAnimatedStyle(() => {
+    const u = ((t.value + 0.33) % 1) / 0.3
+    return { opacity: u < 1 ? 1 : 0, transform: [{ translateX: SKY_W - snap(u * (SKY_W + 20 * PX)) - SIDE_W }, { translateY: snap(Math.sin(u * 12) * 5 * PX) }, { rotate: `${Math.round(Math.sin(u * 16) * 2) * 5}deg` }] }
+  })
+  return (
+    <Animated.View style={[{ position: 'absolute', top: y }, a]}>
+      <Image source={breeze.kite} contentFit="fill" style={{ width: 14 * PX, height: 30 * PX }} />
+    </Animated.View>
+  )
+}
+/** 별똥별: 해 질 녘 하늘에 가끔 반짝 긋고 지나간다 (도트 꼬리). */
+function ShootingStar({ x, y, ms, phase }: { x: number; y: number; ms: number; phase: number }) {
+  const t = useLoop(ms, true)
+  const a = useAnimatedStyle(() => {
+    const u = ((t.value + phase) % 1) / 0.08
+    return { opacity: u > 0 && u < 1 ? (u < 0.7 ? 1 : (1 - u) / 0.3) : 0, transform: [{ translateX: snap(u * 70 * PX) }, { translateY: snap(u * 28 * PX) }] }
+  })
+  return (
+    <Animated.View style={[{ position: 'absolute', left: x, top: y }, a]}>
+      {[0, 1, 2, 3, 4, 5].map((k) => (
+        <View key={k} style={{ position: 'absolute', left: -k * 3 * PX, top: -k * 1.2 * PX, width: (k ? 2 : 3) * PX, height: (k ? 1 : 2) * PX, backgroundColor: k === 0 ? '#ffffff' : k < 3 ? '#fff4b0' : '#c8b8ff', opacity: 1 - k * 0.14 }} />
+      ))}
+    </Animated.View>
+  )
+}
+const STARS_AT = [
+  { x: 120, y: 30, ms: 11000, phase: 0 },
+  { x: 520, y: 18, ms: 14500, phase: 0.4 },
+  { x: 820, y: 44, ms: 17000, phase: 0.7 },
+]
+
+/** 하늘과 섬 사이: 구름, 새, 비행선 · 열기구 · 종이비행기 · 연, 해 질 녘엔 별똥별. */
 export function SkyLife({ rain }: { rain: boolean }) {
   const still = useReducedMotion()
+  const dusk = useDusk()
   return (
     <>
       {!still && <Airship y={40} />}
@@ -86,10 +149,95 @@ export function SkyLife({ rain }: { rain: boolean }) {
           <Bird y={96} phase={0} />
           <Bird y={112} phase={0.975} />
           <Flock y={60} />
+          <Balloon y={70} />
+          <Plane y={130} />
+          <Kite y={50} />
+          {dusk > 0.7 && STARS_AT.map((s) => <ShootingStar key={s.x} {...s} />)}
         </>
       )}
     </>
   )
+}
+
+/**
+ * 황금 새: 아주 가끔 화면을 가로지르는 반짝이는 새. 누르면 선물을 떨어뜨리고 반짝 사라진다.
+ * 화면 좌표로 그린다 (게임 화면 위층). onCatch 가 true 면 잡은 것.
+ */
+export function GoldenBird({ w, h, onCatch }: { w: number; h: number; onCatch: () => boolean }) {
+  const still = useReducedMotion()
+  const [run, setRun] = useState<{ id: number; y: number; left: boolean } | null>(null)
+  const [caught, setCaught] = useState<{ x: number; y: number; id: number } | null>(null)
+  // 2~5분마다 한 번 날아온다.
+  useEffect(() => {
+    if (still || run) return
+    const id = setTimeout(() => setRun({ id: Date.now(), y: h * (0.12 + Math.random() * 0.25), left: Math.random() < 0.5 }), 120000 + Math.random() * 180000)
+    return () => clearTimeout(id)
+  }, [run, still, h])
+  return (
+    <>
+      {run && <GoldFlight key={run.id} {...run} w={w} onDone={() => setRun(null)} onTap={(x, y) => { if (onCatch()) { setCaught({ x, y, id: Date.now() }); setRun(null) } }} />}
+      {caught && <GoldPop key={caught.id} x={caught.x} y={caught.y} />}
+    </>
+  )
+}
+function GoldFlight({ y, left, w, onDone, onTap }: { y: number; left: boolean; w: number; onDone: () => void; onTap: (x: number, y: number) => void }) {
+  const t = useSharedValue(0)
+  const DUR = 9000
+  useEffect(() => {
+    t.value = withTiming(1, { duration: DUR, easing: Easing.linear })
+    const id = setTimeout(onDone, DUR)
+    return () => clearTimeout(id)
+  }, [t, onDone])
+  const span = w + 120
+  const a = useAnimatedStyle(() => {
+    const x = left ? span * t.value - 60 : w + 60 - span * t.value
+    return { transform: [{ translateX: x }, { translateY: y + Math.round(Math.sin(t.value * 22) * 6) }, { scaleX: left ? 1 : -1 }] }
+  })
+  return (
+    <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: 16 * PX * 1.5, height: 10 * PX * 1.5 }, a]}>
+      <Pressable
+        hitSlop={18}
+        accessibilityRole="button"
+        accessibilityLabel="황금 새"
+        onPress={(e) => onTap(e.nativeEvent.pageX, e.nativeEvent.pageY)}
+        style={{ width: '100%', height: '100%' }}
+      >
+        <PixelStrip source={breeze.birdGold} frames={4} fps={10} w={16} h={10} loop style={{ transform: [{ scale: 1.5 }] }} />
+      </Pressable>
+      <Sparkle />
+    </Animated.View>
+  )
+}
+/** 황금 새 둘레에서 반짝이는 도트. */
+function Sparkle() {
+  const t = useLoop(700, true)
+  const a = useAnimatedStyle(() => ({ opacity: t.value < 0.5 ? 1 : 0.2 }))
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: -4, top: -4, right: -4, bottom: -4 }, a]}>
+      {[[0, 2], [26, 0], [30, 16], [4, 18]].map(([x, y], i) => (
+        <View key={i} style={{ position: 'absolute', left: x, top: y, width: PX, height: PX, backgroundColor: '#fff4b0' }} />
+      ))}
+    </Animated.View>
+  )
+}
+/** 잡았을 때: 금빛 조각이 사방으로 튄다. */
+function GoldPop({ x, y }: { x: number; y: number }) {
+  const t = useSharedValue(0)
+  useEffect(() => {
+    t.value = withTiming(1, { duration: 700, easing: Easing.out(Easing.quad) })
+  }, [t])
+  return (
+    <>
+      {Array.from({ length: 12 }, (_, k) => (
+        <GoldBit key={k} k={k} t={t} x={x} y={y} />
+      ))}
+    </>
+  )
+}
+function GoldBit({ k, t, x, y }: { k: number; t: ReturnType<typeof useSharedValue<number>>; x: number; y: number }) {
+  const ang = (k / 12) * Math.PI * 2
+  const a = useAnimatedStyle(() => ({ opacity: 1 - t.value, transform: [{ translateX: x + Math.round(Math.cos(ang) * 40 * t.value) }, { translateY: y + Math.round(Math.sin(ang) * 40 * t.value + 20 * t.value * t.value) }] }))
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: 2 * PX, height: 2 * PX, backgroundColor: k % 2 ? '#ffd23a' : '#fff4b0' }, a]} />
 }
 
 const BUTTERFLIES = [

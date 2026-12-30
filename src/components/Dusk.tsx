@@ -17,6 +17,8 @@ const subscribeDusk = (l: () => void) => {
   return () => duskListeners.delete(l)
 }
 const getDusk = () => dusk
+/** 지금 노을 정도 (0 아침 ~ 1 해 질 녘). */
+export const useDusk = () => useSyncExternalStore(subscribeDusk, getDusk, getDusk)
 /** 기력의 반을 쓰고 나서부터 노을이 들기 시작해, 다 쓰면 해 질 녘이 된다. */
 const glowOf = (d: number) => Math.max(0, Math.min(1, (d - 0.45) / 0.55))
 

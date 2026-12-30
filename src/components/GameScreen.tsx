@@ -61,7 +61,7 @@ import { IslandMonster, TameModal } from './Monsters'
 import type { MonsterId } from '../game/monsters'
 import { BookModal, HouseModal, PalModal, VILLAGE_BRIDGE, Village, type VillageOpen } from './Village'
 import { HireModal, MARKET_BRIDGE, Market, RegularModal, ShelfModal, type MarketOpen } from './Market'
-import { Butterflies } from './Ambience'
+import { Butterflies , GoldenBird } from './Ambience'
 import { Critters } from './Critters'
 import { fishTap } from './Rod'
 import { backdropFrame } from './Backdrop'
@@ -940,6 +940,11 @@ export default function GameScreen() {
             </View>
           )}
           <Shows shows={g.shows} w={w} h={h} cx={cx} cy={cy} scale={scale} goldRef={wide ? panelGoldRef : goldRef} />
+          {started && !menuOpen && !nightBg && (
+            <View style={[StyleSheet.absoluteFill, { zIndex: 54 }]} pointerEvents="box-none">
+              <GoldenBird w={w} h={h} onCatch={g.catchGoldBird} />
+            </View>
+          )}
         </View>
       </View>
     </View>
