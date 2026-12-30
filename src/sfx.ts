@@ -51,7 +51,8 @@ function get(name: Sfx): AudioPlayer | null {
   }
 }
 
-export function sfx(name: Sfx) {
+/** rate: 1 보다 크면 높고 빠르게 (연속 수확할수록 음이 올라간다). */
+export function sfx(name: Sfx, rate = 1) {
   const { sfx: on, volume } = getSound()
   if (!on) return
   const now = Date.now()
@@ -60,6 +61,10 @@ export function sfx(name: Sfx) {
   const p = get(name)
   if (!p) return
   p.volume = (volume / VOLUME_STEPS) * 0.9
+  try {
+    p.shouldCorrectPitch = false
+    p.setPlaybackRate(rate)
+  } catch {}
   p.seekTo(0).catch(() => {})
   p.play()
 }

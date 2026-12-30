@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { Image } from 'expo-image'
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
 import { loops, tiles, type Scene, type TileKind } from '../assets'
-import { CROPS, sproutOf, type CropId, type Plot } from '../game/data'
+import { CROPS, sproutOf, type CropId, type Plot, type SpriteName } from '../game/data'
 import type { Float } from '../game/useFarmGame'
 import { PX, snap } from '../theme'
 import { Effect, PixelStrip } from './PixelStrip'
@@ -98,6 +98,65 @@ function PlainFloat({ f }: { f: Float }) {
           {f.text}
         </T>
       </View>
+    </Animated.View>
+  )
+}
+
+/** 수확: 작물이 흙에서 톡 튀어 올라 살짝 돌다 사라지고, 흙 부스러기가 사방으로 튄다. */
+function Pluck({ sprite, seed }: { sprite: SpriteName; seed: number }) {
+  const p = useSharedValue(0)
+  useEffect(() => {
+    p.value = withTiming(1, { duration: 620, easing: Easing.linear })
+  }, [p])
+  const dir = seed % 2 ? 1 : -1
+  const a = useAnimatedStyle(() => {
+    const u = p.value
+    const y = -snap(70 * u - 80 * u * u) - snap(14 * u)
+    return {
+      opacity: u < 0.8 ? 1 : (1 - u) / 0.2,
+      transform: [{ translateX: snap(dir * 14 * u) }, { translateY: y }, { scale: u < 0.12 ? 0.7 + u * 2.5 : 1 }, { rotate: `${Math.round(dir * u * 4) * 10}deg` }],
+    }
+  })
+  return (
+    <>
+      {[0, 1, 2, 3, 4, 5].map((k) => (
+        <Dirt key={k} k={k} p={p} />
+      ))}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: (TILE_W - 30) / 2, top: SOIL_Y - 30 }, a]}>
+        <Sprite name={sprite} size={30} />
+      </Animated.View>
+    </>
+  )
+}
+const DIRT = ['#6b4424', '#8a5a30', '#4e3018']
+function Dirt({ k, p }: { k: number; p: ReturnType<typeof useSharedValue<number>> }) {
+  const ang = -Math.PI * (0.1 + (k / 5) * 0.8)
+  const sp = 22 + (k % 3) * 8
+  const a = useAnimatedStyle(() => {
+    const u = Math.min(1, p.value * 1.6)
+    return {
+      opacity: u < 1 ? 1 : 0,
+      transform: [{ translateX: snap(Math.cos(ang) * sp * u) }, { translateY: snap(Math.sin(ang) * sp * u + 40 * u * u) }],
+    }
+  })
+  const sz = (k % 2 ? 1 : 2) * PX
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: TILE_W / 2 - sz / 2, top: SOIL_Y - 4, width: sz, height: sz, backgroundColor: DIRT[k % 3] }, a]} />
+}
+/** 연속 수확 콤보 숫자: 쾅 찍혔다가 위로 사라진다. 5 의 배수는 금빛으로 더 크게. */
+function Combo({ n }: { n: number }) {
+  const p = useSharedValue(0)
+  useEffect(() => {
+    p.value = withTiming(1, { duration: 900, easing: Easing.linear })
+  }, [p])
+  const big = n % 5 === 0
+  const a = useAnimatedStyle(() => {
+    const u = p.value
+    const pop = u < 0.12 ? 1.8 - (u / 0.12) * 0.8 : 1
+    return { opacity: u < 0.75 ? 1 : (1 - u) / 0.25, transform: [{ translateY: -snap(10 + 18 * u) }, { scale: pop }] }
+  })
+  return (
+    <Animated.View pointerEvents="none" style={[styles.comboWrap, a]}>
+      <Outlined size={big ? 18 : 14} color={big ? '#ffd23a' : '#ffffff'}>{big ? `콤보 ${n}! 경험치+` : `${n} 콤보`}</Outlined>
     </Animated.View>
   )
 }
@@ -208,7 +267,9 @@ export function PlotFloats({ floats }: { floats: Float[] }) {
   return (
     <View pointerEvents="none" style={styles.plot}>
       {floats.map((f) => f.fx && <Effect key={`fx${f.id}`} name={f.fx} x={TILE_W / 2} y={SOIL_Y} />)}
+      {floats.map((f) => f.pluck && <Pluck key={`pl${f.id}`} sprite={f.pluck} seed={f.id} />)}
       {floats.map((f) => f.text !== '' && <FloatText key={f.id} f={f} />)}
+      {floats.map((f) => f.combo && <Combo key={`cb${f.id}`} n={f.combo} />)}
     </View>
   )
 }
@@ -226,6 +287,7 @@ const styles = StyleSheet.create({
   growthRow: { position: 'absolute', bottom: 4, left: 10, right: 10, flexDirection: 'row', gap: 2 },
   growthPip: { flex: 1, height: 4 },
   drop: { position: 'absolute', right: 0, top: 0 },
+  comboWrap: { position: 'absolute', top: -22, left: -60, right: -60, alignItems: 'center', zIndex: 6 },
   floatWrap: { position: 'absolute', top: 4, left: -40, right: -40, alignItems: 'center', zIndex: 5 },
   // 보석이 떠오르는 동안 글자가 가리지 않게 아래에서 시작한다.
   floatLow: { top: 52 },

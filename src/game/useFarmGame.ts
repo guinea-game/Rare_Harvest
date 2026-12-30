@@ -52,6 +52,7 @@ import {
   type LogEntry,
   type Plot,
   type RareId,
+  type SpriteName,
   type Tool,
   SPOT_MS,
   spotLevel,
@@ -188,7 +189,7 @@ export type FishShadow = { fish: FishId; grade: Grade }
 export type RodBite = FishShadow & { /** 챔질 여유 (ms) · 물고기 힘 · 감는 힘 (배수) · 물때 좋은 낚시터인지 · 크기 (cm). */ window: number; pull: number; reel: number; hot: boolean; size: number }
 
 /** fresh: 처음 거둔 종류 (도감에 새로 오른 일반 등급) — 빛살과 테두리 글씨로 조금 더 크게. */
-export type Float = { id: number; idx: number; text: string; rare?: boolean; fx?: EffectName; fresh?: boolean }
+export type Float = { id: number; idx: number; text: string; rare?: boolean; fx?: EffectName; fresh?: boolean; /** 수확: 칸에서 톡 튀어 오르는 작물 그림. */ pluck?: SpriteName; /** 연속 수확 콤보 수. */ combo?: number }
 
 const START_LOG: LogEntry[] = [
   { id: 2, day: 1, who: '', npc: 'hero', mood: 'cold', text: NPCS.hero.lines.cold[0], kind: 'rumor' },
@@ -205,6 +206,8 @@ const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]
 const randInt = (lo: number, hi: number) => lo + Math.floor(Math.random() * (hi - lo + 1))
 const NO_UNSEEN: Unseen = { town: false, requests: false, trades: false }
 
+/** 연속 수확으로 치는 간격 (ms). */
+const COMBO_MS = 1200
 const haptic = (fn: () => Promise<void>) => {
   fn().catch(() => {})
 }
@@ -267,6 +270,7 @@ export function useFarmGame() {
   useEffect(() => toasts.clear, [toasts])
 
   const uid = useRef(Math.max(10, ...(save?.log ?? []).map((e) => e.id)))
+  const combo = useRef({ n: 0, at: 0 })
   /** 방금 거둔 것 (최신이 앞, 종류별로 묶어 RECENT_MAX 종까지). 창고 패널에 미니 아이콘으로 보인다. 저장하지 않는다. */
   const [recent, setRecent] = useState<Recent[]>([])
   /** 작위 수여식: 방금 오른 작위 단계 (보여 준 뒤 null). */
@@ -400,11 +404,17 @@ export function useFarmGame() {
     } else flash('기력이 부족해요. 기력 바를 누르면 광고를 보고 채울 수 있어요.')
   }
 
-  const float = (idx: number, text: string, fx?: EffectName, rare?: boolean, fresh?: boolean) => {
+  /** 다음 float 소리의 높이 (콤보). */
+  const pitch = useRef(1)
+  const float = (idx: number, text: string, fx?: EffectName, rare?: boolean, fresh?: boolean, more?: Pick<Float, 'pluck' | 'combo'>) => {
     const id = ++uid.current
     const s = fx && FX_SFX[fx]
-    if (s) sfx(s)
-    setFloats((f) => [...f, { id, idx, text, rare, fx, fresh }])
+    if (s) sfx(s, pitch.current)
+    pitch.current = 1
+    // 밭일 (갈기 · 씨뿌리기 · 물주기 · 개간) 은 손에 톡 하고 가볍게.
+    if (fx === 'till' || fx === 'sow' || fx === 'sprinkle') haptic(() => Haptics.selectionAsync())
+    if (fx === 'unearth') haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium))
+    setFloats((f) => [...f, { id, idx, text, rare, fx, fresh, ...more }])
     later(() => setFloats((f) => f.filter((x) => x.id !== id)), fresh ? 1800 : 1400)
   }
 
@@ -846,6 +856,12 @@ export function useFarmGame() {
       if (!spend()) return
       setHarvests((h) => h + 1)
       gainXp(XP.harvest)
+      // 연속 수확 콤보: 1.2초 안에 이어 거두면 올라간다. 소리가 점점 높아지고, 5번마다 경험치 덤.
+      const now = Date.now()
+      combo.current = now - combo.current.at < COMBO_MS ? { n: combo.current.n + 1, at: now } : { n: 1, at: now }
+      const cn = combo.current.n
+      pitch.current = 1 + Math.min(cn - 1, 12) * 0.045
+      if (cn % 5 === 0) gainXp(XP.harvest)
       const crop = plot.crop
       const boost = (inSeason(crop, season) ? SEASON_BOOST : 1) * (weather === 'rainbow' ? RAINBOW_BOOST : 1)
       // 폭풍에 쓰러진 작물은 일반 등급만 (별똥별이 떨어진 칸은 고급).
@@ -873,8 +889,8 @@ export function useFarmGame() {
       }
       if (grade === 0) {
         gainFame(1)
-        float(idx, `+${1 + bonus} ${c.name}`, 'harvest')
-        haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
+        float(idx, `+${1 + bonus} ${c.name}`, 'harvest', false, false, { pluck: crop as SpriteName, combo: cn >= 3 ? cn : undefined })
+        haptic(() => Haptics.impactAsync(cn % 5 === 0 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light))
       } else {
         discover(gradeId(crop, grade), idx)
         askBonus(crop, grade)
