@@ -451,12 +451,16 @@ const cornSun = svg(`
 /* ---------- 밭 방해물 · 비료 ---------- */
 
 const stone = svg(`
-  <ellipse cx="50" cy="86" rx="38" ry="7" fill="#6b5a3e" opacity="0.25" stroke="none"/>
-  <path d="M16 84 C12 70 22 58 36 56 C42 44 62 42 70 54 C82 56 88 70 84 84 C70 90 30 90 16 84Z" fill="#b9b2a6" stroke="${INK}" stroke-width="4"/>
-  <path d="M34 62 C40 56 48 54 54 56" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.7"/>
-  <path d="M56 68 L62 74 M38 74 L44 72" fill="none" stroke="#8a8276" stroke-width="2.4"/>
-  <path d="M64 88 C62 78 70 72 78 74 C86 77 88 86 82 90 C76 92 68 92 64 88Z" fill="#cfc8bc" stroke="${INK}" stroke-width="3.5"/>
-  <path d="M14 90 C12 84 18 80 24 82 C28 84 28 90 24 92 C20 93 16 92 14 90Z" fill="#a39b8f" stroke="${INK}" stroke-width="3"/>`)
+  <ellipse cx="50" cy="86" rx="40" ry="7" fill="#6b5a3e" opacity="0.25" stroke="none"/>
+  <path d="M14 84 C10 68 20 54 34 50 C42 38 62 36 72 48 C84 52 90 66 86 84 C70 92 30 92 14 84Z" fill="#a8a094" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M22 62 C30 52 40 48 48 48 C58 44 66 46 70 52 C60 56 48 60 34 66 C28 68 24 66 22 62Z" fill="#d4ccbe"/>
+  <path d="M62 58 C72 58 80 64 84 74 C84 80 82 84 78 86 C74 74 68 66 62 58Z" fill="#7e766c"/>
+  <path d="M30 56 C36 52 42 50 48 50" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.75" stroke-linecap="round"/>
+  <path d="M48 60 L54 68 L50 76 M36 72 L42 70" fill="none" stroke="#6a6258" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M40 46 C42 40 50 38 54 42 C50 42 46 44 40 46Z" fill="#7cb85a" stroke="${INK}" stroke-width="2.5"/>
+  <path d="M64 88 C62 78 70 72 78 74 C86 77 88 86 82 90 C76 92 68 92 64 88Z" fill="#c4bcae" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M68 80 C70 77 74 76 76 77" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.7"/>
+  <path d="M12 90 C10 84 16 80 22 82 C26 84 26 90 22 92 C18 93 14 92 12 90Z" fill="#968e82" stroke="${INK}" stroke-width="3"/>`)
 
 const root = svg(`
   <ellipse cx="50" cy="84" rx="40" ry="7" fill="#6b5a3e" opacity="0.25" stroke="none"/>
@@ -1342,15 +1346,19 @@ const FISH_SHAPE: Record<FishKind, { k: number; body: string; belly: string; fin
   },
   // 메기: 넓적한 머리, 긴 몸, 수염 넷.
   catfish: {
-    k: 1.05,
-    tail: 'M78 50 C88 44 94 40 99 38 C98 48 97 52 96 54 C97 56 98 62 99 70 C94 68 88 64 78 58Z',
-    fins: 'M40 40 C44 32 54 32 56 40Z M44 66 C48 74 58 74 60 66Z',
-    body: 'M2 52 C2 40 16 36 32 38 C52 40 72 44 86 52 C72 62 52 66 32 66 C16 68 2 64 2 52Z',
-    belly: 'M6 58 C20 66 46 68 70 62 C76 60 80 58 82 56 C66 62 36 64 6 58Z',
-    extra: (fin) => `<path d="M4 50 C-2 42 -4 36 2 30 M6 56 C0 64 -2 70 4 76" fill="none" stroke="${INK}" stroke-width="5"/><path d="M4 50 C-2 42 -4 36 2 30 M6 56 C0 64 -2 70 4 76" fill="none" stroke="${fin}" stroke-width="2.5"/>`,
-    spots: [],
-    eye: [14, 47],
-    mouth: 'M2 54 L14 55',
+    // 메기: 넓적하고 납작한 머리, 큰 입, 긴 수염 네 가닥 (그림 안에 들어오게 몸을 오른쪽으로), 매끈한 몸에 얼룩, 긴 뒷지느러미, 둥근 꼬리.
+    k: 1.2,
+    tail: 'M84 48 C92 42 99 42 99 52 C99 58 99 62 98 66 C96 72 90 70 84 62Z',
+    fins: 'M46 37 C48 28 57 26 60 37Z M42 68 C52 79 74 77 88 62Z M28 64 C26 72 32 76 38 70Z',
+    body: 'M12 54 C12 39 26 33 42 35 C60 37 78 45 90 53 C78 64 60 70 42 70 C26 70 12 68 12 54Z',
+    belly: 'M16 60 C28 69 52 71 74 64 C80 62 84 59 86 57 C70 64 42 66 16 60Z',
+    extra: (fin) => {
+      const w = 'M14 50 C6 44 4 36 8 28 M14 58 C6 64 4 72 8 80 M20 64 C18 72 20 78 24 86 M26 64 C27 72 31 77 36 82'
+      return `<path d="${w}" fill="none" stroke="${INK}" stroke-width="10" stroke-linecap="round"/><path d="${w}" fill="none" stroke="${fin}" stroke-width="4.5" stroke-linecap="round"/>`
+    },
+    spots: [[46, 44, 4], [57, 41, 3.4], [67, 47, 3.6], [53, 52, 3], [76, 53, 3], [36, 42, 2.8]],
+    eye: [24, 47],
+    mouth: 'M12 56 L30 57',
   },
   // 상어: 뾰족한 주둥이, 높은 등지느러미, 초승달 꼬리.
   shark: {
@@ -1441,7 +1449,7 @@ const seadrakeLeviathan = drakeArt('#2c5ab8', '#8ab4f0', '#183a80', { back: aura
 /* ---------- 새 어종 ---------- */
 
 /** 꾸불꾸불 긴 몸의 장어 (왼쪽이 머리): S 자로 휘며 꼬리로 갈수록 가늘어지는 몸, 등 · 배를 따라 이어지는 지느러미. */
-const eelSpine = (t: number) => ({ x: 20 + 74 * t, y: 54 + Math.sin(t * Math.PI * 2 + 0.2) * (2 + 8 * t) })
+const eelSpine = (t: number) => ({ x: 22 + 72 * t, y: 54 + Math.sin(t * Math.PI * 2 + 0.2) * (3 + 10 * t) })
 const eelBand = (w: (t: number) => number, off = 0, from = 0, to = 1) => {
   const top: string[] = []
   const bot: string[] = []
@@ -1462,9 +1470,9 @@ const eelBand = (w: (t: number) => number, off = 0, from = 0, to = 1) => {
   return `M${top.join(' L')} L${bot.reverse().join(' L')}Z`
 }
 const eelArt = (body: string, belly: string, fin: string, o: Deco = {}) => {
-  const thick = (t: number) => 8.5 * (1 - 0.7 * t ** 1.2)
+  const thick = (t: number) => 12 * (1 - 0.68 * t ** 1.2)
   // 머리: 앞으로 뾰족한 주둥이, 아래턱은 밝게.
-  const head = 'M2 55 C2 47 10 43 20 44 C26 45 28 50 28 55 C28 61 24 65 18 65 C10 65 2 62 2 55Z'
+  const head = 'M1 55 C1 45 10 40 21 41 C29 42 32 48 32 55 C32 63 27 68 20 68 C10 68 1 64 1 55Z'
   return svg(`
   ${o.back ?? ''}
   <path d="${eelBand((t) => 1.6 + 2.6 * t, -thick(0.4) - 1.2, 0.3, 1)}" fill="${fin}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
@@ -1473,11 +1481,11 @@ const eelArt = (body: string, belly: string, fin: string, o: Deco = {}) => {
   <path d="${eelBand(thick)}" fill="${body}"/>
   <path d="${head}" fill="${body}"/>
   <path d="${eelBand((t) => thick(t) * 0.35, thick(0.1) * 0.55, 0, 0.9)}" fill="${belly}"/>
-  <path d="M4 58 C8 63 16 64 24 61 C20 65 10 66 4 60Z" fill="${belly}"/>
+  <path d="M3 59 C8 65 18 66 28 62 C22 68 10 69 3 61Z" fill="${belly}"/>
   <path d="M3 57 L15 58" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/>
-  <path d="M25 49 C27 53 27 57 25 61" fill="none" stroke="${INK}" stroke-width="2" opacity="0.55"/>
+  <path d="M28 48 C31 53 31 58 28 63" fill="none" stroke="${INK}" stroke-width="2.4" opacity="0.55"/>
   ${o.on ?? ''}
-  <!--eye 12 51-->
+  <!--eye 13 50-->
   ${o.front ?? ''}`)
 }
 /** 가시 돋은 동그란 복어. */
@@ -1697,11 +1705,17 @@ const cheeseArt = (fill: string, hole: string, o: Deco = {}) => svg(`
   ${o.front ?? ''}`)
 const herbCheese = cheeseArt('#e8f0a0', '#b8c860', { on: '<path d="M16 58 L22 52 M80 76 L86 70 M44 76 L48 70" stroke="#6cb84a" stroke-width="4"/>', front: sparkle(12, 20, 5, '#f4ffd8') })
 const ancientCheese = cheeseArt('#f0a838', '#c07820', { back: aura('#fff0c8', 47, 56), front: sparkle(90, 14, 6, '#fff8c8') + sparkle(10, 20, 5, '#fff8c8') })
+/** 갈기 한 타래: 왼쪽 위 금빛 고리로 묶은 말총이 오른쪽 아래로 넓게 퍼지며 흘러내리다 끝이 말린다 (가닥마다 색). */
 const maneArt = (cols: string[], o: Deco = {}) => svg(`
   ${o.back ?? ''}
-  ${cols.map((c, i) => `<path d="M${30 + i * 10} 10 C${10 + i * 10} 36 ${60 + i * 8} 56 ${36 + i * 10} 94" fill="none" stroke="${INK}" stroke-width="14"/>`).join('')}
-  ${cols.map((c, i) => `<path d="M${30 + i * 10} 10 C${10 + i * 10} 36 ${60 + i * 8} 56 ${36 + i * 10} 94" fill="none" stroke="${c}" stroke-width="7"/>`).join('')}
-  <path d="M26 6 L72 6 L68 20 L30 20Z" fill="#ffd84a" stroke="${INK}" stroke-width="4"/>
+  <path d="M22 28 C40 14 70 20 84 40 C96 58 92 82 74 94 C80 78 74 66 62 62 C46 56 30 48 22 28Z" fill="${cols[0]}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M26 30 C44 26 64 34 74 50 C82 62 82 76 76 86" fill="none" stroke="${cols[1]}" stroke-width="5" stroke-linecap="round"/>
+  <path d="M28 36 C42 40 56 46 64 56 C70 64 72 72 70 80" fill="none" stroke="${cols[2]}" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M30 24 C48 18 68 26 80 42" fill="none" stroke="${cols[3]}" stroke-width="4" stroke-linecap="round"/>
+  <path d="M34 22 C48 18 60 22 68 28" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.75"/>
+  <path d="M8 22 C8 12 20 8 28 14 C34 20 32 32 24 36 C16 38 8 32 8 22Z" fill="#ffd84a" stroke="${INK}" stroke-width="4"/>
+  <path d="M14 18 C16 14 22 13 26 16" fill="none" stroke="#fff2a8" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M20 22 C20 20 22 19 23 21" fill="none" stroke="#c8901a" stroke-width="2.5"/>
   ${o.on ?? ''}
   ${o.front ?? ''}`)
 const mane = maneArt(['#fff0fa', '#ffe4f4', '#fff0fa', '#ffe4f4'])
@@ -1709,13 +1723,19 @@ const maneRipe = maneArt(['#ffe0f4', '#ffffff', '#ffe0f4', '#ffffff'], { front: 
 const maneTop = maneArt(['#ff8a8a', '#ffe36e', '#7cd88a', '#7cc0ff'], { back: aura('#fff0fa'), front: sparkle(88, 40, 6, '#ffffff') + sparkle(12, 60, 5, '#ffffff') })
 const maneMoon = maneArt(['#c8d0ff', '#e8ecff', '#c8d0ff', '#e8ecff'], { front: crescent(86, 50, '#fff4b0') + sparkle(12, 60, 5, '#ffffff') })
 const maneDream = maneArt(['#d8a8ff', '#ffb0e0', '#a8c8ff', '#d8a8ff'], { back: aura('#f0e0ff'), front: starOf(86, 46, 9, '#fff0a0') + starOf(14, 70, 7, '#fff0a0') })
+/** 깃털: 휘어진 깃대, 양쪽 깃 (군데군데 갈라진 홈), 밑동의 솜털, 끝은 밝게. */
 const featherArt = (fill: string, vein: string, o: Deco = {}) => svg(`
   ${o.back ?? ''}
-  <path d="M80 8 C96 30 78 64 46 80 L26 88 L30 68 C40 34 58 14 80 8Z" fill="${fill}" stroke="${INK}" stroke-width="4"/>
-  <path d="M14 96 L70 22" fill="none" stroke="${INK}" stroke-width="10"/><path d="M14 96 L70 22" fill="none" stroke="${vein}" stroke-width="4"/>
-  <path d="M50 54 L70 50 M42 66 L58 66 M58 42 L78 36" fill="none" stroke="${vein}" stroke-width="3"/>
+  <path d="M22 86 C22 66 32 46 48 32 C60 22 74 12 88 8 C90 24 82 42 68 56 C56 68 42 78 26 86Z" fill="${fill}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M56 26 C66 18 78 12 88 8 C88 18 82 30 72 40Z" fill="#ffffff" opacity="0.35"/>
+  <path d="M40 42 L48 50 M58 24 L62 32 M30 64 L40 62 M74 44 L66 42 M52 66 L48 58" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+  <path d="M46 46 L56 44 M36 58 L46 56 M58 36 L68 34 M44 70 L42 62" fill="none" stroke="${vein}" stroke-width="2" opacity="0.8"/>
+  <path d="M10 98 C28 72 52 40 86 10" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/>
+  <path d="M10 98 C28 72 52 40 86 10" fill="none" stroke="${vein}" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M20 84 C12 82 10 76 14 72 M24 88 C18 92 20 98 26 96 M26 80 C20 74 24 68 28 70" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+  <path d="M20 84 C12 82 10 76 14 72 M24 88 C18 92 20 98 26 96 M26 80 C20 74 24 68 28 70" fill="none" stroke="${fill}" stroke-width="2.4" stroke-linecap="round"/>
   ${o.on ?? ''}
-  ${faceS(52, 46, 0.6)}
+  ${faceS(56, 48, 0.55)}
   ${o.front ?? ''}`)
 const feather = featherArt('#e8d0a8', '#b08a5a')
 const featherRipe = featherArt('#e0c088', '#a07040', { front: sparkle(14, 20, 5.5, '#fff4d8') })

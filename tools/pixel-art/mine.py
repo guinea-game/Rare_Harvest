@@ -77,14 +77,53 @@ for ore, (c, dk, lt) in VEIN.items():
                     a.p(x0 + x, 17 - y, cc[0] if x == 0 else cc[2] if x == w - 1 else cc[1])
         a.p(11, 7, '#ffffff')
     else:
-        a.blob(12, 13, 9, 7, STONE[0], STONE[1], STONE[2])
-        for x, y, w, h in ((7, 9, 3, 2), (12, 12, 4, 2), (9, 15, 3, 2), (15, 8, 2, 2), (16, 16, 2, 1)):
-            a.r(x, y, w, h, c)
-            a.r(x, y, 1, 1, lt)
-            a.r(x + w - 1, y + h - 1, 1, 1, dk)
-        if ore == 'gold':
-            for x, y in ((6, 6), (18, 11)):
+        # 깎인 돌덩이: 윗면은 밝고 오른쪽 면은 그늘, 아래 띠는 짙게. 광석 결정이 돌 밖으로 비죽 튀어나온다.
+        rock = {'copper': ('#a89a90', '#76686a', '#d6ccc2', '#544a50'), 'iron': ('#8c8c98', '#5e5e6c', '#c0c0cc', '#3e3e4a'), 'gold': ('#b0a294', '#7e7070', '#ddd2c4', '#584e50')}[ore]
+        pts = [(4, 14), (7, 8), (13, 6), (19, 8), (21, 14), (19, 19), (12, 21), (5, 19)]
+        def inside(x, y):
+            n = len(pts); c = False
+            for i in range(n):
+                (x1, y1), (x2, y2) = pts[i], pts[(i + 1) % n]
+                if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+                    c = not c
+            return c
+        for y in range(24):
+            for x in range(24):
+                if not inside(x + 0.5, y + 0.5):
+                    continue
+                k = rock[0]
+                if y < 11 and x < 17:
+                    k = rock[2]
+                if x >= 14 and y >= 10:
+                    k = rock[1]
+                if not inside(x + 0.5, y + 2.5):
+                    k = rock[3]
+                a.p(x, y, k)
+        for x, y in ((8, 11), (9, 12), (16, 9), (6, 16)):
+            a.p(x, y, rock[1])
+        # 결정: 마름모꼴 조각 (왼쪽 위 빛, 오른쪽 아래 그늘).
+        def crystal(cx, cy, r):
+            for y in range(cy - r, cy + r + 1):
+                for x in range(cx - r, cx + r + 1):
+                    d = abs(x - cx) + abs(y - cy)
+                    if d <= r:
+                        a.p(x, y, lt if (x - cx) + (y - cy) < -r // 2 else dk if (x - cx) + (y - cy) > r // 2 else c)
+        if ore == 'copper':
+            for cx, cy, r in ((9, 9, 3), (15, 13, 2), (7, 16, 2)):
+                crystal(cx, cy, r)
+            for x, y in ((13, 17), (14, 17), (18, 16), (11, 8)):
+                a.p(x, y, '#5ab89a')  # 녹청
+        elif ore == 'iron':
+            for cx, cy, r in ((9, 10, 3), (15, 14, 3), (6, 16, 1)):
+                crystal(cx, cy, r)
+            for x, y in ((8, 9), (14, 13)):
+                a.p(x, y, '#f0f0f8')  # 쇠 광택
+        else:
+            for cx, cy, r in ((10, 10, 4), (16, 15, 3), (6, 17, 2)):
+                crystal(cx, cy, r)
+            for x, y in ((8, 7), (19, 5), (3, 10)):
                 a.p(x, y, '#ffffff')
+            a.p(19, 4, '#fff2a8'); a.p(19, 6, '#fff2a8'); a.p(18, 5, '#fff2a8'); a.p(20, 5, '#fff2a8')
     save(a.outline().image(), f'ore_{ore}')
 
 # ---------- 섬 아이콘: 바위산의 갱도 입구 ----------
