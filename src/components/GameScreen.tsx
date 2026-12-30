@@ -56,7 +56,7 @@ import { ProfileSetup } from './Profile'
 import { talkOf } from './Talk'
 import { personLine } from '../game/people'
 import { setGender } from '../game/look'
-import { StoryModal } from './Story'
+import { StoryModal, TalesModal } from './Story'
 import { callOf } from '../game/shop'
 import { RANKS, RANK_CARPET, rankOf } from '../game/castle'
 import { IslandMonster, TameModal } from './Monsters'
@@ -261,6 +261,7 @@ export default function GameScreen() {
   /** 광장 친구 · 왕국 이야기 창. */
   const [friend, setFriend] = useState<{ id: PersonId; line: string } | null>(null)
   const [storyOpen, setStoryOpen] = useState(false)
+  const [talesOpen, setTalesOpen] = useState(false)
   /** 출석 창. 출석은 받을 게 있으면 켜자마자 연다 (처음 며칠은 빼고). */
   const [attendOpen, setAttendOpen] = useState(() => g.attendable && g.level >= 3 && g.extras.profile !== null)
   /** 광장 사람의 부탁 창, 들어준 뒤 그 사람이 하는 고맙다는 말. */
@@ -338,7 +339,7 @@ export default function GameScreen() {
   }
   /** 왼쪽 아래 '방금 거둔 것' 버튼 (어느 섬에서나). 펼친 패널에서 창고를 연다. */
   const bag = <BagDrawer g={g} state={bagDrawer} onOpenBag={() => setTab('bag')} />
-  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || g.field2Ask !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || butcherAsk !== null || nameAsk !== null || festOpen || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || villageAsk || marketAsk || villageOpen !== null || marketOpen !== null || monsterAsk !== null || letterOpen || attendOpen || (started && !g.extras.profile) || friend !== null || storyOpen || g.ceremony !== null || merchantOpen || nightBg)
+  const menuOpen = Boolean(talesOpen || tab || g.discovery || showUnlock || g.expandAsk !== null || g.field2Ask !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || butcherAsk !== null || nameAsk !== null || festOpen || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || villageAsk || marketAsk || villageOpen !== null || marketOpen !== null || monsterAsk !== null || letterOpen || attendOpen || (started && !g.extras.profile) || friend !== null || storyOpen || g.ceremony !== null || merchantOpen || nightBg)
   const ex = g.expansion
   // 다음 개간 칸 표시: 레벨 부족 / 골드 부족 / 지금 가능 을 확실히 구분한다.
   const lockState: LockState | undefined = ex ? (g.level < ex.level ? 'level' : g.gold < ex.price ? 'poor' : 'ready') : undefined
@@ -754,11 +755,9 @@ export default function GameScreen() {
                 <Sprite name="map" />
               </BadgeButton>
             )}
-            {here === 'castle' && castle.open && (
-              <BadgeButton label="이야기" onPress={() => setStoryOpen(true)} unit={unit} bg="#f6dcc8" dot={g.storyNow !== null && g.storyNow >= 0}>
-                <Sprite name="decree_king" size={unit * 0.6} />
-              </BadgeButton>
-            )}
+            <BadgeButton label="이야기" onPress={() => setTalesOpen(true)} unit={unit} bg="#f6dcc8" dot={g.talesNews || (g.storyNow !== null && g.storyNow >= 0)}>
+              <Sprite name="decree_king" size={unit * 0.6} />
+            </BadgeButton>
           </View>
 
           <SleepHint.Provider value={g.sleepHint}>
@@ -971,6 +970,7 @@ export default function GameScreen() {
           {started && !g.extras.profile && <ProfileSetup onDone={g.setProfile} />}
           {friend && <FriendModal key={friend.id} g={g} id={friend.id} line={friend.line} onClose={() => setFriend(null)} />}
           {storyOpen && <StoryModal g={g} onClose={() => setStoryOpen(false)} />}
+          {talesOpen && !storyOpen && <TalesModal g={g} onClose={() => setTalesOpen(false)} onRoyal={() => setStoryOpen(true)} />}
           {attendOpen && <AttendanceModal attendance={g.extras.attendance} date={g.today} onAttend={g.attend} onClose={() => setAttendOpen(false)} extra={<AdButton g={g} place="attend" short="한 번 더" />} />}
           {staminaOpen && <StaminaAdModal g={g} onClose={closeStamina} />}
           {adHub && <AdHubModal g={g} onClose={() => setAdHub(false)} />}

@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/purity -- 이 훅의 Math.random · Date.now 는 모두 누를 때 부르는 함수 안에서만 쓴다 (그리는 중에 부르지 않는다). */
 import { THEMES, THEME_PRICE, type ThemeId } from './theme'
 import { sfx, type Sfx } from '../sfx'
 import { FESTIVALS, HARVEST_BONUS, HARVEST_MUL, NOTICE_DAYS, SNOW_GIFT_MUL, SNOW_TROPHY_GIFTS, festivalOn, nextFestival, placeOf, prizeOf, trophyName, yearOf, type FestivalState, type Trophy } from './festival'
@@ -147,9 +148,9 @@ import {
 } from './shop'
 import type { EffectName, FolkId } from '../assets'
 import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './storage'
-import { FOLK_LEVEL, PLACES, PLAZA_SHOP_LEVEL, REVEAL_LEVEL, isleName } from './world'
+import { FOLK_LEVEL, PLACES, PLAZA_LEVEL, PLAZA_SHOP_LEVEL, REVEAL_LEVEL, isleName } from './world'
 import { CHILD_GIFT_CHANCE, FRIENDS, giftPoints, perkOf, heartsOf, newFriend, type PersonId, type Gift } from './friends'
-import { CHAPTERS, chapterNow } from './story'
+import { CHAPTERS, MAIN, chapterNow, taleOf, talesStatus } from './story'
 import { personName } from './people'
 import { LETTER_EVERY, makeRoyalLetter } from './letters'
 import { ASK_POINTS, HELLO_POINTS, MAIL_CHANCE, MAIL_MAX, makeMail, pickSender } from './mail'
@@ -2868,6 +2869,35 @@ export function useFarmGame() {
   }
   const tellLine = (id: PersonId) => setExtras((x) => ({ ...x, friends: { ...x.friends, [id]: { ...(x.friends[id] ?? newFriend()), told: (x.friends[id]?.told ?? 0) + 1 } } }))
   const storyNow = extras.castle.open ? chapterNow(extras.story, rankOf(extras.castle.favor)) : null
+  /* ---------- 하늘섬 이야기 ---------- */
+  const { mainNow, talesOpen } = talesStatus({ level, plaza: PLAZA_LEVEL, opened: { orchard: extras.orchard.open, fishery: extras.fishery.open, ranch: extras.ranch.open, mine: extras.mine.open, mill: extras.mill.open, castle: extras.castle.open, village: extras.village.open, market: extras.market.open }, rare: Object.values(found).some((v) => v > 0), tales: extras.tales })
+  const talesNews = mainNow !== null || talesOpen.some((t) => !extras.tales.done.includes(t.id) && t.needs.every((x) => needHave(x) >= x.n))
+  const readMain = () => {
+    if (mainNow === null) return
+    const b = MAIN[mainNow]
+    grant({ gold: b.gold, diamonds: b.diamonds })
+    setExtras((x) => ({ ...x, tales: { ...x.tales, main: x.tales.main + 1 } }))
+    addLog({ day, who: '하늘섬 이야기', text: `「${b.title}」를 읽었다. +${b.gold}G · 다이아 ${b.diamonds}개`, kind: 'rare' })
+    sfx('reward')
+  }
+  /** 섬 소동극: 부탁한 것을 준다. */
+  const finishTale = (id: string) => {
+    const t = taleOf(id)
+    if (!t || extras.tales.done.includes(id)) return false
+    if (!t.needs.every((x) => needHave(x) >= x.n)) {
+      flash('줄 물건이 모자라요.')
+      return false
+    }
+    for (const x of t.needs) give(x)
+    grant({ gold: t.gold, diamonds: t.diamonds })
+    setExtras((x) => ({ ...x, tales: { ...x.tales, done: [...x.tales.done, id] } }))
+    addLog({ day, who: '하늘섬 이야기', text: `「${t.title}」 해결! +${t.gold}G · 다이아 ${t.diamonds}개`, kind: 'rare' })
+    show('reward', undefined, '#ff9a4a', undefined, '해결!')
+    sfx('reward')
+    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+    return true
+  }
+
   /** 왕국 이야기: 지금 장의 부탁을 바친다. */
   const finishChapter = () => {
     if (storyNow === null || storyNow < 0) return false
@@ -3081,6 +3111,11 @@ export function useFarmGame() {
     giveGift,
     tellLine,
     storyNow,
+    mainNow,
+    readMain,
+    talesOpen,
+    talesNews,
+    finishTale,
     finishChapter,
     today,
     refreshToday,

@@ -104,3 +104,6 @@ export function chapterNow(done: number, rank: number): number | null {
   if (done >= CHAPTERS.length) return -1
   return rank >= done ? done : null
 }
+
+// 하늘섬 이야기 (큰 줄기 · 섬 소동극) 는 tales.ts.
+export { MAIN, TALES, taleOf, talesStatus } from './tales'
