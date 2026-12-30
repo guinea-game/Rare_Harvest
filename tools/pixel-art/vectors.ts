@@ -1229,8 +1229,15 @@ const orchardTree = svg(`
   <path d="M42 60 L58 60 L60 94 L40 94Z" fill="#b4744e" stroke="${INK}" stroke-width="4"/>
   <path d="M50 4 C66 2 76 10 78 20 C92 22 98 34 92 46 C92 60 78 68 66 64 C56 70 44 70 34 64 C22 68 8 60 8 46 C2 34 8 22 22 20 C24 10 34 2 50 4Z" fill="#7cc04c" stroke="${INK}" stroke-width="4"/>
   <circle cx="30" cy="36" r="8" fill="#ee4640" stroke="${INK}" stroke-width="3"/><circle cx="56" cy="24" r="8" fill="#ee4640" stroke="${INK}" stroke-width="3"/><circle cx="70" cy="48" r="8" fill="#ee4640" stroke="${INK}" stroke-width="3"/><circle cx="44" cy="54" r="8" fill="#ee4640" stroke="${INK}" stroke-width="3"/>`)
-const egg = svg(`<path d="M50 8 C72 8 86 44 86 62 C86 82 70 94 50 94 C30 94 14 82 14 62 C14 44 28 8 50 8Z" fill="#fff2dc" stroke="${INK}" stroke-width="5"/>
-  <ellipse cx="66" cy="66" rx="5" ry="4" fill="#e8c49a"/><ellipse cx="40" cy="78" rx="4" ry="3" fill="#e8c49a"/><ellipse cx="56" cy="40" rx="4" ry="3" fill="#e8c49a"/>`)
+const egg = svg(`
+  <path d="M12 86 C20 78 80 78 88 86 C86 94 14 94 12 86Z" fill="#d8b060" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M18 84 L30 90 M34 82 L42 90 M56 82 L60 90 M70 82 L80 90" fill="none" stroke="#a87c38" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M50 6 C72 6 86 40 86 58 C86 78 70 88 50 88 C30 88 14 78 14 58 C14 40 28 6 50 6Z" fill="#fff2dc" stroke="${INK}" stroke-width="5"/>
+  <path d="M74 42 C82 54 84 70 72 80 C62 86 48 86 40 84 C58 82 72 74 74 58Z" fill="#f0d8b4"/>
+  <path d="M34 22 C30 30 26 40 26 50" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="64" cy="62" rx="4" ry="3" fill="#e0b88a"/><ellipse cx="44" cy="72" rx="3.5" ry="2.6" fill="#e0b88a"/><ellipse cx="56" cy="36" rx="3.4" ry="2.6" fill="#e0b88a"/>
+  <path d="M10 84 C6 80 8 74 14 76 M90 84 C94 80 92 74 86 76" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+  <path d="M10 84 C6 80 8 74 14 76 M90 84 C94 80 92 74 86 76" fill="none" stroke="#e8c070" stroke-width="2.4" stroke-linecap="round"/>`)
 const post = (x: number) => `<path d="M${x - 8} 98 L${x - 8} 34 L${x} 24 L${x + 8} 34 L${x + 8} 98Z" fill="#e0a868" stroke="${INK}" stroke-width="4"/>`
 const fence = svg(`
   <path d="M0 46 L100 46 L100 58 L0 58Z M0 72 L100 72 L100 84 L0 84Z" fill="#c98a4c" stroke="${INK}" stroke-width="4"/>
@@ -1310,12 +1317,13 @@ const FISH_SHAPE: Record<FishKind, { k: number; body: string; belly: string; fin
   },
   // 빙어: 가늘고 길다, 은빛 옆줄.
   smelt: {
-    k: 1.45,
+    // 빙어: 가늘고 투명한 몸, 등은 연둣빛 띠, 옆구리에 은빛 줄, 작은 기름지느러미.
+    k: 1.5,
     tail: 'M76 50 C86 43 92 40 99 37 C98 46 96 51 95 54 C96 57 97 62 99 71 C92 68 86 64 76 58Z',
-    fins: 'M42 44 C44 33 56 32 58 44Z M48 62 C51 71 57 71 59 62Z',
+    fins: 'M42 44 C44 33 56 32 58 44Z M48 62 C51 71 57 71 59 62Z M66 44 C68 40 72 40 72 45Z M22 58 C20 64 24 66 28 62Z',
     body: 'M3 54 C11 45 30 41 50 41 C68 41 80 47 86 53 C80 59 68 65 48 65 C30 65 11 63 3 54Z',
     belly: 'M7 58 C22 64 50 66 72 61 C78 60 82 57 84 55 C70 60 40 62 7 58Z',
-    extra: (_fin, belly) => `<path d="M16 53 C36 51 60 51 80 53" fill="none" stroke="${belly}" stroke-width="3.5"/>`,
+    extra: (fin, belly) => `<path d="M10 49 C28 43 56 42 82 50 C60 46 30 46 10 51Z" fill="${fin}" opacity="0.85"/><path d="M14 54 C36 52 60 52 82 54" fill="none" stroke="#ffffff" stroke-width="3"/><path d="M16 56 C36 55 58 55 78 56" fill="none" stroke="${belly}" stroke-width="2"/>`,
     spots: [],
     eye: [14, 51],
     mouth: 'M3 55 L10 56',
@@ -1556,15 +1564,22 @@ const anglerArt = (body: string, belly: string, lamp: string, o: Deco = {}) => s
   <!--eye 40 38-->
   ${o.front ?? ''}`)
 /** 개복치: 키 큰 원반 몸, 위아래 긴 지느러미, 꼬리 없음, 멍한 얼굴. */
+/** 개복치: 동그랗게 납작한 몸, 위아래로 길게 솟은 지느러미, 꼬리 대신 물결 같은 키지느러미, 거친 얼룩 살결, 작은 입. */
 const sunfishArt = (body: string, belly: string, fin: string, o: Deco = {}) => svg(`
   ${o.back ?? ''}
-  <path d="M58 26 C60 14 66 4 72 2 C74 14 72 24 70 30Z" fill="${fin}" stroke="${INK}" stroke-width="3.5"/>
-  <path d="M58 82 C60 92 66 98 72 98 C74 88 72 80 70 76Z" fill="${fin}" stroke="${INK}" stroke-width="3.5"/>
-  <path d="M10 54 C10 32 26 20 46 20 C62 20 76 28 82 38 C78 44 84 48 80 54 C84 60 78 64 82 70 C76 80 62 88 46 88 C26 88 10 76 10 54Z" fill="${body}" stroke="${INK}" stroke-width="4"/>
+  <path d="M54 28 C56 14 64 2 72 0 C76 14 74 26 70 32Z" fill="${fin}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M54 80 C56 92 64 100 72 100 C76 88 74 78 70 74Z" fill="${fin}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M60 10 C64 6 68 4 70 4" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+  <path d="M10 54 C10 32 26 20 46 20 C62 20 76 28 82 38 C78 44 86 48 80 54 C86 60 78 64 82 70 C76 80 62 88 46 88 C26 88 10 76 10 54Z" fill="${body}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M14 46 C20 30 36 22 50 22 C64 22 74 28 80 36 C66 30 50 30 36 34 C26 38 18 42 14 46Z" fill="${fin}" opacity="0.55"/>
   <path d="M14 62 C22 78 40 84 58 80 C40 82 24 74 14 62Z" fill="${belly}"/>
-  <ellipse cx="12" cy="56" rx="3.5" ry="3" fill="${fin}" stroke="${INK}" stroke-width="2.5"/>
+  <path d="M74 40 C70 46 72 52 70 58 C72 64 70 70 74 76" fill="none" stroke="${fin}" stroke-width="2.5" opacity="0.8"/>
+  ${[[34, 40, 3], [48, 36, 2.6], [60, 44, 3.2], [44, 54, 2.4], [62, 62, 2.8], [30, 64, 2.4], [52, 70, 2.6]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fin}" opacity="0.65"/>`).join('')}
+  <path d="M30 50 C36 48 38 54 34 58" fill="none" stroke="${fin}" stroke-width="3" stroke-linecap="round"/>
+  <path d="M30 50 C34 52 34 56 32 58Z" fill="${belly}"/>
+  <path d="M10 56 C13 58 16 58 18 56" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/>
   ${o.on ?? ''}
-  <!--eye 26 46-->
+  <!--eye 24 46-->
   ${o.front ?? ''}`)
 /** 인어: 동그란 얼굴, 긴 머리카락, 조개 옷, 물고기 꼬리. */
 /** 인어: 어깨까지 흘러내린 긴 머리, 동그란 얼굴, 조개 윗옷, 비늘 무늬 꼬리가 휘어 큰 꼬리지느러미. */
