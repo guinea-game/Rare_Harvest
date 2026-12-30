@@ -1079,9 +1079,9 @@ export function useFarmGame() {
       if (!x.crop) return x
       const c = CROPS[x.crop]
       if (x.growth >= c.days || !x.watered) return { ...x, watered: tomorrowRain, sip: undefined, soak: undefined }
-      const growth = Math.min(c.days, x.growth + step)
-      // 이틀치 물(soak)은 하룻밤 더 촉촉하다.
-      return { ...x, growth, watered: tomorrowRain || Boolean(x.soak) || Math.random() < keep, sip: undefined, soak: undefined }
+      // 슬라임이 물을 두 번 준 칸(soak)은 폭염 날 두 번 준 것처럼 밤새 두 단계 자란다.
+      const growth = Math.min(c.days, x.growth + (x.soak ? Math.max(step, 2) : step))
+      return { ...x, growth, watered: tomorrowRain || Math.random() < keep, sip: undefined, soak: undefined }
     })
     // 쫓지 않은 까마귀는 밤사이 작물 하나를 물어 간다.
     const { event } = extras
@@ -1104,7 +1104,7 @@ export function useFarmGame() {
     }
     // 꼬마 슬라임: 마른 밭에 물을 준다.
     if (works.slime) {
-      // 밭마다 따로: 마른 칸 n 개에 물, 그중 앞의 soak 개는 이틀치 물.
+      // 밭마다 따로: 마른 칸 n 개에 물, 그중 앞의 soak 개는 물을 두 번 (밤새 두 단계 자란다).
       slimeWork(lv('slime')).forEach((w, f) => {
         if (!w || (f === 1 && !extras.field2)) return
         let n = w.n

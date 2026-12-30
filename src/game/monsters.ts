@@ -17,9 +17,9 @@ export const monsterOn = (island: Island) => MONSTER_IDS.find((m) => MONSTERS[m]
 export const TAME_HEARTS = 3
 /** 길들이기 전, 그 섬에 아침마다 나타날 확률. */
 export const APPEAR_CHANCE = 0.3
-/** 슬라임이 한 밭에서 하는 물 주기: 마른 칸 n 개에 물, 그중 soak 개는 이틀치 물 (밤을 한 번 더 지나도 촉촉). */
+/** 슬라임이 한 밭에서 하는 물 주기: 마른 칸 n 개에 물, 그중 soak 개는 물을 두 번 (밤새 두 단계 자란다). */
 export type SlimeWork = { n: number; soak: number }
-/** 한 밭의 단계: 6 → 12 → 20 → 28칸, 그다음 이틀치 칸이 7칸씩 늘어 28칸까지. */
+/** 한 밭의 단계: 6 → 12 → 20 → 28칸, 그다음 물을 두 번 주는 칸이 7칸씩 늘어 28칸까지. */
 const TRACK: SlimeWork[] = [
   { n: 6, soak: 0 },
   { n: 12, soak: 0 },
@@ -42,7 +42,7 @@ export const UPGRADES: { gold: number; food: number; grade: 0 | 1 | 2 }[] = [
   { gold: 600, food: 5, grade: 0 },
   { gold: 2000, food: 12, grade: 0 },
   { gold: 5000, food: 20, grade: 0 },
-  // 이틀치 물 칸을 늘릴 때는 고급, 두 번째 밭은 최상급.
+  // 물을 두 번 주는 칸을 늘릴 때는 고급, 두 번째 밭은 최상급.
   { gold: 7000, food: 10, grade: 1 },
   { gold: 9000, food: 12, grade: 1 },
   { gold: 12000, food: 14, grade: 1 },
@@ -61,7 +61,7 @@ export const isOn = (m: Monster) => m.on !== false
 /** 오늘 아침 간식을 먹어야 하는지: Lv.3 부터는 이틀에 한 번. */
 export const needsSnack = (m: Monster, day: number) => levelOf(m) < LAZY_SNACK_LEVEL || day - m.fed >= 2
 
-const phrase = (w: SlimeWork) => (w.soak ? `${w.n}칸에 물을 주고, 그중 ${w.soak}칸은 이틀치로 줘요` : `${w.n}칸에 물을 줘요`)
+const phrase = (w: SlimeWork) => (w.soak ? `${w.n}칸에 물을 주고, 그중 ${w.soak}칸은 두 번 줘요 (밤새 두 단계 자라요)` : `${w.n}칸에 물을 줘요`)
 /** 레벨마다 하는 일 (창에 보여 줄 말). */
 export const JOBS: Record<MonsterId, string[]> = {
   slime: Array.from({ length: MAX_LEVEL }, (_, k) => {

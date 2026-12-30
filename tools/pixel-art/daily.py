@@ -93,7 +93,33 @@ def clapper():
     return P.outline()
 
 
+def gift():
+    """광고 선물: 출석 달력과 같은 18px · 아웃라인 2px. 노란 상자 + 빨간 리본 + 위에 나비 매듭."""
+    p = Pic(18, 18)
+    draw = p.p
+    p.p = lambda x, y, c: draw(x + 1, y + 1, c)
+    # 나비 매듭 (두 고리 + 가운데 매듭)
+    for y, xs in ((0, (3, 4, 11, 12)), (1, (2, 3, 4, 5, 10, 11, 12, 13)), (2, (2, 5, 6, 9, 10, 13)), (3, (3, 4, 5, 6, 9, 10, 11, 12))):
+        for x in xs:
+            p.p(x, y, '#d8503c')
+    p.r(3, 2, 2, 1, '#8a2a24'); p.r(11, 2, 2, 1, '#8a2a24')   # 고리 안쪽
+    p.r(7, 2, 2, 3, '#f07a5a')                               # 매듭
+    # 뚜껑
+    p.r(1, 5, 14, 3, '#ffd24a')
+    p.r(1, 5, 14, 1, '#fff0a0')
+    # 상자
+    p.r(2, 8, 12, 7, '#f0b030')
+    p.r(2, 8, 12, 1, '#c88a1e')            # 뚜껑 그림자
+    p.r(12, 9, 2, 6, '#d8962a')            # 오른쪽 그늘
+    # 세로 리본
+    p.r(7, 5, 2, 10, '#d8503c')
+    p.r(7, 5, 1, 10, '#f07a5a')
+    p.p = draw
+    return p.outline(2)
+
+
 envelope().save('mail_letter')
+gift().save('icon_adgift')
 calendar().save('icon_attend')
 calendar(1).save('icon_attend_soft')  # 출석 창 안: 광고 아이콘과 같은 한 줄 테두리
 clapper().save('icon_ad')

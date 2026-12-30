@@ -284,7 +284,7 @@ export type Plot = {
   crop: CropId | null
   growth: number
   watered: boolean
-  /** 슬라임이 준 이틀치 물: 밤을 한 번 더 지나도 촉촉하다. */
+  /** 슬라임이 물을 두 번 준 칸: 밤새 두 단계 자란다 (폭염 날 두 번 준 것처럼). */
   soak?: boolean
   harvested?: boolean
   /** 이 칸에서 수확한 횟수 (방해물·황폐화 주기 계산용). */

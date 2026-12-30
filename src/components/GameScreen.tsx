@@ -117,7 +117,6 @@ export default function GameScreen() {
   const f2W = TILE_W * F2_COLS + GAP * (F2_COLS - 1)
   const f2H = TILE_H * F2_ROWS + GAP * (F2_ROWS - 1)
   const f2Top = cy - FIELD_UP + LOWER_D * PX
-  const [lowerView, setLowerView] = useState(false)
   /** 농장의 처음 자리. 좁은 밭은 원래 크기로 다 보이고, 넓은 밭은 앞줄이 도구 막대에 가리지 않게 조금 줄인다. */
   const seeFarm = (ms?: number) => (rows > 3 ? pan.showField(fieldH - FIELD_UP, h - edges.bottom - TOOLBAR_H - 4, ms) : pan.reset(ms))
   const [tab, setTab] = useState<Tab | null>(null)
@@ -705,7 +704,7 @@ export default function GameScreen() {
         {/* HUD · 툴바 · 팝업 */}
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
           <View style={[styles.header, { top: edges.top + 5, left: edges.left, right: edges.right }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
-            <Header name={g.extras.profile?.name} rank={rank} skin={g.extras.skin} unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} tiredPing={g.tiredPing} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} onSettings={() => setTab('settings')} goldRef={goldRef} onAttend={() => setAttendOpen(true)} attendable={g.attendable} onEnergy={() => setStaminaAd(true)} />
+            <Header name={g.extras.profile?.name} rank={rank} skin={g.extras.skin} unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} tiredPing={g.tiredPing} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} onSettings={() => setTab('settings')} goldRef={goldRef} onAttend={() => setAttendOpen(true)} attendable={g.attendable} onAdGift={() => setAdHub(true)} adDot={g.giftReady || g.adLeft('income') > 0 || g.adLeft('crow') > 0} onEnergy={() => setStaminaAd(true)} />
           </View>
           <View style={{ position: 'absolute', top: edges.top + unit + 14, left: edges.left, flexDirection: 'row', gap: 6 }} pointerEvents="none">
             <Calendar season={g.season} dayOfSeason={g.dayOfSeason} rain={g.rain} weather={g.weather} />
@@ -728,19 +727,6 @@ export default function GameScreen() {
                 <Sprite name={id} />
               </BadgeButton>
             ))}
-            {here === 'farm' && field2 && (
-              <BadgeButton
-                label={lowerView ? '위쪽 밭' : '아래 밭'}
-                onPress={() => {
-                  if (lowerView) seeFarm(420)
-                  else pan.scrollTo(-LOWER_D * PX, 420)
-                  setLowerView(!lowerView)
-                }}
-                unit={unit}
-              >
-                <Sprite name="sprout" />
-              </BadgeButton>
-            )}
             <BadgeButton
               label={g.extras.viewLock ? '고정됨' : '화면 고정'}
               onPress={() => {
@@ -751,9 +737,6 @@ export default function GameScreen() {
               bg={g.extras.viewLock ? '#ffe08a' : '#f6e6c0'}
             >
               <Image source={icons[g.extras.viewLock ? 'lock' : 'lock_open']} contentFit="fill" style={{ width: unit * 0.5, height: unit * 0.5 }} />
-            </BadgeButton>
-            <BadgeButton label="광고 선물" onPress={() => setAdHub(true)} unit={unit} bg="#fff0c8" dot={g.giftReady || g.adLeft('income') > 0 || g.adLeft('crow') > 0}>
-              <Image source={icons.adgift} contentFit="fill" style={{ width: unit * 0.55, height: unit * 0.55 }} />
             </BadgeButton>
             {seen.plaza && (
               <BadgeButton label="지도" onPress={() => setMapOpen(true)} unit={unit} bg="#f6e6c0">
