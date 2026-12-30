@@ -10,8 +10,10 @@ export type AdResult = 'earned' | 'dismissed' | 'failed'
 const APP_KEY = Platform.select({ ios: '2b04a09c5', default: '2afe475a5' })!
 const REWARDED_UNIT = Platform.select({ ios: 'scffmc0x9gsle2ja', default: 'xqxgv7i9nif1u0y1' })!
 const READY = !APP_KEY.startsWith('TODO') && !REWARDED_UNIT.startsWith('TODO')
-/** 전면 (인터스티셜) 광고 단위 ID. 대시보드에서 받아 넣으면 켜진다. */
-const INTERSTITIAL_UNIT = Platform.select({ ios: 'TODO-ios-interstitial', default: 'TODO-android-interstitial' })!
+/** 전면 (인터스티셜) 광고 단위 ID (interstitial_weekly). */
+const INTERSTITIAL_UNIT = Platform.select({ ios: '7wu7a4v83yjkxont', default: 'fnip7zfog6oy3sm4' })!
+/** 배너 광고 단위 ID (320x50). 아직 화면에 띄우지 않는다: 배너 뷰는 iOS 빌드 문제로 pod 에서 빼 두었다 (plugins/withLevelPlay.js). */
+export const BANNER_UNIT = Platform.select({ ios: '7b9nymhum8ly951l', default: '3833hebmmti9hrtg' })!
 const READY_I = READY && !INTERSTITIAL_UNIT.startsWith('TODO')
 
 /** 버튼을 누른 뒤 광고가 준비되기를 기다리는 시간. */
