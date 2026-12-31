@@ -12,7 +12,9 @@ const THEME = Q.get('theme') ?? 'west';
 const HANOK = THEME === 'hanok';
 /** 일본풍 · 중국풍 · 사막: kits/<테마>.js 의 farmTier 가 집 단계와 마당을 그린다. */
 const OTHER = THEME !== 'west' && !HANOK;
-const W = 480, H = 270;
+/** ?lower=118: 섬을 아래로 그만큼 넓혀 찍는다 (두 번째 밭 땅, tools/pixel-art/farm_lower.py). 옆면은 곧게 내려가고 앞쪽 가장자리 · 절벽 · 폭포가 함께 내려간다. */
+const LOW = Number(Q.get('lower') ?? 0);
+const W = 480, H = 270 + LOW;
 setFrame(W, H);
 const SKYT = rampFrom([0x4ba3ea, 0x7cc4f6, 0xb4e2fb, 0xe2f5fc], 9);
 const CLOUD = rampFrom([0xa9cdee, 0xd3e8f8, 0xf6fbff, 0xffffff], 4);
@@ -53,8 +55,11 @@ registerPalette('farm', buildPalette({ ramps: K
 
 const CX = 240, TOP = 62, BOT = 208;
 // island outline: a wide superellipse, flat along the front
-const rim = (y) => { const v = (y - 139) / 72; return Math.abs(v) >= 1 ? 0 : 214 * Math.pow(1 - Math.abs(v) ** 2.6, 1 / 2.6); };
-const turfPts = []; for (let y = 67; y <= 211; y += 4) turfPts.push(CX + rim(y), y); for (let y = 211; y >= 67; y -= 4) turfPts.push(CX - rim(y), y);
+const rim = (y) => { const v = ((y <= 139 ? y : y <= 139 + LOW ? 139 : y - LOW) - 139) / 72; return Math.abs(v) >= 1 ? 0 : 214 * Math.pow(1 - Math.abs(v) ** 2.6, 1 / 2.6); };
+/** 넓어진 옆면 (y 139 ~ 139 + LOW) 은 곧은 줄이 아니라 살짝 들어갔다 나오는 물결: 양 끝에서 0 이라 위 · 아래 곡선과 이어진다. k: 0 왼쪽 · 1 오른쪽. */
+const sway = (y, k) => { if (!LOW || y <= 139 || y >= 139 + LOW) return 0; const t = (y - 139) / LOW, env = Math.sin(Math.PI * t) ** 1.6; return env * (k ? 5 * Math.sin(Math.PI * t * 1.3 + 0.4) - 1 : -4 * Math.sin(Math.PI * t * 1.1 + 0.2) - 2); };
+const rimSide = (y, k) => rim(y) + sway(y, k);
+const turfPts = []; for (let y = 67; y <= 211 + LOW; y += 4) turfPts.push(CX + rimSide(y, 1), y); for (let y = 211 + LOW; y >= 67; y -= 4) turfPts.push(CX - rimSide(y, 0), y);
 
 const FLAT = { ny: -0.5 };
 /** @param {any} L @param {number} z */
@@ -225,8 +230,8 @@ const STAGES = [
   } },
   { name: 'cliff', paint(ctx) {
     const L = ctx.layers[play], seed = ctx.seed, pts = [];
-    for (let x = CX - 212; x <= CX + 212; x += 6) { const u = (x - CX) / 213, y = 139 + 72 * Math.pow(Math.max(0, 1 - Math.abs(u) ** 2.6), 1 / 2.6); pts.push(x, y - 3); }
-    const low = []; for (let x = CX + 212; x >= CX - 212; x -= 6) { const u = (x - CX) / 213, y = 139 + 72 * Math.pow(Math.max(0, 1 - Math.abs(u) ** 2.6), 1 / 2.6); low.push(x, y + 14 + (1 - u * u) * 24 + hash2(x, 1, seed) * 12); }
+    for (let x = CX - 212; x <= CX + 212; x += 6) { const u = (x - CX) / 213, y = LOW + 139 + 72 * Math.pow(Math.max(0, 1 - Math.abs(u) ** 2.6), 1 / 2.6); pts.push(x, y - 3); }
+    const low = []; for (let x = CX + 212; x >= CX - 212; x -= 6) { const u = (x - CX) / 213, y = LOW + 139 + 72 * Math.pow(Math.max(0, 1 - Math.abs(u) ** 2.6), 1 / 2.6); low.push(x, y + 14 + (1 - u * u) * 24 + hash2(x, 1, seed) * 12); }
     const s = shapeEdge(shapePoly([...pts, ...low]), { kind: 'wobble', amp: 3, cell: 7, seed });
     paintSurface(L, s, formRidged(formRelief({ shape: s, round: 6, bumps: [[0.05, 4], [0.14, 1.4]], facets: 6, seed }), { along: 'u', period: 17, profile: 'round', jitter: 0.5, seed }), { ramp: ROCK, body: 4, occ: 0, wear: 0.3, pattern: patternSum(patternOf('cells', { cell: 11, cracks: 0.3, seed }), patternOf('streaks', { along: 'v', cell: [14, 3], amount: 0.2, seed })) }, { z: 0.56 });
   } },
@@ -243,10 +248,10 @@ const STAGES = [
   } },
   { name: 'fall', paint(ctx) {
     const L = ctx.layers[play];
-    const bed = shapePoly([84, 178, 96, 182, 94, 192, 92, 202, 72, 198, 74, 190]);
-    paintSurface(L, shapeEdge(bed, { kind: 'wobble', amp: 1, cell: 5, seed: 3 }), formPlane({ origin: [80, 200], pitch: 45 }), { ramp: WATER, body: 2, occ: 0, pattern: patternOf('streaks', { along: 'v', cell: [8, 2], amount: 0.3, seed: 2 }) }, { z: 0.536 });
-    for (let y = 196; y < 258; y++) for (let x = 72; x < 93; x++) { const e = Math.round(Math.sin(y * 0.35)); if (x < 73 + e || x > 91 + e || y < 197 + ((x - 72) >> 2)) continue; const c = (x - 72) >> 1, n = hash2(c, (y + c * 7) >> 4, 4), lipY = y < 200 + ((x - 72) >> 2); L.brush({ z: 0.535, occ: 0, nx: 0, ny: -0.1 }); L.put(x, y, WATER[lipY ? 5 : n > 0.72 ? 5 : n > 0.35 ? 3 : 2]); }
-    const foam = shapeBlob(81, 258, 22, 8, { amp: 0.2, seed: 2 }); paintSurface(L, foam, formFlat(), { ramp: CLOUD, body: 3, occ: 0, light: { unlit: true } }, { z: 0.53 });
+    const bed = shapePoly([84, 178, 96, 182, 94, 192, 92, 202, 72, 198, 74, 190].map((v, i) => (i % 2 ? v + LOW : v)));
+    paintSurface(L, shapeEdge(bed, { kind: 'wobble', amp: 1, cell: 5, seed: 3 }), formPlane({ origin: [80, 200 + LOW], pitch: 45 }), { ramp: WATER, body: 2, occ: 0, pattern: patternOf('streaks', { along: 'v', cell: [8, 2], amount: 0.3, seed: 2 }) }, { z: 0.536 });
+    for (let y = 196; y < 258; y++) for (let x = 72; x < 93; x++) { const e = Math.round(Math.sin(y * 0.35)); if (x < 73 + e || x > 91 + e || y < 197 + ((x - 72) >> 2)) continue; const c = (x - 72) >> 1, n = hash2(c, (y + c * 7) >> 4, 4), lipY = y < 200 + ((x - 72) >> 2); L.brush({ z: 0.535, occ: 0, nx: 0, ny: -0.1 }); L.put(x, y + LOW, WATER[lipY ? 5 : n > 0.72 ? 5 : n > 0.35 ? 3 : 2]); }
+    const foam = shapeBlob(81, 258 + LOW, 22, 8, { amp: 0.2, seed: 2 }); paintSurface(L, foam, formFlat(), { ramp: CLOUD, body: 3, occ: 0, light: { unlit: true } }, { z: 0.53 });
   } },
   { name: 'cottage', paint(ctx) {
     if (TIER > 0 || HANOK || OTHER) return;
@@ -378,14 +383,22 @@ const STAGES = [
     // 큰 집일수록 집 둘레의 나무 · 덤불을 비운다.
     const zone = [null, [168, 300], [146, 336], [118, 352]][TIER];
     const keep = (x, y) => !zone || y > 100 || x < zone[0] || x > zone[1];
-    for (const [x, y, h, s] of [[172, 76, 38, 1], [184, 73, 28, 2], [262, 72, 26, 3], [330, 76, 30, 4], [346, 79, 42, 5], [60, 122, 32, 6], [44, 160, 36, 7], [438, 134, 36, 8], [424, 196, 32, 9]]) if (keep(x, y)) cypress(L, x, y, h, s);
+    for (const [x, y, h, s] of [[172, 76, 38, 1], [184, 73, 28, 2], [262, 72, 26, 3], [330, 76, 30, 4], [346, 79, 42, 5], [60, 122, 32, 6], [44, 160, 36, 7], [438, 134, 36, 8], [424, 196 + LOW, 32, 9]]) if (keep(x, y)) cypress(L, x, y, h, s);
     if (keep(146, 82)) appleTree(L, 146, 82, 0.95, 11); appleTree(L, 106, 93, 1.05, 12); appleTree(L, 78, 108, 0.8, 13); appleTree(L, 384, 92, 1.1, 14); appleTree(L, 412, 112, 0.85, 15);
-    rock(L, 128, 92, 8, 7, 1); rock(L, 362, 86, 9, 8, 2); rock(L, 428, 122, 8, 7, 3); rock(L, 428, 164, 13, 11, 4); rock(L, 104, 201, 11, 8, 5); rock(L, 372, 201, 11, 8, 6); rock(L, 60, 134, 7, 6, 7);
-    for (const [x, y, r, s] of [[188, 80, 7, 1], [256, 80, 6, 2], [300, 80, 6, 3], [270, 80, 5, 4], [352, 88, 7, 5], [122, 98, 6, 6], [52, 146, 8, 7], [58, 176, 8, 8], [436, 150, 8, 9], [416, 172, 7, 10], [396, 198, 7, 11], [440, 180, 8, 12], [90, 112, 6, 13], [402, 118, 6, 14]]) if (keep(x, y)) bush(L, x, y, r, s);
-    fence(L, [[38, 150], [36, 164], [42, 178], [54, 188], [66, 194]]); fence(L, [[442, 152], [444, 168], [438, 184], [426, 194], [412, 201]]);
-    for (const [x, y] of [[150, 203], [156, 205], [322, 204], [64, 150], [410, 138]]) { L.brush({ z: 0.43, occ: 0, nx: 0, ny: 0 }); L.rect(x - 1, y - 3, 3, 4, WALL[5]); L.rect(x - 3, y - 6, 7, 3, RED[2]); L.rect(x - 2, y - 7, 5, 1, RED[3]); L.rect(x - 2, y - 5, 2, 1, PETAL[0]); L.rect(x + 1, y - 6, 2, 1, PETAL[0]); }
+    rock(L, 128, 92, 8, 7, 1); rock(L, 362, 86, 9, 8, 2); rock(L, 428, 122, 8, 7, 3); rock(L, 428, 164, 13, 11, 4); rock(L, 104, 201 + LOW, 11, 8, 5); rock(L, 372, 201 + LOW, 11, 8, 6); rock(L, 60, 134, 7, 6, 7);
+    for (const [x, y, r, s] of [[188, 80, 7, 1], [256, 80, 6, 2], [300, 80, 6, 3], [270, 80, 5, 4], [352, 88, 7, 5], [122, 98, 6, 6], [52, 146, 8, 7], [58, 176 + LOW, 8, 8], [436, 150, 8, 9], [416, 172 + LOW, 7, 10], [396, 198 + LOW, 7, 11], [440, 180 + LOW, 8, 12], [90, 112, 6, 13], [402, 118, 6, 14]]) if (keep(x, y)) bush(L, x, y, r, s);
+    fence(L, [[38, 150], [36, 164], [42, 178], [54, 188], [66, 194]].map(([x, y]) => [x, y + LOW])); fence(L, [[442, 152], [444, 168], [438, 184], [426, 194], [412, 201]].map(([x, y]) => [x, y + LOW]));
+    if (LOW) {
+      // 넓어진 옆면: 원래 옆처럼 측백 · 사과나무 · 꽃덤불 · 돌 · 버섯을 손으로 놓는다. 장식 자리 (x 96~122, 366~404) 와 두 번째 밭 (x 156~324) 은 비운다.
+      for (const [x, y, h, sd] of [[40, 204, 34, 21], [64, 280, 30, 22], [446, 250, 34, 23], [30, 300, 28, 24]]) cypress(L, x, y, h, sd);
+      appleTree(L, 70, 236, 0.85, 25); appleTree(L, 424, 268, 0.8, 26);
+      rock(L, 46, 244, 8, 6, 27); rock(L, 440, 214, 10, 8, 28); rock(L, 84, 296, 7, 5, 29);
+      for (const [x, y, r, sd] of [[58, 208, 8, 30], [38, 266, 7, 31], [82, 262, 6, 32], [424, 224, 7, 33], [400, 212, 6, 34], [442, 290, 8, 35], [412, 300, 6, 36]]) bush(L, x, y, r, sd);
+      for (const [x, y] of [[52, 254], [432, 276], [90, 222]]) { L.brush({ z: 0.43, occ: 0, nx: 0, ny: 0 }); L.rect(x - 1, y - 3, 3, 4, WALL[5]); L.rect(x - 3, y - 6, 7, 3, RED[2]); L.rect(x - 2, y - 7, 5, 1, RED[3]); L.rect(x - 2, y - 5, 2, 1, PETAL[0]); L.rect(x + 1, y - 6, 2, 1, PETAL[0]); }
+    }
+    for (const [x, y] of [[150, 203 + LOW], [156, 205 + LOW], [322, 204 + LOW], [64, 150], [410, 138]]) { L.brush({ z: 0.43, occ: 0, nx: 0, ny: 0 }); L.rect(x - 1, y - 3, 3, 4, WALL[5]); L.rect(x - 3, y - 6, 7, 3, RED[2]); L.rect(x - 2, y - 7, 5, 1, RED[3]); L.rect(x - 2, y - 5, 2, 1, PETAL[0]); L.rect(x + 1, y - 6, 2, 1, PETAL[0]); }
     // vines over the lip
-    for (let i = 0; i < 26; i++) { const x = Math.round(48 + i * 15.4 + hash2(i, 5, 1) * 7), u = (x - CX) / 213, y0 = Math.round(139 + 72 * Math.pow(Math.max(0, 1 - Math.abs(u) ** 2.6), 1 / 2.6)), n = 5 + Math.round(hash2(i, 6, 1) * 15); if (x > 66 && x < 96) continue; for (let j = 0; j < n; j++) { const dx = Math.round(Math.sin(j * 0.6 + i)); L.brush({ z: 0.54, occ: 0, nx: j % 4 < 2 ? -0.4 : 0.3, ny: -0.1 }); L.rect(x + dx, y0 + j, j < n - 4 ? 4 : 2, 1, LEAF[3 + ((j >> 1) % 2) + (i % 2)]); } }
+    for (let i = 0; i < 26; i++) { const x = Math.round(48 + i * 15.4 + hash2(i, 5, 1) * 7), u = (x - CX) / 213, y0 = Math.round(LOW + 139 + 72 * Math.pow(Math.max(0, 1 - Math.abs(u) ** 2.6), 1 / 2.6)), n = 5 + Math.round(hash2(i, 6, 1) * 15); if (x > 66 && x < 96) continue; for (let j = 0; j < n; j++) { const dx = Math.round(Math.sin(j * 0.6 + i)); L.brush({ z: 0.54, occ: 0, nx: j % 4 < 2 ? -0.4 : 0.3, ny: -0.1 }); L.rect(x + dx, y0 + j, j < n - 4 ? 4 : 2, 1, LEAF[3 + ((j >> 1) % 2) + (i % 2)]); } }
   } },
   { name: 'hanok', paint(ctx) {
     if (!HANOK) return;
@@ -456,7 +469,7 @@ const STAGES = [
     rock(L, 128, 92, 8, 7, 1); rock(L, 428, 122, 8, 7, 3); rock(L, 428, 164, 13, 11, 4); rock(L, 104, 201, 11, 8, 5); rock(L, 372, 201, 11, 8, 6); rock(L, 60, 134, 7, 6, 7);
     for (const [bx, by, r, sd] of [[122, 98, 6, 6], [52, 146, 8, 7], [58, 176, 8, 8], [436, 150, 8, 9], [416, 172, 7, 10], [396, 198, 7, 11], [440, 180, 8, 12], [90, 112, 6, 13], [402, 118, 6, 14]]) if (keep(bx, by)) bush(L, bx, by, r, sd);
     doldam(L, [[38, 150], [36, 164], [42, 178], [54, 188], [66, 194]]); doldam(L, [[442, 152], [444, 168], [438, 184], [426, 194], [412, 201]]);
-    for (let i = 0; i < 26; i++) { const vx = Math.round(48 + i * 15.4 + hash2(i, 5, 1) * 7), u = (vx - CX) / 213, y0 = Math.round(139 + 72 * Math.pow(Math.max(0, 1 - Math.abs(u) ** 2.6), 1 / 2.6)), n = 5 + Math.round(hash2(i, 6, 1) * 15); if (vx > 66 && vx < 96) continue; for (let j = 0; j < n; j++) { const dx = Math.round(Math.sin(j * 0.6 + i)); L.brush({ z: 0.54, occ: 0, nx: j % 4 < 2 ? -0.4 : 0.3, ny: -0.1 }); L.rect(vx + dx, y0 + j, j < n - 4 ? 4 : 2, 1, LEAF[3 + ((j >> 1) % 2) + (i % 2)]); } }
+    for (let i = 0; i < 26; i++) { const vx = Math.round(48 + i * 15.4 + hash2(i, 5, 1) * 7), u = (vx - CX) / 213, y0 = Math.round(LOW + 139 + 72 * Math.pow(Math.max(0, 1 - Math.abs(u) ** 2.6), 1 / 2.6)), n = 5 + Math.round(hash2(i, 6, 1) * 15); if (vx > 66 && vx < 96) continue; for (let j = 0; j < n; j++) { const dx = Math.round(Math.sin(j * 0.6 + i)); L.brush({ z: 0.54, occ: 0, nx: j % 4 < 2 ? -0.4 : 0.3, ny: -0.1 }); L.rect(vx + dx, y0 + j, j < n - 4 ? 4 : 2, 1, LEAF[3 + ((j >> 1) % 2) + (i % 2)]); } }
   } },
   { name: 'themed', paint(ctx) {
     // 일본풍 · 중국풍 · 사막: 집 단계 (0 평민 ~ 3 공작) 와 마당 둘레. 집은 x 150~330, 밑 y 70~82 안, 마당 둘레 나무 · 돌 · 담은 한옥 단계와 같은 자리.
@@ -470,8 +483,9 @@ const STAGES = [
     bakeOcclusion(L, { reach: 2, contact: 0.6, crevice: 0.4 });
     const seed = ctx.seed;
     for (let i = 0; i < 170; i++) { const x = Math.round(34 + hash2(i, 1, seed) * 412), y = Math.round(90 + hash2(i, 2, seed) * 112); if (Math.abs(x - CX) > rim(y) - 8 || (x > 120 && x < 360 && y > 92 && y < 178)) continue; i % 5 ? tuft(L, x, y, 0.53) : flower(L, x, y, PETAL[i % 3], 0.53); }
+    if (LOW) for (let i = 0; i < 150; i++) { const x = Math.round(34 + hash2(i, 11, seed) * 412), y = Math.round(178 + hash2(i, 12, seed) * (LOW + 26)); if (Math.abs(x - CX) > rimSide(y, x > CX ? 1 : 0) - 8 || (x > 120 && x < 360 && y > 92 + LOW && y < 178 + LOW) || (y > 182 + LOW && Math.abs(x - CX) < 190)) continue; i % 5 ? tuft(L, x, y, 0.53) : flower(L, x, y, PETAL[i % 3], 0.53); }
     for (const [x, y, rx, ry, k] of [[-4, 262, 46, 24, 1], [70, 272, 44, 20, 2], [128, 266, 34, 16, 3], [196, 276, 52, 20, 4], [262, 268, 30, 15, 5], [318, 276, 50, 22, 6], [384, 264, 40, 19, 7], [446, 268, 46, 27, 8], [488, 250, 24, 18, 9]])
-      crownMass(L.brush({ z: 0.3 - k * 0.004, occ: 0, mat: 0 }), { surface: true, x, y, rx, ry, ramp: CLOUD, body: 1, clumps: 5, shade: 0.3, lit: 0.35, seed: k });
+      crownMass(L.brush({ z: 0.3 - k * 0.004, occ: 0, mat: 0 }), { surface: true, x, y: y + LOW, rx, ry, ramp: CLOUD, body: 1, clumps: 5, shade: 0.3, lit: 0.35, seed: k });
   } },
 ];
 

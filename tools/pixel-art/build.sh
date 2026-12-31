@@ -9,6 +9,7 @@ mkdir -p "$work"
 node --no-warnings export.ts "$work/vectors.json"
 python pixelize.py "$work/vectors.json" ../../assets/pixel "$work"
 python egg_grades.py ../../assets/pixel   # 자수정 · 밤하늘 가지는 24px 칸에 직접 (pixelize 결과를 덮어쓴다)
+python season_fruit.py ../../assets/pixel   # 계절 과일은 새 기본 과일 그림 위에 다시 얹는다
 python portraits.py ../../assets/pixel
 python weather.py ../../assets/pixel
 python mine.py ../../assets/pixel

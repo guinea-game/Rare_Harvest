@@ -27,7 +27,7 @@ BLOSSOM = {
 
 
 class Land:
-    def __init__(self, farm, water, pockets=(), sky_ref=False, top=0):
+    def __init__(self, farm, water, pockets=(), sky_ref=False, top=0, water_rows=(178, 252)):
         """water: 폭포가 있는 x 범위 (없으면 None). 하늘색이지만 하늘이 아니다. pockets: 나무나 난간 사이에 갇힌 하늘 (x0, y0, x1, y1).
         sky_ref: 섬 양옆 하늘에 실제로 쓰인 색만 하늘로 본다 (파란 지붕 · 유리처럼 하늘색에 가까운 것이 하늘과 붙어 있을 때)."""
         self.farm, self.water, self.top = farm, water, top
@@ -38,12 +38,13 @@ class Land:
             ref = np.unique(np.concatenate([code0[:, :40].ravel(), code0[:, -40:].ravel(), code0[:8].ravel()]))
             skyish &= np.isin(code0, ref)
         if water:
-            skyish[178:252, water[0]:water[1]] = False
-        sky = np.zeros((H, W), bool)
-        todo = [(0, x) for x in range(W)] + [(y, x) for y in range(H) for x in (0, W - 1)]
+            skyish[water_rows[0]:water_rows[1], water[0]:water[1]] = False
+        Hf = farm.shape[0]  # 보통 H (270). 아래로 넓힌 섬 (farm_lower.py) 은 더 길다.
+        sky = np.zeros((Hf, W), bool)
+        todo = [(0, x) for x in range(W)] + [(y, x) for y in range(Hf) for x in (0, W - 1)]
         while todo:
             y, x = todo.pop()
-            if 0 <= y < H and 0 <= x < W and skyish[y, x] and not sky[y, x]:
+            if 0 <= y < Hf and 0 <= x < W and skyish[y, x] and not sky[y, x]:
                 sky[y, x] = True
                 todo += [(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)]
         for x0, y0, x1, y1 in pockets:
@@ -73,7 +74,7 @@ class Land:
         self.paint(g, self.TURF, ('#6e4a22', '#8e6a2c', '#b08a38', '#c8a444', '#dfc25a', '#efd876'), 0.28, 0.9)
         tones = [('#55201c', '#932f26', '#cc4a2e', '#ee7440', '#ffb06a'), ('#5e2c14', '#ac521e', '#e27e2a', '#f9ac42', '#ffd87c'), ('#664412', '#ae7c20', '#deaa30', '#f8d04e', '#fff09a')]
         # 나무마다 물든 색이 다르다: 가까운 나무를 따르고, 덤불은 자리마다 고른다.
-        yy, xx = np.mgrid[0:H, 0:W]
+        yy, xx = np.mgrid[0:self.farm.shape[0], 0:W]
         pick = (xx // 23 * 7 + yy // 31 * 5) % 3
         for x, y, c in trees:
             pick[(xx - x) ** 2 + (yy - y) ** 2 < 27 ** 2] = c
@@ -96,7 +97,7 @@ class Land:
         g = self.farm.copy()
         self.paint(g, self.TURF, ('#3c7a2c', '#5ea83a', '#86cc4c', '#aee462', '#ccf07a', '#e6fa9e'), 0.28, 0.9)
         self.paint(g, self.LEAF, ('#2a5a30', '#3f8f3e', '#5cb44c', '#86d25a', '#b4ea78'), 0.2, 0.8)
-        yy, xx = np.mgrid[0:H, 0:W]
+        yy, xx = np.mgrid[0:self.farm.shape[0], 0:W]
         # 꽃송이: 4px 칸마다 반쯤 3x3 덩어리 (가운데 빛, 아래 그늘).
         ox = xx + (yy // 4 % 2) * 2
         cx, cy = ox // 4, yy // 4
@@ -145,12 +146,12 @@ class Land:
         # 지붕: 용마루에서 처마 쪽으로 들쭉날쭉 내려온 눈.
         for x in range(W):
             y = 0
-            while y < H:
+            while y < self.farm.shape[0]:
                 if not self.ROOF[y, x]:
                     y += 1
                     continue
                 y1 = y
-                while y1 < H and self.ROOF[y1:y1 + 3, x].any():
+                while y1 < self.farm.shape[0] and self.ROOF[y1:y1 + 3, x].any():
                     y1 += 1
                 deep = max(1, round((y1 - y) * 0.6 + 1.6 * math.sin(x * 0.9) + 1.2 * math.sin(x * 0.37 + 2)))
                 for j in range(y, min(y1, y + deep)):
@@ -173,7 +174,7 @@ class Land:
         night = np.stack([lum * 62 + farm[..., 0] * 0.07, lum * 84 + farm[..., 1] * 0.08, lum * 118 + farm[..., 2] * 0.13 + 18], 2)
         steps = np.array([hexc(c)[:3] for c in ('#0d1036', '#141a4c', '#1d2763', '#2a3880', '#3c509c', '#5a74b8')])
         rnd = random.Random(2)
-        for y in range(H):
+        for y in range(self.farm.shape[0]):
             for x in range(W):
                 if not self.sky[y, x]:
                     continue

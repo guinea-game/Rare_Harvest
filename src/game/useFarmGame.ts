@@ -119,7 +119,7 @@ import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SH
 import { FISH, FISH_SIZE, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, BAITS, HOT_LUCK, HOT_MAGIC, TOURNEY_PRIZES, fishPull, isTourneyDay, makeTourney, rollSize, tourneyRank, type BaitId, hotSpot, rodFish, rodWindow, type FishId, type SpotId, type FisheryState } from './fishery'
 import { GROW_DAYS, MEATS, goodCount, growLeft, isGrown, meatOf, meatYield, penName, type MeatId, ANIMALS, GOODS, GOOD_IDS, HAY_PER_WHEAT, HAY_PRICE, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, loveBoost, newPen, nightPen, type AnimalId, type RanchState } from './ranch'
 import { FRUITS, ORCHARD_LEVEL, ORCHARD_PRICE, PICK_COST, PRUNE_AGE, TREE_DAYS, TREE_PRICE, FRUIT_IDS, FRUIT_LEVEL, DIG_COST, needsDig, bearing, canPrune, fruitsAt, treeExpansion, fruitLeft, fruitOrderDays, growTree, isRipe, ripen, type FruitId, type OrchardState, type Tree } from './orchard'
-import {
+import { decoSlotsOf,
   CHICKEN,
   CHICKEN_MAX,
   DECOS,
@@ -1670,11 +1670,12 @@ export function useFarmGame() {
   /** 장식 하나를 빈자리에 놓는다. 자리가 없으면 보관한다. fromStock: 보관하던 것을 꺼내 쓴다. */
   const settleDeco = (id: DecoId, slot: number, fromStock: boolean) =>
     setExtras((x) => {
-      const free = slot >= 0 && x.decoSlots[slot] === null
+      const slots = decoSlotsOf(x.decoSlots)
+      const free = slot >= 0 && slots[slot] === null
       const change = (free ? 0 : 1) - (fromStock ? 1 : 0)
       return {
         ...x,
-        decoSlots: free ? x.decoSlots.map((d, i) => (i === slot ? id : d)) : x.decoSlots,
+        decoSlots: free ? slots.map((d, i) => (i === slot ? id : d)) : x.decoSlots,
         decoStock: { ...x.decoStock, [id]: (x.decoStock[id] ?? 0) + change },
       }
     })
@@ -1696,9 +1697,10 @@ export function useFarmGame() {
 
   const takeDeco = (slot: number) =>
     setExtras((x) => {
-      const id = x.decoSlots[slot]
+      const slots = decoSlotsOf(x.decoSlots)
+      const id = slots[slot]
       if (!id) return x
-      return { ...x, decoSlots: x.decoSlots.map((d, i) => (i === slot ? null : d)), decoStock: { ...x.decoStock, [id]: (x.decoStock[id] ?? 0) + 1 } }
+      return { ...x, decoSlots: slots.map((d, i) => (i === slot ? null : d)), decoStock: { ...x.decoStock, [id]: (x.decoStock[id] ?? 0) + 1 } }
     })
 
   const buyChicken = () => {

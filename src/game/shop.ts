@@ -75,8 +75,13 @@ export const DECOS: { id: DecoId; name: string; price: Price }[] = [
   { id: 'deco_lamp', name: '등불', price: { diamonds: 3 } },
   { id: 'deco_fountain', name: '분수', price: { diamonds: 5 } },
 ]
-/** 장식 자리 수. 0~2 는 밭 왼쪽, 3~5 는 오른쪽 (위에서 아래로). */
+/** 장식 자리 수 (위쪽 밭 둘레). 0~2 는 밭 왼쪽, 3~5 는 오른쪽 (위에서 아래로). */
 export const DECO_SLOTS = 6
+/** 섬 아래쪽 땅이 생기면 (두 번째 밭) 그 둘레에 같은 차례로 6자리가 더 생긴다: 6~8 왼쪽, 9~11 오른쪽. */
+export const DECO_SLOTS_ALL = DECO_SLOTS * 2
+/** 예전 세이브는 6자리만 들고 있다: 모자란 자리를 빈자리로 채운다. */
+export const decoSlotsOf = (slots: readonly (DecoId | null)[]): (DecoId | null)[] =>
+  Array.from({ length: DECO_SLOTS_ALL }, (_, i) => slots[i] ?? null)
 
 /* ---------- 동물 ---------- */
 
@@ -261,7 +266,7 @@ export type Extras = {
   /** 마지막으로 경매에 참여한 날 (하루 한 번). 옛 세이브엔 없다. */
   auctionDay?: number
 }
-export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), mine: emptyMine(), mill: emptyMill(), castle: emptyCastle(), village: emptyVillage(), market: emptyMarket(), monsters: emptyMonsters(), attendance: emptyAttendance(), meat: emptyMeat(), festival: null, trophies: [], theme: 'west', themes: ['west'], ads: emptyAdViews(), giftDay: 0, lastIncome: 0, incomeDay: 0, marketAdDay: 0, adTotal: 0, crowLost: null, mail: [], isleTools: startIsleTools(), fertPlus: 0, profile: null, friends: {}, story: 0, tales: { done: [], main: 0 }, errand: null, ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0, wishCount: 0, wishToday: 0, wishRareDay: 0, wishRareLeft: 0, wishBlessDay: 0, weather: null, viewLock: false, medals: [], tributeDay: 0 })
+export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS_ALL).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), mine: emptyMine(), mill: emptyMill(), castle: emptyCastle(), village: emptyVillage(), market: emptyMarket(), monsters: emptyMonsters(), attendance: emptyAttendance(), meat: emptyMeat(), festival: null, trophies: [], theme: 'west', themes: ['west'], ads: emptyAdViews(), giftDay: 0, lastIncome: 0, incomeDay: 0, marketAdDay: 0, adTotal: 0, crowLost: null, mail: [], isleTools: startIsleTools(), fertPlus: 0, profile: null, friends: {}, story: 0, tales: { done: [], main: 0 }, errand: null, ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0, wishCount: 0, wishToday: 0, wishRareDay: 0, wishRareLeft: 0, wishBlessDay: 0, weather: null, viewLock: false, medals: [], tributeDay: 0 })
 
 /**
  * 저장된 값에 빠진 항목을 채운다. 종류가 생기기 전에 데려온 강아지는 누렁이다.
