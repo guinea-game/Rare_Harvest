@@ -371,8 +371,8 @@ export default function GameScreen() {
   const lockState: LockState | undefined = ex ? (g.level < ex.level ? 'level' : g.gold < ex.price ? 'poor' : 'ready') : undefined
   const lockTag = !ex ? undefined : lockState === 'level' ? `Lv.${ex.level} 필요` : lockState === 'poor' ? `${ex.price}G 부족` : `${ex.price}G 개간`
   const tools = TOOLS.filter((t) =>
-    t.id in CROPS ? g.unlocked.includes(t.id as CropId) || (g.extras.seedBag?.[t.id as CropId] ?? 0) > 0 : t.id !== 'fertilizer' || g.fertilizerUnlocked,
-  ).map((t) => (t.id in CROPS && !g.unlocked.includes(t.id as CropId) ? { ...t, label: `${t.label} ${g.extras.seedBag?.[t.id as CropId] ?? 0}` } : t.id === 'hoe' || t.id === 'water' || t.id === 'sickle' ? { ...t, cost: toolCost(t.id, g.extras.tools), sprite: toolSprite(t.id, g.extras.tools[t.id]) } : t.id === 'fertilizer' && g.extras.fertPlus > 0 ? { ...t, label: `${t.label} (고급 ${g.extras.fertPlus})` } : t))
+    t.id === 'mystery' ? (g.extras.mysterySeeds ?? 0) > 0 : t.id in CROPS ? g.unlocked.includes(t.id as CropId) || (g.extras.seedBag?.[t.id as CropId] ?? 0) > 0 : t.id !== 'fertilizer' || g.fertilizerUnlocked,
+  ).map((t) => t.id === 'mystery' ? { ...t, label: `${t.label} ${g.extras.mysterySeeds ?? 0}` } : (t.id in CROPS && !g.unlocked.includes(t.id as CropId) ? { ...t, label: `${t.label} ${g.extras.seedBag?.[t.id as CropId] ?? 0}` } : t.id === 'hoe' || t.id === 'water' || t.id === 'sickle' ? { ...t, cost: toolCost(t.id, g.extras.tools), sprite: toolSprite(t.id, g.extras.tools[t.id]) } : t.id === 'fertilizer' && g.extras.fertPlus > 0 ? { ...t, label: `${t.label} (고급 ${g.extras.fertPlus})` } : t))
   const { setDiscovery, setExpandAsk } = g
 
   // Android back = the web build's Escape key.
@@ -593,7 +593,7 @@ export default function GameScreen() {
               const tag = locked && ex?.plots.includes(i) ? lockTag : undefined
               return (
                 <View key={i} style={{ position: 'absolute', left: (i % cols) * (TILE_W + GAP), top: Math.floor(i / cols) * (TILE_H + GAP) }}>
-                  <PlotTile crow={event?.kind === 'crow' && event.plots.includes(i)} scene={scene} index={i} plot={p} floats={fl} onPress={onPlot} locked={locked} lockTag={tag} lockState={tag ? lockState : undefined} />
+                  <PlotTile crow={event?.kind === 'crow' && event.plots.includes(i)} scene={scene} index={i} plot={p} floats={fl} onPress={onPlot} locked={locked} lockTag={tag} lockState={tag ? lockState : undefined} luck={p.crop ? Math.floor((g.extras.pity?.[p.crop] ?? 0) / 5) : 0} />
                 </View>
               )
             })}
@@ -629,7 +629,7 @@ export default function GameScreen() {
                 const fl = g.floats.some((f) => f.idx === i) ? g.floats.filter((f) => f.idx === i) : NO_FLOATS
                 return (
                   <View key={i} style={{ position: 'absolute', left: (k % F2_COLS) * (TILE_W + GAP), top: Math.floor(k / F2_COLS) * (TILE_H + GAP) }}>
-                    <PlotTile crow={event?.kind === 'crow' && event.plots.includes(i)} scene={scene} index={i} plot={p} floats={fl} onPress={onPlot} locked={!g.opened.includes(i)} lockTag={g.field2Next.includes(i) ? `${g.field2Price.toLocaleString()}G 개간` : undefined} lockState={g.gold >= g.field2Price ? 'ready' : 'poor'} />
+                    <PlotTile crow={event?.kind === 'crow' && event.plots.includes(i)} scene={scene} index={i} plot={p} floats={fl} onPress={onPlot} luck={p.crop ? Math.floor((g.extras.pity?.[p.crop] ?? 0) / 5) : 0} locked={!g.opened.includes(i)} lockTag={g.field2Next.includes(i) ? `${g.field2Price.toLocaleString()}G 개간` : undefined} lockState={g.gold >= g.field2Price ? 'ready' : 'poor'} />
                   </View>
                 )
               })}
@@ -731,7 +731,24 @@ export default function GameScreen() {
           <View style={{ position: 'absolute', top: edges.top + unit + 14, left: edges.left, flexDirection: 'row', gap: 6 }} pointerEvents="none">
             <Calendar season={g.season} dayOfSeason={g.dayOfSeason} rain={g.rain} weather={g.weather} />
             <EventChip event={event} />
+            {/* 오늘의 행운 작물: 그날 그 작물은 희귀가 2배 잘 나온다. */}
+            <View style={styles.lucky} accessibilityLabel={`오늘의 행운 작물 ${CROPS[g.luckyCrop].name}, 희귀 2배`}>
+              <Sprite name={g.luckyCrop} size={24} />
+              <T bold style={{ fontSize: 10, color: '#7a4a14' }}>행운 ×2</T>
+            </View>
           </View>
+          {/* 오늘의 할 일 셋: 다 하면 받기. */}
+          {here === 'farm' && !g.goalsClaimed && (
+            <Pressable onPress={g.claimGoals} disabled={!g.goals.every((q) => q.now >= q.need)} accessibilityRole="button" accessibilityLabel="오늘의 할 일" style={[styles.goals, { top: edges.top + unit * 2 + 22, left: edges.left }]}>
+              <T bold style={{ fontSize: 10, color: '#5a4024' }}>오늘의 할 일</T>
+              {g.goals.map((q, k) => (
+                <T key={k} style={{ fontSize: 10, color: q.now >= q.need ? '#4f8a2a' : '#6b5a3e' }}>
+                  {q.now >= q.need ? '✔' : '·'} {q.label} {q.need > 1 ? `${q.now}/${q.need}` : ''}
+                </T>
+              ))}
+              {g.goals.every((q) => q.now >= q.need) && <T bold style={{ fontSize: 10, color: '#d8344a' }}>눌러서 받기 ›</T>}
+            </Pressable>
+          )}
 
           <View
             style={[styles.journal, { right: edges.right, top: 0, bottom: 16, gap: 3 }]}
@@ -1011,6 +1028,8 @@ export default function GameScreen() {
 }
 
 const styles = StyleSheet.create({
+  lucky: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 4, paddingVertical: 1, backgroundColor: '#fff4c8', borderWidth: 2, borderColor: '#d8a040' },
+  goals: { position: 'absolute', gap: 1, paddingHorizontal: 6, paddingVertical: 4, backgroundColor: 'rgba(255,248,230,0.92)', borderWidth: 2, borderColor: '#d8c090', zIndex: 5 },
   root: { flex: 1, backgroundColor: colors.sky, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   // zIndex 0: 밭 안의 층(떠오르는 글자 등)이 이 안에서만 겹치게 가둔다. 드래그 층 위로 올라와 터치를 가로채지 않게.
   meadow: { position: 'absolute', zIndex: 0 },

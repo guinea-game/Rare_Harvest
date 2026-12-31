@@ -40,6 +40,16 @@ function Hop({ active, children }: { active: boolean; children: React.ReactNode 
   return <Animated.View style={a}>{children}</Animated.View>
 }
 
+/** 수수께끼 씨앗: 다 자랄 때까지 봉투 · 이름 없는 싹으로만 보인다. */
+function MysterySprout({ growth }: { growth: number }) {
+  if (!growth) return <Sprite name="mystery" size={CROP} />
+  return (
+    <View style={{ height: CROP, overflow: 'hidden' }}>
+      <Sprite name="sprout" size={CROP} style={{ marginTop: growth < 2 ? 14 : 0 }} />
+    </View>
+  )
+}
+
 export function CropSprite({ crop, growth, index }: { crop: CropId; growth: number; index: number }) {
   const progress = growth / CROPS[crop].days
   if (!growth) return <Sprite name="seeds" size={CROP} />
@@ -298,14 +308,16 @@ type Props = {
   locked?: boolean
   lockTag?: string
   lockState?: LockState
+  /** 다 자란 칸: 이 작물의 희귀 기운 (0~4 칸). */
+  luck?: number
 }
 
-function PlotTile({ plot: p, scene, index: i, floats, onPress, crow, locked, lockTag, lockState }: Props) {
+function PlotTile({ plot: p, scene, index: i, floats, onPress, crow, locked, lockTag, lockState, luck }: Props) {
   if (locked) return <LockedPlot scene={scene} index={i} tag={lockTag} state={lockState} onPress={onPress} />
-  return <OpenPlot crow={crow} scene={scene} plot={p} index={i} floats={floats} onPress={onPress} />
+  return <OpenPlot crow={crow} scene={scene} plot={p} index={i} floats={floats} onPress={onPress} luck={luck} />
 }
 
-function OpenPlot({ plot: p, scene, index: i, floats, onPress, crow }: Props) {
+function OpenPlot({ plot: p, scene, index: i, floats, onPress, crow, luck = 0 }: Props) {
   const ready = !!p.crop && p.growth >= CROPS[p.crop].days
   const kind = !p.tilled ? 'grass' : p.depleted ? 'dead' : p.watered ? 'wet' : 'dry'
 
@@ -318,10 +330,18 @@ function OpenPlot({ plot: p, scene, index: i, floats, onPress, crow }: Props) {
       <View style={[styles.cropBox, p.bent && styles.bent]} pointerEvents="none" accessibilityLabel={p.bent ? '폭풍에 쓰러짐' : undefined}>
         {p.crop ? (
           <Hop active={floats.some((f) => f.fx === 'grow')}>
-            <CropSprite crop={p.crop} growth={p.growth} index={i} />
+            {p.mystery && !ready ? <MysterySprout growth={p.growth} /> : <CropSprite crop={p.crop} growth={p.growth} index={i} />}
           </Hop>
         ) : p.debris && <Sprite name={p.debris} size={CROP} />}
       </View>
+      {ready && luck > 0 && (
+        // 희귀 기운: 일반만 연달아 나올수록 금빛 칸이 찬다 (다음 수확에 희귀가 더 잘 나온다).
+        <View style={styles.luckRow} pointerEvents="none" accessibilityLabel={`희귀 기운 ${luck}/4`}>
+          {[0, 1, 2, 3].map((k) => (
+            <View key={k} style={[styles.luckPip, { backgroundColor: k < luck ? '#ffd23a' : 'rgba(58,32,34,0.6)' }]} />
+          ))}
+        </View>
+      )}
       {p.crop && !ready && (
         <View style={styles.growthRow} pointerEvents="none">
           {Array.from({ length: CROPS[p.crop].days }).map((_, d) => (
@@ -370,6 +390,8 @@ const styles = StyleSheet.create({
   crow: { position: 'absolute', left: TILE_W / 2 - 2, top: -14 },
   growthRow: { position: 'absolute', bottom: 4, left: 10, right: 10, flexDirection: 'row', gap: 2 },
   growthPip: { flex: 1, height: 4 },
+  luckRow: { position: 'absolute', top: 2, left: 12, right: 12, flexDirection: 'row', gap: 2 },
+  luckPip: { flex: 1, height: 3 },
   drop: { position: 'absolute', right: 0, top: 0 },
   comboWrap: { position: 'absolute', top: -22, left: -60, right: -60, alignItems: 'center', zIndex: 6 },
   floatWrap: { position: 'absolute', top: 4, left: -40, right: -40, alignItems: 'center', zIndex: 5 },

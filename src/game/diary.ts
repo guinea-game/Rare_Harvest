@@ -19,10 +19,13 @@ export type DayTally = {
   talked: string[]
   /** 기념일 리본 (첫 수확 · 레벨 업 · 새 다리 · N일째). */
   badges: string[]
+  /** 판 횟수 · 읽은 편지 수 (오늘의 할 일). */
+  sold: number
+  mailRead: number
   /** 그림 칸에 그릴 것 (심은 · 거둔 · 낚은 것). */
   doodles: SpriteName[]
 }
-export const emptyTally = (): DayTally => ({ planted: {}, harvested: {}, watered: 0, tilled: 0, fish: [], rare: [], spent: 0, mail: [], talked: [], badges: [], doodles: [] })
+export const emptyTally = (): DayTally => ({ planted: {}, harvested: {}, watered: 0, tilled: 0, fish: [], rare: [], spent: 0, mail: [], talked: [], badges: [], sold: 0, mailRead: 0, doodles: [] })
 
 export type Mood = 'happy' | 'proud' | 'smile' | 'sleepy' | 'cry'
 export type DiaryStats = { harvest: number; rare: number; fish: number; earned: number; spent: number }

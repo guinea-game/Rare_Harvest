@@ -18,7 +18,8 @@ import { DEV_GOLD, DEV_LEVEL, type FarmGame } from '../../game/useFarmGame'
 import { FRUIT_IDS } from '../../game/orchard'
 import { FISH, FISH_IDS, type FishId } from '../../game/fishery'
 import { GOOD_IDS, MEATS, MEAT_IDS } from '../../game/ranch'
-import type { Island } from '../../assets'
+import { sprites, type Island } from '../../assets'
+import { Image } from 'expo-image'
 import { colors } from '../../theme'
 import { GoldCounter } from '../Header'
 import { PINK_UI, useUiPink } from '../PinkLife'
@@ -582,7 +583,7 @@ const commonInfo = (crop: ProduceId) => {
   return { from: `농장 밭 · 제철 ${seasonOf(crop)}`, desc: `밭에서 정성껏 키운 ${name}. 제철에 키우면 특별한 녀석이 나오기도 한다. 팔면 ${price}G.` }
 }
 
-/** 작물 하나의 도감 줄: 찾은 것만 + 모은 만큼 받는 보상. 몇 개가 더 있는지는 알려 주지 않는다 (스포 방지). */
+/** 작물 하나의 도감 줄: 찾은 것 + 아직 못 찾은 칸 (검은 실루엣 · 얻는 곳 힌트) + 모은 만큼 받는 보상. */
 function BookRow({ g, crop, selected, onSelect }: BookPick & { g: FarmGame; crop: ProduceId }) {
   const ids = bookRow(crop).filter((id) => g.found[id] > 0)
   const common = (g.extras.grown[crop] ?? 0) > 0
@@ -618,6 +619,19 @@ function BookRow({ g, crop, selected, onSelect }: BookPick & { g: FarmGame; crop
             <BookCell id={id} selected={selected} onSelect={onSelect} />
           </View>
         ))}
+        {/* 아직 못 찾은 칸: 검은 실루엣과 얻는 곳 힌트 (어떤 모습인지는 찾아야 안다). 이 작물을 한 번이라도 거뒀을 때만. */}
+        {common &&
+          bookRow(crop)
+            .filter((id) => !(g.found[id] > 0))
+            .map((id) => (
+              <View key={id} style={styles.bookSlot}>
+                <View style={[styles.bookCell, { opacity: 0.85 }]} accessibilityLabel={`아직 못 찾음: ${RARES[id].from}`}>
+                  <GradeTag grade={RARES[id].grade} />
+                  <Image source={sprites[id as SpriteName]} contentFit="contain" tintColor="#3a2a2a" style={{ width: 48, height: 48, marginVertical: 4, opacity: 0.55 }} />
+                  <T numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontSize: 9, color: colors.muted, textAlign: 'center' }}>{RARES[id].from}</T>
+                </View>
+              </View>
+            ))}
       </View>
     </View>
   )

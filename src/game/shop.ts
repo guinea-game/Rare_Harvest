@@ -211,6 +211,14 @@ export type Extras = {
   tales: { done: string[]; main: number; /** 그림일기 장마다 써진 날. */ days?: number[] }
   /** 매일 일기 (잠들 때 한 장씩). */
   diary?: DiaryEntry[]
+  /** 작물마다 희귀 기운 (일반만 나올수록 쌓이고, 희귀 이상이 나오면 0). */
+  pity?: Record<string, number>
+  /** 작물마다 거둔 가장 좋은 등급 (gradeRank). */
+  best?: Record<string, number>
+  /** 수수께끼 씨앗 봉투 수. */
+  mysterySeeds?: number
+  /** 오늘의 할 일 보상을 받은 날. */
+  goalsDay?: number
   /** 광장 사람 하나의 부탁 (없으면 null). */
   errand: Errand | null
   ranch: RanchState
