@@ -12,7 +12,6 @@ import { emptyMill, type MillState } from './mill'
 import { emptyCastle, type CastleState } from './castle'
 import { emptyVillage, type VillageState } from './companions'
 import { emptyMarket, type MarketState } from './market'
-import type { DiaryEntry } from './diary'
 import { emptyMonsters, type Monster, type MonsterId } from './monsters'
 import { emptyAttendance, type Attendance } from './attendance'
 import type { Friend, PersonId } from './friends'
@@ -205,12 +204,6 @@ export type Extras = {
   waterHint?: boolean
   /** 광장 사람들과의 사이. */
   friends: Partial<Record<PersonId, Friend>>
-  /** 왕국 이야기: 마친 장 수. */
-  story: number
-  /** 하늘섬 이야기: 마친 섬 소동극 id, 읽은 큰 줄기 장 수. */
-  tales: { done: string[]; main: number; /** 그림일기 장마다 써진 날. */ days?: number[] }
-  /** 매일 일기 (잠들 때 한 장씩). */
-  diary?: DiaryEntry[]
   /** 작물마다 희귀 기운 (일반만 나올수록 쌓이고, 희귀 이상이 나오면 0). */
   pity?: Record<string, number>
   /** 작물마다 거둔 가장 좋은 등급 (gradeRank). */
@@ -261,7 +254,7 @@ export type Extras = {
   /** 마지막으로 경매에 참여한 날 (하루 한 번). 옛 세이브엔 없다. */
   auctionDay?: number
 }
-export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), mine: emptyMine(), mill: emptyMill(), castle: emptyCastle(), village: emptyVillage(), market: emptyMarket(), monsters: emptyMonsters(), attendance: emptyAttendance(), meat: emptyMeat(), festival: null, trophies: [], theme: 'west', themes: ['west'], ads: emptyAdViews(), giftDay: 0, lastIncome: 0, incomeDay: 0, marketAdDay: 0, adTotal: 0, crowLost: null, mail: [], isleTools: startIsleTools(), fertPlus: 0, profile: null, friends: {}, story: 0, tales: { done: [], main: 0 }, errand: null, ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0, wishCount: 0, wishToday: 0, wishRareDay: 0, wishRareLeft: 0, wishBlessDay: 0, weather: null, viewLock: false, medals: [], tributeDay: 0 })
+export const emptyExtras = (): Extras => ({ bookRewards: {}, grown: {}, decoStock: {}, decoSlots: Array(DECO_SLOTS).fill(null), chickens: [], dog: false, dogs: [], dogNow: 'mutt', skins: ['straw'], skin: 'straw', eggs: 0, orchard: emptyOrchard(), fishery: emptyFishery(), mine: emptyMine(), mill: emptyMill(), castle: emptyCastle(), village: emptyVillage(), market: emptyMarket(), monsters: emptyMonsters(), attendance: emptyAttendance(), meat: emptyMeat(), festival: null, trophies: [], theme: 'west', themes: ['west'], ads: emptyAdViews(), giftDay: 0, lastIncome: 0, incomeDay: 0, marketAdDay: 0, adTotal: 0, crowLost: null, mail: [], isleTools: startIsleTools(), fertPlus: 0, profile: null, friends: {}, errand: null, ranch: emptyRanch(), tools: startTools(), auction: [], event: null, seen: [], wishDay: 0, wishCount: 0, wishToday: 0, wishRareDay: 0, wishRareLeft: 0, wishBlessDay: 0, weather: null, viewLock: false, medals: [], tributeDay: 0 })
 
 /**
  * 저장된 값에 빠진 항목을 채운다. 종류가 생기기 전에 데려온 강아지는 누렁이다.

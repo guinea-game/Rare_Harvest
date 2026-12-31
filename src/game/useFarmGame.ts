@@ -149,11 +149,9 @@ import {
 } from './shop'
 import type { EffectName, FolkId } from '../assets'
 import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './storage'
-import { FOLK_LEVEL, PLACES, PLAZA_LEVEL, PLAZA_SHOP_LEVEL, REVEAL_LEVEL, isleName } from './world'
+import { FOLK_LEVEL, PLACES, PLAZA_SHOP_LEVEL, REVEAL_LEVEL, isleName } from './world'
 import { CHILD_GIFT_CHANCE, FRIENDS, giftPoints, perkOf, heartsOf, newFriend, type PersonId, type Gift } from './friends'
-import { CHAPTERS, MAIN, chapterNow, taleOf, talesStatus } from './story'
 import { BOOST_CAP, INVEST_TIERS, investMul, investTier } from './invest'
-import { DIARY_MAX, STREAK_DAYS, composeDiary, emptyTally, seasonSummary, streakOf } from './diary'
 import { personName } from './people'
 import { LETTER_EVERY, makeRoyalLetter } from './letters'
 import { ASK_POINTS, HELLO_POINTS, MAIL_CHANCE, MAIL_MAX, makeMail, pickSender } from './mail'
@@ -285,13 +283,8 @@ export function useFarmGame() {
   const [today, setToday] = useState(todayKey)
   const refreshToday = useCallback(() => setToday(todayKey()), [])
   const [log, setLog] = useState<LogEntry[]>(save?.log ?? START_LOG)
-  /** 오늘 한 일 (매일 일기용): 잠들 때 일기 한 장으로 쓰고 비운다. */
-  const daily = useRef(emptyTally())
   /** 오늘의 할 일 진행 (화면에 보이니 상태로 센다). 잠들면 비운다. */
   const [todo, setTodo] = useState({ water: 0, harvest: 0, other: 0 })
-  const doodle = (s: SpriteName) => {
-    if (!daily.current.doodles.includes(s)) daily.current.doodles.push(s)
-  }
   const [npcs, setNpcs] = useState<Record<NpcId, NpcState>>(() => (save ? { ...initialNpcs(), ...save.npcs } : startNpcs()))
   const [orders, setOrders] = useState<Order[]>(save?.orders ?? [])
   /** 소문 창 탭별 새 내용 표시 (게시판의 주황 점). */
@@ -567,7 +560,6 @@ export function useFarmGame() {
     if (after > before) {
       addLog({ day, who: '농사 일지', text: `레벨 업! Lv.${after}`, kind: 'system' })
       show('levelUp', after)
-      daily.current.badges.push(`Lv.${after}`)
       sfx('levelup')
       // 제목이 쾅 찍히는 순간에 맞춰 흔들림 · 진동.
       later(() => {
@@ -627,7 +619,6 @@ export function useFarmGame() {
     const before = extras.grown[crop] ?? 0
     const after = before + n
     if (before === 0 && common) {
-      daily.current.badges.push(`첫 ${PRODUCE[crop].name}`)
       later(() => {
         sfx('reward')
         float(idx, `새 종류! ${PRODUCE[crop].name}`, undefined, false, true)
@@ -668,8 +659,6 @@ export function useFarmGame() {
 
   /** bonusFame: 같은 순간에 함께 나온 다른 발견의 명성. */
   const discover = (id: RareId, idx: number, bonusFame = 0) => {
-    daily.current.rare.push(RARES[id].name)
-    doodle(id as SpriteName)
     const r = RARES[id]
     const label = GRADES[r.grade].label
     setFound((f) => ({ ...f, [id]: f[id] + 1 }))
@@ -911,7 +900,6 @@ export function useFarmGame() {
         discover('mana_mushroom', idx)
       }
       else {
-        daily.current.tilled++
         float(idx, '땅을 갈았다', 'till')
       }
       return
@@ -942,7 +930,6 @@ export function useFarmGame() {
       if (weather === 'heat' && !plot.sip) {
         update({ sip: true })
         gainXp(XP.water)
-        daily.current.watered++
         setTodo((t) => ({ ...t, water: t.water + 1 }))
         return float(idx, '금방 말라요! 한 번 더', 'sprinkle')
       }
@@ -955,7 +942,6 @@ export function useFarmGame() {
         flash('물을 다 줬어요! 하루 마치기를 누르면 밤사이 작물이 자라요.')
       }
       gainXp(XP.water)
-      daily.current.watered++
       setTodo((t) => ({ ...t, water: t.water + 1 }))
       return float(idx, '촉촉', 'sprinkle')
     }
@@ -990,7 +976,6 @@ export function useFarmGame() {
       setExtras((x) => ({ ...x, pity: { ...x.pity, [crop]: spotLevel(grade) >= 1 ? 0 : Math.min(PITY_MAX, (x.pity?.[crop] ?? 0) + 1) }, best: bestBefore === undefined || newBest ? { ...x.best, [crop]: gradeRank(grade) } : x.best }))
       if (plot.mystery) later(() => float(idx, `정체는… ${c.name}!`, undefined, true), 200)
       if (newBest && grade !== 0) {
-        daily.current.badges.push(`${c.name} 최고 기록`)
         later(() => float(idx, '최고 기록 갱신!', undefined, true), plot.mystery ? 900 : 300)
       }
       countGrown(crop, 1, idx, grade === 0)
@@ -1014,8 +999,6 @@ export function useFarmGame() {
       }
       if (grade === 0) {
         gainFame(1)
-        daily.current.harvested[c.name] = (daily.current.harvested[c.name] ?? 0) + 1 + bonus
-        doodle(crop as SpriteName)
         float(idx, `+${1 + bonus} ${c.name}`, 'harvest', false, false, { pluck: crop as SpriteName, combo: cn >= 3 ? cn : undefined })
         haptic(() => Haptics.impactAsync(cn % 5 === 0 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light))
       } else if (spotLevel(grade) >= 1) {
@@ -1064,7 +1047,6 @@ export function useFarmGame() {
       if ((extras.mysterySeeds ?? 0) <= 1) setToolRaw('hoe')
       update({ crop, growth: 0, watered: rain, harvested: false, rich: undefined, mystery: true })
       gainXp(XP.plant)
-      daily.current.planted['수수께끼 씨앗'] = (daily.current.planted['수수께끼 씨앗'] ?? 0) + 1
       return float(idx, '뭐가 자랄까?', 'sow')
     }
     // 출석 씨앗 (멜론 등): 받은 씨앗이 있을 때만 심고, 하나씩 쓴다.
@@ -1081,8 +1063,6 @@ export function useFarmGame() {
     if (wishRare) setExtras((x) => ({ ...x, wishRareLeft: Math.max(0, x.wishRareLeft - 1) }))
     update({ crop: tool, growth: 0, watered: rain, harvested: false, rich: undefined, blessed: extras.wishBlessDay === day || undefined, wishRare: wishRare || undefined })
     gainXp(XP.plant)
-    daily.current.planted[CROPS[tool].name] = (daily.current.planted[CROPS[tool].name] ?? 0) + 1
-    doodle(tool as SpriteName)
     float(idx, `${CROPS[tool].name} 파종`, 'sow')
   }
 
@@ -1155,7 +1135,6 @@ export function useFarmGame() {
         flash(`농장 투자 등급 ${after}! 이제 희귀 이상이 ${Math.round(t.bonus * 100)}% 더 잘 나와요.`, { color: '#c8901a' })
       }, 300)
       addLog({ day, who: '농사 일지', text: `농장 투자 등급이 ${after}로 올랐다.`, kind: 'rare' })
-      daily.current.badges.push(`투자 등급 ${after}`)
     }
   }
   /** 오늘의 행운 작물: 날마다 해금한 작물 중 하나 (그날 그 작물은 희귀가 2배 잘 나온다). */
@@ -1182,31 +1161,8 @@ export function useFarmGame() {
     show('reward', undefined, '#4f8a2a', undefined, '오늘 할 일 끝!')
     sfx('reward')
   }
-  /** 지금까지 한 일로 오늘 일기 한 장 (저장하지 않는다: 잠들기 전 일기 쓰기 연출에도 쓴다). */
-  const todayEntry = () => {
-    const events = log.filter((e) => e.day === day && e.kind !== 'rumor').map((e) => ({ who: e.who, text: e.text }))
-    const badges = [...daily.current.badges, ...(day % 100 === 0 ? [`${day}일째`] : [])]
-    const entry = composeDiary({ ...daily.current, badges }, { day, rain, winter: SEASONS[Math.floor(day / 28) % 4] === '겨울', special: extras.weather ? WEATHER_INFO[extras.weather].name : null, earned: earnedToday.current, events })
-    return { ...entry, day, doodles: daily.current.doodles.slice(0, 6) }
-  }
   const sleep = () => {
-    // 오늘 일기: 한 일을 모아 한 장 쓰고, 내일을 위해 비운다. 7일 연속 부지런하면 상, 계절 마지막 날엔 결산 한 장.
-    {
-      const entry = todayEntry()
-      const prev = extras.diary ?? []
-      const busy = entry.mood !== 'sleepy'
-      const streak = streakOf(prev, busy)
-      const lines = streak > 0 && streak % STREAK_DAYS === 0 ? [...entry.lines.slice(0, -1), `${streak}일 연속으로 부지런히 일기를 썼다! 다이아를 ${streak % 30 === 0 ? 10 : streak % 14 === 0 ? 3 : 1}개 받았다.`, entry.lines[entry.lines.length - 1]] : entry.lines
-      if (streak > 0 && streak % STREAK_DAYS === 0) setDiamonds((v) => v + (streak % 30 === 0 ? 10 : streak % 14 === 0 ? 3 : 1))
-      const today = { ...entry, lines }
-      const seasonEnd = day % 28 === 0
-      const thisSeason = SEASONS[Math.floor((day - 1) / 28) % 4]
-      const pages = [...prev, today]
-      const season = seasonEnd ? [seasonSummary(pages.filter((e) => e.day > day - 28), thisSeason, day)] : []
-      setExtras((x) => ({ ...x, diary: [...(x.diary ?? []), today, ...season].slice(-DIARY_MAX) }))
-      daily.current = emptyTally()
-      setTodo({ water: 0, harvest: 0, other: 0 })
-    }
+    setTodo({ water: 0, harvest: 0, other: 0 })
     setSleepHint(false)
     sfx('night')
     wateredToday.current.clear()
@@ -1428,7 +1384,6 @@ export function useFarmGame() {
       const fresh = from ? makeMail(Math.max(0, ...kept.map((m) => m.id)) + 1, from, extras.friends[from], daySeason, itemName, wantPrice, Math.random, undefined, canGet) : null
       if (fresh) {
         addLog({ day: next, who: '편지함', text: `${personName(fresh.from)}에게서 편지가 왔다.`, kind: 'system' })
-        daily.current.mail.push({ from: personName(fresh.from), line: (fresh.text.split(/(?<=[.!?…])\s/)[0] ?? fresh.text).slice(0, 40) })
       }
       // 눈 축제 다음 날: 선물 받은 사람들이 답례를 보낸다.
       const gifted = festivalOn(day) === 'snow' && extras.festival?.day === day ? (extras.festival.gifted ?? []) : []
@@ -1660,7 +1615,6 @@ export function useFarmGame() {
       return false
     }
     if (g) setGold((v) => v - g)
-    if (g) daily.current.spent += g
     if (g) invest(g)
     if (d) setDiamonds((v) => v - d)
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
@@ -1775,7 +1729,6 @@ export function useFarmGame() {
 
   /** 다리를 놓았을 때: 판자가 하나씩 깔리는 소리와 '다리 개통!'. */
   const bridgeFx = () => {
-    daily.current.badges.push('새 다리')
     show('bridge', undefined, undefined, undefined, '다리 개통!')
     for (let k = 0; k < 10; k++) later(() => sfx('hit', 0.9 + k * 0.05), 120 + k * 90)
     later(() => {
@@ -2533,8 +2486,6 @@ export function useFarmGame() {
 
   /** 찌가 가라앉았을 때 당겼다: 물고기를 거둔다 (고급 이상은 발견 연출). */
   const landFish = (b: RodBite) => {
-    daily.current.fish.push(`${FISH[b.fish].name} ${b.size}cm`)
-    doodle(b.fish as SpriteName)
     sfx('pop')
     gather(b.fish, [b.grade, ...(extra('rod') ? [0 as Grade] : [])], ROD_FLOAT, `${FISH[b.fish].name} ${b.size}cm`)
     // 크기 기록: 어종마다 가장 큰 것. 낚시 대회 날 대상 어종이면 대회 기록도.
@@ -2908,7 +2859,6 @@ export function useFarmGame() {
   }
 
   const sell = () => {
-    daily.current.sold++
     setTodo((t) => ({ ...t, other: t.other + 1 }))
     let total = 0
     let count = 0
@@ -3005,7 +2955,6 @@ export function useFarmGame() {
   const dropMail = (id: number) => setExtras((x) => ({ ...x, mail: x.mail.filter((m) => m.id !== id) }))
   /** 편지를 읽었다: 안부 편지는 처음 읽을 때 마음 +1. */
   const readMail = (id: number) => {
-    daily.current.mailRead++
     setTodo((t) => ({ ...t, other: t.other + 1 }))
     const m = extras.mail.find((x) => x.id === id)
     if (!m || m.read) return
@@ -3039,56 +2988,9 @@ export function useFarmGame() {
     return true
   }
   const tellLine = (id: PersonId) => {
-    if (!daily.current.talked.includes(personName(id))) daily.current.talked.push(personName(id))
     tellSave(id)
   }
   const tellSave = (id: PersonId) => setExtras((x) => ({ ...x, friends: { ...x.friends, [id]: { ...(x.friends[id] ?? newFriend()), told: (x.friends[id]?.told ?? 0) + 1 } } }))
-  const storyNow = extras.castle.open ? chapterNow(extras.story, rankOf(extras.castle.favor)) : null
-  /* ---------- 하늘섬 이야기 ---------- */
-  const { mainNow, talesOpen } = talesStatus({ level, plaza: PLAZA_LEVEL, opened: { orchard: extras.orchard.open, fishery: extras.fishery.open, ranch: extras.ranch.open, mine: extras.mine.open, mill: extras.mill.open, castle: extras.castle.open, village: extras.village.open, market: extras.market.open }, rare: Object.values(found).some((v) => v > 0), tales: extras.tales })
-  const talesNews = mainNow !== null || talesOpen.some((t) => !extras.tales.done.includes(t.id) && t.needs.every((x) => needHave(x) >= x.n))
-  const readMain = () => {
-    if (mainNow === null) return
-    const b = MAIN[mainNow]
-    grant({ gold: b.gold, diamonds: b.diamonds })
-    // 써진 날을 적어 둔다: 일기장이 이 날 자리에 그림이 든 한 장으로 끼워 보여 준다.
-    setExtras((x) => ({ ...x, tales: { ...x.tales, main: x.tales.main + 1, days: [...(x.tales.days ?? []), day] } }))
-    addLog({ day, who: '하늘섬 이야기', text: `「${b.title}」를 읽었다. +${b.gold}G · 다이아 ${b.diamonds}개`, kind: 'rare' })
-    sfx('reward')
-  }
-  /** 섬 소동극: 부탁한 것을 준다. */
-  const finishTale = (id: string) => {
-    const t = taleOf(id)
-    if (!t || extras.tales.done.includes(id)) return false
-    if (!t.needs.every((x) => needHave(x) >= x.n)) {
-      flash('줄 물건이 모자라요.')
-      return false
-    }
-    for (const x of t.needs) give(x)
-    grant({ gold: t.gold, diamonds: t.diamonds })
-    setExtras((x) => ({ ...x, tales: { ...x.tales, done: [...x.tales.done, id] } }))
-    addLog({ day, who: '하늘섬 이야기', text: `「${t.title}」 해결! +${t.gold}G · 다이아 ${t.diamonds}개`, kind: 'rare' })
-    show('reward', undefined, '#ff9a4a', undefined, '해결!')
-    sfx('reward')
-    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
-    return true
-  }
-
-  /** 왕국 이야기: 지금 장의 부탁을 바친다. */
-  const finishChapter = () => {
-    if (storyNow === null || storyNow < 0) return false
-    const ch = CHAPTERS[storyNow]
-    if (!ch.needs.every((x) => needHave(x) >= x.n)) {
-      flash('바칠 물건이 모자라요.')
-      return false
-    }
-    for (const x of ch.needs) give(x)
-    grant({ gold: ch.gold, diamonds: ch.diamonds })
-    setExtras((x) => ({ ...x, story: x.story + 1 }))
-    addLog({ day, who: '왕국 이야기', text: `「${ch.title}」을 마쳤다. +${ch.gold}G · 다이아 ${ch.diamonds}개`, kind: 'rare' })
-    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
-    return true
-  }
 
 
   /* ---------- 출석 ---------- */
@@ -3286,19 +3188,11 @@ export function useFarmGame() {
     treePrice,
     giveGift,
     tellLine,
-    storyNow,
-    mainNow,
-    readMain,
-    talesOpen,
-    talesNews,
-    finishTale,
     luckyCrop,
     buyMystery,
     goals,
     goalsClaimed,
     claimGoals,
-    todayEntry,
-    finishChapter,
     today,
     refreshToday,
     attendable,
