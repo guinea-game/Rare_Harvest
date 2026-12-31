@@ -150,34 +150,6 @@ export const TALES: Tale[] = [
       { who: 'npc_alchemist', name: '연구가', text: '처방은 간단해요. 밀을 잔뜩 먹이면 돼요. 할 일이 생기면 정신이 든대요.' },
     ],
   },
-  {
-    id: 'village_soup',
-    island: 'village',
-    title: '요리사의 비밀 수프',
-    gold: 700,
-    diamonds: 2,
-    needs: [{ kind: 'produce', id: 'carrot', grade: 0, n: 5 }, { kind: 'produce', id: 'potato', grade: 0, n: 5 }],
-    after: '완성된 수프를 한 입 먹은 요리사가 눈물을 흘렸다. "이 맛이야… 그냥 야채 수프였구나." 비밀 재료는 정성이었다. 그리고 소금.',
-    lines: [
-      { who: 'npc_cook', name: '요리사', text: '어릴 때 할머니가 끓여 주던 전설의 수프가 있어요. 비밀 재료가 들어간대요.' },
-      { who: 'npc_cook', name: '요리사', text: '용의 비늘? 달빛 이슬? 아니면 무지개 한 조각? 뭘까요?' },
-      { who: 'narr', text: '레시피 쪽지 뒷면에 작게 적혀 있었다. 「당근 다섯, 감자 다섯」' },
-    ],
-  },
-  {
-    id: 'market_war',
-    island: 'market',
-    title: '시장의 가격 전쟁',
-    gold: 1000,
-    diamonds: 3,
-    needs: [{ kind: 'produce', id: 'tomato', grade: 1, n: 2 }, { kind: 'art', id: 'jam', n: 2 }],
-    after: '고급 토마토와 잼으로 차린 "농부 특선 세트"가 대박이 났다. 두 가게 주인은 싸움을 멈추고 같이 팔기로 했다. 이름은 「싸우지 마 세트」.',
-    lines: [
-      { who: 'narr', text: '시장 한가운데서 두 가게가 서로 값을 내리고 있었다. "1골드!" "0.5골드!" "공짜에 덤!"' },
-      { who: 'npc_hero', name: '용사', text: '이대로면 둘 다 망해. 손님들은 좋아하지만.' },
-      { who: 'npc_hero', name: '용사', text: '둘이 싸우지 않게 아무도 못 따라 할 특별한 상품을 만들어 주자. 고급 토마토랑 잼이면 될 거야.' },
-    ],
-  },
 ]
 export const taleOf = (id: string) => TALES.find((t) => t.id === id)
 

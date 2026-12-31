@@ -268,6 +268,9 @@ export function loadExtras(saved?: Partial<Extras>, harvests = 0, crops: Produce
   if (trees.length < TREE_START) x.orchard = { ...x.orchard, trees: [...trees, ...Array<null>(TREE_START - trees.length).fill(null)] }
   // 안내를 기록하기 전의 저장: 어느 정도 수확했으면 돌 · 뿌리는 이미 본 것으로 친다.
   if (saved && !saved.seen && harvests >= 10) x.seen = ['stone', 'root']
+  // 동료 마을 · 시장섬은 뺐다: 저장에 다리가 놓여 있어도 닫는다 (밤 일 · 소식 · 지도에서 모두 빠진다).
+  if (x.village.open) x.village = { ...x.village, open: false }
+  if (x.market.open) x.market = { ...x.market, open: false }
   if (!saved?.grown) x.grown = Object.fromEntries(crops.map((c) => [c, Math.floor(harvests / crops.length)]))
   return x.dog && !x.dogs.length ? { ...x, dogs: ['mutt'], dogNow: 'mutt' } : x
 }
