@@ -60,7 +60,7 @@ export type GoodRareId = keyof typeof GOOD_RARES
 
 /* ---------- 우리 ---------- */
 
-export const RANCH_LEVEL = 24
+export const RANCH_LEVEL = 25
 export const RANCH_PRICE = 3000
 export const PEN_SLOTS = 6
 export const HAY_PRICE = 3

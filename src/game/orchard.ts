@@ -18,17 +18,17 @@ export const FRUITS: Record<FruitId, { name: string; tree: string; price: number
 }
 export const FRUIT_IDS = Object.keys(FRUITS) as FruitId[]
 /**
- * 묘목이 풀리는 레벨: 과수원이 열리는 Lv.16 부터 Lv.92 까지 고르게 하나씩 (뒤 레벨에도 새로 키울 것이 생기게).
+ * 묘목이 풀리는 레벨: 과수원이 열리는 Lv.12 부터 Lv.92 까지 고르게 하나씩 (뒤 레벨에도 새로 키울 것이 생기게).
  * 사계절이 먼저 한 바퀴 돈 뒤 두 번째 바퀴가 이어진다.
  */
-export const FRUIT_LEVEL: Record<FruitId, number> = { cherry: 16, peach: 24, apple: 32, mandarin: 42, apricot: 52, plum: 62, pear: 72, persimmon: 82, lemon: 92 }
+export const FRUIT_LEVEL: Record<FruitId, number> = { cherry: 12, peach: 24, apple: 32, mandarin: 42, apricot: 52, plum: 62, pear: 72, persimmon: 82, lemon: 92 }
 /** 이 레벨에 심을 수 있는 묘목 (풀린 순서대로). */
 export const fruitsAt = (level: number) => FRUIT_IDS.filter((f) => level >= FRUIT_LEVEL[f]).sort((a, b) => FRUIT_LEVEL[a] - FRUIT_LEVEL[b])
 /** 다음에 풀릴 묘목 (없으면 null). */
 export const nextFruit = (level: number) => FRUIT_IDS.filter((f) => level < FRUIT_LEVEL[f]).sort((a, b) => FRUIT_LEVEL[a] - FRUIT_LEVEL[b])[0] ?? null
 
 /** 다리를 놓는 데 필요한 레벨과 값. */
-export const ORCHARD_LEVEL = 16
+export const ORCHARD_LEVEL = 12
 export const ORCHARD_PRICE = 1500
 /** 묘목 값. 열매를 다 따면 밑동만 남아서 다시 심어야 한다. */
 export const TREE_PRICE = 30

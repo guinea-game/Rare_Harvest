@@ -121,7 +121,7 @@ export const FISH_RARES = {
 } satisfies Record<string, RareInfo>
 export type FishRareId = keyof typeof FISH_RARES
 
-export const FISHERY_LEVEL = 20
+export const FISHERY_LEVEL = 18
 export const FISHERY_PRICE = 2000
 
 /** 미끼: 상점에서 사서 어장에서 끼운다. 던질 때마다 하나씩 쓴다. luck: 좋은 등급 배수, magic: 판타지 물고기가 물 확률 (더하기), rare: 드문 어종이 물 배수. */

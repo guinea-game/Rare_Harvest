@@ -40,7 +40,7 @@ export const RECIPES: Recipe[] = [
 ]
 export const recipeOf = (out: ArtisanId) => RECIPES.find((r) => r.out === out)!
 
-export const MILL_LEVEL = 33
+export const MILL_LEVEL = 40
 export const MILL_PRICE = 6000
 /** 한 번에 넣을 수 있는 묶음 수. */
 export const MILL_BATCH = 5
