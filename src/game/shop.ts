@@ -219,6 +219,8 @@ export type Extras = {
   mysterySeeds?: number
   /** 오늘의 할 일 보상을 받은 날. */
   goalsDay?: number
+  /** 농장 투자: 지금까지 쓴 골드. */
+  invested?: number
   /** 광장 사람 하나의 부탁 (없으면 null). */
   errand: Errand | null
   ranch: RanchState

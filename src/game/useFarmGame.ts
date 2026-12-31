@@ -152,6 +152,7 @@ import { bootSave, clearSave, isHydrated, writeSave, type SaveData } from './sto
 import { FOLK_LEVEL, PLACES, PLAZA_LEVEL, PLAZA_SHOP_LEVEL, REVEAL_LEVEL, isleName } from './world'
 import { CHILD_GIFT_CHANCE, FRIENDS, giftPoints, perkOf, heartsOf, newFriend, type PersonId, type Gift } from './friends'
 import { CHAPTERS, MAIN, chapterNow, taleOf, talesStatus } from './story'
+import { BOOST_CAP, INVEST_TIERS, investMul, investTier } from './invest'
 import { DIARY_MAX, STREAK_DAYS, composeDiary, emptyTally, seasonSummary, streakOf } from './diary'
 import { personName } from './people'
 import { LETTER_EVERY, makeRoyalLetter } from './letters'
@@ -730,6 +731,7 @@ export function useFarmGame() {
     if (typeof idx !== 'number' || !extras.field2 || !nextField2(opened).includes(idx)) return
     if (gold < field2Price) return flash(`골드가 부족합니다. (${field2Price.toLocaleString()}G 필요)`)
     setGold((g) => g - field2Price)
+    invest(field2Price)
     setOpened((o) => (o.includes(idx) ? o : [...o, idx]))
     sfx('coin')
     float(idx, '새 밭!', 'till', false, false, { shards: 12 })
@@ -744,6 +746,7 @@ export function useFarmGame() {
     if (level < expansion.level) return flash(`Lv.${expansion.level}부터 개간할 수 있어요.`)
     if (gold < expansion.price) return flash(`골드가 부족합니다. (${expansion.price}G 필요)`)
     setGold((g) => g - expansion.price)
+    invest(expansion.price)
     setOpened((o) => (o.includes(idx) ? o : [...o, idx]))
     float(idx, '새 밭!', 'unearth', false, false, { shards: 12 })
     show('shake', 1)
@@ -927,6 +930,7 @@ export function useFarmGame() {
       if (gold < FERTILIZER_PRICE) return flash(`비료 값이 부족합니다. (${FERTILIZER_PRICE}G 필요)`)
       if (!spend()) return
       setGold((g) => g - FERTILIZER_PRICE)
+      invest(FERTILIZER_PRICE)
       update({ depleted: false })
       gainXp(XP.fertilizer)
       return float(idx, `땅이 기름져졌다 (-${FERTILIZER_PRICE}G)`, 'sow')
@@ -975,8 +979,10 @@ export function useFarmGame() {
       // 소원 분수 축복을 받고 심은 작물은 희귀 · 전설 · 신화 중 하나 (셋 중 하나 같은 확률).
       // 희귀 기운 (일반만 연달아 나오면 쌓인다, 최대 2배) · 오늘의 행운 작물 (2배).
       const pity = extras.pity?.[crop] ?? 0
-      const luck = (1 + Math.min(pity, PITY_MAX) * PITY_STEP) * (crop === luckyCrop ? LUCKY_MUL : 1)
-      const grade = (plot.blessed ? ([3, 4, 5] as const)[Math.floor(Math.random() * 3)] : plot.bent ? floor : Math.max(floor, rollGrade(crop, harvests, extras.grown[crop] ?? 0, undefined, boost * luck * (plot.rich ? FERT_PLUS_BOOST : 1), level))) as Grade
+      const luck = (1 + Math.min(pity, PITY_MAX) * PITY_STEP) * (crop === luckyCrop ? LUCKY_MUL : 1) * investMul(extras.invested ?? 0)
+      // 모든 희귀 배율을 합쳐도 BOOST_CAP 배까지 (희귀가 너무 흔해지지 않게).
+      const allBoost = Math.min(BOOST_CAP, boost * luck * (plot.rich ? FERT_PLUS_BOOST : 1))
+      const grade = (plot.blessed ? ([3, 4, 5] as const)[Math.floor(Math.random() * 3)] : plot.bent ? floor : Math.max(floor, rollGrade(crop, harvests, extras.grown[crop] ?? 0, undefined, allBoost, level))) as Grade
       // 기록: 희귀 기운 쌓기 · 이 작물 최고 등급 갱신.
       setTodo((t) => ({ ...t, harvest: t.harvest + 1 }))
       const bestBefore = extras.best?.[crop]
@@ -1135,6 +1141,23 @@ export function useFarmGame() {
     return null
   }
 
+  /** 농장 투자: 쓴 골드를 쌓고, 등급이 오르면 알린다. */
+  const invest = (n: number) => {
+    if (n <= 0) return
+    const before = investTier(extras.invested ?? 0)
+    const after = investTier((extras.invested ?? 0) + n)
+    setExtras((x) => ({ ...x, invested: (x.invested ?? 0) + n }))
+    if (after > before) {
+      const t = INVEST_TIERS[after - 1]
+      later(() => {
+        show('reward', undefined, '#ffd23a', undefined, `투자 등급 ${after}!`)
+        sfx('jackpot')
+        flash(`농장 투자 등급 ${after}! 이제 희귀 이상이 ${Math.round(t.bonus * 100)}% 더 잘 나와요.`, { color: '#c8901a' })
+      }, 300)
+      addLog({ day, who: '농사 일지', text: `농장 투자 등급이 ${after}로 올랐다.`, kind: 'rare' })
+      daily.current.badges.push(`투자 등급 ${after}`)
+    }
+  }
   /** 오늘의 행운 작물: 날마다 해금한 작물 중 하나 (그날 그 작물은 희귀가 2배 잘 나온다). */
   const luckyCrop = unlocked[(day * 7919 + 13) % unlocked.length]
   /** 수수께끼 씨앗 봉투를 산다. */
@@ -1473,7 +1496,10 @@ export function useFarmGame() {
     // 구름 양: 배고픈 동물에게 창고의 건초를 먹인다.
     let hay = extras.ranch.hay
     if (pens.some(Boolean)) setRanch({ pens, hay })
-    if (monsterSpent) setGold((g) => g - monsterSpent)
+    if (monsterSpent) {
+      setGold((g) => g - monsterSpent)
+      invest(monsterSpent)
+    }
     // 꼬마와 친하면 가끔 아침에 용돈을 갖다준다.
     if (Math.random() < CHILD_GIFT_CHANCE * perk('child')) {
       const tip = randInt(3, 8) * 10
@@ -1635,6 +1661,7 @@ export function useFarmGame() {
     }
     if (g) setGold((v) => v - g)
     if (g) daily.current.spent += g
+    if (g) invest(g)
     if (d) setDiamonds((v) => v - d)
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
     return true
