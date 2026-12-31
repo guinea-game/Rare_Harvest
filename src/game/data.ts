@@ -698,10 +698,17 @@ export const MASTERY_LEVEL = 100
 export const mastery = (level: number) => Math.min(1, 0.25 + (0.75 * (Math.max(1, level) - 1)) / (MASTERY_LEVEL - 1))
 
 /** harvests: 전체 수확 횟수, grown: 이 작물을 거둔 횟수. boost: 고급 이상 모든 등급의 확률에 곱하는 값 (제철 작물). level: 농부 레벨 (숙련도). */
+/** 보너스가 최대로 겹쳐도 일반 등급이 나오는 최소 확률. */
+export const NORMAL_FLOOR = 0.5
+
 export function rollGrade(crop: ProduceId, harvests: number, grown: number, r = Math.random(), boost = 1, level = MASTERY_LEVEL): Grade {
   // 드문 등급부터 0 쪽에 차례로 놓여 있어서, r 을 나누면 모든 구간이 boost 배 넓어진다.
-  r /= boost * mastery(level)
+  // 보너스가 아무리 겹쳐도 일반 등급이 절반은 나오게: 고급 이상을 다 합친 확률이 NORMAL_FLOOR 를 넘지 않을 만큼만 넓힌다.
   const p = gradeChances(harvests, grown)
+  const quickCrop = isQuick(crop)
+  const above = p.primordial + p.celestial + p.mythic + p.legend + p.rare + p.top + p.ripe + (quickCrop ? p.dream + p.hero + p.odd : 0)
+  const widen = Math.min(boost * mastery(level), above > 0 ? (1 - NORMAL_FLOOR) / above : Infinity)
+  r /= widen
   const quick = isQuick(crop)
   const slots: [Grade, number][] = [
     [7, p.primordial],
