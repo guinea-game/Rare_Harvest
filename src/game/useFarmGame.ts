@@ -214,7 +214,7 @@ const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]
 const randInt = (lo: number, hi: number) => lo + Math.floor(Math.random() * (hi - lo + 1))
 const NO_UNSEEN: Unseen = { town: false, requests: false, trades: false }
 
-/** 희귀 기운: 일반만 한 번 나올 때마다 희귀 확률 +5%, 최대 20번 (2배). */
+/** 희귀 기운: 희귀 이상이 안 나온 수확마다 희귀 확률 +5%, 최대 20번 (2배). 희귀 이상이 나오면 0. */
 const PITY_STEP = 0.05
 const PITY_MAX = 20
 /** 오늘의 행운 작물 희귀 배율. */
@@ -981,7 +981,7 @@ export function useFarmGame() {
       setTodo((t) => ({ ...t, harvest: t.harvest + 1 }))
       const bestBefore = extras.best?.[crop]
       const newBest = bestBefore !== undefined && gradeRank(grade) > bestBefore
-      setExtras((x) => ({ ...x, pity: { ...x.pity, [crop]: grade === 0 ? Math.min(PITY_MAX, (x.pity?.[crop] ?? 0) + 1) : 0 }, best: bestBefore === undefined || newBest ? { ...x.best, [crop]: gradeRank(grade) } : x.best }))
+      setExtras((x) => ({ ...x, pity: { ...x.pity, [crop]: spotLevel(grade) >= 1 ? 0 : Math.min(PITY_MAX, (x.pity?.[crop] ?? 0) + 1) }, best: bestBefore === undefined || newBest ? { ...x.best, [crop]: gradeRank(grade) } : x.best }))
       if (plot.mystery) later(() => float(idx, `정체는… ${c.name}!`, undefined, true), 200)
       if (newBest && grade !== 0) {
         daily.current.badges.push(`${c.name} 최고 기록`)
@@ -2812,7 +2812,7 @@ export function useFarmGame() {
       setDiamonds((d) => d + 1)
       flash('황금 새가 다이아몬드를 떨어뜨렸어요!', { icon: 'diamond', color: '#4aa8e0' })
     } else {
-      const gold = 30 + level * 4
+      const gold = 20 + level * 2
       earn(gold)
       flash(`황금 새가 금화를 떨어뜨렸어요! +${gold}G`, { color: '#c8901a' })
     }
