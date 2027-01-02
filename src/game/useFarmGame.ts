@@ -497,7 +497,8 @@ export function useFarmGame() {
     const hold = rare ? SPOT_MS[Math.max(level ?? 0, spotLevel(RARES[rare].grade))] : 1600
     // 합성 성공 (instant) 은 터치해야 닫힌다 (dismissShow).
     if (more?.instant && rare) {
-      spotlightUntil.current = Infinity
+      // 끝없이 막지 않는다: 보통 연출 길이만큼만 (그 뒤 희귀가 또 나오면 그 연출도 뜬다).
+      spotlightUntil.current = Date.now() + hold
       return
     }
     if (rare) spotlightUntil.current = Date.now() + hold
