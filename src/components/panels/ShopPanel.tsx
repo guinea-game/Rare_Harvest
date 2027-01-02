@@ -1,8 +1,9 @@
 import { useState, type ReactNode, type Ref } from 'react'
+import { AnimalBody } from '../Islands'
 import { Pressable, StyleSheet, View, type HostInstance } from 'react-native'
 import type { SpriteName } from '../../game/data'
 import { CHICKEN, CHICKEN_MAX, DOGS, DOG_MERGE_NEED, DOG_PERKS, DOG_RANKS, EGG_DAYS, EGG_PRICE, SKINS, dogPerkValue, dogRankOf, dogSprite, skinSprite, type Price } from '../../game/shop'
-import { HAY_PER_WHEAT, HAY_PRICE } from '../../game/ranch'
+import { ANIMALS, ANIMAL_IDS, GOODS, GROW_DAYS, HAY_PER_WHEAT, HAY_PRICE, RANCH_LEVEL } from '../../game/ranch'
 import { BAITS, BAIT_IDS } from '../../game/fishery'
 import { ISLE_TOOLS, isleTierLines, isleToolName, isleToolSprite } from '../../game/tools'
 import type { FarmGame } from '../../game/useFarmGame'
@@ -94,6 +95,34 @@ function Animals({ g }: { g: FarmGame }) {
           )
         })}
       </View>
+      {/* 목장 가축: 목장섬을 열면 여기서도 데려와 빈 우리에 넣는다. */}
+      <T bold style={styles.section}>목장 가축</T>
+      {!g.extras.ranch.open ? (
+        <T style={styles.line}>목장섬 (Lv.{RANCH_LEVEL}) 에 다리를 놓으면 젖소 · 양 · 염소 같은 가축도 여기서 데려올 수 있어요.</T>
+      ) : (
+        <>
+          <View style={styles.grid}>
+            {ANIMAL_IDS.map((id) => {
+              const a = ANIMALS[id]
+              const locked = g.level < a.level
+              const pens = g.extras.ranch.pens
+              const free = pens.findIndex((p) => !p)
+              return (
+                <Card key={id} art={<AnimalBody id={id} baby />} name={`아기 ${a.name}`} lines={[`${GOODS[a.good].name}을(를) 내놓아요`, `우리 ${pens.filter(Boolean).length} / ${pens.length}`]}>
+                  {locked ? (
+                    <T bold style={styles.done}>Lv.{a.level}부터</T>
+                  ) : free < 0 ? (
+                    <T bold style={styles.done}>우리가 가득 찼어요</T>
+                  ) : (
+                    <BuyButton name={`아기 ${a.name}`} price={a.price} g={g} onPress={() => g.buyAnimal(free, id)} />
+                  )}
+                </Card>
+              )
+            })}
+          </View>
+          <T style={styles.line}>데려온 아기는 목장섬 빈 우리에 들어가요. {GROW_DAYS}일 뒤에 다 자라요.</T>
+        </>
+      )}
       <T style={styles.line}>강아지는 저마다 재주가 달라요. 함께 다니는 한 마리만 일하고, 모두 까마귀 한 마리를 쫓아 줘요. 같은 강아지를 한 마리 더 데려와 공방에서 합치면 희귀 · 전설로 올라 재주가 세져요.</T>
     </View>
   )
@@ -222,6 +251,7 @@ export default function ShopPanel({ g, onClose, goldRef }: { g: FarmGame; onClos
 }
 
 const styles = StyleSheet.create({
+  section: { fontSize: 13, color: '#5a4024', marginTop: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
   card: { width: 112, alignItems: 'center', gap: 2, borderWidth: 2, borderColor: '#d6c39a', backgroundColor: '#fff8e6', padding: 8 },
   line: { fontSize: 10, color: colors.muted, textAlign: 'center' },
