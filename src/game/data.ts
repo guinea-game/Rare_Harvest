@@ -648,7 +648,8 @@ export function nextExpansion(opened: number[]) {
 /** 다음에 받을 작물 단계: 아직 없는 작물 중 가장 앞 단계. 다 있으면 null. */
 export const unlockAt = (unlocked: CropId[]) => UNLOCKS.find((u) => !unlocked.includes(u.options[0])) ?? null
 
-const PRICE_MUL: Record<Grade, number> = { 0: 1, 1: 2, 2: 5, 3: 12, 4: 30, 5: 60, 6: 120, 7: 250, 8: 3, 9: 18, 10: 45, 11: 77, 12: 322, 13: 6, 14: 6, 15: 6, 16: 6 }
+/** 등급마다 값 배수. 일반 → 태초로 한 등급마다 약 3~4배 (합성이 해 볼 만하게). 특수 등급은 비슷한 높이의 등급 사이 값. */
+const PRICE_MUL: Record<Grade, number> = { 0: 1, 1: 4, 2: 15, 3: 50, 4: 150, 5: 400, 6: 1000, 7: 2500, 8: 8, 9: 90, 10: 250, 11: 300, 12: 3000, 13: 20, 14: 20, 15: 20, 16: 20 }
 
 export const sellPrice = (crop: ProduceId, grade: Grade) => PRODUCE[crop].price * PRICE_MUL[grade]
 /** 마나 송이 판매가. */
@@ -663,6 +664,16 @@ export function gradeId(crop: ProduceId, grade: Exclude<Grade, 0>): RareId {
   if (isHidden(grade)) return `${crop}_${HIDDEN_TIERS[grade - 11].tier}`
   if (grade >= 5) return `${crop}_${HIGH_TIERS[grade - 5].tier}`
   return grade === 1 ? c.ripe : grade === 2 ? c.top : grade === 3 ? c.rare : c.legend
+}
+
+/** 합성: 같은 등급 3개 → 한 등급 위 1개, 5개 → 2개. 실패하면 3개는 1개, 5개는 2개만 같은 등급으로 돌아온다.
+ * 성공 확률은 합치는 등급이 높을수록 낮고, 가장 낮아도 10%. 일반 · 고급 · 최상급 · 희귀 · 전설 · 신화 · 천계만 (특수 등급은 못 합친다). */
+export const MERGE_CHANCE: Partial<Record<Grade, number>> = { 0: 0.5, 1: 0.4, 2: 0.3, 3: 0.25, 4: 0.2, 5: 0.15, 6: 0.1 }
+/** 합성하면 나오는 등급. 그 작물에 그 등급 그림이 없으면 null. */
+export function mergeNext(crop: ProduceId, grade: Grade): Exclude<Grade, 0> | null {
+  if (MERGE_CHANCE[grade] === undefined) return null
+  const next = (grade + 1) as Exclude<Grade, 0>
+  return gradeId(crop, next) in RARES ? next : null
 }
 
 export const produceName = (crop: ProduceId, grade: Grade) => (grade === 0 ? PRODUCE[crop].name : RARES[gradeId(crop, grade)].name)
