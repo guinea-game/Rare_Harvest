@@ -183,7 +183,8 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
         }
         if (hushed) return
         if (t % 2 === 0 || p > 0.6) sfx('click', 1 + p * 0.5)
-        if (p > 0.3) buzz(() => Haptics.impactAsync(p > 0.75 ? Haptics.ImpactFeedbackStyle.Rigid : Haptics.ImpactFeedbackStyle.Light))
+        // 진동은 막바지에만, 세 틱에 한 번 (매 틱 울리면 손이 저리다).
+        if (p > 0.6 && t % 3 === 0) buzz(() => Haptics.impactAsync(p > 0.85 ? Haptics.ImpactFeedbackStyle.Rigid : Haptics.ImpactFeedbackStyle.Light))
         if (p > 0.5 && t % 3 === 0) jolt((1 + p * 4) * (1 + power * 0.6))
       }, zapAt + t * TICK_MS)
     // 3) 번쩍! → 결과.
@@ -207,7 +208,6 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
         jolt((spotLevel(b.next) >= 1 ? 12 : 8) * (1 + power * 0.5) + Math.min(combo, 6) * 2)
         sfx(spotLevel(b.next) >= 1 || combo >= 3 ? 'jackpot' : 'reward')
         sfx('break', 1.3)
-        if (power > 0.8 || combo >= 3) later(() => buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)), 60)
         later(() => buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)), 110)
         later(() => buzz(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)), 240)
       } else {
@@ -232,7 +232,8 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
       const every = c >= 1 ? 2 : c > 0.6 ? 3 : 5
       if (h.beat % every === 0) {
         sfx('click', 1 + c * 0.8)
-        buzz(() => Haptics.impactAsync(c >= 1 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light))
+        // 진동은 딸깍 두 번에 한 번, 꽤 찼을 때부터.
+        if (c > 0.5 && h.beat % (every * 2) === 0) buzz(() => Haptics.impactAsync(c >= 1 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light))
       }
     }, 50)
   }
