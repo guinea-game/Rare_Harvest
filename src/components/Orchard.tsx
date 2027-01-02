@@ -155,6 +155,15 @@ const HIT_BOTTOM = 58
 const HIT: Record<string, [number, number, number]> = { grow0: [14, 34, 32], grow1: [14, 31, 32], grow2: [13, 25, 33], grow3: [11, 20, 35], grow4: [9, 13, 37], tree: [6, 7, 40], spot: [9, 36, 37] }
 /** 나무 자리 상태에 맞는 누르는 곳. */
 const hitOf = (t: Tree | null) => (!t || t.stump ? HIT.spot : HIT[stageOf(t) in FRUITS ? 'tree' : stageOf(t)])
+/** 드래그 과수원: 나무 · 빈자리마다 누르는 상자 (화면 좌표). 섬 끌기가 이 안에서 시작한 손길은 놓아준다. */
+export const orchardBlocks = (trees: (Tree | null)[], cx: number, cy: number): [number, number, number, number][] =>
+  trees.map((t, i) => {
+    const [x, y] = slotAt(i)
+    const [l, top, r] = hitOf(t)
+    const x0 = cx + x - TREE_W / 2
+    const y0 = cy + y - FOOT
+    return [x0 + l * PX, y0 + top * PX, x0 + r * PX, y0 + HIT_BOTTOM * PX]
+  })
 const hitBox = ([l, t, r]: [number, number, number]) => ({ position: 'absolute', left: l * PX, top: t * PX, width: (r - l) * PX, height: (HIT_BOTTOM - t) * PX }) as const
 
 function TreeSlot({ tree, grass, index, season, floats, onPress }: { tree: Tree | null; /** 아직 일구지 않은 풀밭. */ grass?: boolean; index: number; season: string; floats: Float[]; onPress: () => void }) {

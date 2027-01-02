@@ -7,7 +7,8 @@ cd "$(dirname "$0")"
 work="${1:-../../.expo/pixel-art}"
 mkdir -p "$work"
 node --no-warnings export.ts "$work/vectors.json"
-python pixelize.py "$work/vectors.json" ../../assets/pixel "$work"
+python pixelize.py "$work/vectors.json" ../../assets/pixel "$work"   # 신화 · 천계 · 태초 그림은 high_tiers.py 의 작물별 이야기
+python high_tiers.py ../../src/game/highLore.ts   # 그 이야기의 이름 · 설명 표
 python egg_grades.py ../../assets/pixel   # 자수정 · 밤하늘 가지는 24px 칸에 직접 (pixelize 결과를 덮어쓴다)
 python season_fruit.py ../../assets/pixel   # 계절 과일은 새 기본 과일 그림 위에 다시 얹는다
 python portraits.py ../../assets/pixel

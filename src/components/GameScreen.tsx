@@ -28,7 +28,7 @@ import Dim from './Dim'
 import Farmyard from './Farmyard'
 import { EventChip, EventGuest, GoldenButterfly, MerchantModal } from './Events'
 import { AnimalModal, ButcherModal, NameModal, FISHERY_BRIDGE, Fishery, LostSheep, MINE_BRIDGE, Mine, RANCH_BRIDGE, Ranch } from './Islands'
-import { BridgeModal, Orchard, TreeExpandModal, type OrchardTool } from './Orchard'
+import { BridgeModal, Orchard, TreeExpandModal, orchardBlocks, type OrchardTool } from './Orchard'
 import { Shows, useShake } from './Shows'
 import TitleScreen from './TitleScreen'
 import Weather from './Weather'
@@ -106,7 +106,10 @@ export default function GameScreen() {
   const fishTapAt = useCallback((x: number, y: number) => fishTap(240 + (x - cx) / PX, 135 + (y - cy) / PX), [cx, cy])
   // 드래그 농사가 열려 있으면 농장 밭 위에서 시작한 한 손가락 끌기는 섬을 옮기지 않는다 (밭을 쓸어야 하니까).
   const dragOn = place === 'farm' && g.dragSlots > 0
+  // 과수원도 같다: 나무 · 빈자리에서 시작한 끌기는 나무를 쓸고 지나가는 손길이다.
+  const orchardTrees = g.extras.orchard.trees
   const panBlocks = useMemo<Rect[]>(() => {
+    if (place === 'orchard' && g.dragSlots > 0) return orchardBlocks(orchardTrees, cx, cy)
     if (!dragOn) return []
     const top = cy - FIELD_UP
     const r: Rect[] = [[cx - fieldW / 2, top, cx + fieldW / 2, top + fieldH]]
@@ -116,7 +119,7 @@ export default function GameScreen() {
       r.push([cx - f2w / 2, f2t, cx + f2w / 2, f2t + TILE_H * 4 + GAP * 3])
     }
     return r
-  }, [dragOn, cx, cy, fieldW, fieldH, g.level])
+  }, [dragOn, place, g.dragSlots, orchardTrees, cx, cy, fieldW, fieldH, g.level])
   const pan = usePan({
     w, h, cx, cy, scale, up: place === 'castle' ? CASTLE_UP : 0, down: place === 'farm' && g.level >= FIELD2_LEVEL ? LOWER_D * PX : 0,
     onTap: place === 'fishery' ? fishTapAt : undefined,

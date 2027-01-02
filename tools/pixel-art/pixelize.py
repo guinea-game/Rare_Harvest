@@ -10,6 +10,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+import high_tiers
+
 CHROME = os.environ.get('CHROME', 'C:/Program Files/Google/Chrome/Application/chrome.exe')
 INK_IN = (0x7a, 0x4b, 0x3a)
 INK = (0x4a, 0x2a, 0x2c)
@@ -202,7 +204,11 @@ def ring(g, r0, r1, pick, cy=12):
                     g[y, x] = (*c, 255)
 
 
-def tier(name, crop):
+def tier(name, crop, crop_id=None):
+    # 신화 · 천계 · 태초는 작물마다 다른 이야기 그림 (high_tiers.py). 없는 작물만 아래 기본 원판.
+    own = high_tiers.draw(name, crop_id, crop) if crop_id else None
+    if own is not None:
+        return own
     g = np.zeros((24, 24, 4), np.uint8)
     front = []
     if name == 'mythic':
@@ -262,7 +268,7 @@ def main():
             save(done[name], out / f'{name}.png')
     for c in CROPS:
         for t in ('mythic', 'celestial', 'primordial', 'lucky', 'bond'):
-            done[f'{c}_{t}'] = tier(t, done[f'{c}@18'])
+            done[f'{c}_{t}'] = tier(t, done[f'{c}@18'], c)
             save(done[f'{c}_{t}'], out / f'{c}_{t}.png')
     # 눈으로 확인할 모음 (작업 폴더에만)
     names = [k for k in done if '@' not in k]
