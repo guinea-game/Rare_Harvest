@@ -125,7 +125,13 @@ import { FISH, FISH_SIZE, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, BAITS, HOT_LUC
 import { GROW_DAYS, MEATS, goodCount, growLeft, isGrown, meatOf, meatYield, penName, type MeatId, ANIMALS, GOODS, GOOD_IDS, HAY_PER_WHEAT, HAY_PRICE, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, loveBoost, newPen, nightPen, type AnimalId, type RanchState } from './ranch'
 import { FRUITS, ORCHARD_LEVEL, ORCHARD_PRICE, PICK_COST, PRUNE_AGE, TREE_DAYS, TREE_PRICE, FRUIT_IDS, FRUIT_LEVEL, DIG_COST, needsDig, bearing, canPrune, fruitsAt, treeExpansion, fruitLeft, fruitOrderDays, growTree, isRipe, ripen, type FruitId, type OrchardState, type Tree } from './orchard'
 import { decoSlotsOf,
-  CHICKEN,
+  EGGS,
+  EGG_IDS,
+  HENS,
+  HEN_LUCKY,
+  henSprite,
+  type EggId,
+  type HenId,
   CHICKEN_MAX,
   DECOS,
   DOGS,
@@ -1538,7 +1544,22 @@ export function useFarmGame() {
     const laid = aged.filter((d) => d >= EGG_DAYS).length
     // 코기: 닭이 있으면 가끔 달걀을 하나 더 찾는다.
     const corgiEgg = dogId === 'corgi' && aged.length > 0 && Math.random() < dogV ? 1 : 0
-    if (aged.length) setExtras((x) => ({ ...x, chickens: aged.map((d) => (d >= EGG_DAYS ? 0 : d)), eggs: x.eggs + laid + corgiEgg }))
+    // 품종마다 제 등급 달걀, 가끔 한 등급 위.
+    const bag: Partial<Record<EggId, number>> = {}
+    aged.forEach((d, i) => {
+      if (d < EGG_DAYS) return
+      const h = HENS.find((x) => x.id === (extras.hens?.[i] ?? 'white'))!
+      const g = Math.min(4, h.grade + (Math.random() < HEN_LUCKY ? 1 : 0))
+      const e = EGG_IDS.find((k) => EGGS[k].grade === g)!
+      bag[e] = (bag[e] ?? 0) + 1
+    })
+    const whites = (bag.white ?? 0) + corgiEgg
+    if (aged.length)
+      setExtras((x) => {
+        const eb = { ...x.eggBag }
+        for (const k of EGG_IDS) if (k !== 'white' && bag[k]) eb[k] = (eb[k] ?? 0) + bag[k]!
+        return { ...x, chickens: aged.map((d) => (d >= EGG_DAYS ? 0 : d)), eggs: x.eggs + whites, eggBag: eb }
+      })
     if (laid) addLog({ day: next, who: '닭장', text: `달걀 ${laid}개를 주웠다.`, kind: 'system' })
     // 강아지마다 밤사이 하는 일. dogNews: 아침 알림.
     let dogNews: { text: string; icon: SpriteName } | null = null
@@ -1704,12 +1725,19 @@ export function useFarmGame() {
       return { ...x, decoSlots: slots.map((d, i) => (i === slot ? null : d)), decoStock: { ...x.decoStock, [id]: (x.decoStock[id] ?? 0) + 1 } }
     })
 
-  const buyChicken = () => {
-    if (extras.chickens.length >= CHICKEN_MAX || !pay(CHICKEN)) return
+  /** 닭 데려오기: 품종마다 값 · 레벨이 다르다. 마당에 최대 CHICKEN_MAX 마리. */
+  const buyChicken = (hen: HenId = 'white') => {
+    const h = HENS.find((x) => x.id === hen)!
+    if (extras.chickens.length >= CHICKEN_MAX) return flash(`닭은 ${CHICKEN_MAX}마리까지 키울 수 있어요.`)
+    if (level < h.level) return flash(`${h.name}은 Lv.${h.level}부터 데려올 수 있어요.`)
+    if (!pay(h.price)) return
     sfx('buy')
-    setExtras((x) => ({ ...x, chickens: [...x.chickens, 0] }))
-    addLog({ day, who: '상점', text: '닭 한 마리를 데려왔다.', kind: 'system' })
-    flash('닭이 마당에 왔어요!', { icon: 'chick', color: '#b87a2a' })
+    setExtras((x) => {
+      const hens = x.chickens.map((_, i) => x.hens?.[i] ?? 'white')
+      return { ...x, chickens: [...x.chickens, 0], hens: [...hens, hen] }
+    })
+    addLog({ day, who: '상점', text: `${h.name} 한 마리를 데려왔다.`, kind: 'system' })
+    flash(`${h.name}이 마당에 왔어요!`, { icon: henSprite(hen), color: '#b87a2a' })
   }
 
   const buyDog = (id: DogId) => {
@@ -2974,6 +3002,18 @@ export function useFarmGame() {
     // 성공할 때마다 픽셀 '발견!!' 연출이 바로 크게 터진다 (두 개면 꽂힌 뒤 둘로 갈라진다).
     discover(id, -1, 0, true, b.out)
   }
+  /** 등급 달걀 팔기 (흰 달걀은 sellItem('egg')). */
+  const sellEgg = (e: EggId, qty?: number) => {
+    if (e === 'white') return sellItem('egg', undefined, qty)
+    const have = extras.eggBag?.[e] ?? 0
+    const n = Math.min(qty ?? have, have)
+    if (!n) return
+    const total = merch(n * EGGS[e].price)
+    earn(total)
+    setExtras((x) => ({ ...x, eggBag: { ...x.eggBag, [e]: (x.eggBag?.[e] ?? 0) - n } }))
+    addLog({ day, who: '장터', text: `${EGGS[e].name} ${n}개를 팔아 ${total}G를 벌었다.`, kind: 'system' })
+    flash(`+${total}G`)
+  }
   const sellItem = (crop: ProduceId | 'mana_mushroom' | 'egg', grade?: Grade, qty?: number) => {
     if (crop === 'egg') {
       const n = Math.min(qty ?? extras.eggs, extras.eggs)
@@ -3396,6 +3436,7 @@ export function useFarmGame() {
     sleepHint,
     sell,
     sellItem,
+    sellEgg,
     brew,
     brewDone,
     manaMushrooms,

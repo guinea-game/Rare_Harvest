@@ -15,7 +15,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated'
-import { LOWER_D, LOWER_TOP, estateOf, farmLowerOf, isleLook, themeArt, barnImages, workshopArt, boardImage, bridgeImages, dogStrips, farmerWalks, farmerWalksF, loops, type Scene } from '../assets'
+import { LOWER_D, LOWER_TOP, estateOf, farmLowerOf, isleLook, themeArt, barnImages, workshopArt, chickenStrips, boardImage, bridgeImages, dogStrips, farmerWalks, farmerWalksF, loops, type Scene } from '../assets'
 import { useIsleLook } from './IsleLook'
 import type { SpriteName } from '../game/data'
 import type { DecoId, DogId, SkinId } from '../game/shop'
@@ -293,6 +293,8 @@ const CHICKENS: Beat[] = [
   { strip: loops.chicken, label: '닭', from: -120, to: -40, up: 102, ms: 15000, phase: 0.1 },
   { strip: loops.chicken, label: '닭', from: 60, to: 150, up: 100, ms: 18000, phase: 0.55 },
   { strip: loops.chicken, label: '닭', from: -60, to: 40, up: 104, ms: 21000, phase: 0.8 },
+  { strip: loops.chicken, label: '닭', from: -150, to: -70, up: 98, ms: 17000, phase: 0.3 },
+  { strip: loops.chicken, label: '닭', from: 90, to: 170, up: 104, ms: 19500, phase: 0.65 },
 ]
 const PUPPY: Beat = { strip: loops.dog, label: '강아지', from: -190, to: 190, up: 88, ms: 19000, phase: 0.3 }
 
@@ -439,9 +441,9 @@ const COOPS = CHICKENS.map((c) => ({ x: 240 + (c.from + c.to) / 2 / PX, y: 135 -
 
 
 /** (cx, cy): 밭 한가운데. 배경은 여기에 맞춰 놓이고 남는 가장자리는 잘린다. */
-type Props = { /** 우체통: 왕실 편지가 있는지, 안 읽은 편지 수. */ letterRoyal?: boolean; letterCount?: number; rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 광장으로 가는 오른쪽 다리가 보이는지. */ plaza: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 집을 눌렀을 때 (훈장 진열장). */ onHouse?: () => void; /** 왕궁 작위 단계: 오를수록 집이 큰 집 · 저택 · 대저택으로 바뀐다 (배경 그림 자체가 바뀜). */ rank?: number; /** 우체통을 눌렀을 때 (편지함 창). */ onLetter?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void; /** 농장 테마 (집 · 마당 · 창고 · 게시판 그림). */ theme?: string; /** 밭 크기 (화면 px): 밭 한가운데 위로 up 만큼 올라간 데서 w × h. 사람 · 동물이 밭 위를 걷지 않게. */ field?: { w: number; h: number; up: number }; /** 섬 아래쪽 땅 (두 번째 밭, Lv.40) 을 보일지. */ lower?: boolean; /** 연금술 공방을 눌렀을 때. */ onWorkshop?: () => void }
+type Props = { /** 우체통: 왕실 편지가 있는지, 안 읽은 편지 수. */ letterRoyal?: boolean; letterCount?: number; rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 닭마다 품종 (없으면 흰 닭). */ hens?: string[]; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 광장으로 가는 오른쪽 다리가 보이는지. */ plaza: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 집을 눌렀을 때 (훈장 진열장). */ onHouse?: () => void; /** 왕궁 작위 단계: 오를수록 집이 큰 집 · 저택 · 대저택으로 바뀐다 (배경 그림 자체가 바뀜). */ rank?: number; /** 우체통을 눌렀을 때 (편지함 창). */ onLetter?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void; /** 농장 테마 (집 · 마당 · 창고 · 게시판 그림). */ theme?: string; /** 밭 크기 (화면 px): 밭 한가운데 위로 up 만큼 올라간 데서 w × h. 사람 · 동물이 밭 위를 걷지 않게. */ field?: { w: number; h: number; up: number }; /** 섬 아래쪽 땅 (두 번째 밭, Lv.40) 을 보일지. */ lower?: boolean; /** 연금술 공방을 눌렀을 때. */ onWorkshop?: () => void }
 
-function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, letterRoyal = false, letterCount = 0, onLetter, theme, field, lower = false, onWorkshop }: Props) {
+function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, hens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, letterRoyal = false, letterCount = 0, onLetter, theme, field, lower = false, onWorkshop }: Props) {
   const tier = estateOf(rank)
   const fw = field?.w ?? 0
   const fh = field?.h ?? 0
@@ -501,7 +503,7 @@ function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge,
       <Board crops={boardCrops} source={art.board} style={[board, boardDown && { transform: [{ translateY: 2 }] }]} />
       {decoSlots.map((id, i) => id && (i < DECO_TARGETS.length || lower) && decoAt[i] && <Sprite key={i} name={id} style={{ position: 'absolute', left: snap(cx + (decoAt[i][0] - 240) * PX) - 24, top: snap(cy + (decoAt[i][1] - 135) * PX) - 48, zIndex: Math.round(decoAt[i][1]) }} />)}
       {CHICKENS.slice(0, chickens).map((c, i) => (
-        <Roamer key={c.phase} strip={c.strip} label={c.label} cx={cx} cy={cy} map={walk} near={COOPS[i]} speed={18} />
+        <Roamer key={c.phase} strip={{ ...c.strip, source: chickenStrips[hens?.[i] ?? 'white'] ?? c.strip.source }} label={c.label} cx={cx} cy={cy} map={walk} near={COOPS[i]} speed={18} />
       ))}
       <Walker cx={cx} cy={cy} skin={skin} map={walk} />
       <WorldHost />

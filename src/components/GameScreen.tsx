@@ -502,7 +502,7 @@ export default function GameScreen() {
       <View style={styles.root}>
         <View style={{ width: w, height: h, transform: [{ scale }] }}>
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
-            <Farmyard lower={field2} field={{ w: fieldW, h: fieldH, up: FIELD_UP }} theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} onReady={() => setSceneReady(true)} />
+            <Farmyard lower={field2} field={{ w: fieldW, h: fieldH, up: FIELD_UP }} theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} hens={g.extras.hens} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} onReady={() => setSceneReady(true)} />
             {signs}
             <Weather rain={g.rain} special={g.weather} season={g.season} w={w} h={h} cx={cx} cy={cy} island="farm" />
           </View>
@@ -583,7 +583,7 @@ export default function GameScreen() {
         ) : (
         <>
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <Farmyard lower={field2} field={{ w: fieldW, h: fieldH, up: FIELD_UP }} theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onWorkshop={() => setAlchemyOpen(true)} onHouse={() => setHomeOpen(true)} onLetter={() => setLetterOpen(true)} letterRoyal={Boolean(castle.letter)} letterCount={g.extras.mail.filter((m) => !m.read).length + (castle.letter ? 1 : 0)} />
+          <Farmyard lower={field2} field={{ w: fieldW, h: fieldH, up: FIELD_UP }} theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} hens={g.extras.hens} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onWorkshop={() => setAlchemyOpen(true)} onHouse={() => setHomeOpen(true)} onLetter={() => setLetterOpen(true)} letterRoyal={Boolean(castle.letter)} letterCount={g.extras.mail.filter((m) => !m.read).length + (castle.letter ? 1 : 0)} />
         </View>
 
         {/* 밭 */}

@@ -23,7 +23,7 @@ import { FRUITS, TREE_START, emptyOrchard, type OrchardState } from './orchard'
 import { emptyMeat, emptyRanch, type MeatId, type RanchState } from './ranch'
 import type { Special } from './weather'
 import type { MedalId } from './medal'
-import { ALL_GRADES, CROPS, PRODUCE, gradeId, isHidden, isQuick, isSeasonal, type CropId, type Grade, type ProduceId, type RareId } from './data'
+import { ALL_GRADES, CROPS, PRODUCE, gradeId, isHidden, isQuick, isSeasonal, type CropId, type Grade, type ProduceId, type RareId, type SpriteName } from './data'
 
 /* ---------- 종자 상점 ---------- */
 
@@ -87,7 +87,30 @@ export const decoSlotsOf = (slots: readonly (DecoId | null)[]): (DecoId | null)[
 /* ---------- 동물 ---------- */
 
 export const CHICKEN: Price = { gold: 300 }
-export const CHICKEN_MAX = 3
+export const CHICKEN_MAX = 5
+/** 닭 품종 (등급): 품종마다 낳는 달걀 등급이 다르고, 가끔 (HEN_LUCKY) 한 등급 위 달걀을 낳는다. 그림은 tools/pixel-art/hens.py. */
+export type HenId = 'white' | 'brown' | 'gold' | 'rainbow' | 'phoenix'
+export type EggId = HenId
+export const HENS: { id: HenId; name: string; grade: 0 | 1 | 2 | 3 | 4; price: Price; level: number }[] = [
+  { id: 'white', name: '흰 닭', grade: 0, price: CHICKEN, level: 1 },
+  { id: 'brown', name: '갈색 토종닭', grade: 1, price: { gold: 1200 }, level: 10 },
+  { id: 'gold', name: '금빛 닭', grade: 2, price: { gold: 5000 }, level: 25 },
+  { id: 'rainbow', name: '무지개 닭', grade: 3, price: { diamonds: 30 }, level: 40 },
+  { id: 'phoenix', name: '불사조 닭', grade: 4, price: { diamonds: 80 }, level: 60 },
+]
+/** 달걀 등급: 흰 달걀은 예전 그대로 extras.eggs, 나머지는 extras.eggBag. 값은 작물 등급 배수 (1 · 4 · 15 · 50 · 150) 를 따른다. */
+export const EGGS: Record<EggId, { name: string; grade: 0 | 1 | 2 | 3 | 4; price: number }> = {
+  white: { name: '달걀', grade: 0, price: 10 },
+  brown: { name: '갈색 달걀', grade: 1, price: 40 },
+  gold: { name: '황금 달걀', grade: 2, price: 150 },
+  rainbow: { name: '무지개 달걀', grade: 3, price: 500 },
+  phoenix: { name: '불사조 알', grade: 4, price: 1500 },
+}
+export const EGG_IDS = Object.keys(EGGS) as EggId[]
+/** 한 등급 위 달걀을 낳을 확률. */
+export const HEN_LUCKY = 0.1
+export const henSprite = (h: HenId) => (h === 'white' ? 'chick' : `chick_${h}`) as SpriteName
+export const eggSprite = (e: EggId) => (e === 'white' ? 'egg' : `egg_${e}`) as SpriteName
 /** 닭 한 마리가 달걀 하나를 낳는 데 걸리는 날. */
 export const EGG_DAYS = 2
 export const EGG_PRICE = 10
@@ -188,6 +211,10 @@ export type Extras = {
   skins: SkinId[]
   skin: SkinId
   eggs: number
+  /** 닭마다 품종 (extras.chickens 와 같은 차례, 없으면 흰 닭). */
+  hens?: HenId[]
+  /** 흰 달걀이 아닌 등급 달걀 개수. */
+  eggBag?: Partial<Record<EggId, number>>
   orchard: OrchardState
   fishery: FisheryState
   mine: MineState

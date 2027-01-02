@@ -1932,6 +1932,8 @@ export type SpriteName =
   | `bait_${'worm' | 'shiny' | 'magic'}`
   | `animal_${'cow' | 'sheep' | 'goat' | 'unicorn' | 'griffin'}`
   | 'chick'
+  | `chick_${'brown' | 'gold' | 'rainbow' | 'phoenix'}`
+  | `egg_${'brown' | 'gold' | 'rainbow' | 'phoenix'}`
   | 'puppy'
   | `puppy_${Exclude<DogId, 'mutt'>}`
   | `skin_${SkinId}`

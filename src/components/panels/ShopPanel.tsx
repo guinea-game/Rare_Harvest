@@ -1,8 +1,8 @@
 import { useState, type ReactNode, type Ref } from 'react'
 import { AnimalBody } from '../Islands'
 import { Pressable, StyleSheet, View, type HostInstance } from 'react-native'
-import type { SpriteName } from '../../game/data'
-import { CHICKEN, CHICKEN_MAX, DOGS, DOG_MERGE_NEED, DOG_PERKS, DOG_RANKS, EGG_DAYS, EGG_PRICE, SKINS, dogPerkValue, dogRankOf, dogSprite, skinSprite, type Price } from '../../game/shop'
+import { GRADES, type SpriteName } from '../../game/data'
+import { CHICKEN_MAX, DOGS, EGGS, HENS, henSprite, DOG_MERGE_NEED, DOG_PERKS, DOG_RANKS, EGG_DAYS, SKINS, dogPerkValue, dogRankOf, dogSprite, skinSprite, type Price } from '../../game/shop'
 import { ANIMALS, ANIMAL_IDS, GOODS, GROW_DAYS, HAY_PER_WHEAT, HAY_PRICE, RANCH_LEVEL } from '../../game/ranch'
 import { BAITS, BAIT_IDS } from '../../game/fishery'
 import { ISLE_TOOLS, isleTierLines, isleToolName, isleToolSprite } from '../../game/tools'
@@ -17,9 +17,11 @@ import { ThemePreview, ThemeShot, themeShots } from '../ThemePreview'
 import { AdButton } from '../AdButton'
 import { THEMES, THEME_IDS, THEME_PRICE, type ThemeId } from '../../game/theme'
 
-type ShopTab = 'animals' | 'skins' | 'themes' | 'islands'
+type ShopTab = 'hens' | 'dogs' | 'stock' | 'skins' | 'themes' | 'islands'
 const SHOP_TABS: { id: ShopTab; label: string }[] = [
-  { id: 'animals', label: '동물' },
+  { id: 'hens', label: '닭' },
+  { id: 'dogs', label: '강아지' },
+  { id: 'stock', label: '가축' },
   { id: 'skins', label: '옷' },
   { id: 'themes', label: '테마' },
   { id: 'islands', label: '섬 물건' },
@@ -61,14 +63,35 @@ export function Card({ art, name, lines, wide, children }: { art: ReactNode; nam
 
 const art = (name: SpriteName) => <Sprite name={name} />
 
-function Animals({ g }: { g: FarmGame }) {
-  const { chickens, dogs, dogNow } = g.extras
+/** 닭: 품종 (등급) 마다 낳는 달걀 등급이 다르다. */
+function Hens({ g }: { g: FarmGame }) {
+  const n = g.extras.chickens.length
+  const mine = g.extras.chickens.map((_, i) => g.extras.hens?.[i] ?? 'white')
   return (
     <View style={{ gap: 10 }}>
+      <T style={styles.line}>마당의 닭 {n} / {CHICKEN_MAX}마리 · {EGG_DAYS}일에 한 번 제 등급 달걀을 낳고, 가끔 한 등급 위 달걀도 낳아요.</T>
       <View style={styles.grid}>
-        <Card art={art('chick')} name="닭" lines={[`${EGG_DAYS}일에 한 번 달걀 (${EGG_PRICE}G)`, `${chickens.length} / ${CHICKEN_MAX}마리`]}>
-          {chickens.length < CHICKEN_MAX ? <BuyButton name="닭" price={CHICKEN} g={g} onPress={g.buyChicken} /> : <T bold style={styles.done}>모두 데려왔어요</T>}
-        </Card>
+        {HENS.map((h) => {
+          const egg = EGGS[h.id]
+          const locked = g.level < h.level
+          const have = mine.filter((x) => x === h.id).length
+          return (
+            <Card key={h.id} art={art(henSprite(h.id))} name={h.name} lines={[`${egg.name} (${egg.price}G)`, have ? `${have}마리 있어요` : GRADES[h.grade].label]}>
+              {locked ? <T bold style={styles.done}>Lv.{h.level}부터</T> : n >= CHICKEN_MAX ? <T bold style={styles.done}>마당이 가득 찼어요</T> : <BuyButton name={h.name} price={h.price} g={g} onPress={() => g.buyChicken(h.id)} />}
+            </Card>
+          )
+        })}
+      </View>
+    </View>
+  )
+}
+
+function Animals({ g, part }: { g: FarmGame; part: 'dogs' | 'stock' }) {
+  const { dogs, dogNow } = g.extras
+  return (
+    <View style={{ gap: 10 }}>
+      {part === 'dogs' && (<>
+      <View style={styles.grid}>
         {DOGS.map((d) => {
           const owned = dogs.includes(d.id)
           const r = dogRankOf(g.extras, d.id)
@@ -95,8 +118,10 @@ function Animals({ g }: { g: FarmGame }) {
           )
         })}
       </View>
+      <T style={styles.line}>강아지는 저마다 재주가 달라요. 함께 다니는 한 마리만 일하고, 모두 까마귀 한 마리를 쫓아 줘요. 같은 강아지를 한 마리 더 데려와 공방에서 합치면 희귀 · 전설로 올라 재주가 세져요.</T>
+      </>)}
       {/* 목장 가축: 목장섬을 열면 여기서도 데려와 빈 우리에 넣는다. */}
-      <T bold style={styles.section}>목장 가축</T>
+      {part === 'stock' && (<>
       {!g.extras.ranch.open ? (
         <T style={styles.line}>목장섬 (Lv.{RANCH_LEVEL}) 에 다리를 놓으면 젖소 · 양 · 염소 같은 가축도 여기서 데려올 수 있어요.</T>
       ) : (
@@ -123,7 +148,7 @@ function Animals({ g }: { g: FarmGame }) {
           <T style={styles.line}>데려온 아기는 목장섬 빈 우리에 들어가요. {GROW_DAYS}일 뒤에 다 자라요.</T>
         </>
       )}
-      <T style={styles.line}>강아지는 저마다 재주가 달라요. 함께 다니는 한 마리만 일하고, 모두 까마귀 한 마리를 쫓아 줘요. 같은 강아지를 한 마리 더 데려와 공방에서 합치면 희귀 · 전설로 올라 재주가 세져요.</T>
+      </>)}
     </View>
   )
 }
@@ -232,7 +257,7 @@ function Themes({ g }: { g: FarmGame }) {
 }
 
 export default function ShopPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; goldRef: Ref<HostInstance> }) {
-  const [tab, setTab] = useState<ShopTab>('animals')
+  const [tab, setTab] = useState<ShopTab>('hens')
   return (
     <Panel
       title="상점"
@@ -245,7 +270,7 @@ export default function ShopPanel({ g, onClose, goldRef }: { g: FarmGame; onClos
       }
       header={<PanelTabs tabs={SHOP_TABS} tab={tab} onChange={setTab} />}
     >
-      {tab === 'animals' ? <Animals g={g} /> : tab === 'skins' ? <Skins g={g} /> : tab === 'themes' ? <Themes g={g} /> : <IslandGoods g={g} />}
+      {tab === 'hens' ? <Hens g={g} /> : tab === 'dogs' ? <Animals g={g} part="dogs" /> : tab === 'stock' ? <Animals g={g} part="stock" /> : tab === 'skins' ? <Skins g={g} /> : tab === 'themes' ? <Themes g={g} /> : <IslandGoods g={g} />}
     </Panel>
   )
 }

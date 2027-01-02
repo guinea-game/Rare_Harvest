@@ -13,7 +13,7 @@ import { SPECIALS, WEATHER_INFO } from '../../game/weather'
 import { MINE_LEVEL, ORES, ORE_IDS } from '../../game/mine'
 import { ARTISANS, ARTISAN_IDS, MILL_LEVEL } from '../../game/mill'
 import { freshLeft, recipeOf, wholesale } from '../../game/companions'
-import { BOOK_STAGES, EGG_PRICE, bookRow, claimable, cropTitle, seasonOf, skinSprite } from '../../game/shop'
+import { BOOK_STAGES, EGG_PRICE, EGGS, EGG_IDS, eggSprite, bookRow, claimable, cropTitle, seasonOf, skinSprite } from '../../game/shop'
 import { DEV_GOLD, DEV_LEVEL, type FarmGame } from '../../game/useFarmGame'
 import { FRUIT_IDS, FRUIT_LEVEL, ORCHARD_LEVEL } from '../../game/orchard'
 import { FISH, FISH_IDS, FISHERY_LEVEL, type FishId } from '../../game/fishery'
@@ -453,6 +453,10 @@ function BagPanel({ g, place, onClose, goldRef }: { g: FarmGame; /** 지금 있�
     byTab.farm.push({ key: 'mana', label: '마나 송이', sprite: 'mana_mushroom', cards: [{ key: 'mana', sprite: 'mana_mushroom', name: '마나 송이', grade: 3, count: g.manaMushrooms, price: MANA_PRICE, sell: (qty) => g.sellItem('mana_mushroom', undefined, qty) }] })
   if (g.extras.eggs > 0)
     extra.push({ key: 'egg', sprite: 'egg', name: '달걀', count: g.extras.eggs, price: EGG_PRICE, sell: (qty) => g.sellItem('egg', undefined, qty) })
+  for (const e of EGG_IDS) {
+    const n = g.extras.eggBag?.[e] ?? 0
+    if (e !== 'white' && n > 0) extra.push({ key: `egg_${e}`, sprite: eggSprite(e), name: EGGS[e].name, grade: EGGS[e].grade, count: n, price: EGGS[e].price, sell: (qty) => g.sellEgg(e, qty) })
+  }
   for (const id of ORE_IDS)
     if (g.extras.mine.ores[id] > 0) extra.push({ key: `ore_${id}`, sprite: `ore_${id}`, name: ORES[id].name, count: g.extras.mine.ores[id], price: ORES[id].price, sell: (qty) => g.sellOre(id, qty) })
   for (const id of MEAT_IDS)

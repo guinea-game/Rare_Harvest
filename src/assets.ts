@@ -206,6 +206,14 @@ export const sprites: Record<SpriteName, number> = {
   shop: require('../assets/pixel/shop.png'),
   egg: require('../assets/pixel/egg.png'),
   chick: require('../assets/pixel/chick.png'),
+  chick_brown: require('../assets/pixel/chick_brown.png'),
+  egg_brown: require('../assets/pixel/egg_brown.png'),
+  chick_gold: require('../assets/pixel/chick_gold.png'),
+  egg_gold: require('../assets/pixel/egg_gold.png'),
+  chick_rainbow: require('../assets/pixel/chick_rainbow.png'),
+  egg_rainbow: require('../assets/pixel/egg_rainbow.png'),
+  chick_phoenix: require('../assets/pixel/chick_phoenix.png'),
+  egg_phoenix: require('../assets/pixel/egg_phoenix.png'),
   puppy: require('../assets/pixel/puppy.png'),
   npc_innkeeper: require('../assets/pixel/npc_innkeeper.png'),
   npc_mage: require('../assets/pixel/npc_mage.png'),
@@ -1276,6 +1284,8 @@ export const snowmanImage = require('../assets/pixel/snowman.png')
 /** 우물 옆 소문 게시판 (32×26px). */
 export const boardImage = require('../assets/pixel/board.png')
 /** 농장섬 연금술 공방 (tools/pixel-art/alchemy.py). */
+/** 닭 품종마다 걷기 띠 (tools/pixel-art/hens.py). */
+export const chickenStrips: Record<string, number> = { white: require('../assets/pixel/chicken.png'), brown: require('../assets/pixel/chicken_brown.png'), gold: require('../assets/pixel/chicken_gold.png'), rainbow: require('../assets/pixel/chicken_rainbow.png'), phoenix: require('../assets/pixel/chicken_phoenix.png') }
 /** 공방 주인 얼굴 (tools/pixel-art/faces.py): 44×44 도트 한 장. */
 export const tinkerFaces = require('../assets/pixel/tinker.png')
 /** 공방 유리관 · 번개 (tools/pixel-art/tubes.py). 번개는 4장 가로 띠. */
