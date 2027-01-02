@@ -305,7 +305,7 @@ export function BonusBanner({ g }: { g: FarmGame }) {
   const b = g.bonusAsk
   // 레벨 업 · 축제 상품 · 낙찰: 그 순간 한 번 더.
   const moment: [AdPlace, string] | null = g.levelAsk ? ['level', `Lv.${g.levelAsk} 레벨 업! 선물 ${g.levelAsk * 50}G`] : g.festAsk ? ['fest', `축제 상품 ${g.festAsk}G 를 한 번 더`] : g.auctionAsk ? ['auction', `낙찰 축하! 웃돈 ${g.auctionAsk}G`] : null
-  if (!b && !g.wishMiss && moment)
+  if (!b && moment)
     return (
       <View style={styles.banner} pointerEvents="box-none">
         <View style={{ flex: 1, gap: 2 }}>
@@ -313,18 +313,6 @@ export function BonusBanner({ g }: { g: FarmGame }) {
           <AdButton g={g} place={moment[0]} />
         </View>
         <Pressable onPress={g.dismissMoment} accessibilityRole="button" accessibilityLabel="닫기" hitSlop={8} style={styles.close}>
-          <T bold style={{ fontSize: 14, color: '#5a4024' }}>✕</T>
-        </Pressable>
-      </View>
-    )
-  if (!b && g.wishMiss)
-    return (
-      <View style={styles.banner} pointerEvents="box-none">
-        <View style={{ flex: 1, gap: 2 }}>
-          <T bold style={{ fontSize: 12, color: '#3a8ac8' }}>퐁당… 이번 소원은 꽝이에요.</T>
-          <AdButton g={g} place="rewish" />
-        </View>
-        <Pressable onPress={g.dismissWishMiss} accessibilityRole="button" accessibilityLabel="닫기" hitSlop={8} style={styles.close}>
           <T bold style={{ fontSize: 14, color: '#5a4024' }}>✕</T>
         </Pressable>
       </View>

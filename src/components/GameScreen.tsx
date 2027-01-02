@@ -236,12 +236,6 @@ export default function GameScreen() {
     const t = setTimeout(dismissMoment, 15000)
     return () => clearTimeout(t)
   }, [momentOn]) // eslint-disable-line react-hooks/exhaustive-deps
-  const dismissWish = g.dismissWishMiss
-  useEffect(() => {
-    if (!g.wishMiss) return
-    const t = setTimeout(dismissWish, 12000)
-    return () => clearTimeout(t)
-  }, [g.wishMiss]) // eslint-disable-line react-hooks/exhaustive-deps
   // 보상형 광고 SDK 는 처음 한 번 미리 켜 둔다 (광고를 미리 불러 놓는다).
   useEffect(() => {
     initAds()

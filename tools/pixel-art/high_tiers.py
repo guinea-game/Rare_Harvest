@@ -354,25 +354,285 @@ lore('persimmon', 'primordial', '첫 노을 감', '세상 첫 저녁, 하늘을 
 lore('lemon', 'primordial', '첫 빛 레몬', '"빛이 있으라" 했을 때 어둠을 뚫고 나온 첫 빛줄기. 그래서 레몬은 그렇게 노랗다.', 'rays', ['#1a1a2a', '#fff4a0', '#ffe14a', 8],
      back=[])
 
-TIER_DY = {'mythic': 3, 'celestial': 5, 'primordial': 3}
+import colorsys
+
+FACE = {(0x3a, 0x1e, 0x26), (0xf7, 0x8f, 0xa4)}
+C_W = {'w': '#ffffff', 'b': '#b8d4f0'}
+
+# ---------- 작물 몸을 컨셉에 맞게 다시 칠하기 ----------
+# body: 그림자 · 바탕 · 밝음 · 빛 4단계. pat: (무늬, 색…). leaf: 잎 3단계 (None 이면 잎도 body 로).
+# ink: 테두리. glow: 둘레 빛. acc: 붙이는 장식 [(도장, 'top' | 'tr' | 'bl' | 'sides', 색)].
+SK = {}
+
+
+def sk(crop, tier, body, pat, leaf, ink, glow, acc=()):
+    SK[(crop, tier)] = dict(body=body, pat=pat, leaf=leaf, ink=ink, glow=glow, acc=acc)
+
+
+F = lambda f, o, y: {'f': f, 'o': o, 'y': y}
+SUN = {'y': '#ffe14a', 'o': '#ff9a2a'}
+
+# 신화
+sk('potato', 'mythic', ['#4a3a22', '#6a5a32', '#8a7a4a', '#b0a070'], ('runes', '#9ef07a'), ['#2a6a2a', '#3a9a3a', '#6ad05a'], '#2a2010', '#9ef07a', [('leaf', 'tr', {'g': '#6ad05a'})])
+sk('wheat', 'mythic', ['#a8741a', '#e0a82a', '#ffd24a', '#fff0a0'], ('band', '#ffffff'), None, '#6a3a10', '#ffe48a', [('crown', 'top', {'y': '#9ad04a', 'r': '#ffd23a'})])
+sk('turnip', 'mythic', ['#3a8aa8', '#6ac8d8', '#b0f0f0', '#ffffff'], ('scales', '#2a6a98'), ['#c83a5a', '#ff6a7a', '#ffb0b8'], '#1a3a5a', '#8af0ff', [('pearl', 'bl', {'p': '#ffd6ec'}), ('bubble', 'tr', None)])
+sk('carrot', 'mythic', ['#3a4a6a', '#5a6a9a', '#8a9ac8', '#d0d8ff'], ('veins', '#ffe14a'), ['#2a4a8a', '#3a6ad0', '#8ab0ff'], '#1a2038', '#ffe14a', [('bolt', 'tr', {'y': '#ffe14a'}), ('hammer', 'bl', {'s': '#8a5a3a'})])
+sk('pumpkin', 'mythic', ['#1a5a3a', '#2a9a5a', '#5ad08a', '#c8ffd8'], ('stripes_v', '#1a4a2a'), ['#2a2a2a', '#4a3a4a', '#6a5a6a'], '#0a2a18', '#5aff8a', [('flame', 'tr', F('#5aff8a', '#2ad06a', '#d8ffd0'))])
+sk('strawberry', 'mythic', ['#c2405a', '#f07a90', '#ffb0c0', '#fff0f4'], ('dots', '#ffffff'), ['#c89a3a', '#e8c04a', '#fff0a0'], '#6a1a30', '#ffc0d0', [('feather', 'tr', {'r': '#ffffff', 'y': '#e0e0f0', 'g': '#c0c0d8'})])
+sk('corn', 'mythic', ['#1a7a70', '#2aa89a', '#6ae0c8', '#d0fff0'], ('check', '#ffd23a'), ['#c2402a', '#ff7a3a', '#ffd23a'], '#0a3a34', '#3ad0a8', [('feather', 'tr', {'r': '#ff5a3a', 'y': '#ffd23a', 'g': '#3ad07a'})])
+sk('tomato', 'mythic', ['#c2701a', '#f0a82a', '#ffd84a', '#fff4b0'], ('band', '#2a5ad8'), ['#2a5ad8', '#3a8ad8', '#8ac8ff'], '#6a3a10', '#ffe14a', [('eye', 'tr', {'b': '#2a5ad8'})])
+sk('eggplant', 'mythic', ['#2a2a6a', '#4a4aa0', '#8a8ad8', '#e0e0ff'], ('stars', '#fff4c0'), ['#c8c8e0', '#e0e0f0', '#ffffff'], '#14143a', '#c9d0ff', [('crescent', 'tr', {'y': '#ffe8a0'})])
+sk('sweetpotato', 'mythic', ['#a82a1a', '#e0502a', '#ff8a3a', '#ffd070'], ('rings', '#ffd23a'), ['#1a1a1a', '#3a2a2a', '#5a4a4a'], '#4a1008', '#ffa03a', [('sun', 'tr', SUN), ('magpie', 'bl', {'w': '#3a2a2a'})])
+sk('watermelon', 'mythic', ['#8a4aa8', '#c87ad0', '#f0b0e8', '#fff0ff'], ('stripes_v', '#ffd23a'), ['#2a8a5a', '#3ac07a', '#8af0b0'], '#3a1a4a', '#ff8ac0', [('lotus', 'bl', {'p': '#ff8ac0'})])
+sk('grape', 'mythic', ['#4a1030', '#8a2050', '#c04a7a', '#f0a0c0'], ('dots', '#ffd23a'), ['#3a7a2a', '#5aa03a', '#9ad04a'], '#2a0818', '#c04a7a', [('crown', 'top', {'y': '#9ad04a', 'r': '#6a3a8a'})])
+sk('melon', 'mythic', ['#1a2a7a', '#2a4ab0', '#5a7ae0', '#a8c0ff'], ('net', '#ffd23a'), ['#c89a3a', '#e8c04a', '#fff0a0'], '#0a1440', '#ffd23a', [('star8', 'tr', {'y': '#ffd23a'})])
+sk('ginseng', 'mythic', ['#8aa890', '#c8dcc8', '#eef8ee', '#ffffff'], ('marble', '#a8c8b0'), ['#c2402a', '#ff5a3a', '#ff9a7a'], '#3a4a3a', '#e8fff0', [('tiger', 'bl', {'o': '#ff9a2a'}), ('star4', 'tr', None)])
+sk('chili', 'mythic', ['#2a1a1a', '#4a2a2a', '#6a3a3a', '#8a4a4a'], ('cracks', '#ff7a1a'), ['#ff5a1a', '#ffa02a', '#ffe14a'], '#1a0808', '#ff7a2a', [('flame', 'tr', F('#ff5a1a', '#ffa02a', '#ffe14a'))])
+sk('pineapple', 'mythic', ['#a8701a', '#e0a82a', '#ffd84a', '#fff4b0'], ('check', '#ff9a2a'), ['#ff9a2a', '#ffd23a', '#fff4b0'], '#5a3008', '#ffe14a', [('sun', 'tr', SUN)])
+sk('dragonfruit', 'mythic', ['#1a5a8a', '#2a8ac8', '#6ac0f0', '#d0f0ff'], ('scales', '#1a4a7a'), ['#1a8a6a', '#2ac09a', '#8af0d0'], '#0a2a44', '#8af0ff', [('pearl', 'bl', {'p': '#8af0ff'})])
+sk('saffron', 'mythic', ['#1a5a7a', '#2a9ab0', '#6ad0d8', '#e0fff8'], ('dots', '#ff5a8a'), ['#8a3ad8', '#b06af0', '#e0c0ff'], '#0a2a3a', '#3ac0d0', [('feather', 'tr', {'r': '#ff5a8a', 'y': '#ffd23a', 'g': '#3ac0d0'})])
+sk('cherry', 'mythic', ['#c2506a', '#f08aa0', '#ffc0d0', '#fff4f8'], ('dots', '#ffffff'), ['#c8507a', '#ff8ab0', '#ffd0e0'], '#6a2038', '#ffb8cc', [('petal', 'tr', {'p': '#ff9ab8'}), ('petal', 'bl', {'p': '#ff9ab8'})])
+sk('peach', 'mythic', ['#d85a7a', '#ff9ab0', '#ffd0b0', '#fff4e0'], ('stripes_d', '#ffe8a0'), ['#3a8a3a', '#5ac05a', '#a8f08a'], '#6a2030', '#ffd0e0', [('star4', 'tr', None)])
+sk('apple', 'mythic', ['#a8701a', '#e0b02a', '#ffe04a', '#fffbd0'], ('none',), ['#3a8a2a', '#5ac04a', '#a8f08a'], '#5a3008', '#ffe14a', [('star8', 'tr', {'y': '#ffffff'})])
+sk('mandarin', 'mythic', ['#c2501a', '#f08a2a', '#ffb84a', '#ffe8a0'], ('dots', '#4a4a4a'), ['#2a5a2a', '#3a8a3a', '#7ac05a'], '#4a1a08', '#9ad0f0', [('hareubang', 'bl', {'s': '#8a8a8a'})])
+sk('apricot', 'mythic', ['#a87a2a', '#e0b04a', '#f0d880', '#fffbe0'], ('dots', '#6ac0a8'), ['#2a7a5a', '#3ab08a', '#8af0c0'], '#4a3010', '#8af0c0', [('drop', 'tr', {'b': '#6ac0a8'})])
+sk('plum', 'mythic', ['#5a2a7a', '#8a4ab0', '#c08ae0', '#f0d8ff'], ('dots', '#ff8ac0'), ['#ff6aa8', '#ff9ac8', '#ffd0e8'], '#2a1040', '#e8d8f8', [('petal', 'tr', {'p': '#ff8ac0'}), ('petal', 'bl', {'p': '#ff8ac0'})])
+sk('pear', 'mythic', ['#6a8a7a', '#a0c0b0', '#d0e8dc', '#ffffff'], ('marble', '#8ab0c8'), ['#3a6a5a', '#5a9a80', '#a0d0c0'], '#2a3a34', '#c8d8e0', [('sword', 'tr', None)])
+sk('persimmon', 'mythic', ['#8a3a1a', '#c2602a', '#e89a5a', '#fff4e0'], ('dots', '#ffffff'), ['#3a2a1a', '#5a4a2a', '#8a7a4a'], '#3a1808', '#ffb06a', [('tiger', 'tr', {'o': '#ff8a1a'})])
+sk('lemon', 'mythic', ['#c2901a', '#f0c82a', '#fff06a', '#fffbd0'], ('dots', '#ffffff'), ['#2a7a3a', '#3ab05a', '#8af090'], '#5a4008', '#fff4a0', [('star4', 'tr', None)])
+# 천계
+sk('potato', 'celestial', ['#c8b880', '#f0e4b0', '#fffbe0', '#ffffff'], ('dots', '#e0d098'), ['#ffb8cc', '#ffd8e4', '#ffffff'], '#6a5a3a', '#fff3c0', [('ears', 'top', {'p': '#ffb8cc'})])
+sk('wheat', 'celestial', ['#2a3a7a', '#4a5ab0', '#8a9ae0', '#d0d8ff'], ('stars', '#ffe14a'), None, '#14183a', '#c9d0ff', [('star4', 'tr', None)])
+sk('turnip', 'celestial', ['#8ab0d8', '#c0dcf8', '#e8f4ff', '#ffffff'], ('waves', '#a8c8f0'), ['#4a8ad8', '#6ab0f0', '#b0d8ff'], '#2a4a6a', '#ffffff', [('drop', 'tr', {'b': '#7ab0f0'})])
+sk('carrot', 'celestial', ['#c8a86a', '#f0dca0', '#fff8e0', '#ffffff'], ('stripes_h', '#ffd23a'), ['#c8d8f0', '#e8f0ff', '#ffffff'], '#6a5030', '#ffffff', [('wingL', 'sides', C_W)])
+sk('pumpkin', 'celestial', ['#d8801a', '#ffb83a', '#ffe48a', '#fffbe0'], ('stripes_v', '#fff4c0'), ['#2a3a7a', '#4a5ab0', '#8a9ae0'], '#6a3a08', '#ffe8a0', [('star4', 'tr', None), ('star4', 'bl', None)])
+sk('strawberry', 'celestial', ['#e07a9a', '#ffb0c8', '#ffd8e4', '#ffffff'], ('dots', '#ffffff'), ['#b8c8e8', '#e0e8ff', '#ffffff'], '#8a3a5a', '#ffffff', [('wingL', 'sides', C_W), ('arrow', 'bl', {'k': '#c89a5a', 'y': '#ff5a7a'})])
+sk('corn', 'celestial', ['#6a7490', '#a0aac8', '#d8e0f8', '#ffffff'], ('veins', '#ffe14a'), ['#4a5a8a', '#6a7ab0', '#a8b8e8'], '#2a3048', '#eef2ff', [('bolt', 'tr', {'y': '#ffe14a'}), ('drum', 'bl', None)])
+sk('tomato', 'celestial', ['#c2301a', '#ff5a2a', '#ffa03a', '#ffe48a'], ('stripes_d', '#ffd23a'), ['#3a9ad0', '#5ac0f0', '#a8e8ff'], '#5a1008', '#ffe8a0', [('feather', 'tr', {'r': '#ff3a3a', 'y': '#ffd23a', 'g': '#3a9ad0'})])
+sk('eggplant', 'celestial', ['#5a3a9a', '#8a6ad0', '#c0a8f0', '#f4ecff'], ('check', '#e0c8ff'), ['#ffc0e8', '#ffe0f4', '#ffffff'], '#2a1a4a', '#d8c0ff', [('magpie', 'tr', None)])
+sk('sweetpotato', 'celestial', ['#c87aa8', '#f0a8d0', '#ffd8ec', '#ffffff'], ('stripes_h', '#8ad0ff'), ['#8ad0ff', '#c0e8ff', '#ffffff'], '#6a3a5a', '#fff0f8', [('ribbon', 'tr', {'p': '#8ad0ff'})])
+sk('watermelon', 'celestial', ['#1a1f5a', '#2a3a8a', '#4a5ab0', '#8a9ae0'], ('galaxy', '#ffffff'), ['#8a5ad8', '#b08af0', '#e0d0ff'], '#0a0f30', '#c9d0ff', [('star8', 'tr', {'y': '#ffffff'})])
+sk('grape', 'celestial', ['#c8a84a', '#f0d880', '#fff4c0', '#ffffff'], ('dots', '#ffffff'), ['#ffffff', '#fff4c0', '#ffffff'], '#6a5020', '#fff3c0', [('wingL', 'sides', C_W), ('halo', 'top', {'y': '#ffd23a'})])
+sk('melon', 'celestial', ['#8a5a1a', '#c88a2a', '#f0c04a', '#fff0a0'], ('stripes_h', '#fff4c0'), ['#5aa05a', '#8ad08a', '#d0f8d0'], '#4a2a08', '#fff3c0', [('bell', 'tr', {'y': '#ffd23a'})])
+sk('ginseng', 'celestial', ['#2a8a6a', '#4ac09a', '#8ae8c8', '#e0fff4'], ('marble', '#ffffff'), ['#c8a83a', '#ffd23a', '#fff4a0'], '#0a3a2a', '#e8fff0', [('crown', 'top', {'y': '#ffd23a', 'r': '#5ad0a0'})])
+sk('chili', 'celestial', ['#5a3ab0', '#3a9ad0', '#3ad0a0', '#d8fff0'], ('waves', '#ff8ad8'), ['#3ad0a0', '#8af0c8', '#e0fff4'], '#1a1a4a', '#d8fff0', [('star4', 'tr', None)])
+sk('pineapple', 'celestial', ['#c8901a', '#ffc83a', '#ffe48a', '#fffbe0'], ('half', '#4a5ab0'), ['#ffd23a', '#ffe48a', '#fff4c0'], '#4a3010', '#fff3c0', [('sun', 'tr', SUN), ('crescent', 'bl', {'y': '#ffe8a0'})])
+sk('dragonfruit', 'celestial', ['#d8a8c8', '#f8d0e8', '#fff0f8', '#ffffff'], ('scales', '#ff6ab0'), ['#ff6ab0', '#ff9ad0', '#ffd0ec'], '#6a2a4a', '#ffffff', [('star4', 'tr', None)])
+sk('saffron', 'celestial', ['#c8a86a', '#f0d8a0', '#fff8e0', '#ffffff'], ('rings', '#ffd23a'), ['#d0b8f0', '#e8d8ff', '#ffffff'], '#6a5030', '#fff3c0', [('halo', 'top', {'y': '#ffd23a'}), ('bell', 'tr', {'y': '#ffd23a'})])
+sk('cherry', 'celestial', ['#c0a8d0', '#e8d8f8', '#fff8ff', '#ffffff'], ('half', '#ffd23a', '#8ad0ff'), ['#8a9ae0', '#c0c8f8', '#ffffff'], '#3a2a5a', '#ffe8a0', [('star8', 'tr', {'y': '#ffe14a'})])
+sk('peach', 'celestial', ['#e0a050', '#ffc880', '#ffe8c0', '#ffffff'], ('marble', '#ffffff'), ['#5ac05a', '#8ae08a', '#d0ffd0'], '#6a3a18', '#ffe48a', [('star4', 'tr', None)])
+sk('apple', 'celestial', ['#c8a050', '#f0d078', '#fff0c0', '#ffffff'], ('stripes_v', '#ffffff'), ['#f0f0ff', '#ffffff', '#ffffff'], '#6a4a18', '#ffffff', [('wingL', 'sides', C_W), ('halo', 'top', {'y': '#ffd23a'})])
+sk('mandarin', 'celestial', ['#c8b060', '#f0dc98', '#fffbe0', '#ffffff'], ('dots', '#e0c880'), ['#ffb0d0', '#ffd0e4', '#ffffff'], '#6a5a28', '#fff3c0', [('crescent', 'tr', {'y': '#ffd23a'})])
+sk('apricot', 'celestial', ['#1f2a5a', '#2a3a7a', '#4a5ab0', '#8a9ae0'], ('dipper', '#ffe14a'), ['#ffd23a', '#ffe48a', '#fff4c0'], '#0a1030', '#ffe8a0', [])
+sk('plum', 'celestial', ['#6a9ad0', '#a0c8f0', '#d8ecff', '#ffffff'], ('swirl', '#ffffff'), ['#c0e0ff', '#e0f0ff', '#ffffff'], '#2a4a6a', '#ffffff', [('tornado', 'tr', None)])
+sk('pear', 'celestial', ['#b8c0c8', '#e0e8f0', '#f8fcff', '#ffffff'], ('none',), ['#d82a2a', '#ff5a5a', '#ffa0a0'], '#2a2a2a', '#ffffff', [('crane', 'tr', None)])
+sk('persimmon', 'celestial', ['#c2501a', '#ff7a3a', '#ffb070', '#ffe8c0'], ('stars', '#fff4c0'), ['#1a1a1a', '#3a3a4a', '#e0e0f0'], '#4a1808', '#ffe8a0', [('magpie', 'tr', None)])
+sk('lemon', 'celestial', ['#c8a83a', '#f0dc6a', '#fff8b0', '#ffffff'], ('stars', '#ffffff'), ['#ffd23a', '#ffe48a', '#ffffff'], '#5a4a10', '#fff3c0', [('meteor', 'tr', {'o': '#ffd23a', 'y': '#ffffff'})])
+# 태초
+sk('potato', 'primordial', ['#3a2418', '#6a4028', '#a8744a', '#c89a6a'], ('strata', '#8a5a3a'), ['#5a3a1a', '#8a6a3a', '#c89a6a'], '#1a0e08', '#c89a6a', [('seed', 'tr', {'y': '#c89a6a', 'o': '#6a4028'})])
+sk('wheat', 'primordial', ['#ff9a2a', '#ffc83a', '#ffe87a', '#ffffff'], ('rays', '#ffffff'), None, '#8a4a08', '#ffe14a', [('sun', 'tr', SUN)])
+sk('turnip', 'primordial', ['#1f3a6a', '#2a6aa8', '#6ab0e0', '#e0f8ff'], ('dots', '#ffffff'), ['#1a5a8a', '#2a8ac8', '#8ad0ff'], '#0a1a34', '#8ad0ff', [('bubble', 'tr', None), ('bubble', 'bl', None)])
+sk('carrot', 'primordial', ['#2a2040', '#4a3a6a', '#7a6aa0', '#c8b8f0'], ('veins', '#ffe14a'), ['#ffe14a', '#fff4a0', '#ffffff'], '#0a0818', '#ffe14a', [('bolt', 'tr', {'y': '#ffe14a'})])
+sk('pumpkin', 'primordial', ['#a89878', '#e0d4b8', '#fff6e0', '#ffffff'], ('cracks', '#8a5ad8'), ['#8a5ad8', '#b08af0', '#e0d0ff'], '#4a3a28', '#e0d0ff', [('star4', 'tr', None)])
+sk('strawberry', 'primordial', ['#6a1020', '#c22848', '#ff5a7a', '#ffb0c0'], ('rings', '#ff8aa0'), ['#a82a4a', '#ff5a7a', '#ffb0c0'], '#2a0810', '#ff8aa0', [('heart', 'tr', {'r': '#ffb0c0'})])
+sk('corn', 'primordial', ['#b8a888', '#e0d4b8', '#f8f0e0', '#ffffff'], ('check', '#c8b8a0'), ['#6a5a3a', '#8a7a5a', '#b0a080'], '#3a3020', '#f8f0e0', [('tooth', 'tr', None)])
+sk('tomato', 'primordial', ['#a82a1a', '#ff5a1a', '#ffb03a', '#fff4a0'], ('rings', '#ffe14a'), ['#ff5a1a', '#ffa02a', '#ffe14a'], '#3a0a04', '#ffa02a', [('flame', 'tr', F('#ff5a1a', '#ffa02a', '#ffe14a'))])
+sk('eggplant', 'primordial', ['#0a0a14', '#1a1a2a', '#2a2a40', '#4a4a6a'], ('dots', '#4a4a8a'), ['#2a2a40', '#4a4a6a', '#8a8aa8'], '#000000', '#6a6aa8', [('star8', 'tr', {'y': '#ffffff'})])
+sk('sweetpotato', 'primordial', ['#1a0a08', '#3a1a10', '#5a2a1a', '#7a3a2a'], ('cracks', '#ff7a1a'), ['#3a2a2a', '#5a4a4a', '#ff7a1a'], '#0a0404', '#ff5a1a', [('drop', 'tr', {'b': '#ff7a2a'})])
+sk('watermelon', 'primordial', ['#1a1a2a', '#2a2a4a', '#4a4a7a', '#8a8ab0'], ('burst', '#ff5a5a', '#ffb03a', '#ffe14a', '#5ad07a', '#4a8ad8', '#8a5ad8'), ['#ffe14a', '#fff4a0', '#ffffff'], '#000000', '#ffe14a', [('star8', 'tr', {'y': '#ffffff'})])
+sk('grape', 'primordial', ['#2a1f50', '#5a3a9a', '#8a6ad0', '#d0c0ff'], ('stars', '#ffffff'), ['#4ac0d8', '#8ae0f0', '#e0ffff'], '#0a0818', '#b08af0', [('star4', 'tr', None)])
+sk('melon', 'primordial', ['#2a2a3a', '#4a4a5a', '#7a7a8a', '#b0b0c0'], ('net', '#ffa02a'), ['#ff5a1a', '#ffa02a', '#ffe14a'], '#0a0a14', '#ffa02a', [('meteor', 'tr', {'o': '#ffa02a', 'y': '#ffe14a'})])
+sk('ginseng', 'primordial', ['#3a2818', '#5a4028', '#8a6a48', '#c8a070'], ('veins', '#c8ff8a'), ['#3a8a2a', '#6ac04a', '#c8ff8a'], '#1a1008', '#c8ff8a', [('seed', 'tr', {'y': '#c8ff8a', 'o': '#5a4028'})])
+sk('chili', 'primordial', ['#2a1a1a', '#4a2a2a', '#6a3a3a', '#8a4a4a'], ('top', '#ff5a1a', '#ffa02a'), ['#ff5a1a', '#ffa02a', '#ffe14a'], '#0a0404', '#ff7a2a', [('flame', 'tr', F('#ff5a1a', '#ffa02a', '#ffe14a'))])
+sk('pineapple', 'primordial', ['#1a5a7a', '#4ab0d8', '#a8f0ff', '#ffffff'], ('stripes_d', '#e0ffff'), ['#4ab0d8', '#a8f0ff', '#ffffff'], '#0a2a3a', '#a8f0ff', [('gem', 'tr', {'c': '#8ae0ff'})])
+sk('dragonfruit', 'primordial', ['#5a1a40', '#c2408a', '#ff6ab0', '#ffd0ec'], ('scales', '#ffe14a'), ['#ffd23a', '#ffe48a', '#fff4c0'], '#2a0818', '#ff9ad0', [('flame', 'tr', F('#ff6ab0', '#ff9ad0', '#fff0f8'))])
+sk('saffron', 'primordial', ['#8a5ad8', '#ff5a8a', '#ffb03a', '#ffe14a'], ('rainbow', '#ff5a5a', '#ffb03a', '#ffe14a', '#5ad07a', '#4ac0d8', '#8a5ad8'), ['#5ad07a', '#4ac0d8', '#8a5ad8'], '#2a1a2a', '#ffe14a', [('star8', 'tr', {'y': '#ffffff'})])
+sk('cherry', 'primordial', ['#c2506a', '#ff8ab0', '#ffc8d8', '#ffffff'], ('swirl', '#ffffff'), ['#5ad07a', '#8af0a0', '#d8ffe0'], '#5a1a30', '#ffd0e0', [('petal', 'tr', {'p': '#ff8ab0'})])
+sk('peach', 'primordial', ['#4a3a3a', '#ffb0b8', '#ffe0e0', '#ffffff'], ('yinyang', '#1a1a2a', '#3a3a4a'), ['#1a1a2a', '#4a4a5a', '#fff6e0'], '#0a0a14', '#fff6e0', [])
+sk('apple', 'primordial', ['#3a0a1a', '#6a1a2a', '#a82a3a', '#ff6a7a'], ('swirl', '#ffe14a'), ['#c89a3a', '#ffd23a', '#fff4a0'], '#1a0408', '#ff6a7a', [('seed', 'tr', {'y': '#ffe14a', 'o': '#c89a3a'})])
+sk('mandarin', 'primordial', ['#c2301a', '#ff7a1a', '#ffc03a', '#fff4a0'], ('bottom', '#2a5a9a', '#4a8ad8'), ['#2a5a9a', '#4a8ad8', '#8ad0ff'], '#3a0a04', '#ffe14a', [('sun', 'tr', SUN)])
+sk('apricot', 'primordial', ['#2a4a6a', '#5a9ad0', '#8ac0e8', '#e0f4ff'], ('rings', '#d8f0ff'), ['#5a9ad0', '#8ac0e8', '#e0f4ff'], '#0a1a2a', '#d8f0ff', [('drop', 'tr', {'b': '#d8f0ff'})])
+sk('plum', 'primordial', ['#4a7aa8', '#a8d4f0', '#d8f0ff', '#ffffff'], ('cracks', '#ffffff'), ['#a8d4f0', '#d8f0ff', '#ffffff'], '#1a3a5a', '#ffffff', [('flake', 'tr', None)])
+sk('pear', 'primordial', ['#8a8a9a', '#c0c0d0', '#e8e8f4', '#ffffff'], ('dots', '#8a8a9a'), ['#fff4c0', '#ffffff', '#ffffff'], '#2a2a3a', '#fff4c0', [('crescent', 'tr', {'y': '#fff4c0'})])
+sk('persimmon', 'primordial', ['#8a3a5a', '#ff7a3a', '#ffb06a', '#ffe8a0'], ('stripes_h', '#ff5a6a'), ['#8a3a5a', '#c05a7a', '#ffa0b0'], '#3a1020', '#ffb06a', [('sun', 'tr', {'y': '#ffe14a', 'o': '#ff7a3a'})])
+sk('lemon', 'primordial', ['#fff06a', '#fff8a0', '#fffce0', '#ffffff'], ('rays', '#ffe14a'), ['#ffe14a', '#fff4a0', '#ffffff'], '#8a6a10', '#ffffff', [('star8', 'tr', {'y': '#ffe14a'})])
+
+
+def mix(a, b, t):
+    a, b = hexc(a) if isinstance(a, str) else a, hexc(b) if isinstance(b, str) else b
+    return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
+
+def hx(c):
+    return '#%02x%02x%02x' % tuple(c)
+
+
+def pattern(kind, args, x, y, bx, by, tone):
+    """몸 한 칸 (작물 격자 x, y; 몸 중심 bx, by) 에 무늬 색을 돌려준다 (없으면 None)."""
+    c1 = args[0] if args else None
+    dx, dy = x - bx, y - by
+    d = math.hypot(dx, dy)
+    a = math.atan2(dy, dx)
+    if kind == 'dots':
+        return c1 if (x * 7 + y * 5) % 9 == 0 else None
+    if kind == 'stars':
+        return c1 if (x * 11 + y * 7) % 13 == 0 else None
+    if kind == 'galaxy':
+        return c1 if (x * 11 + y * 7) % 11 == 0 else hx(mix(tone, '#8a5ad8', 0.5)) if int(d * 0.8 + a * 1.5) % 3 == 0 else None
+    if kind == 'stripes_h':
+        return c1 if y % 3 == 0 else None
+    if kind == 'stripes_v':
+        return c1 if (x - round(bx)) % 4 == 0 else None
+    if kind == 'stripes_d':
+        return c1 if (x + y) % 4 == 0 else None
+    if kind == 'check':
+        return c1 if (x // 2 + y // 2) % 2 == 0 and (x + y) % 2 == 0 else None
+    if kind == 'net':
+        return c1 if x % 3 == 0 or y % 3 == 0 else None
+    if kind == 'scales':
+        return c1 if (y % 3 == 0 and (x + (y // 3) * 2) % 4 != 0) else None
+    if kind == 'band':
+        return c1 if abs(dy - 2.5) < 1 else None
+    if kind == 'rings':
+        return c1 if int(d) % 3 == 0 else None
+    if kind == 'swirl':
+        return c1 if int(d * 0.9 + a * 1.8) % 4 == 0 else None
+    if kind == 'marble':
+        return c1 if abs(math.sin(x * 0.7 + y * 0.4) + math.sin(y * 0.9)) < 0.25 else None
+    if kind == 'waves':
+        return c1 if (y + round(1.2 * math.sin(x * 0.9))) % 4 == 0 else None
+    if kind == 'strata':
+        return c1 if y % 3 == 1 else None
+    if kind == 'rays':
+        return c1 if int((a + math.pi) / (math.pi / 6)) % 2 == 0 and d > 2 else None
+    if kind == 'runes':
+        return c1 if (x, y) in {(bx - 3, by - 1), (bx - 3, by), (bx - 2, by), (bx + 3, by + 2), (bx + 3, by + 3), (bx + 2, by + 3), (bx - 1, by + 4), (bx, by + 4)} else None
+    if kind in ('veins', 'cracks'):
+        zig = round(bx + 2 * math.sin(y * 1.3)) if kind == 'veins' else round(bx - 3 + (y % 4))
+        if x == zig or (kind == 'cracks' and x == round(bx + 3 - (y % 3)) and y > by):
+            return c1
+        return None
+    if kind == 'dipper':
+        pts = {(-4, -2), (-2, -2), (0, -1), (1, 1), (3, 1), (4, 3), (2, 3)}
+        return c1 if (round(dx), round(dy)) in pts else None
+    if kind == 'half':
+        c2 = args[1] if len(args) > 1 else None
+        if dx < 0 and c2:
+            return hx(mix(tone, c2, 0.45))
+        return hx(mix(tone, c1, 0.45)) if dx >= 0 else None
+    if kind == 'yinyang':
+        left = dx < 0 if abs(dy) > 3 else (dy > 0)
+        dot = abs(dx) < 1.2 and abs(abs(dy) - 3) < 1.2
+        if left != dot:
+            return hx(mix(tone, c1, 0.75))
+        return None
+    if kind == 'top':
+        return (args[1] if y % 2 else c1) if dy < -2 else None
+    if kind == 'bottom':
+        return (args[1] if (x + y) % 2 else c1) if dy > 2 else None
+    if kind in ('burst', 'rainbow'):
+        cs = args
+        if kind == 'burst':
+            return cs[int((a + math.pi) / (2 * math.pi / len(cs))) % len(cs)] if d > 1.5 and (x + y) % 2 == 0 else None
+        return hx(mix(tone, cs[(y // 2) % len(cs)], 0.6))
+    return None
 
 
 def draw(tier, crop_id, crop):
-    """컨셉이 있으면 그 그림, 없으면 None (pixelize.tier 의 기본 원판을 쓴다)."""
-    c = L.get(crop_id, {}).get(tier)
-    if not c:
+    """컨셉이 있으면 그 그림, 없으면 None (pixelize.tier 의 기본 원판을 쓴다).
+    희귀 변종처럼 작물 몸을 컨셉 색 · 무늬로 다시 칠하고, 잎 · 테두리도 바꾸고, 어울리는 장식을 몸에 붙인다."""
+    spec = SK.get((crop_id, tier))
+    if not spec or not L.get(crop_id, {}).get(tier):
         return None
+    n = 18
+    a = crop[:, :, 3] > 0
+    cols = crop[:, :, :3].astype(int)
+    light = np.zeros((n, n))
+    hue = np.zeros((n, n))
+    sat = np.zeros((n, n))
+    for y in range(n):
+        for x in range(n):
+            if a[y, x]:
+                hh, ll, ss = colorsys.rgb_to_hls(*(cols[y, x] / 255))
+                hue[y, x], light[y, x], sat[y, x] = hh, ll, ss
+    face = np.array([[a[y, x] and tuple(cols[y, x]) in FACE for x in range(n)] for y in range(n)])
+    ink = np.array([[a[y, x] and not face[y, x] and light[y, x] < 0.3 for x in range(n)] for y in range(n)])
+    # 잎: 초록 · 위쪽 (몸 가운데 위 3분의 1).
+    ys = [y for y in range(n) for x in range(n) if a[y, x]]
+    top, bot = min(ys), max(ys)
+    leafy = np.array([[a[y, x] and not ink[y, x] and not face[y, x] and 0.17 < hue[y, x] < 0.45 and sat[y, x] > 0.25 and y < top + (bot - top) * 0.4 for x in range(n)] for y in range(n)])
+    if crop_id in ('melon', 'watermelon', 'pear', 'dragonfruit'):
+        leafy &= np.array([[y < top + 4 for x in range(n)] for y in range(n)])
+    if spec['leaf'] is None:
+        leafy[:] = False
+    bodym = a & ~ink & ~face & ~leafy
+    fy, fx = np.nonzero(face)
+    fbox = (fx.min() - 1, fy.min() - 1, fx.max() + 1, fy.max() + 1) if len(fx) else (-9, -9, -9, -9)
+    by_, bx_ = np.nonzero(bodym)
+    bx, by = (bx_.mean(), by_.mean()) if len(bx_) else (9, 9)
+
+    def tones(mask, pal):
+        vals = sorted(light[mask]) if mask.any() else [0.5]
+        cuts = [vals[int(len(vals) * q)] for q in (0.2, 0.55, 0.88)]
+        return lambda l: pal[0] if l < cuts[0] else pal[1] if l < cuts[1] else pal[2] if l < cuts[2] else pal[3 if len(pal) > 3 else 2]
+
+    body_tone = tones(bodym, spec['body'])
+    leaf_tone = tones(leafy, spec['leaf'] or spec['body'])
+    kind, args = spec['pat'][0], spec['pat'][1:]
     g = np.zeros((24, 24, 4), np.uint8)
-    bg(g, tier, c['style'], c['cols'])
-    for s in c['back']:
-        stamp(g, s[0], s[1], s[2], s[3] if len(s) > 3 else None, s[4] if len(s) > 4 else False)
-    dy = c['dy'] if c['dy'] is not None else TIER_DY[tier]
-    for y in range(18):
-        for x in range(18):
-            if crop[y, x, 3] and 0 <= y + dy < 24:
-                g[y + dy, x + 3] = crop[y, x]
-    for s in c['front']:
-        stamp(g, s[0], s[1], s[2], s[3] if len(s) > 3 else None, s[4] if len(s) > 4 else False)
+    ox, oy = 3, 4
+    for y in range(n):
+        for x in range(n):
+            if not a[y, x]:
+                continue
+            if face[y, x]:
+                c = tuple(cols[y, x])
+            elif ink[y, x]:
+                c = hexc(spec['ink'])
+            elif leafy[y, x]:
+                c = hexc(leaf_tone(light[y, x]))
+            else:
+                t = body_tone(light[y, x])
+                c = hexc(t)
+                if not (fbox[0] <= x <= fbox[2] and fbox[1] <= y <= fbox[3]):
+                    p = pattern(kind, args, x, y, bx, by, c)
+                    if p:
+                        c = hexc(p) if isinstance(p, str) else p
+            g[y + oy, x + ox] = (*c, 255)
+    solid = g[:, :, 3] > 0
+    glow = hexc(spec['glow'])
+    soft = mix(spec['glow'], '#ffffff', 0.5)
+    for y in range(24):
+        for x in range(24):
+            if solid[y, x]:
+                continue
+            d = min((abs(y - j) + abs(x - i) for j in range(max(0, y - 2), min(24, y + 3)) for i in range(max(0, x - 2), min(24, x + 3)) if solid[j, i]), default=9)
+            if d == 1:
+                g[y, x] = (*glow, 255)
+            elif d == 2 and tier == 'celestial' and (x + y) % 2 == 0:
+                g[y, x] = (*soft, 255)
+    # 몸에 붙이는 장식.
+    ys2, xs2 = np.nonzero(solid)
+    L_, T_, R_, B_ = xs2.min(), ys2.min(), xs2.max(), ys2.max()
+    for name, where, pal in spec['acc']:
+        w, h = len(ST[name][0]), len(ST[name])
+        if where == 'sides':
+            stamp(g, 'wingL', max(0, L_ - 5), 8, pal)
+            stamp(g, 'wingR', min(18, R_ - 0), 8, pal)
+        elif where == 'top':
+            stamp(g, name, 12 - w // 2, max(0, T_ - h + 1), pal)
+        elif where == 'tr':
+            stamp(g, name, min(24 - w, R_ - w // 2 + 1), max(0, T_ - 1), pal)
+        elif where == 'bl':
+            stamp(g, name, max(0, L_ - 1), min(24 - h, B_ - h + 1), pal)
+    if tier == 'primordial':
+        for k in range(5):
+            t = k * 2 * math.pi / 5 + 0.3
+            put(g, round(11.5 + 11 * math.cos(t)), round(13 + 10.5 * math.sin(t)), hx(soft))
+    elif tier == 'celestial':
+        for x, y in ((2, 5), (21, 15), (3, 21)):
+            if not g[y, x, 3]:
+                put(g, x, y, '#ffffff')
     return g
 
 
