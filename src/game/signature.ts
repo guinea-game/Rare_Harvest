@@ -22,7 +22,6 @@ export type SigCtx = {
   combo?: number
   rich?: boolean
   watered?: boolean
-  mystery?: boolean
   cycles?: number
   lucky?: boolean
   firstToday?: boolean
@@ -58,7 +57,7 @@ export const SIGS: Record<SigProduce, Sig> = {
   ginseng: { name: '산신 인삼', desc: '거름을 듬뿍 먹고 사람 모양으로 자랐다. 산신령이 수염을 남겼다.', from: '비료 준 칸에서 인삼 수확', when: (c) => !!c.rich },
   chili: { name: '불꽃 고추', desc: '여름에 쉬지 않고 거둔 손끝의 열기로 익었다. 끝에서 불꽃이 인다.', from: '여름에 10번 넘게 이어서 고추 수확', when: (c) => c.season === '여름' && (c.combo ?? 0) >= 10 },
   pineapple: { name: '무지개 왕관 파인애플', desc: '잎 왕관에 무지개가 걸렸다. 일곱 빛깔 과즙이 흐른다.', from: '무지개 뜬 날 파인애플 수확', when: (c) => c.weather === 'rainbow' },
-  dragonfruit: { name: '용의 알', desc: '정체 모를 씨앗에서 나온 용과. 껍질 속에서 무언가 꿈틀거린다.', from: '수수께끼 씨앗으로 키운 용과', when: (c) => !!c.mystery },
+  dragonfruit: { name: '용의 알', desc: '여름 끝의 가장 뜨거운 햇볕을 품은 용과. 껍질 속에서 무언가 꿈틀거린다.', from: '여름 마지막 주 용과 수확', when: (c) => c.season === '여름' && lastWeek(c) },
   saffron: { name: '새벽 사프란', desc: '그날 가장 먼저 거둔 꽃에만 새벽빛 암술이 맺힌다.', from: '그날 첫 수확이 사프란일 때', when: (c) => !!c.firstToday },
   // ---------- 과일 ----------
   cherry: { name: '벚꽃 체리', desc: '봄이 막 시작될 때 꽃잎을 단 채 익었다. 씨에서 벚꽃 향이 난다.', from: '봄 첫 주에 체리 따기', when: (c) => c.season === '봄' && c.dayOfSeason <= 7 },

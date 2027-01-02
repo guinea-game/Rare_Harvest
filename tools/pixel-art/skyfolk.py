@@ -180,18 +180,3 @@ im = Image.new('RGBA', (3, 3))
 for x, y in ((1, 0), (0, 1), (1, 1), (2, 1), (1, 2)):
     im.putpixel((x, y), rgb('#fff6c0') + (255,))
 im.resize((24, 24), Image.NEAREST).save(out / 'px_star.png', optimize=True)
-
-# ---------- 수수께끼 씨앗 봉투 (24x24): 보라 종이 봉투에 노란 물음표, 위는 접혀 있다 ----------
-P = Pic(24, 24)
-P.poly([(5, 6), (19, 6), (20, 21), (4, 21)], '#8a5cc8')
-P.poly([(5, 6), (19, 6), (17, 3), (7, 3)], '#b08ae0')
-for x in range(6, 19):
-    P.p(x, 6, '#6a3aa8')
-for y in range(7, 21):
-    P.p(5, y, '#a07ad8')
-for x, y in ((10, 9), (11, 8), (12, 8), (13, 8), (14, 9), (14, 10), (13, 11), (12, 12), (12, 13), (12, 16)):
-    P.p(x, y, '#ffd23a'); P.p(x + 1 if x < 14 else x, y + 1 if y < 13 else y, '#e8a020') if False else None
-    P.p(x, y, '#ffd23a')
-for x, y in ((9, 18), (15, 15), (16, 18)):
-    P.p(x, y, '#fff6c0')
-save(P.soft_outline().image(), 'mystery')

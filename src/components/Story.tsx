@@ -370,7 +370,7 @@ export function DiaryWriteOverlay({ entry, onDone }: { entry: DiaryEntry; onDone
   const shown = full.slice(0, n).split('\n')
   return (
     <Pressable onPress={tap} accessibilityRole="button" accessibilityLabel={n < full.length ? '일기 끝까지 보기' : '잠들기'} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,16,40,0.55)', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 70 }]}>
-      <View style={[styles.diary, pinkUi && styles.diaryPink, { width: '100%', maxWidth: 380 }]}>
+      <View style={[styles.diary, pinkUi && styles.diaryPink, { alignSelf: 'center', width: '100%', maxWidth: 420 }]}>
         <View style={styles.rings}>
           {[0, 1, 2, 3, 4, 5].map((k) => (
             <View key={k} style={styles.ring} />

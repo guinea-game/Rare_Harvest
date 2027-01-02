@@ -31,7 +31,7 @@ export type CropId =
   | 'saffron'
 /** 거두는 모든 것: 밭작물, 과수원 과일, 어장 물고기, 목장 산물. 등급 · 창고 · 도감 · 의뢰가 똑같이 다룬다. */
 export type ProduceId = CropId | FruitId | FishId | GoodId
-export type Tool = 'hoe' | 'water' | 'fertilizer' | 'sickle' | 'mystery' | CropId
+export type Tool = 'hoe' | 'water' | 'fertilizer' | 'sickle' | CropId
 /** 도감에 기록되는 모든 발견물 (고급 이상 작물 + 마나 송이). 신화·천계·태초는 HighRareId. */
 export type RareId =
   | HighRareId
@@ -284,8 +284,6 @@ export const isHighRare = (id: string): id is HighRareId => /_(mythic|celestial|
 
 export type Plot = {
   tilled: boolean
-  /** 수수께끼 씨앗으로 심었다: 다 자랄 때까지 무슨 작물인지 안 보인다. */
-  mystery?: boolean
   crop: CropId | null
   growth: number
   watered: boolean
@@ -1846,7 +1844,6 @@ export const RUMORS: { who: string; text: string }[][] = [
 
 export const TOOLS: { id: Tool; label: string; cost: number }[] = [
   { id: 'hoe', label: '괭이', cost: 4 },
-  { id: 'mystery', label: '수수께끼 씨앗', cost: 2 },
   { id: 'potato', label: '감자 씨앗', cost: 2 },
   { id: 'wheat', label: '밀 씨앗', cost: 2 },
   { id: 'turnip', label: '순무 씨앗', cost: 2 },

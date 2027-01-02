@@ -3,6 +3,7 @@
 // 겨울 산토끼, 비 오는 날 달팽이.
 // 좌표는 섬 그림(480×270) 기준. 땅에 사는 것은 밭을 비켜 섬 양옆 풀밭과 밭 아래 풀에만 앉는다.
 
+import { useDepth } from './useDepth'
 import { Image } from 'expo-image'
 import { createContext, useContext, useEffect } from 'react'
 import { View } from 'react-native'
@@ -36,14 +37,14 @@ const pickOther = <T,>(a: readonly T[], not: T) => {
 function Body({ sheet, x, y, frame, flip, lift }: { sheet: Sheet; x: Num; y: Num; frame: Num; flip?: Num; lift?: Num }) {
   const { ox, oy } = useContext(Origin)
   const { w, h, n, src } = sheet
+  const z = useDepth(y)
   const at = useAnimatedStyle(() => ({
-    zIndex: Math.round(y.value),
     transform: [{ translateX: snap(ox + x.value * PX - (w * PX) / 2) }, { translateY: snap(oy + (y.value - h - (lift?.value ?? 0)) * PX) }, { scaleX: flip?.value ? -1 : 1 }],
   }))
   const strip = useAnimatedStyle(() => ({ transform: [{ translateX: -Math.round(frame.value) * w * PX }] }))
   return (
     <InWorld>
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: w * PX, height: h * PX, overflow: 'hidden' }, at]}>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: w * PX, height: h * PX, overflow: 'hidden', zIndex: z }, at]}>
         <Animated.View style={[{ width: w * PX * n, height: h * PX }, strip]}>
           <Image source={src} contentFit="fill" style={{ width: '100%', height: '100%' }} />
         </Animated.View>

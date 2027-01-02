@@ -221,8 +221,6 @@ export type Extras = {
   pity?: Record<string, number>
   /** 작물마다 거둔 가장 좋은 등급 (gradeRank). */
   best?: Record<string, number>
-  /** 수수께끼 씨앗 봉투 수. */
-  mysterySeeds?: number
   /** 오늘의 할 일 보상을 받은 날. */
   goalsDay?: number
   /** 농장 투자: 지금까지 쓴 골드. */

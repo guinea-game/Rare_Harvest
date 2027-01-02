@@ -1,5 +1,5 @@
 import { Breeze } from './Breeze'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useGender } from '../game/look'
 import { currentGoal, isHeld, setRest, takeGoal, useFarmerGoal } from './farmerGoal'
 import { Above, InWorld, WorldHost } from './Above'
@@ -26,6 +26,7 @@ import { NewsDot } from './Signpost'
 import Sprite, { Icon } from './Sprite'
 import T from './T'
 import { useLoop } from './useLoop'
+import { useDepth } from './useDepth'
 import type { Route } from './routes'
 import { blockRect, farmWalk, findPath, largestRegion, placeSpots, randomSpot, type Pt, type WalkMap } from '../game/walkmap'
 
@@ -239,9 +240,9 @@ export function Walker({ cx, cy, skin, route, map, sheet, tall = 22, label = '�
     goal.onArrive?.()
   }, [goal, farmer, route, x, y, left, walking])
 
+  // 발 높이가 아래일수록 앞에 그린다 (바위 · 나무 · 다른 사람과 겹칠 때). 칸을 넘을 때만 바꾼다.
+  const z = useDepth(by, route?.nodes[0][1] ?? 135)
   const move = useAnimatedStyle(() => ({
-    // 발 높이가 아래일수록 앞에 그린다 (바위 · 나무 · 다른 사람과 겹칠 때).
-    zIndex: Math.round(by.value),
     transform: [
       { translateX: snap(cx + (bx.value - 240) * PX - FARMER_W / 2) },
       { translateY: snap(cy + (by.value - 135) * PX - H) - snap(jump.value * 10) },
@@ -257,7 +258,7 @@ export function Walker({ cx, cy, skin, route, map, sheet, tall = 22, label = '�
   return (
     // 월드 층에서 창고 · 나무 · 바위와 발 위치로 앞뒤가 정해진다 (zIndex 는 move 에서).
     <InWorld>
-    <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: FARMER_W, height: H }, move]}>
+    <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: FARMER_W, height: H, zIndex: z }, move]}>
       <Pressable
         onPress={() => {
           poke()
@@ -302,8 +303,8 @@ function Roamer({ strip, label, cx, cy, map, near, speed }: { strip: typeof loop
   const { jump, pop, poke } = useReaction()
   const w = strip.w * PX
   const h = strip.h * PX
+  const z = useDepth(y)
   const move = useAnimatedStyle(() => ({
-    zIndex: Math.round(y.value),
     transform: [{ translateX: snap(cx + (x.value - 240) * PX - w / 2) }, { translateY: snap(cy + (y.value - 135) * PX - h) - snap(jump.value * 10) }],
   }))
   const face = useAnimatedStyle(() => ({ transform: [{ scaleX: left.value ? -1 : 1 }] }))
@@ -313,7 +314,7 @@ function Roamer({ strip, label, cx, cy, map, near, speed }: { strip: typeof loop
     return { transform: [{ translateX: -f * w }] }
   })
   return (
-    <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: w, height: h }, move]}>
+    <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: w, height: h, zIndex: z }, move]}>
       <Pressable onPress={poke} hitSlop={10} accessibilityLabel={label} style={StyleSheet.absoluteFill}>
         <View style={styles.shadow} />
         <Animated.View style={[{ width: w, height: h, overflow: 'hidden' }, face]}>
@@ -440,7 +441,7 @@ const COOPS = CHICKENS.map((c) => ({ x: 240 + (c.from + c.to) / 2 / PX, y: 135 -
 /** (cx, cy): 밭 한가운데. 배경은 여기에 맞춰 놓이고 남는 가장자리는 잘린다. */
 type Props = { /** 우체통: 왕실 편지가 있는지, 안 읽은 편지 수. */ letterRoyal?: boolean; letterCount?: number; rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 광장으로 가는 오른쪽 다리가 보이는지. */ plaza: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 집을 눌렀을 때 (훈장 진열장). */ onHouse?: () => void; /** 왕궁 작위 단계: 오를수록 집이 큰 집 · 저택 · 대저택으로 바뀐다 (배경 그림 자체가 바뀜). */ rank?: number; /** 우체통을 눌렀을 때 (편지함 창). */ onLetter?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void; /** 농장 테마 (집 · 마당 · 창고 · 게시판 그림). */ theme?: string; /** 밭 크기 (화면 px): 밭 한가운데 위로 up 만큼 올라간 데서 w × h. 사람 · 동물이 밭 위를 걷지 않게. */ field?: { w: number; h: number; up: number }; /** 섬 아래쪽 땅 (두 번째 밭, Lv.40) 을 보일지. */ lower?: boolean; /** 연금술 공방을 눌렀을 때. */ onWorkshop?: () => void }
 
-export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, letterRoyal = false, letterCount = 0, onLetter, theme, field, lower = false, onWorkshop }: Props) {
+function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, letterRoyal = false, letterCount = 0, onLetter, theme, field, lower = false, onWorkshop }: Props) {
   const tier = estateOf(rank)
   const fw = field?.w ?? 0
   const fh = field?.h ?? 0
@@ -547,3 +548,17 @@ const styles = StyleSheet.create({
   barnTitle: { position: 'absolute', left: 0, right: 0, top: 16 * PX, textAlign: 'center', fontSize: 11, lineHeight: 14, color: '#fff6da', textShadowColor: '#3a2016', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
   shadow: { position: 'absolute', left: 4, right: 4, bottom: -2, height: 4, backgroundColor: 'rgba(74,42,44,0.3)' },
 })
+
+/** 얕게 같은지: 배열 · 객체는 한 겹 안까지 본다. 누르는 일 (함수) 은 상태를 바꾸는 setter 뿐이라 바뀌어도 같다고 본다. */
+const same = (a: unknown, b: unknown): boolean => {
+  if (a === b) return true
+  if (typeof a === 'function' && typeof b === 'function') return true
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((v, i) => v === b[i])
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    const ka = Object.keys(a)
+    return ka.length === Object.keys(b).length && ka.every((k) => (a as Record<string, unknown>)[k] === (b as Record<string, unknown>)[k])
+  }
+  return false
+}
+/** 농장 마당: 밭을 누를 때마다 게임 화면 전체가 다시 그려지는데, 마당은 보이는 게 바뀔 때만 다시 그린다 (렉 줄이기). */
+export default memo(Farmyard, (p, n) => (Object.keys({ ...p, ...n }) as (keyof Props)[]).every((k) => same(p[k], n[k])))

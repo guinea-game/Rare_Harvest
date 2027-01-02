@@ -125,9 +125,6 @@ function Animals({ g }: { g: FarmGame }) {
   return (
     <View style={{ gap: 10 }}>
       <View style={styles.grid}>
-        <Card art={art('mystery')} name="수수께끼 씨앗" lines={['무엇이 자랄지 몰라요', '가끔 아직 못 심는 작물도!', `가진 봉투 ${g.extras.mysterySeeds ?? 0}개`]}>
-          <BuyButton name="수수께끼 씨앗" price={{ gold: 80 }} g={g} onPress={g.buyMystery} />
-        </Card>
         <Card art={art('chick')} name="닭" lines={[`${EGG_DAYS}일에 한 번 달걀 (${EGG_PRICE}G)`, `${chickens.length} / ${CHICKEN_MAX}마리`]}>
           {chickens.length < CHICKEN_MAX ? <BuyButton name="닭" price={CHICKEN} g={g} onPress={g.buyChicken} /> : <T bold style={styles.done}>모두 데려왔어요</T>}
         </Card>

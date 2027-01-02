@@ -4,6 +4,7 @@ import { Image } from 'expo-image'
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated'
 import { effects, type EffectName } from '../assets'
 import { PX } from '../theme'
+import { useWorldPaused } from './motion'
 
 /** 가로 띠를 한 프레임씩 넘긴다. w · h 는 한 프레임의 원본 px. */
 export function PixelStrip({ source, frames, fps, w, h, loop, tint, phase = 0, style }: {
@@ -19,14 +20,17 @@ export function PixelStrip({ source, frames, fps, w, h, loop, tint, phase = 0, s
   style?: StyleProp<ViewStyle>
 }) {
   const reduce = useReducedMotion()
+  // 창이 덮고 있으면 뒤의 섬 반복 움직임은 멈춘다 (한 번짜리는 그대로).
+  const worldPaused = useWorldPaused()
+  const paused = worldPaused && !!loop
   const t = useSharedValue(0)
   useEffect(() => {
-    if (reduce) return
+    if (reduce || paused) return
     t.value = 0
     const run = withTiming(1, { duration: (frames / fps) * 1000, easing: Easing.linear })
     t.value = loop ? withRepeat(run, -1, false) : run
     return () => cancelAnimation(t)
-  }, [t, reduce, frames, fps, loop])
+  }, [t, reduce, paused, frames, fps, loop])
   const width = w * PX
   const slide = useAnimatedStyle(() => ({ transform: [{ translateX: -(loop ? Math.floor(((t.value + phase) % 1) * frames) : Math.min(frames - 1, Math.floor(t.value * frames))) * width }] }))
   // 움직임 줄이기: 한 번짜리 효과는 아예 그리지 않고, 반복은 첫 프레임에 멈춘다.

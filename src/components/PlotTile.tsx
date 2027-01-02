@@ -40,16 +40,6 @@ function Hop({ active, children }: { active: boolean; children: React.ReactNode 
   return <Animated.View style={a}>{children}</Animated.View>
 }
 
-/** 수수께끼 씨앗: 다 자랄 때까지 봉투 · 이름 없는 싹으로만 보인다. */
-function MysterySprout({ growth }: { growth: number }) {
-  if (!growth) return <Sprite name="mystery" size={CROP} />
-  return (
-    <View style={{ height: CROP, overflow: 'hidden' }}>
-      <Sprite name="sprout" size={CROP} style={{ marginTop: growth < 2 ? 14 : 0 }} />
-    </View>
-  )
-}
-
 export function CropSprite({ crop, growth, index }: { crop: CropId; growth: number; index: number }) {
   const progress = growth / CROPS[crop].days
   if (!growth) return <Sprite name="seeds" size={CROP} />
@@ -330,7 +320,7 @@ function OpenPlot({ plot: p, scene, index: i, floats, onPress, crow, luck = 0 }:
       <View style={[styles.cropBox, p.bent && styles.bent]} pointerEvents="none" accessibilityLabel={p.bent ? '폭풍에 쓰러짐' : undefined}>
         {p.crop ? (
           <Hop active={floats.some((f) => f.fx === 'grow')}>
-            {p.mystery && !ready ? <MysterySprout growth={p.growth} /> : <CropSprite crop={p.crop} growth={p.growth} index={i} />}
+            <CropSprite crop={p.crop} growth={p.growth} index={i} />
           </Hop>
         ) : p.debris && <Sprite name={p.debris} size={CROP} />}
       </View>

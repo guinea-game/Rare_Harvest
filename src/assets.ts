@@ -338,7 +338,6 @@ export const sprites: Record<SpriteName, number> = {
   hoe: require('../assets/pixel/hoe.png'),
   lava_sweetpotato: require('../assets/pixel/lava_sweetpotato.png'),
   mana_mushroom: require('../assets/pixel/mana_mushroom.png'),
-  mystery: require('../assets/pixel/mystery.png'),
   millennium_grape: require('../assets/pixel/millennium_grape.png'),
   moon_potato: require('../assets/pixel/moon_potato.png'),
   night_eggplant: require('../assets/pixel/night_eggplant.png'),
