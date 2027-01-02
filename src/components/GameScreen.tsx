@@ -601,7 +601,7 @@ export default function GameScreen() {
               const tag = locked && ex?.plots.includes(i) ? lockTag : undefined
               return (
                 <View key={i} style={{ position: 'absolute', left: (i % cols) * (TILE_W + GAP), top: Math.floor(i / cols) * (TILE_H + GAP) }}>
-                  <PlotTile crow={event?.kind === 'crow' && event.plots.includes(i)} scene={scene} index={i} plot={p} floats={fl} onPress={onPlot} locked={locked} lockTag={tag} lockState={tag ? lockState : undefined} luck={p.crop ? Math.floor((g.extras.pity?.[p.crop] ?? 0) / 5) : 0} />
+                  <PlotTile crow={event?.kind === 'crow' && event.plots.includes(i)} scene={scene} index={i} plot={p} floats={fl} onPress={onPlot} locked={locked} lockTag={tag} lockState={tag ? lockState : undefined} />
                 </View>
               )
             })}
@@ -637,7 +637,7 @@ export default function GameScreen() {
                 const fl = g.floats.some((f) => f.idx === i) ? g.floats.filter((f) => f.idx === i) : NO_FLOATS
                 return (
                   <View key={i} style={{ position: 'absolute', left: (k % F2_COLS) * (TILE_W + GAP), top: Math.floor(k / F2_COLS) * (TILE_H + GAP) }}>
-                    <PlotTile crow={event?.kind === 'crow' && event.plots.includes(i)} scene={scene} index={i} plot={p} floats={fl} onPress={onPlot} luck={p.crop ? Math.floor((g.extras.pity?.[p.crop] ?? 0) / 5) : 0} locked={!g.opened.includes(i)} lockTag={g.field2Next.includes(i) ? `${g.field2Price.toLocaleString()}G 개간` : undefined} lockState={g.gold >= g.field2Price ? 'ready' : 'poor'} />
+                    <PlotTile crow={event?.kind === 'crow' && event.plots.includes(i)} scene={scene} index={i} plot={p} floats={fl} onPress={onPlot} locked={!g.opened.includes(i)} lockTag={g.field2Next.includes(i) ? `${g.field2Price.toLocaleString()}G 개간` : undefined} lockState={g.gold >= g.field2Price ? 'ready' : 'poor'} />
                   </View>
                 )
               })}
