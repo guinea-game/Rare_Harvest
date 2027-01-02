@@ -24,6 +24,8 @@ type Props = {
   levelXp: number
   levelXpNeed: number
   stamina: number
+  /** 지금 레벨의 최대 기력. */
+  staminaMax?: number
   /** 기력이 모자랄 때마다 늘어나는 수: 바뀌면 기력 바가 빨갛게 번쩍이며 덜덜. */
   tiredPing?: number
   gold: number
@@ -49,7 +51,7 @@ type Props = {
   adDot?: boolean
 }
 
-export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina, tiredPing = 0, gold, diamonds, fame, onProfile, onSettings, goldRef, rank = 0, onAttend, attendable, onDiary, diaryDot, onAdGift, adDot, onEnergy }: Props) {
+export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina, staminaMax = MAX_STAMINA, tiredPing = 0, gold, diamonds, fame, onProfile, onSettings, goldRef, rank = 0, onAttend, attendable, onDiary, diaryDot, onAdGift, adDot, onEnergy }: Props) {
   const gender = useGender()
   return (
     <View style={styles.row} pointerEvents="box-none">
@@ -73,19 +75,19 @@ export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina,
             style={styles.energy}
             onStartShouldSetResponder={() => !!onEnergy}
             onResponderRelease={onEnergy}
-            accessibilityLabel={`기력 ${stamina} / ${MAX_STAMINA}${onEnergy ? ', 눌러서 기력 채우기' : ''}`}
+            accessibilityLabel={`기력 ${stamina} / ${staminaMax}${onEnergy ? ', 눌러서 기력 채우기' : ''}`}
           >
-            <View style={[styles.energyFill, { width: `${Math.min(1, stamina / MAX_STAMINA) * 100}%` }]}>
+            <View style={[styles.energyFill, { width: `${Math.min(1, stamina / staminaMax) * 100}%` }]}>
               <View style={styles.energyShine} />
             </View>
             {/* 소원으로 최대치를 넘긴 기력: 금빛 띠가 그 위에 덧쌓인다. */}
-            {stamina > MAX_STAMINA && (
-              <View style={[styles.energyFill, styles.energyOver, { width: `${Math.min(1, (stamina - MAX_STAMINA) / MAX_STAMINA) * 100}%` }]}>
+            {stamina > staminaMax && (
+              <View style={[styles.energyFill, styles.energyOver, { width: `${Math.min(1, (stamina - staminaMax) / staminaMax) * 100}%` }]}>
                 <View style={[styles.energyShine, styles.energyOverShine]} />
               </View>
             )}
             <T bold style={styles.energyText}>
-              기력 {stamina} / {MAX_STAMINA}
+              기력 {stamina} / {staminaMax}
             </T>
             <TiredFlash ping={tiredPing} />
           </View>

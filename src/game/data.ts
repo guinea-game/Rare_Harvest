@@ -177,6 +177,8 @@ export const IMPACT_AT = 0.14
 export const HITSTOP_MS = [0, 70, 90, 110, 140]
 /** 연출이 시작되고 작물이 꽂히기까지 (ms). */
 export const impactMs = (lv: number) => Math.round(SPOT_MS[lv] * IMPACT_AT)
+/** 합성 성공처럼 뜸 들이지 않을 때: 연출이 시작되고 꽂히기까지 (ms). */
+export const INSTANT_MS = 70
 
 export const GRADES: Record<Grade, { label: string; color: string }> = {
   0: { label: '일반', color: '#8a7a62' },
@@ -1869,6 +1871,9 @@ export const TOOLS: { id: Tool; label: string; cost: number }[] = [
 ]
 
 export const MAX_STAMINA = 100
+/** 레벨이 오를수록 최대 기력이 는다: 10레벨마다 +5 (Lv.100 이면 150). */
+export const STAMINA_PER_10 = 5
+export const maxStamina = (level: number) => MAX_STAMINA + Math.floor(level / 10) * STAMINA_PER_10
 export const SEASONS = ['봄', '여름', '가을', '겨울']
 
 export const empty = (): Plot => ({ tilled: false, crop: null, growth: 0, watered: false })

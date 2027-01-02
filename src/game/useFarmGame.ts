@@ -10,6 +10,8 @@ import {
   gradeRank,
   CROPS,
   MAX_STAMINA,
+  STAMINA_PER_10,
+  maxStamina,
   MERGE_CHANCE,
   mergeNext,
   RARES,
@@ -66,6 +68,7 @@ import {
   SPOT_MS,
   spotLevel,
   HITSTOP_MS,
+  INSTANT_MS,
   impactMs,
 } from './data'
 import {
@@ -164,7 +167,7 @@ import { MULE_LOAD, dueMedals, isTribute, medalOf, tributeReward, type Load } fr
 
 
 /** 화면 전체 연출. levelUp: 레벨 업, coins: 돈이 들어옴, shake: 최고 등급 수확. */
-export type Show = { id: number; kind: 'levelUp' | 'coins' | 'shake' | 'glory' | 'reward'; /** reward: 크게 찍히는 글자. */ label?: string; /** levelUp: 레벨 · shake: 세기 (1~4). */ level?: number; color?: string; /** glory: 가운데 떠오를 희귀 작물. */ rare?: RareId }
+export type Show = { id: number; kind: 'levelUp' | 'coins' | 'shake' | 'glory' | 'reward'; /** reward: 크게 찍히는 글자. */ label?: string; /** levelUp: 레벨 · shake: 세기 (1~4). */ level?: number; color?: string; /** glory: 가운데 떠오를 희귀 작물. */ rare?: RareId; /** glory: 몇 개 (2 면 꽂힌 뒤 둘로 갈라진다). */ count?: number; /** glory: 뜸 들이지 않고 바로 꽂힌다 (합성). */ instant?: boolean }
 
 /** 등급별 수확 효과 (0 일반 … 7 태초). */
 /** 밭일 · 발견 연출마다 효과음 (희귀는 등급이 높을수록 길고 화려한 소리). */
@@ -374,6 +377,8 @@ export function useFarmGame() {
   const canClaim = produce.some((c) => claimable(c, found, extras.bookRewards[c] ?? 0))
   const dayOfSeason = ((day - 1) % 28) + 1
   const level = levelFromXp(xp)
+  /** 지금 레벨의 최대 기력. */
+  const staminaMax = maxStamina(level)
   /** 광장 사람과 친해져 받는 도움: 0 · 0.5 (♥3) · 1 (♥5). */
   const perk = (id: FolkId) => perkOf(extras.friends[id])
   /** 상인: 창고에서 파는 값. 대장장이: 도구 강화값. 귀부인: 묘목값. */
@@ -473,10 +478,10 @@ export function useFarmGame() {
 
   /** 희귀 작물 연출이 떠 있는 동안 (그동안 나온 다른 희귀 작물은 번쩍임만). */
   const spotlightUntil = useRef(0)
-  const show = (kind: Show['kind'], level?: number, color?: string, rareId?: RareId, label?: string) => {
+  const show = (kind: Show['kind'], level?: number, color?: string, rareId?: RareId, label?: string, more?: Pick<Show, 'count' | 'instant'>) => {
     const id = ++uid.current
     const rare = rareId && Date.now() >= spotlightUntil.current ? rareId : undefined
-    setShows((s) => [...s, { id, kind, level, color, rare, label }])
+    setShows((s) => [...s, { id, kind, level, color, rare, label, ...more }])
     // 희귀 작물 연출은 등급이 높을수록 오래 머문다 (신화 이상 3초).
     const hold = rare ? SPOT_MS[Math.max(level ?? 0, spotLevel(RARES[rare].grade))] : 1600
     if (rare) spotlightUntil.current = Date.now() + hold
@@ -570,6 +575,12 @@ export function useFarmGame() {
     if (after > before) {
       addLog({ day, who: '농사 일지', text: `레벨 업! Lv.${after}`, kind: 'system' })
       show('levelUp', after)
+      // 10레벨마다 최대 기력 +5 (늘어난 만큼 바로 채워 준다).
+      const grow = (Math.floor(after / 10) - Math.floor(before / 10)) * STAMINA_PER_10
+      if (grow > 0) {
+        setStamina((v) => v + grow)
+        later(() => flash(`최대 기력 +${grow}! 이제 ${maxStamina(after)}`, { color: '#3f9a5a' }), 1400)
+      }
       daily.current.badges.push(`Lv.${after}`)
       sfx('levelup')
       // 제목이 쾅 찍히는 순간에 맞춰 흔들림 · 진동.
@@ -671,13 +682,13 @@ export function useFarmGame() {
 
   /** bonusFame: 같은 순간에 함께 나온 다른 발견의 명성. */
   /** force: 합성 성공처럼 매번 크게 (등급이 낮아도 픽셀 '발견!!' 연출, 카드는 안 띄움). */
-  const discover = (id: RareId, idx: number, bonusFame = 0, force = false) => {
+  const discover = (id: RareId, idx: number, bonusFame = 0, force = false, count = 1) => {
     daily.current.rare.push(RARES[id].name)
     doodle(id as SpriteName)
     const r = RARES[id]
     const label = GRADES[r.grade].label
-    setFound((f) => ({ ...f, [id]: f[id] + 1 }))
-    gainFame(r.fame + bonusFame)
+    setFound((f) => ({ ...f, [id]: f[id] + count }))
+    gainFame(r.fame * count + bonusFame)
     addLog({ day, who: '발견', text: `${label} · ${r.name} 발견!`, kind: 'rare' })
     if (!bookUnlocked) addLog({ day, who: '농사 일지', text: '희귀 작물 도감이 열렸다!', kind: 'system' })
     float(idx, `${r.name}!`, HARVEST_FX[r.grade], true)
@@ -686,15 +697,15 @@ export function useFarmGame() {
     const lv = force ? Math.max(1, spotLevel(r.grade)) : spotLevel(r.grade)
     haptic(() => Haptics.selectionAsync())
     if (lv >= 1) {
-      later(() => show('glory', lv, GRADES[r.grade].color, id), 250)
+      later(() => show('glory', lv, GRADES[r.grade].color, id, undefined, force ? { count, instant: true } : undefined), force ? 0 : 250)
       later(() => {
         show('shake', lv)
         sfx('hit')
         haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
-      }, 250 + impactMs(lv))
+      }, force ? INSTANT_MS : 250 + impactMs(lv))
       // 진동 여운: 꽂힌 뒤 점점 약하게.
-      for (let k = 1; k <= lv + 1; k++) later(() => haptic(() => Haptics.impactAsync(k <= 1 ? Haptics.ImpactFeedbackStyle.Heavy : k <= 3 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light)), 250 + impactMs(lv) + HITSTOP_MS[lv] + k * 110)
-      later(() => haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)), 250 + impactMs(lv) + HITSTOP_MS[lv] + (lv + 2) * 110)
+      for (let k = 1; k <= lv + 1; k++) later(() => haptic(() => Haptics.impactAsync(k <= 1 ? Haptics.ImpactFeedbackStyle.Heavy : k <= 3 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light)), (force ? INSTANT_MS : 250 + impactMs(lv)) + HITSTOP_MS[lv] + k * 110)
+      later(() => haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)), (force ? INSTANT_MS : 250 + impactMs(lv)) + HITSTOP_MS[lv] + (lv + 2) * 110)
     } else haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
     // 합성 성공 (force) 은 카드 없이 픽셀 '발견!!' 연출만.
     if (force) return
@@ -1248,7 +1259,7 @@ export function useFarmGame() {
     setExtras((x) => ({ ...x, lastIncome: income }))
     setWishMiss(false)
     // 밤새 기력은 가득 차고, 소원으로 넘치게 쌓인 기력은 사라진다. 기력 광고 효과가 남아 있으면 그만큼 더 찬다.
-    setStamina(MAX_STAMINA + (next <= (extras.boostUntil ?? 0) ? AD_STAMINA : 0))
+    setStamina(staminaMax + (next <= (extras.boostUntil ?? 0) ? AD_STAMINA : 0))
     setRain(tomorrowRain)
     haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
 
@@ -2083,9 +2094,9 @@ export function useFarmGame() {
   const drinkPotion = () => {
     const have = extras.village.potions.filter((q) => q.recipe === 'stamina_potion').reduce((s, q) => s + q.n, 0)
     if (!have) return
-    if (stamina >= MAX_STAMINA) return flash('기력이 이미 가득 찼어요.')
+    if (stamina >= staminaMax) return flash('기력이 이미 가득 찼어요.')
     takeMade('potion', 'stamina_potion', 1)
-    setStamina((v) => Math.min(MAX_STAMINA, v + STAMINA_POTION))
+    setStamina((v) => Math.min(staminaMax, v + STAMINA_POTION))
     flash(`꿀꺽! 기력 +${STAMINA_POTION}`)
   }
   const palLevel = (who: PalId) => masteryLevel(extras.village[who].mastery)
@@ -2711,7 +2722,7 @@ export function useFarmGame() {
     setUnlockStage(0)
     setToolRaw('hoe')
     setDay(1)
-    setStamina(MAX_STAMINA)
+    setStamina(staminaMax)
     setGold(0)
     setFame(0)
     setRain(false)
@@ -2889,8 +2900,8 @@ export function useFarmGame() {
   const brewDone = (b: Brew) => {
     if (!b.ok) return
     const id = gradeId(b.crop, b.next)
-    // 성공할 때마다 픽셀 '발견!!' 연출이 크게 터진다 (두 개면 두 번째는 조용히 세기만).
-    for (let k = 0; k < b.out; k++) later(() => discover(id, -1, 0, true), k * 300)
+    // 성공할 때마다 픽셀 '발견!!' 연출이 바로 크게 터진다 (두 개면 꽂힌 뒤 둘로 갈라진다).
+    discover(id, -1, 0, true, b.out)
   }
   const sellItem = (crop: ProduceId | 'mana_mushroom' | 'egg', grade?: Grade, qty?: number) => {
     if (crop === 'egg') {
@@ -3171,7 +3182,7 @@ export function useFarmGame() {
       setExtras((x) => ({ ...x, giftDay: day }))
       if (g.kind === 'gold') setGold((v) => v + g.n)
       else if (g.kind === 'gems') setDiamonds((d) => d + g.n)
-      else setStamina((s) => Math.min(MAX_STAMINA, s + g.n))
+      else setStamina((s) => Math.min(staminaMax, s + g.n))
       flash(`선물 상자: ${g.kind === 'gold' ? `${g.n}G` : g.kind === 'gems' ? `다이아 ${g.n}개` : `기력 +${g.n}`}!`, { color: '#c8463a' })
     } else if (place === 'attend' && extras.attendance.last === now) {
       const r = ATTEND_REWARDS[extras.attendance.day - 1]
@@ -3261,6 +3272,7 @@ export function useFarmGame() {
     setTool,
     day,
     stamina,
+    staminaMax,
     gold,
     fame,
     rain,

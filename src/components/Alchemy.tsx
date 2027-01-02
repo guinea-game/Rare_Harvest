@@ -124,8 +124,8 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
         sfx('break')
         buzz(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error))
       }
-      // 희귀 이상은 발견 연출 (화면 가득) 이 이어진다.
-      later(() => g.brewDone(b), 800)
+      // 성공이면 곧바로 '발견!!' 연출 (화면 가득).
+      g.brewDone(b)
     }, endAt + 180)
   }
   const close = () => {

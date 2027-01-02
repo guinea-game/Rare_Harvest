@@ -14,7 +14,7 @@ import { Mongle, setUiPink } from './PinkLife'
 import { AdButton, AdHubModal, BonusBanner, StaminaAdModal } from './AdButton'
 import { initAds, showInterstitial } from '../ads'
 import { isRipe } from '../game/orchard'
-import { FIELD2_GEMS, FIELD2_LEVEL, MAX_STAMINA, CROPS, PLOT_COUNT, TOOLS, fieldOf, gradeId, type CropId, type SpriteName } from '../game/data'
+import { FIELD2_GEMS, FIELD2_LEVEL, CROPS, PLOT_COUNT, TOOLS, fieldOf, gradeId, type CropId, type SpriteName } from '../game/data'
 import { toolCost, toolSprite } from '../game/tools'
 import { useFarmGame, type Float } from '../game/useFarmGame'
 import { PLACES, seenIsles } from '../game/world'
@@ -194,7 +194,7 @@ export default function GameScreen() {
   const scene = sceneOf(g.season)
   const look = lookOf(g.season)
   // 기력을 쓸수록 해가 기운다 (노을).
-  useEffect(() => setDusk(1 - g.stamina / MAX_STAMINA), [g.stamina])
+  useEffect(() => setDusk(1 - Math.min(1, g.stamina / g.staminaMax)), [g.stamina, g.staminaMax])
   const gender = g.extras.profile?.gender ?? null
   useLayoutEffect(() => setGender(gender), [gender])
   // 겨울이면 배경음을 겨울 곡으로.
@@ -738,7 +738,7 @@ export default function GameScreen() {
         {/* HUD · 툴바 · 팝업 */}
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
           <View style={[styles.header, { top: edges.top + 5, left: edges.left, right: edges.right }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
-            <Header name={g.extras.profile?.name} rank={rank} skin={g.extras.skin} unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} tiredPing={g.tiredPing} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} onSettings={() => setTab('settings')} goldRef={goldRef} onAttend={() => setAttendOpen(true)} attendable={g.attendable} onDiary={() => setTalesOpen(true)} diaryDot={g.talesNews || (g.storyNow !== null && g.storyNow >= 0)} onAdGift={() => setAdHub(true)} adDot={g.giftReady || g.adLeft('income') > 0 || g.adLeft('crow') > 0} onEnergy={() => setStaminaAd(true)} />
+            <Header name={g.extras.profile?.name} rank={rank} skin={g.extras.skin} unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} staminaMax={g.staminaMax} tiredPing={g.tiredPing} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} onSettings={() => setTab('settings')} goldRef={goldRef} onAttend={() => setAttendOpen(true)} attendable={g.attendable} onDiary={() => setTalesOpen(true)} diaryDot={g.talesNews || (g.storyNow !== null && g.storyNow >= 0)} onAdGift={() => setAdHub(true)} adDot={g.giftReady || g.adLeft('income') > 0 || g.adLeft('crow') > 0} onEnergy={() => setStaminaAd(true)} />
           </View>
           <View style={{ position: 'absolute', top: edges.top + unit + 14, left: edges.left, flexDirection: 'row', gap: 6 }} pointerEvents="none">
             <Calendar season={g.season} dayOfSeason={g.dayOfSeason} rain={g.rain} weather={g.weather} />

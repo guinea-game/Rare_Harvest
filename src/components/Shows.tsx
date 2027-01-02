@@ -2,7 +2,7 @@ import { useEffect, useState, type RefObject } from 'react'
 import { StyleSheet, View, type HostInstance } from 'react-native'
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated'
 import { loops } from '../assets'
-import { GRADES, RARES, HITSTOP_MS, IMPACT_AT, SPOT_MS, impactMs, spotLevel, type RareId } from '../game/data'
+import { GRADES, RARES, HITSTOP_MS, IMPACT_AT, INSTANT_MS, SPOT_MS, impactMs, spotLevel, type RareId } from '../game/data'
 import Sprite from './Sprite'
 import type { Show } from '../game/useFarmGame'
 import { PX, snap } from '../theme'
@@ -119,23 +119,24 @@ export const SPOT = {
 }
 const RAINBOW = ['#ff5a5a', '#ffb02e', '#ffe14a', '#5ad85a', '#3ab8ff', '#8a6aff', '#ff6ad8']
 const INK = '#2a1426'
-/** min: 이 세기보다 약하게는 안 한다 (합성 성공은 고급이어도 크게). */
-function RareSpotlight({ id, w, h, min = 0 }: { id: RareId; w: number; h: number; min?: number }) {
+/** min: 이 세기보다 약하게는 안 한다 (합성 성공은 고급이어도 크게). count: 2 면 꽂힌 뒤 톡 튀며 양옆 둘로 갈라진다. instant: 뜸 들이지 않고 바로 꽂힌다. */
+function RareSpotlight({ id, w, h, min = 0, count = 1, instant = false }: { id: RareId; w: number; h: number; min?: number; count?: number; instant?: boolean }) {
   const r = RARES[id]
   const color = GRADES[r.grade].color
   const lv = Math.max(min, spotLevel(r.grade))
   const total = SPOT_MS[lv]
   const stop = HITSTOP_MS[lv]
   const I = IMPACT_AT
+  const imp = instant ? INSTANT_MS : impactMs(lv)
   const t = useSharedValue(0)
   useEffect(() => {
     // 떨어지는 동안은 점점 빨리 (가속), 꽂히는 순간 히트스톱으로 멈췄다가 나머지는 고르게.
     t.value = withSequence(
-      withTiming(I, { duration: impactMs(lv), easing: Easing.in(Easing.quad) }),
+      withTiming(I, { duration: imp, easing: Easing.in(Easing.quad) }),
       withTiming(I, { duration: stop }),
-      withTiming(1, { duration: Math.max(1, total - impactMs(lv) - stop), easing: Easing.linear }),
+      withTiming(1, { duration: Math.max(1, total - imp - stop), easing: Easing.linear }),
     )
-  }, [t, total, lv, stop, I])
+  }, [t, total, lv, stop, I, imp])
   const cx = Math.round(w / 2)
   const cy = Math.round(h * 0.46)
   // 도트 한 칸의 화면 크기 (정수): 빛살 · 고리는 화면에 맞춰, 작물은 등급만큼 크게.
@@ -180,6 +181,17 @@ function RareSpotlight({ id, w, h, min = 0 }: { id: RareId; w: number; h: number
       transform: [{ translateY: step(hop * itemDot + bob * itemDot * 0.5 + (item * (1 - sy)) / 2) }, { scaleX: sx }, { scaleY: sy }],
     }
   })
+  // 둘: 꽂힌 뒤 톡 튀어 오르며 양옆으로 갈라져 나란히 선다 (도트 단위로 뚝뚝).
+  const split = (dir: number) => {
+    'worklet'
+    const u = Math.max(0, Math.min(1, (t.value - I - 0.1) / 0.08))
+    const k = Math.round(u * 4) / 4
+    const dx = Math.round((dir * k * item * 0.62) / itemDot) * itemDot
+    const dy = -Math.round((Math.sin(u * Math.PI) * 5 * itemDot) / itemDot) * itemDot
+    return { transform: [{ translateX: dx }, { translateY: dy }] }
+  }
+  const splitL = useAnimatedStyle(() => split(-1))
+  const splitR = useAnimatedStyle(() => split(1))
   // 꽂힌 뒤 잠깐 화면 속 것들이 덜덜 (도트 단위).
   const jolt = useAnimatedStyle(() => {
     const u = (t.value - I) / 0.08
@@ -212,9 +224,16 @@ function RareSpotlight({ id, w, h, min = 0 }: { id: RareId; w: number; h: number
       <Animated.View style={[{ position: 'absolute', left: cx - 20 * dot, top: cy - 20 * dot }, halo]}>
         <PixelStrip source={SPOT.halo} frames={1} fps={1} w={(40 * dot) / PX} h={(40 * dot) / PX} tint={lv >= 4 ? '#ffffff' : '#fff2c0'} />
       </Animated.View>
-      {[0, 1, 2].slice(0, lv >= 2 ? 3 : 1).map((k) => <Shock key={k} delay={impactMs(lv) + (k ? stop + total * k * 0.07 : 0)} x={cx - fx / 2} y={cy - fx / 2} size={fx} color={k % 2 ? '#ffffff' : color} />)}
+      {[0, 1, 2].slice(0, lv >= 2 ? 3 : 1).map((k) => <Shock key={k} delay={imp + (k ? stop + total * k * 0.07 : 0)} x={cx - fx / 2} y={cy - fx / 2} size={fx} color={k % 2 ? '#ffffff' : color} />)}
       <Animated.View style={[{ position: 'absolute', left: cx - item / 2, top: cy - item / 2, width: item, height: item }, lift]}>
-        <Sprite name={id} size={item} />
+        {count > 1 ? (
+          <>
+            <Animated.View style={[StyleSheet.absoluteFill, splitL]}><Sprite name={id} size={item} /></Animated.View>
+            <Animated.View style={[StyleSheet.absoluteFill, splitR]}><Sprite name={id} size={item} /></Animated.View>
+          </>
+        ) : (
+          <Sprite name={id} size={item} />
+        )}
       </Animated.View>
       {Array.from({ length: [0, 18, 40, 48, 64][lv] }, (_, i) => <Confetti key={i} i={i} t={t} start={I} cx={cx} cy={cy} reach={Math.min(w, h) * 0.6} dot={dot} color={lv >= 4 ? RAINBOW[i % RAINBOW.length] : i % 3 ? color : i % 2 ? '#ffffff' : '#ffe14a'} />)}
       {lv >= 3 && Array.from({ length: 10 }, (_, i) => <Orbit key={i} i={i} t={t} cx={cx} cy={cy} r={item * 0.95} dot={dot} color={i % 2 ? color : '#ffffff'} />)}
@@ -226,7 +245,7 @@ function RareSpotlight({ id, w, h, min = 0 }: { id: RareId; w: number; h: number
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#ffffff' }, whiteFlash]} />
       <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: cy + item / 2 + 14, alignItems: 'center' }, label]}>
         <Trim corner={2} lip={4} style={{ backgroundColor: '#fff8e6', paddingHorizontal: 18, paddingVertical: 6, alignItems: 'center', borderColor: color, borderWidth: PX }}>
-          <T bold style={{ fontSize: 21, color: '#3a2416' }}>{r.name}</T>
+          <T bold style={{ fontSize: 21, color: '#3a2416' }}>{count > 1 ? `${r.name} ×${count}` : r.name}</T>
         </Trim>
       </Animated.View>
     </View>
@@ -377,7 +396,7 @@ export function Shows({ shows, w, h, cx, cy, scale, goldRef }: { shows: Show[]; 
         if (s.kind === 'glory')
           return reduce ? null : (
             <View key={s.id} style={StyleSheet.absoluteFill}>
-              {s.rare && <RareSpotlight id={s.rare} w={w} h={h} min={s.level} />}
+              {s.rare && <RareSpotlight id={s.rare} w={w} h={h} min={s.level} count={s.count} instant={s.instant} />}
               <Glory w={w} h={h} color={s.color ?? '#ffd23a'} />
             </View>
           )
