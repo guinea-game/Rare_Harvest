@@ -7,7 +7,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import { sfx } from '../sfx'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { icons } from '../assets'
-import { ATTEND_REWARDS, STREAK_SEED, canAttend, currentStreak, nextAttendDay, type Attendance, type Reward } from '../game/attendance'
+import { ATTEND_REWARDS, STREAK_SEED, canAttend, currentStreak, nextAttendDay, nextStreak, type Attendance, type Reward } from '../game/attendance'
 import { CROPS } from '../game/data'
 import { colors } from '../theme'
 import { Modal } from './Orchard'
@@ -50,7 +50,8 @@ export function AttendanceModal({ attendance, date, onAttend, onClose, extra }: 
           )
         })}
       </View>
-      <SeedStreak streak={currentStreak(attendance, date)} />
+      {/* 연속 출석 씨앗은 그날이 받는 날(21일, 42일 …)일 때만 보여 준다. */}
+      {seedDay(open && got === null ? nextStreak(attendance, date) : currentStreak(attendance, date)) && <SeedStreak />}
       {got === null && !open ? (
         <T bold style={{ fontSize: 13, color: colors.muted }}>오늘은 벌써 받았어요. 내일 또 와요!</T>
       ) : null}
@@ -82,20 +83,16 @@ function Stamp({ big }: { big: boolean }) {
   )
 }
 
-/** 21일 연속 출석 씨앗까지 얼마나 남았는지: 멜론 씨앗 그림 + 칸 막대. */
-function SeedStreak({ streak }: { streak: number }) {
-  const n = streak > 0 && streak % STREAK_SEED.every === 0 ? STREAK_SEED.every : streak % STREAK_SEED.every
+const seedDay = (streak: number) => streak > 0 && streak % STREAK_SEED.every === 0
+
+/** 연속 출석 씨앗 받는 날: 멜론 씨앗 그림 + 안내. */
+function SeedStreak() {
   return (
     <View style={[styles.streak, { width: GRID_W }]}>
       <Sprite name={STREAK_SEED.crop} style={{ width: 30, height: 30 }} />
-      <View style={{ flex: 1, gap: 3 }}>
-        <T bold style={{ fontSize: 11, color: '#5a4024' }}>
-          연속 {n}/{STREAK_SEED.every}일 · {CROPS[STREAK_SEED.crop].name} 씨앗 {STREAK_SEED.n}개
-        </T>
-        <View style={styles.track}>
-          <View style={[styles.fill, { width: `${(n / STREAK_SEED.every) * 100}%` }]} />
-        </View>
-      </View>
+      <T bold style={{ flex: 1, fontSize: 12, color: '#5a4024' }}>
+        연속 {STREAK_SEED.every}일 출석 보상 · {CROPS[STREAK_SEED.crop].name} 씨앗 {STREAK_SEED.n}개
+      </T>
     </View>
   )
 }
@@ -105,8 +102,6 @@ const GRID_W = 70 * 4 + 6 * 3
 
 const styles = StyleSheet.create({
   streak: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 6, borderWidth: 2, borderColor: '#d8c098', backgroundColor: '#fff6e0' },
-  track: { height: 6, backgroundColor: '#ecdcb8' },
-  fill: { height: 6, backgroundColor: '#d8503c' },
   close: { position: 'absolute', top: 0, right: 0, zIndex: 2 },
   closeBox: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   closeText: { fontSize: 24, lineHeight: 26, color: colors.ink },

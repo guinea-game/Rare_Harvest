@@ -1,5 +1,6 @@
 // Ported verbatim from the Figma Make web prototype (code/src/App.tsx).
 
+import { HIGH_LORE } from './highLore'
 import type { Mood, NpcId } from './npcs'
 import { FISH, FISH_IDS, FISH_RARES, type FishId, type FishRareId } from './fishery'
 import { FRUITS, FRUIT_IDS, type FruitId } from './orchard'
@@ -1786,7 +1787,7 @@ export const RARES = {
     PRODUCE_IDS.flatMap((c) =>
       HIGH_TIERS.map((t) => [
         `${c}_${t.tier}`,
-        { name: t.name(PRODUCE[c].name), grade: t.grade, fame: t.fame, color: GRADES[t.grade].color, desc: t.desc(PRODUCE[c].name), from: `${PRODUCE[c].name} 수확 (${GRADES[t.grade].label})` },
+        { name: HIGH_LORE[c]?.[t.tier]?.name ?? t.name(PRODUCE[c].name), grade: t.grade, fame: t.fame, color: GRADES[t.grade].color, desc: HIGH_LORE[c]?.[t.tier]?.desc ?? t.desc(PRODUCE[c].name), from: `${PRODUCE[c].name} 수확 (${GRADES[t.grade].label})` },
       ]),
     ),
   ),

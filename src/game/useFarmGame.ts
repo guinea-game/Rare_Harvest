@@ -1833,7 +1833,8 @@ export function useFarmGame() {
     }
     if (!pay({ gold: treePrice })) return false
     setStamina((v) => v - plantCost)
-    setOrchard({ trees: extras.orchard.trees.map((t, i) => (i === slot ? { fruit, age: 0, rest: 0 } : t)) })
+    // 드래그로 여러 그루를 한 번에 심어도 앞에 심은 나무를 덮어쓰지 않게 최신 상태에서 바꾼다.
+    setExtras((x) => ({ ...x, orchard: { ...x.orchard, trees: x.orchard.trees.map((t, i) => (i === slot ? { fruit, age: 0, rest: 0 } : t)) } }))
     addLog({ day, who: '과수원', text: `${FRUITS[fruit].tree}를 심었다. (-${treePrice}G)`, kind: 'system' })
     return true
   }
