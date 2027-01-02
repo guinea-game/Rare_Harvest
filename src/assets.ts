@@ -1180,6 +1180,15 @@ export const farmLower: IsleSeasons = {
   autumn: { front: require('../assets/pixel/farm_lower_autumn.webp'), night: require('../assets/pixel/farm_lower_night_autumn.webp') },
   winter: { front: require('../assets/pixel/farm_lower_winter.webp'), night: require('../assets/pixel/farm_lower_night_winter.webp') },
 }
+/** 핑크 테마의 아래쪽 땅 (tools/pixel-art/pink_recolor.py). */
+const farmLowerPink: IsleSeasons = {
+  green: { front: require('../assets/pixel/farm_lower_pink.webp'), night: require('../assets/pixel/farm_lower_night_pink.webp') },
+  spring: { front: require('../assets/pixel/farm_lower_pink_spring.webp'), night: require('../assets/pixel/farm_lower_night_pink_spring.webp') },
+  autumn: { front: require('../assets/pixel/farm_lower_pink_autumn.webp'), night: require('../assets/pixel/farm_lower_night_pink_autumn.webp') },
+  winter: { front: require('../assets/pixel/farm_lower_pink_winter.webp'), night: require('../assets/pixel/farm_lower_night_pink_winter.webp') },
+}
+/** 테마에 맞는 아래쪽 땅 (핑크만 따로, 나머지는 기본). */
+export const farmLowerOf = (theme: string | undefined): IsleSeasons => (theme === 'pink' ? farmLowerPink : farmLower)
 /** 광장 사람들 16×24px, 6프레임 (0~3 걷기, 4~5 제자리). */
 export const folk = {
   knight: require('../assets/pixel/folk_knight.png'),

@@ -94,6 +94,9 @@ for t in range(4):
     for s in SEASONS:
         tag = '' if t == 0 else f'_t{t}'
         n += pair(f'farm_front{tag}{s}.webp', f'farm_night{tag}{s}.webp', f'farm_front_pink_t{t}{s}.webp', f'farm_night_pink_t{t}{s}.webp')
+# 농장 아래쪽 땅 (두 번째 밭): 낮 farm_lower{계절}, 밤 farm_lower_night{계절}.
+for s in SEASONS:
+    n += pair(f'farm_lower{s}.webp', f'farm_lower_night{s}.webp', f'farm_lower_pink{s}.webp', f'farm_lower_night_pink{s}.webp')
 for b in ('shop', 'tools', 'auction', 'fountain'):
     for w in ('', '_winter'):
         n += pair(f'plaza_{b}{w}.png', None, f'plaza_{b}_pink{w}.png', None)

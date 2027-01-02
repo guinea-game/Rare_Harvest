@@ -670,7 +670,8 @@ export function useFarmGame() {
   }
 
   /** bonusFame: 같은 순간에 함께 나온 다른 발견의 명성. */
-  const discover = (id: RareId, idx: number, bonusFame = 0) => {
+  /** force: 합성 성공처럼 매번 크게 (등급이 낮아도 '발견!!' 연출 + 발견 카드). */
+  const discover = (id: RareId, idx: number, bonusFame = 0, force = false) => {
     daily.current.rare.push(RARES[id].name)
     doodle(id as SpriteName)
     const r = RARES[id]
@@ -682,7 +683,7 @@ export function useFarmGame() {
     float(idx, `${r.name}!`, HARVEST_FX[r.grade], true)
     // 희귀 이상: 화면이 어두워지고 작물이 위에서 떨어져 '쾅' 꽂힌다. 꽂히는 그 순간에 화면 흔들림 · 강한 진동 · 타격음이 한꺼번에,
     // 높은 등급일수록 세게 흔들리고 진동 여운이 길다.
-    const lv = spotLevel(r.grade)
+    const lv = force ? Math.max(1, spotLevel(r.grade)) : spotLevel(r.grade)
     haptic(() => Haptics.selectionAsync())
     if (lv >= 1) {
       later(() => show('glory', undefined, GRADES[r.grade].color, id), 250)
@@ -695,7 +696,7 @@ export function useFarmGame() {
       for (let k = 1; k <= lv + 1; k++) later(() => haptic(() => Haptics.impactAsync(k <= 1 ? Haptics.ImpactFeedbackStyle.Heavy : k <= 3 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light)), 250 + impactMs(lv) + HITSTOP_MS[lv] + k * 110)
       later(() => haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)), 250 + impactMs(lv) + HITSTOP_MS[lv] + (lv + 2) * 110)
     } else haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
-    if (!found[id]) later(() => setDiscovery(id), DISCOVERY_DELAY)
+    if (!found[id] || force) later(() => setDiscovery(id), DISCOVERY_DELAY)
     else flash(`${label} · ${r.name} 발견! (명성 +${r.fame + bonusFame})`, { grade: r.grade, icon: id, key: `found:${id}`, add: r.fame + bonusFame, merge: (n, sum) => `${label} · ${r.name} ${n}개 발견! (명성 +${sum})` })
   }
 
@@ -2886,7 +2887,8 @@ export function useFarmGame() {
   const brewDone = (b: Brew) => {
     if (!b.ok) return
     const id = gradeId(b.crop, b.next)
-    for (let k = 0; k < b.out; k++) later(() => discover(id, -1), k * 300)
+    // 성공할 때마다 '발견!!' 연출과 카드가 크게 뜬다 (두 개면 두 번째는 조용히 세기만).
+    for (let k = 0; k < b.out; k++) later(() => discover(id, -1, 0, k === 0), k * 300)
   }
   const sellItem = (crop: ProduceId | 'mana_mushroom' | 'egg', grade?: Grade, qty?: number) => {
     if (crop === 'egg') {

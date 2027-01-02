@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { AppState, BackHandler, Pressable, StyleSheet, View, type GestureResponderEvent, type HostInstance } from 'react-native'
 import * as SplashScreen from 'expo-splash-screen'
 import Animated, { useReducedMotion } from 'react-native-reanimated'
-import { type FolkId, LOWER_D, estateOf, farmLower, icons, isleLook, isleSeasons, lookOf, sceneOf, type Island } from '../assets'
+import { type FolkId, LOWER_D, estateOf, farmLowerOf, icons, isleLook, isleSeasons, lookOf, sceneOf, type Island } from '../assets'
 import { IsleLookProvider } from './IsleLook'
 import { Mongle, setUiPink } from './PinkLife'
 import { AdButton, AdHubModal, BonusBanner, StaminaAdModal } from './AdButton'
@@ -623,10 +623,13 @@ export default function GameScreen() {
               accessibilityLabel={`두 번째 밭 땅 열기, 다이아몬드 ${FIELD2_GEMS}개`}
               style={[styles.field2Lock, { left: cx - f2W / 2, top: f2Top, width: f2W, height: f2H }]}
             >
-              <Icon name="lock" size={40} />
-              <View style={styles.field2Price}>
-                <Icon name="gem" size={20} />
-                <T bold style={{ fontSize: 15, color: '#ffffff' }}>{FIELD2_GEMS}</T>
+              <View style={styles.field2Sign}>
+                <Icon name="lock" size={24} />
+                <T bold style={{ fontSize: 13, color: '#fff6da' }}>두 번째 밭</T>
+                <View style={styles.field2Price}>
+                  <Icon name="gem" size={16} />
+                  <T bold style={{ fontSize: 13, color: '#ffffff' }}>{FIELD2_GEMS}</T>
+                </View>
               </View>
             </Pressable>
           )}
@@ -1004,7 +1007,7 @@ export default function GameScreen() {
             />
           )}
 
-          <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} scene={scene} island={here} pan={pan.style} night={isleLook(isleSeasons(here, g.extras.theme, estateOf(rank)), look).night} lower={here === 'farm' && field2 ? isleLook(farmLower, look).night : undefined} cx={cx} cy={cy} open={here === 'orchard' ? { left: ranch.open } : here === 'plaza' ? { right: fishery.open } : here === 'fishery' ? { right: mine.open } : here === 'mine' ? { right: mill.open } : undefined} />
+          <NightTransition bgActive={nightBg} show={nightShow} day={g.day} rain={g.rain} scene={scene} island={here} pan={pan.style} night={isleLook(isleSeasons(here, g.extras.theme, estateOf(rank)), look).night} lower={here === 'farm' && field2 ? isleLook(farmLowerOf(g.extras.theme), look).night : undefined} cx={cx} cy={cy} open={here === 'orchard' ? { left: ranch.open } : here === 'plaza' ? { right: fishery.open } : here === 'fishery' ? { right: mine.open } : here === 'mine' ? { right: mill.open } : undefined} />
           {fireworks && nightShow && (
             <View style={[StyleSheet.absoluteFill, { zIndex: 61 }]} pointerEvents="none">
               <Fireworks w={w} h={h} />
@@ -1030,8 +1033,9 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.sky, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   // zIndex 0: 밭 안의 층(떠오르는 글자 등)이 이 안에서만 겹치게 가둔다. 드래그 층 위로 올라와 터치를 가로채지 않게.
   meadow: { position: 'absolute', zIndex: 0 },
-  field2Lock: { position: 'absolute', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(120,120,128,0.55)', borderWidth: 3, borderColor: 'rgba(80,80,90,0.6)' },
-  field2Price: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(60,48,64,0.75)', paddingHorizontal: 10, paddingVertical: 4 },
+  field2Lock: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
+  field2Sign: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: '#a8703c', borderWidth: 3, borderColor: '#6a4024' },
+  field2Price: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#6a4024', paddingHorizontal: 6, paddingVertical: 2 },
   header: { position: 'absolute' },
   journal: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   toolbar: { position: 'absolute' },

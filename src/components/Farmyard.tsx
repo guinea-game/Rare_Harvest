@@ -15,7 +15,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated'
-import { LOWER_D, LOWER_TOP, estateOf, farmLower, isleLook, themeArt, barnImages, workshopArt, boardImage, bridgeImages, dogStrips, farmerWalks, farmerWalksF, loops, type Scene } from '../assets'
+import { LOWER_D, LOWER_TOP, estateOf, farmLowerOf, isleLook, themeArt, barnImages, workshopArt, boardImage, bridgeImages, dogStrips, farmerWalks, farmerWalksF, loops, type Scene } from '../assets'
 import { useIsleLook } from './IsleLook'
 import type { SpriteName } from '../game/data'
 import type { DecoId, DogId, SkinId } from '../game/shop'
@@ -484,7 +484,7 @@ function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge,
         <View style={lower ? { position: 'absolute', left: 0, top: 0, width: BG_W, height: LOWER_TOP * PX, overflow: 'hidden' } : StyleSheet.absoluteFill}>
           <Image source={isleLook(art.tiers[estateOf(rank)], look).front} onLoad={() => onLoad('front')} contentFit="fill" style={{ position: 'absolute', left: 0, top: 0, width: BG_W, height: BG_H }} />
         </View>
-        {lower && <Image source={isleLook(farmLower, look).front} contentFit="fill" style={{ position: 'absolute', left: 0, top: LOWER_TOP * PX, width: BG_W, height: (270 + LOWER_D - LOWER_TOP) * PX }} />}
+        {lower && <Image source={isleLook(farmLowerOf(theme), look).front} contentFit="fill" style={{ position: 'absolute', left: 0, top: LOWER_TOP * PX, width: BG_W, height: (270 + LOWER_D - LOWER_TOP) * PX }} />}
         <Breeze island="farm" scene={scene} rain={rain} />
         {/* 왼쪽은 과수원섬, 오른쪽은 광장섬. 덧댄 하늘까지 뒤집어 가며 이어 붙인다. */}
         {bridge && SPANS.map((k) => <Image key={k} source={bridgeImages[scene]} contentFit="fill" style={[styles.bridge, { left: -k * 47 * PX }, k % 2 === 1 && styles.flip]} />)}
