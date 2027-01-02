@@ -211,6 +211,8 @@ export type Extras = {
   skins: SkinId[]
   skin: SkinId
   eggs: number
+  /** 연금술 공방을 열었는지 (1000G). */
+  workshop?: boolean
   /** 닭마다 품종 (extras.chickens 와 같은 차례, 없으면 흰 닭). */
   hens?: HenId[]
   /** 흰 달걀이 아닌 등급 달걀 개수. */

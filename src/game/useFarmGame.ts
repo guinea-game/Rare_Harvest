@@ -246,6 +246,9 @@ const haptic = (fn: () => Promise<void>) => {
   fn().catch(() => {})
 }
 
+/** 연금술 공방을 여는 값. */
+export const WORKSHOP_PRICE = 1000
+
 /** 공방 합성 한 번의 결과. */
 export type Brew = { crop: ProduceId; grade: Grade; next: Exclude<Grade, 0>; n: 3 | 5; out: number; ok: boolean }
 
@@ -2979,6 +2982,15 @@ export function useFarmGame() {
    * 창고 카드 하나를 판다: 작물·등급 또는 마나 송이. qty 를 주면 그만큼, 없으면 전부.
    * 장터 소리 없이 조용히 팔고 로그만 남긴다 (연달아 눌러도 알림이 쌓이지 않게).
    */
+  /** 연금술 공방 열기 (WORKSHOP_PRICE). */
+  const openWorkshop = () => {
+    if (extras.workshop) return true
+    if (!pay({ gold: WORKSHOP_PRICE })) return false
+    setExtras((x) => ({ ...x, workshop: true }))
+    addLog({ day, who: '농사 일지', text: `연금술 공방 문을 열었다! (-${WORKSHOP_PRICE}G)`, kind: 'system' })
+    sfx('reward')
+    return true
+  }
   /** 연금술 공방 합성: 같은 등급 n 개 (3 또는 5) 를 솥에 넣고 결과를 정한다. 성공하면 한 등급 위 1 · 2 개, 실패하면 같은 등급 1 · 2 개만 남는다.
    * 창고에는 바로 반영하고, 연출 (룰렛) 은 공방 창이 맡는다. 연출이 끝나면 brewDone. */
   const brew = (crop: ProduceId, grade: Grade, n: 3 | 5): Brew | null => {
@@ -3438,6 +3450,7 @@ export function useFarmGame() {
     sellItem,
     sellEgg,
     brew,
+    openWorkshop,
     brewDone,
     manaMushrooms,
     unlockStage,

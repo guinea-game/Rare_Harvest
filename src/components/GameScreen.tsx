@@ -16,7 +16,7 @@ import { initAds, showInterstitial } from '../ads'
 import { isRipe } from '../game/orchard'
 import { FIELD2_GEMS, FIELD2_LEVEL, CROPS, PLOT_COUNT, TOOLS, fieldOf, gradeId, type CropId, type SpriteName } from '../game/data'
 import { toolCost, toolSprite } from '../game/tools'
-import { useFarmGame, type Float } from '../game/useFarmGame'
+import { WORKSHOP_PRICE, useFarmGame, type Float } from '../game/useFarmGame'
 import { PLACES, seenIsles } from '../game/world'
 import { loadLastPlace, saveLastPlace } from '../game/lastPlace'
 import { SeenIsles, SkyWeather } from './seen'
@@ -28,7 +28,7 @@ import Dim from './Dim'
 import Farmyard from './Farmyard'
 import { EventChip, EventGuest, GoldenButterfly, MerchantModal } from './Events'
 import { AnimalModal, ButcherModal, NameModal, FISHERY_BRIDGE, Fishery, LostSheep, MINE_BRIDGE, Mine, RANCH_BRIDGE, Ranch } from './Islands'
-import { BridgeModal, Orchard, TreeExpandModal, orchardBlocks, type OrchardTool } from './Orchard'
+import { BridgeModal, Modal, Orchard, TreeExpandModal, orchardBlocks, type OrchardTool } from './Orchard'
 import { Shows, useShake } from './Shows'
 import TitleScreen from './TitleScreen'
 import Weather from './Weather'
@@ -36,7 +36,7 @@ import { Calendar, Header } from './Header'
 import { WorldPause } from './motion'
 import AlchemyModal from './Alchemy'
 import { DiscoveryModal, ExpandModal, Field2Modal, NIGHT_HOLD_MS, NightTransition, Toast, UnlockModal } from './Overlays'
-import { TABS, TabPanel, type Tab } from './panels/Panels'
+import { TABS, TabPanel, YellowButton, type Tab } from './panels/Panels'
 import { ToolShopPanel } from './panels/PlazaPanels'
 import AuctionRoom from './Auction'
 import ShopPanel from './panels/ShopPanel'
@@ -279,6 +279,8 @@ export default function GameScreen() {
   const [letterOpen, setLetterOpen] = useState(false)
   /** 농장 연금술 공방 창. */
   const [alchemyOpen, setAlchemyOpen] = useState(false)
+  /** 공방을 아직 안 열었을 때: 1000G 로 열기 창. */
+  const [workshopAsk, setWorkshopAsk] = useState(false)
   /** 광장 친구 · 왕국 이야기 창. */
   const [friend, setFriend] = useState<{ id: PersonId; line: string } | null>(null)
   const [storyOpen, setStoryOpen] = useState(false)
@@ -366,7 +368,7 @@ export default function GameScreen() {
   }
   /** 왼쪽 아래 '방금 거둔 것' 버튼 (어느 섬에서나). 펼친 패널에서 창고를 연다. */
   const bag = <BagDrawer g={g} state={bagDrawer} onOpenBag={() => setTab('bag')} />
-  const menuOpen = Boolean(talesOpen || tab || g.discovery || showUnlock || g.expandAsk !== null || g.field2Ask !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || butcherAsk !== null || nameAsk !== null || festOpen || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || monsterAsk !== null || letterOpen || alchemyOpen || attendOpen || (started && !g.extras.profile) || friend !== null || storyOpen || g.ceremony !== null || merchantOpen || nightBg)
+  const menuOpen = Boolean(talesOpen || tab || g.discovery || showUnlock || g.expandAsk !== null || g.field2Ask !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || butcherAsk !== null || nameAsk !== null || festOpen || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || monsterAsk !== null || letterOpen || alchemyOpen || workshopAsk || attendOpen || (started && !g.extras.profile) || friend !== null || storyOpen || g.ceremony !== null || merchantOpen || nightBg)
   const ex = g.expansion
   // 다음 개간 칸 표시: 레벨 부족 / 골드 부족 / 지금 가능 을 확실히 구분한다.
   const lockState: LockState | undefined = ex ? (g.level < ex.level ? 'level' : g.gold < ex.price ? 'poor' : 'ready') : undefined
@@ -583,7 +585,7 @@ export default function GameScreen() {
         ) : (
         <>
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <Farmyard lower={field2} field={{ w: fieldW, h: fieldH, up: FIELD_UP }} theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} hens={g.extras.hens} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onWorkshop={() => setAlchemyOpen(true)} onHouse={() => setHomeOpen(true)} onLetter={() => setLetterOpen(true)} letterRoyal={Boolean(castle.letter)} letterCount={g.extras.mail.filter((m) => !m.read).length + (castle.letter ? 1 : 0)} />
+          <Farmyard lower={field2} field={{ w: fieldW, h: fieldH, up: FIELD_UP }} theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} hens={g.extras.hens} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onWorkshop={() => (g.extras.workshop ? setAlchemyOpen(true) : setWorkshopAsk(true))} workshopOpen={!!g.extras.workshop} onHouse={() => setHomeOpen(true)} onLetter={() => setLetterOpen(true)} letterRoyal={Boolean(castle.letter)} letterCount={g.extras.mail.filter((m) => !m.read).length + (castle.letter ? 1 : 0)} />
         </View>
 
         {/* 밭 */}
@@ -993,6 +995,16 @@ export default function GameScreen() {
           )}
 
           {alchemyOpen && <AlchemyModal g={g} onClose={() => setAlchemyOpen(false)} />}
+          {workshopAsk && (
+            <Modal maxWidth={340} onClose={() => setWorkshopAsk(false)}>
+              <T bold style={{ fontSize: 17, color: '#5a4024' }}>연금술 공방을 열까요?</T>
+              <T style={{ fontSize: 13, color: '#6b5a3e', textAlign: 'center' }}>같은 등급 작물 3 · 5 개를 맡기면 한 등급 위로 합성해 줘요.</T>
+              <T bold style={{ fontSize: 13, color: g.gold >= WORKSHOP_PRICE ? '#4f8a2a' : '#b0452f' }}>{WORKSHOP_PRICE}G (보유 {g.gold}G)</T>
+              <View style={{ alignSelf: 'stretch' }}>
+                <YellowButton label={g.gold >= WORKSHOP_PRICE ? `${WORKSHOP_PRICE}G로 열기` : '골드가 부족해요'} onPress={() => (g.gold >= WORKSHOP_PRICE ? g.openWorkshop() && (setWorkshopAsk(false), setAlchemyOpen(true)) : setWorkshopAsk(false))} />
+              </View>
+            </Modal>
+          )}
           {g.discovery && (
             <DiscoveryModal
               id={g.discovery}

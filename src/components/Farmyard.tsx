@@ -441,9 +441,9 @@ const COOPS = CHICKENS.map((c) => ({ x: 240 + (c.from + c.to) / 2 / PX, y: 135 -
 
 
 /** (cx, cy): 밭 한가운데. 배경은 여기에 맞춰 놓이고 남는 가장자리는 잘린다. */
-type Props = { /** 우체통: 왕실 편지가 있는지, 안 읽은 편지 수. */ letterRoyal?: boolean; letterCount?: number; rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 닭마다 품종 (없으면 흰 닭). */ hens?: string[]; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 광장으로 가는 오른쪽 다리가 보이는지. */ plaza: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 집을 눌렀을 때 (훈장 진열장). */ onHouse?: () => void; /** 왕궁 작위 단계: 오를수록 집이 큰 집 · 저택 · 대저택으로 바뀐다 (배경 그림 자체가 바뀜). */ rank?: number; /** 우체통을 눌렀을 때 (편지함 창). */ onLetter?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void; /** 농장 테마 (집 · 마당 · 창고 · 게시판 그림). */ theme?: string; /** 밭 크기 (화면 px): 밭 한가운데 위로 up 만큼 올라간 데서 w × h. 사람 · 동물이 밭 위를 걷지 않게. */ field?: { w: number; h: number; up: number }; /** 섬 아래쪽 땅 (두 번째 밭, Lv.40) 을 보일지. */ lower?: boolean; /** 연금술 공방을 눌렀을 때. */ onWorkshop?: () => void }
+type Props = { /** 우체통: 왕실 편지가 있는지, 안 읽은 편지 수. */ letterRoyal?: boolean; letterCount?: number; rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 닭마다 품종 (없으면 흰 닭). */ hens?: string[]; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 광장으로 가는 오른쪽 다리가 보이는지. */ plaza: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 집을 눌렀을 때 (훈장 진열장). */ onHouse?: () => void; /** 왕궁 작위 단계: 오를수록 집이 큰 집 · 저택 · 대저택으로 바뀐다 (배경 그림 자체가 바뀜). */ rank?: number; /** 우체통을 눌렀을 때 (편지함 창). */ onLetter?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void; /** 농장 테마 (집 · 마당 · 창고 · 게시판 그림). */ theme?: string; /** 밭 크기 (화면 px): 밭 한가운데 위로 up 만큼 올라간 데서 w × h. 사람 · 동물이 밭 위를 걷지 않게. */ field?: { w: number; h: number; up: number }; /** 섬 아래쪽 땅 (두 번째 밭, Lv.40) 을 보일지. */ lower?: boolean; /** 연금술 공방을 눌렀을 때. */ onWorkshop?: () => void; /** 공방을 열었는지 (아니면 널판에 값). */ workshopOpen?: boolean }
 
-function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, hens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, letterRoyal = false, letterCount = 0, onLetter, theme, field, lower = false, onWorkshop }: Props) {
+function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, hens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, letterRoyal = false, letterCount = 0, onLetter, theme, field, lower = false, onWorkshop, workshopOpen = true }: Props) {
   const tier = estateOf(rank)
   const fw = field?.w ?? 0
   const fh = field?.h ?? 0
@@ -456,6 +456,9 @@ function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, hens, dog, skin, b
     m = blockRect(m, 240 + BARN_X / PX - BARN_W / 2 / PX - 2, BARN_FOOT - 8, 240 + BARN_X / PX + BARN_W / 2 / PX + 2, BARN_FOOT + 2)
     m = blockRect(m, 240 + BOARD_X / PX - BOARD_W / 2 / PX, BOARD_FOOT - 5, 240 + BOARD_X / PX + BOARD_W / 2 / PX, BOARD_FOOT + 2)
     m = blockRect(m, 240 + WS_X / PX - WS_W / 2 / PX + 4, WS_FOOT - 8, 240 + WS_X / PX + WS_W / 2 / PX, WS_FOOT + 2)
+    // 섬 팻말 (과수원 · 광장, GameScreen 에서 늘 맨 위에 그린다): 사람이 그 뒤 · 앞을 지나가면 팻말 기둥이 머리를 뚫은 것처럼 보이니
+    // 팻말 자리 (밭 가운데 ±350 화면 px, 밑동 y 130, 높이 24) 둘레는 걷지 않는다 (사람 폭 · 키만큼 더).
+    for (const sx of [240 - 350 / PX, 240 + 350 / PX]) m = blockRect(m, sx - 22, 104, sx + 22, 154)
     const at = placeSpots(m, DECO_TARGETS, 20, 8, 24, 100).map((p, i) => p ?? DECO_TARGETS[i])
     at.forEach(([x, y], i) => {
       if (filled[i] === '1') m = blockRect(m, x - 10, y - 6, x + 10, y + 2)
@@ -498,7 +501,7 @@ function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, hens, dog, skin, b
       <Barn scene={scene} source={art.barn[scene]} style={[barn, barnDown && { transform: [{ translateY: 2 }] }]} />
       <View style={[shop, shopDown && { transform: [{ translateY: 2 }] }]} pointerEvents="none">
         <Image source={workshopArt(theme)[scene === 'winter' ? 'winter' : scene === 'autumn' ? 'autumn' : 'green']} contentFit="fill" style={StyleSheet.absoluteFill} />
-        <T bold style={styles.shopTitle}>공방</T>
+        <T bold style={styles.shopTitle}>{workshopOpen ? '공방' : '1000G'}</T>
       </View>
       <Board crops={boardCrops} source={art.board} style={[board, boardDown && { transform: [{ translateY: 2 }] }]} />
       {decoSlots.map((id, i) => id && (i < DECO_TARGETS.length || lower) && decoAt[i] && <Sprite key={i} name={id} style={{ position: 'absolute', left: snap(cx + (decoAt[i][0] - 240) * PX) - 24, top: snap(cy + (decoAt[i][1] - 135) * PX) - 48, zIndex: Math.round(decoAt[i][1]) }} />)}

@@ -85,6 +85,7 @@ export function eventLine(who: string, text: string): string | null {
   if (who === '농사 일지') {
     const bridge = text.match(/(\S+?)(?:으로|로) 다리를 놓았다/)
     if (bridge) return `드디어 ${josa(bridge[1], '으로', '로')} 가는 다리가 생겼다.`
+    if (text.includes('연금술 공방 문을 열었다')) return '농장에 연금술 공방을 열었다. 고글 쓴 기술자 아가씨가 반겨 줬다.'
     if (text.includes('개간')) return '밭을 한 칸 더 넓혔다.'
     if (text.includes('나타나기 시작')) return '어디선가 이상한 녀석들이 나타나기 시작했다는 소문을 들었다.'
     return null
@@ -94,6 +95,7 @@ export function eventLine(who: string, text: string): string | null {
     return t ? `이웃 부탁을 하나 해결했다. (${t[1]})` : '이웃 부탁을 하나 해결했다.'
   }
   if (who === '광장' && text.includes('품평회')) return '광장 품평회에 작물을 내 봤다.'
+  if (who === '연금술 공방' && text.includes('강아지가 되었다')) return `공방에서 강아지 둘을 합쳤다. ${text.replace(/ \(.*\)$/, '')}`
   if (text.includes('길들여져')) return `${josa(who, '이', '가')} 드디어 마음을 열었다. 이제 같이 산다.`
   if (text.includes('나타났') || text.includes('찾아왔')) return `${josa(who, '이', '가')} 놀러 왔다.`
   return null
@@ -102,7 +104,19 @@ export function eventLine(who: string, text: string): string | null {
 /** 그날 일기: 짧은 문단 두셋. events: 그날 기록 (who · text). */
 export function composeDiary(t: DayTally, o: { day: number; rain: boolean; winter: boolean; special: string | null; earned: number; events: { who: string; text: string }[] }): Omit<DiaryEntry, 'day' | 'doodles'> {
   const weather = o.special ?? (o.rain ? (o.winter ? '눈' : '비') : '맑음')
-  const happen = [...new Set(o.events.map((e) => eventLine(e.who, e.text)).filter((x): x is string => !!x))].slice(0, 2)
+  // 공방 합성은 여러 번이어도 한 줄로 (성공 · 실패 수, 가장 좋은 결과 하나).
+  const isBrew = (e: { who: string; text: string }) => e.who === '연금술 공방' && (e.text.includes('개로') || e.text.includes('합성 실패'))
+  const brews = o.events.filter(isBrew)
+  const wins = brews.filter((e) => e.text.includes('만들었다'))
+  const brewLine = brews.length
+    ? wins.length
+      ? `공방에 작물을 ${brews.length}번 맡겼다. ${(() => {
+          const m = wins[wins.length - 1].text.match(/개로 (.+?) \d+개를/)
+          return m ? `${josa(m[1], '을', '를')} 얻었다!` : '성공했다!'
+        })()}${brews.length > wins.length ? ` (${brews.length - wins.length}번은 펑 하고 실패)` : ''}`
+      : `공방에 작물을 ${brews.length}번 맡겼는데 전부 펑 하고 실패했다. 다음엔 꼭…`
+    : null
+  const happen = [...new Set([...(brewLine ? [brewLine] : []), ...o.events.filter((e) => !isBrew(e)).map((e) => eventLine(e.who, e.text))].filter((x): x is string => !!x))].slice(0, 3)
   const work = sum(t.planted) + sum(t.harvested) + t.watered + t.fish.length + t.rare.length + t.tilled
   const idle = work === 0 && o.earned === 0 && t.spent === 0 && happen.length === 0
   const stats: DiaryStats = { harvest: sum(t.harvested), rare: t.rare.length, fish: t.fish.length, earned: o.earned, spent: t.spent }
