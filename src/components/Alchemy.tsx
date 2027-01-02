@@ -495,11 +495,11 @@ function BackArrow() {
   )
 }
 
-/** 공방 주인: 고글 소녀 기술자 얼굴 (49×47 도트). */
+/** 공방 주인: 고글 소녀 기술자 얼굴 (44×44 도트, 다른 사람들 초상과 같은 그림체). */
 function Tinker() {
   return (
     <View style={styles.face}>
-      <Image source={tinkerFaces} contentFit="fill" style={{ width: 70, height: 67 }} />
+      <Image source={tinkerFaces} contentFit="fill" style={{ width: 68, height: 68 }} />
     </View>
   )
 }

@@ -1,6 +1,6 @@
 """손님 · 왕궁 사람 얼굴 초상 11명: 받은 그림 (ref/faces_ref.png, 흐릿한 애니메이션풍 도트) 을 깔끔한 도트로.  python faces.py <assets/pixel> [work dir]
 
-한 줄에 12명 (마지막 tinker 는 따로 tinker.py). 사람마다 가운데에서 잘라, 도트 한 칸 (약 4.4px) 마다 가운데 색을 찍고
+한 줄에 12명 (마지막은 공방 주인 tinker.png). 사람마다 가운데에서 잘라, 도트 한 칸 (약 4.4px) 마다 가운데 색을 찍고
 40색으로 맞춘 뒤 바탕 (흰 · 연보라) 은 투명으로. 44×44 → 8배, 이름은 npc_<이름>.png (예전 24px 초상을 바꾼다).
 """
 import sys
@@ -9,14 +9,14 @@ import numpy as np
 from PIL import Image
 
 here = Path(__file__).parent
-NAMES = ['alchemist', 'anon', 'cook', 'healer', 'hero', 'innkeeper', 'king', 'knight', 'mage', 'prince', 'queen']
-CENTERS = [98, 277, 455, 638, 818, 998, 1178, 1357, 1538, 1718, 1898]
+NAMES = ['alchemist', 'anon', 'cook', 'healer', 'hero', 'innkeeper', 'king', 'knight', 'mage', 'prince', 'queen', 'tinker']
+CENTERS = [98, 277, 455, 638, 818, 998, 1178, 1357, 1538, 1718, 1898, 2072]
 Y0, Y1 = 250, 458
 OUT = 44
 src = np.asarray(Image.open(here / 'ref/faces_ref.png').convert('RGB')).astype(int)
 done = []
 for name, cx in zip(NAMES, CENTERS):
-    HALF = 100 if name == 'mage' else 88  # 마법사 모자만 넓다
+    HALF = 100 if name == 'mage' else 84 if name == 'tinker' else 88  # 마법사 모자만 넓다, 공방 주인은 그림 끝
     x0 = max(0, cx - HALF)
     a = src[Y0:Y1, x0:cx + HALF]
     if x0 == 0:  # 왼쪽 끝: 모자란 만큼 바탕색으로 채워 가운데를 맞춘다
@@ -65,7 +65,7 @@ for name, cx in zip(NAMES, CENTERS):
     rgb = im.convert('RGB').quantize(40, method=Image.Quantize.FASTOCTREE).convert('RGB')
     im = Image.merge('RGBA', (*rgb.split(), im.split()[3]))
     big = im.resize((OUT * 8, OUT * 8), Image.NEAREST)
-    big.save(Path(sys.argv[1]) / f'npc_{name}.png', optimize=True)
+    big.save(Path(sys.argv[1]) / ('tinker.png' if name == 'tinker' else f'npc_{name}.png'), optimize=True)
     done.append(big)
 if len(sys.argv) > 2:
     sheet = Image.new('RGBA', (len(done) * 180, 180), (244, 236, 255, 255))
