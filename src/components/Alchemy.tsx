@@ -55,7 +55,8 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
     }
   const [sel, setSel] = useState<{ crop: ProduceId; grade: Grade } | null>(null)
   const [phase, setPhase] = useState<Phase>({ kind: 'pick' })
-  const [line, setLine] = useState(() => pick(LINES.idle))
+  // 처음 열면 규칙을 아주 짧게.
+  const [line, setLine] = useState('3개는 1개로, 5개는 2개로 만들어 주지!')
   /** 관에 들어간 재료 수, 전기 먹인 지 지난 틱. */
   const [filled, setFilled] = useState(0)
   const [tick, setTick] = useState(0)
@@ -146,18 +147,21 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
         <View style={styles.lab}>
           <View style={styles.labInner}>
             <Tubes n={n} item={content ? spriteOf(content.crop, content.grade) : cur ? spriteOf(cur.crop, cur.grade) : null} filled={phase.kind === 'pick' ? 0 : phase.kind === 'fill' ? filled : n} zap={zapP} tick={tick} result={phase.kind === 'done' ? (phase.b.ok ? 'ok' : 'fail') : null} preview={phase.kind === 'pick'} />
+            {/* 결과는 관 위에 겹쳐 찍는다 (창이 길어지지 않게). */}
+            {phase.kind === 'done' && (
+              <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]} pointerEvents="none">
+                <Result b={phase.b} />
+              </View>
+            )}
             <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#f4fbff' }, flashStyle]} pointerEvents="none" />
           </View>
         </View>
-        {phase.kind === 'done' ? (
-          <Result b={phase.b} />
-        ) : (
-          <T style={{ fontSize: 12, color: colors.muted }}>{busy ? '전기를 먹이는 중…' : cur ? `성공하면 ${produceName(cur.crop, cur.next)} · 확률 ${Math.round(cur.chance * 100)}%` : '맡길 재료를 골라 주세요'}</T>
+        {phase.kind !== 'done' && (
+          <T style={{ fontSize: 12, color: colors.muted }}>{busy ? '전기를 먹이는 중…' : cur ? `성공하면 ${produceName(cur.crop, cur.next)} · 확률 ${Math.round(cur.chance * 100)}%` : '같은 등급 3개는 1개로, 5개는 2개로 올려 줘요.'}</T>
         )}
       </Animated.View>
       {!busy && (
         <>
-          <T bold style={{ fontSize: 12, color: '#5a4024', alignSelf: 'flex-start' }}>맡길 재료 (같은 등급 3개 이상)</T>
           {stacks.length === 0 ? (
             <T style={{ fontSize: 12, color: colors.muted }}>같은 등급 작물이 3개 이상 있어야 해요. 특수 등급 · 태초는 맡길 수 없어요.</T>
           ) : (
@@ -197,7 +201,7 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
               <View style={{ flexDirection: 'row', gap: 6, alignSelf: 'stretch' }}>
                 {([3, 5] as const).map((c) => (
                   <View key={c} style={{ flex: 1, opacity: cur.count >= c ? 1 : 0.4 }}>
-                    <YellowButton label={`${c}개 맡기기 (성공 ${c === 5 ? 2 : 1}개 · 실패 ${c === 5 ? 2 : 1}개 남음)`} onPress={() => cur.count >= c && start(c)} />
+                    <YellowButton label={`${c}개 맡기기`} onPress={() => cur.count >= c && start(c)} />
                   </View>
                 ))}
               </View>
