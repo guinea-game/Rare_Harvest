@@ -14,13 +14,14 @@ import { colors } from '../theme'
 import { Modal } from './Orchard'
 import Sprite, { GradeSprite } from './Sprite'
 import T from './T'
-import { GradeTag, YellowButton } from './panels/Panels'
+import { GradeTag } from './panels/Panels'
 
 const buzz = (fn: () => Promise<void>) => {
   fn().catch(() => {})
 }
 const spriteOf = (crop: ProduceId, grade: Grade): SpriteName => (grade === 0 ? crop : gradeId(crop, grade as Exclude<Grade, 0>))
 const pick = <V,>(a: V[]) => a[Math.floor(Math.random() * a.length)]
+const now = () => Date.now()
 
 /** 유리관 그림 16×40px 을 3배. 관 사이 틈. 유리 안쪽 (그림 px 7~33). */
 const K = 3
@@ -34,6 +35,12 @@ const DROP_MS = 230
 const ZAP_MS = 2300
 const TICK_MS = 70
 const TICKS = Math.floor(ZAP_MS / TICK_MS)
+/** 재료가 관에 들어갈 때 소리 높이: 도 · 레 · 미 · 파 · 솔. */
+const NOTES = [1, 1.122, 1.26, 1.335, 1.498]
+/** 꾹 눌러 충전: 가득 차는 시간. */
+const CHARGE_MS = 1200
+/** 두근두근: 전기 먹이는 동안 이 구간에 빛이 잠깐 꺼지고 (숨 고르기) 화면이 살짝 다가간다. */
+const HUSH = [0.64, 0.74] as const
 
 const LINES = {
   idle: ['재료를 골라 주게. 유리관에 넣고 전기를 먹여 보지!', '셋이면 하나, 다섯이면 둘. 전압은 내가 책임지지.', '실패해도 재료 일부는 돌아온다네. 걱정 말게.'],
@@ -60,8 +67,19 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
   /** 관에 들어간 재료 수, 전기 먹인 지 지난 틱. */
   const [filled, setFilled] = useState(0)
   const [tick, setTick] = useState(0)
+  /** 꾹 누르는 동안 차는 전기 (0~1). 연속 성공 수. */
+  const [charge, setCharge] = useState(0)
+  const [streak, setStreak] = useState(0)
+  const streakRef = useRef(0)
+  const hold = useRef<{ at: number; timer?: ReturnType<typeof setInterval>; beat: number } | null>(null)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  useEffect(
+    () => () => {
+      timers.current.forEach(clearTimeout)
+      if (hold.current?.timer) clearInterval(hold.current.timer)
+    },
+    [],
+  )
   const cur = sel ? stacks.find((s) => s.crop === sel.crop && s.grade === sel.grade) : undefined
   const busy = phase.kind === 'fill' || phase.kind === 'zap'
   const n = phase.kind === 'pick' ? (cur && cur.count >= 5 ? 5 : 3) : phase.b.n
@@ -71,12 +89,14 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
   const flash = useSharedValue(0)
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }))
   const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value }))
+  const zoom = useSharedValue(1)
+  const zoomStyle = useAnimatedStyle(() => ({ transform: [{ scale: zoom.value }] }))
   const jolt = (px: number) => {
     shake.set(withSequence(withTiming(-px, { duration: 35 }), withTiming(px, { duration: 50 }), withTiming(-px * 0.6, { duration: 50 }), withTiming(px * 0.3, { duration: 50 }), withTiming(0, { duration: 60 })))
   }
 
   const later = (fn: () => void, ms: number) => timers.current.push(setTimeout(fn, ms))
-  const start = (count: 3 | 5) => {
+  const start = (count: 3 | 5, power = 0) => {
     if (!cur || busy) return
     const b = g.brew(cur.crop, cur.grade, count)
     if (!b) return
@@ -88,8 +108,9 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
     for (let i = 1; i <= count; i++)
       later(() => {
         setFilled(i)
-        sfx('pop')
-        buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
+        // 한 칸 갈 때마다 반음씩 올라간다 (도 · 레 · 미 …).
+        sfx('pop', NOTES[i - 1])
+        buzz(() => Haptics.impactAsync(i === count ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light))
       }, i * DROP_MS)
     const zapAt = count * DROP_MS + 350
     // 2) 전기: 틱마다 번개가 바뀌고, 점점 세진다 (소리 · 진동 · 떨림도).
@@ -101,23 +122,43 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
       later(() => {
         setTick(t)
         const p = t / TICKS
-        if (t % 2 === 0 || p > 0.6) sfx('click')
+        const hushed = p >= HUSH[0] && p < HUSH[1]
+        // 두근두근: 빛이 꺼지는 순간 · 다시 켜지는 순간에 쿵.
+        if (t === Math.ceil(HUSH[0] * TICKS)) {
+          zoom.set(withTiming(1.05, { duration: 260, easing: Easing.out(Easing.quad) }))
+          buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
+        }
+        if (t === Math.ceil(HUSH[1] * TICKS)) {
+          buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
+          jolt(4 + power * 4)
+        }
+        if (hushed) return
+        if (t % 2 === 0 || p > 0.6) sfx('click', 1 + p * 0.5)
         if (p > 0.3) buzz(() => Haptics.impactAsync(p > 0.75 ? Haptics.ImpactFeedbackStyle.Rigid : Haptics.ImpactFeedbackStyle.Light))
-        if (p > 0.5 && t % 3 === 0) jolt(1 + p * 4)
+        if (p > 0.5 && t % 3 === 0) jolt((1 + p * 4) * (1 + power * 0.6))
       }, zapAt + t * TICK_MS)
     // 3) 번쩍! → 결과.
     const endAt = zapAt + ZAP_MS + 80
+    // 히트스톱: 하얗게 번쩍한 채 잠깐 딱 멈췄다가 터진다 (꽉 채워 쐈으면 더 길게).
+    const stop = 110 + Math.round(power * 90)
     later(() => {
-      flash.set(withSequence(withTiming(1, { duration: 60 }), withTiming(0, { duration: 420 })))
-      sfx('hit')
+      flash.set(withSequence(withTiming(1, { duration: 30 }), withDelay(stop, withTiming(0, { duration: 420 }))))
+      zoom.set(withDelay(stop, withTiming(1, { duration: 200 })))
+      sfx('hit', 0.8)
       buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
     }, endAt)
     later(() => {
+      const combo = b.ok ? streakRef.current + 1 : 0
+      streakRef.current = combo
+      setStreak(combo)
       setPhase({ kind: 'done', b })
-      setLine(pick(b.ok ? LINES.ok : LINES.fail))
+      setLine(combo >= 2 ? `${combo}연속 성공이라니! 관이 불타는군!` : pick(b.ok ? LINES.ok : LINES.fail))
       if (b.ok) {
-        jolt(spotLevel(b.next) >= 1 ? 12 : 8)
-        sfx(spotLevel(b.next) >= 1 ? 'jackpot' : 'reward')
+        // 관이 와장창 깨지며 (Tubes), 연속 성공일수록 더 세게.
+        jolt((spotLevel(b.next) >= 1 ? 12 : 8) * (1 + power * 0.5) + Math.min(combo, 6) * 2)
+        sfx(spotLevel(b.next) >= 1 || combo >= 3 ? 'jackpot' : 'reward')
+        sfx('break', 1.3)
+        if (power > 0.8 || combo >= 3) later(() => buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)), 60)
         later(() => buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)), 110)
         later(() => buzz(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)), 240)
       } else {
@@ -127,7 +168,34 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
       }
       // 성공이면 곧바로 '발견!!' 연출 (화면 가득).
       g.brewDone(b)
-    }, endAt + 180)
+    }, endAt + stop + 40)
+  }
+  /** 꾹 누르기 시작: 관에 전기가 차오른다 (딸깍 · 진동이 점점 빨라짐). */
+  const chargeStart = () => {
+    if (busy || hold.current) return
+    const h = { at: now(), beat: 0, timer: undefined as ReturnType<typeof setInterval> | undefined }
+    hold.current = h
+    h.timer = setInterval(() => {
+      const c = Math.min(1, (now() - h.at) / CHARGE_MS)
+      setCharge(c)
+      // 찰수록 박자가 빨라진다.
+      h.beat += 1
+      const every = c >= 1 ? 2 : c > 0.6 ? 3 : 5
+      if (h.beat % every === 0) {
+        sfx('click', 1 + c * 0.8)
+        buzz(() => Haptics.impactAsync(c >= 1 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light))
+      }
+    }, 50)
+  }
+  /** 손을 떼면 발사: 찬 만큼 연출이 세진다 (확률은 그대로). */
+  const chargeRelease = (c: 3 | 5) => {
+    const h = hold.current
+    if (!h) return
+    if (h.timer) clearInterval(h.timer)
+    hold.current = null
+    const power = Math.min(1, (now() - h.at) / CHARGE_MS)
+    setCharge(0)
+    if (cur && cur.count >= c) start(c, power)
   }
   const close = () => {
     if (!busy) onClose()
@@ -145,16 +213,16 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
           </View>
         </View>
         <View style={styles.lab}>
-          <View style={styles.labInner}>
-            <Tubes n={n} item={content ? spriteOf(content.crop, content.grade) : cur ? spriteOf(cur.crop, cur.grade) : null} filled={phase.kind === 'pick' ? 0 : phase.kind === 'fill' ? filled : n} zap={zapP} tick={tick} result={phase.kind === 'done' ? (phase.b.ok ? 'ok' : 'fail') : null} preview={phase.kind === 'pick'} />
+          <Animated.View style={[styles.labInner, zoomStyle]}>
+            <Tubes charge={charge} hush={phase.kind === 'zap' && zapP >= HUSH[0] && zapP < HUSH[1]} tease={phase.kind === 'zap' && zapP > 0.8 && tick % 5 === 0 ? tick % n : -1} n={n} item={content ? spriteOf(content.crop, content.grade) : cur ? spriteOf(cur.crop, cur.grade) : null} filled={phase.kind === 'pick' ? 0 : phase.kind === 'fill' ? filled : n} zap={zapP} tick={tick} result={phase.kind === 'done' ? (phase.b.ok ? 'ok' : 'fail') : null} preview={phase.kind === 'pick'} />
             {/* 결과는 관 위에 겹쳐 찍는다 (창이 길어지지 않게). */}
             {phase.kind === 'done' && (
               <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]} pointerEvents="none">
-                <Result b={phase.b} />
+                <Result b={phase.b} streak={streak} />
               </View>
             )}
             <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#f4fbff' }, flashStyle]} pointerEvents="none" />
-          </View>
+          </Animated.View>
         </View>
         {phase.kind !== 'done' && (
           <T style={{ fontSize: 12, color: colors.muted }}>{busy ? '전기를 먹이는 중…' : cur ? `성공하면 ${produceName(cur.crop, cur.next)} · 확률 ${Math.round(cur.chance * 100)}%` : '같은 등급 3개는 1개로, 5개는 2개로 올려 줘요.'}</T>
@@ -191,6 +259,7 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
           )}
           {cur && (
             <View style={styles.order}>
+              <T style={{ fontSize: 11, color: colors.muted }}>꾹 눌러 전기를 채우고 떼면 발사!</T>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Sprite name={spriteOf(cur.crop, cur.grade)} size={24} />
                 <T bold style={{ fontSize: 12 }}>→</T>
@@ -201,7 +270,7 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
               <View style={{ flexDirection: 'row', gap: 6, alignSelf: 'stretch' }}>
                 {([3, 5] as const).map((c) => (
                   <View key={c} style={{ flex: 1, opacity: cur.count >= c ? 1 : 0.4 }}>
-                    <YellowButton label={`${c}개 맡기기`} onPress={() => cur.count >= c && start(c)} />
+                    <ChargeButton label={`${c}개 맡기기`} charge={charge} disabled={cur.count < c} onStart={chargeStart} onRelease={() => chargeRelease(c)} onTap={() => cur.count >= c && start(c)} />
                   </View>
                 ))}
               </View>
@@ -210,6 +279,37 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
         </>
       )}
     </Modal>
+  )
+}
+
+/** 꾹 눌러 충전하는 버튼: 누르는 동안 안쪽이 전기색으로 차오르고, 가득 차면 번쩍인다. 떼면 발사. */
+function ChargeButton({ label, charge, disabled, onStart, onRelease, onTap }: { label: string; charge: number; disabled: boolean; onStart: () => void; onRelease: () => void; /** 누름 · 뗌 없이 눌렸을 때 (스크린 리더 등): 충전 없이 바로 발사. */ onTap: () => void }) {
+  const [down, setDown] = useState(false)
+  const pressed = useRef(false)
+  const full = down && charge >= 1
+  return (
+    <Pressable
+      disabled={disabled}
+      onPressIn={() => {
+        pressed.current = true
+        setDown(true)
+        onStart()
+      }}
+      onPress={() => {
+        if (!pressed.current) onTap()
+        pressed.current = false
+      }}
+      onPressOut={() => {
+        setDown(false)
+        onRelease()
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={[styles.charge, down && { transform: [{ translateY: 2 }] }]}
+    >
+      <View style={[styles.chargeFill, { width: `${Math.round((down ? charge : 0) * 100)}%`, backgroundColor: full ? '#fff6a0' : '#8ae4ff' }]} />
+      <T bold style={{ fontSize: 13, color: '#2c1d0e' }}>{down ? (full ? '가득! 놓으면 발사' : '충전 중…') : label}</T>
+    </Pressable>
   )
 }
 
@@ -232,15 +332,16 @@ function Bolt({ src, w, h, v, left, top }: { src: number; w: number; h: number; 
 }
 
 /** 유리관 n 개 한 줄. 들어간 관엔 재료가 떠 있고, 전기 먹이는 동안 번개가 튄다. */
-function Tubes({ n, item, filled, zap, tick, result, preview }: { n: number; item: SpriteName | null; filled: number; zap: number; tick: number; result: 'ok' | 'fail' | null; preview: boolean }) {
+/** charge: 꾹 누르는 동안 관에 차오르는 전기. hush: 두근두근 (빛 · 번개가 잠깐 꺼짐). tease: 이 관이 잠깐 금빛으로 번쩍 (될 듯 말 듯). */
+function Tubes({ n, item, filled, zap, tick, result, preview, charge, hush, tease }: { n: number; item: SpriteName | null; filled: number; zap: number; tick: number; result: 'ok' | 'fail' | null; preview: boolean; charge: number; hush: boolean; tease: number }) {
   const width = n * TW + (n - 1) * GAP
   // 틱마다 어느 번개가 켜질지 (세질수록 많이). 같은 틱에선 같은 모양.
-  const on = (i: number) => zap > 0 && ((tick * 7 + i * 13) % 10) / 10 < 0.25 + zap * 0.7
+  const on = (i: number) => !hush && zap > 0 && ((tick * 7 + i * 13) % 10) / 10 < 0.25 + zap * 0.7
   const variant = (i: number) => (tick * 3 + i * 5) % 4
   return (
     <View style={{ width, height: TH + 8, marginTop: 4 }}>
       {Array.from({ length: n }, (_, i) => (
-        <View key={i} style={{ position: 'absolute', left: i * (TW + GAP), top: 4, width: TW, height: TH }}>
+        <TubeShell key={i} left={i * (TW + GAP)} hit={i < filled && !preview} broken={result === 'ok'}>
           {/* 유리 안 빛: 전기 먹이면 하늘색이 깜빡, 성공은 금빛, 실패는 잿빛. */}
           <View
             style={{
@@ -249,15 +350,16 @@ function Tubes({ n, item, filled, zap, tick, result, preview }: { n: number; ite
               top: GLASS_TOP,
               width: 8 * K,
               height: GLASS_H,
-              backgroundColor: result === 'ok' ? '#ffd35a' : result === 'fail' ? '#5a5660' : '#6ad8ff',
-              opacity: result ? 0.55 : zap > 0 ? (on(i + 20) ? 0.35 + zap * 0.4 : 0.12) : 0,
+              backgroundColor: result === 'fail' ? '#5a5660' : tease === i ? '#ffd35a' : charge > 0 && charge >= 1 && tick % 2 ? '#fff6a0' : '#6ad8ff',
+              opacity: result === 'ok' ? 0 : result ? 0.55 : tease === i ? 0.75 : hush ? 0 : zap > 0 ? (on(i + 20) ? 0.35 + zap * 0.4 : 0.12) : charge > 0 ? 0.15 + charge * 0.5 : 0,
             }}
           />
-          {item && (i < filled || preview) && <Floating name={item} i={i} ghost={preview} shake={zap} />}
-          <Image source={tubeImage} contentFit="fill" style={StyleSheet.absoluteFill} />
+          {item && (i < filled || preview) && result !== 'ok' && <Floating name={item} i={i} ghost={preview && charge === 0} shake={zap || charge * 0.5} />}
+          {result !== 'ok' && <Image source={tubeImage} contentFit="fill" style={StyleSheet.absoluteFill} />}
           {on(i + 40) && <Bolt src={boltV} w={24} h={68} v={variant(i)} left={TW / 2 - 12} top={GLASS_TOP + 6} />}
           {result === 'fail' && <Smoke />}
-        </View>
+          {result === 'ok' && <Shards i={i} />}
+        </TubeShell>
       ))}
       {/* 관 사이 번개 */}
       {Array.from({ length: n - 1 }, (_, i) =>
@@ -265,6 +367,50 @@ function Tubes({ n, item, filled, zap, tick, result, preview }: { n: number; ite
       )}
     </View>
   )
+}
+
+/** 관 하나: 재료가 들어오는 순간 살짝 눌렸다 튄다. */
+function TubeShell({ left, hit, broken, children }: { left: number; hit: boolean; broken: boolean; children: React.ReactNode }) {
+  const sq = useSharedValue(0)
+  useEffect(() => {
+    if (hit) sq.set(withSequence(withDelay(120, withTiming(1, { duration: 60 })), withSpring(0, { damping: 5, stiffness: 320 })))
+  }, [hit, sq])
+  const a = useAnimatedStyle(() => ({ transform: [{ translateY: sq.value * 6 }, { scaleY: 1 - sq.value * 0.1 }, { scaleX: 1 + sq.value * 0.08 }] }))
+  void broken
+  return <Animated.View style={[{ position: 'absolute', left, top: 4, width: TW, height: TH }, a]}>{children}</Animated.View>
+}
+
+/** 성공: 유리관이 도트 파편으로 와장창 깨져 사방으로 튀고 떨어진다. */
+const SHARD_COLORS = ['#c8f0ff', '#ffffff', '#8ad0e8', '#9aa4b4', '#e8a050']
+function Shards({ i }: { i: number }) {
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {Array.from({ length: 12 }, (_, k) => (
+        <Shard key={k} k={k} seed={i * 31 + k * 7} />
+      ))}
+    </View>
+  )
+}
+function Shard({ k, seed }: { k: number; seed: number }) {
+  const t = useSharedValue(0)
+  const [v] = useState(() => {
+    const r = (n: number) => {
+      const x = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453
+      return x - Math.floor(x)
+    }
+    const a = r(1) * Math.PI * 2
+    const sp = 50 + r(2) * 90
+    return { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 70, y0: GLASS_TOP + r(3) * GLASS_H, s: (r(4) < 0.4 ? 2 : 1) * K, c: SHARD_COLORS[Math.floor(r(5) * SHARD_COLORS.length)] }
+  })
+  useEffect(() => {
+    t.set(withTiming(1, { duration: 900, easing: Easing.out(Easing.quad) }))
+  }, [t])
+  const a = useAnimatedStyle(() => ({
+    opacity: t.value < 0.7 ? 1 : (1 - t.value) / 0.3,
+    transform: [{ translateX: Math.round((v.vx * t.value) / K) * K }, { translateY: Math.round((v.vy * t.value + 160 * t.value * t.value) / K) * K }],
+  }))
+  void k
+  return <Animated.View style={[{ position: 'absolute', left: TW / 2 - v.s / 2, top: v.y0, width: v.s, height: v.s, backgroundColor: v.c }, a]} />
 }
 
 /** 관 속에 떠 있는 재료: 떨어질 때는 위에서 퐁, 전기 먹이는 동안 바들바들. ghost: 고르는 중 (흐리게). */
@@ -302,7 +448,7 @@ function Puff({ dx, delay }: { dx: number; delay: number }) {
 }
 
 /** 결과 (관 아래): 성공은 '대성공!' 이 크게 쾅 (통통), 실패는 도장이 비스듬히 찍힌다. */
-function Result({ b }: { b: Brew }) {
+function Result({ b, streak }: { b: Brew; streak: number }) {
   const s = useSharedValue(0)
   useEffect(() => {
     s.set(b.ok ? withSpring(1, { damping: 6, stiffness: 220 }) : withDelay(30, withTiming(1, { duration: 140, easing: Easing.in(Easing.quad) })))
@@ -314,6 +460,11 @@ function Result({ b }: { b: Brew }) {
   return (
     <Animated.View style={[styles.result, b.ok ? styles.resultOk : styles.resultFail, stamp]}>
       <T bold style={[styles.banner, b.ok ? styles.win : styles.lose]}>{b.ok ? '대성공!' : '실패…'}</T>
+      {b.ok && streak >= 2 && (
+        <View style={styles.combo}>
+          <T bold style={{ fontSize: 13, color: '#ffffff' }}>{streak}연속!</T>
+        </View>
+      )}
       <GradeSprite name={spriteOf(b.crop, shown)} grade={shown} />
       <T bold style={{ fontSize: 13, color: b.ok ? GRADES[b.next].color : '#8a7a62' }}>{b.ok ? `${produceName(b.crop, b.next)} ×${b.out}` : `${produceName(b.crop, b.grade)} ×${b.out} 돌려받음`}</T>
     </Animated.View>
@@ -328,6 +479,9 @@ const styles = StyleSheet.create({
   card: { width: 84, alignItems: 'center', gap: 2, padding: 4, borderWidth: 2, borderColor: '#d8c098', backgroundColor: '#fff6e0' },
   cardOn: { borderColor: '#7448b0', backgroundColor: '#efe4ff' },
   order: { alignSelf: 'stretch', gap: 6, padding: 8, borderWidth: 2, borderColor: '#d8c098', backgroundColor: '#fffaf0' },
+  charge: { height: 40, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 3, borderColor: '#3e2818', backgroundColor: '#ffd86a' },
+  chargeFill: { position: 'absolute', left: 0, top: 0, bottom: 0 },
+  combo: { paddingHorizontal: 6, paddingVertical: 2, backgroundColor: '#e8403a', borderWidth: 2, borderColor: '#8a1c22' },
   result: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 4, borderWidth: 3 },
   resultOk: { backgroundColor: '#fff6d0', borderColor: '#d89a2a' },
   resultFail: { backgroundColor: '#ece6de', borderColor: '#8a7a62' },
