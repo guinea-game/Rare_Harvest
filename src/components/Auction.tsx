@@ -20,7 +20,7 @@ const HALL_W = 320
 const HALL_H = 180
 /** 진열대 가운데 x 와 쿠션 윗면 y. */
 const STAND_X = [112, 160, 208]
-const CUSHION_Y = 54
+const CUSHION_Y = 58
 /** 극장 그림 원본 크기 (px). 극장 안의 자리는 모두 이 그림 기준. */
 const THEATER_W = 480
 const THEATER_H = 270
