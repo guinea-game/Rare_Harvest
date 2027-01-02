@@ -3007,6 +3007,20 @@ export function useFarmGame() {
     return { crop, grade, next, n, out, ok }
   }
   /** 공방 룰렛이 멈춘 뒤: 성공이면 발견 연출 (희귀 이상은 화면 가득). */
+  /** 공방 실패 뒤 광고 보고 다시 시도: 실패한 그 판을 없던 일로 하고 같은 재료로 한 번 더 굴린다. */
+  const rebrew = (b: Brew): Brew => {
+    const chance = MERGE_CHANCE[b.grade] ?? 0
+    const ok = Math.random() < chance
+    // 실패한 판 뒤에는 같은 등급이 out 개 남아 있다. 성공이면 그 out 개가 한 등급 위로 바뀐다.
+    if (ok)
+      setInventory((inv) => {
+        const row = { ...inv[b.crop], [b.grade]: inv[b.crop][b.grade] - b.out }
+        row[b.next] = (row[b.next] ?? 0) + b.out
+        return { ...inv, [b.crop]: row }
+      })
+    addLog({ day, who: '연금술 공방', text: ok ? `${produceName(b.crop, b.grade)} ${b.n}개로 ${produceName(b.crop, b.next)} ${b.out}개를 만들었다!` : `${produceName(b.crop, b.grade)} 합성 실패. ${b.out}개만 남았다.`, kind: ok && spotLevel(b.next) >= 1 ? 'rare' : 'system' })
+    return { ...b, ok }
+  }
   const brewDone = (b: Brew) => {
     if (!b.ok) return
     const id = gradeId(b.crop, b.next)
@@ -3308,7 +3322,7 @@ export function useFarmGame() {
       grant(r)
       flash(`출석 보상을 한 번 더 받았어요! ${rewardText(r)}`, { color: '#8a5ac0' })
     }
-    addLog({ day, who: '광고', text: `광고 보상: ${{ stamina: `${AD_BOOST_DAYS}일 동안 기력 +${AD_STAMINA}`, gems: `다이아 ${AD_GEMS}개`, attend: '출석 보상 한 번 더', harvest: '희귀 작물 한 개 더', gift: '아침 선물 상자', grow: '밭 하루치 키우기', income: '어제 번 골드 2배', market: '시장 매출 2배', orchard: '과수원 하루치', ranch: '아기 동물 하루치', rod: '기력 없이 낚싯대 5번', rocks: '바위 채우기', mill: '기계 앞당기기', pal: '요리 · 포션 완성', decree: '왕실 의뢰 바꾸기', level: '레벨 업 선물', fest: '축제 상품 한 번 더', auction: '낙찰가 웃돈', weather: '날씨 맑게', crow: '까마귀에게서 되찾기' }[place]}`, kind: 'system' })
+    addLog({ day, who: '광고', text: `광고 보상: ${{ stamina: `${AD_BOOST_DAYS}일 동안 기력 +${AD_STAMINA}`, gems: `다이아 ${AD_GEMS}개`, attend: '출석 보상 한 번 더', harvest: '희귀 작물 한 개 더', gift: '아침 선물 상자', grow: '밭 하루치 키우기', income: '어제 번 골드 2배', market: '시장 매출 2배', orchard: '과수원 하루치', ranch: '아기 동물 하루치', rod: '기력 없이 낚싯대 5번', rocks: '바위 채우기', mill: '기계 앞당기기', pal: '요리 · 포션 완성', decree: '왕실 의뢰 바꾸기', level: '레벨 업 선물', fest: '축제 상품 한 번 더', auction: '낙찰가 웃돈', weather: '날씨 맑게', crow: '까마귀에게서 되찾기', brew: '공방 다시 시도' }[place]}`, kind: 'system' })
   }
   const attend = () => {
     const now = todayKey()
@@ -3451,6 +3465,7 @@ export function useFarmGame() {
     brew,
     openWorkshop,
     brewDone,
+    rebrew,
     manaMushrooms,
     unlockStage,
     extras,

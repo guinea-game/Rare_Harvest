@@ -1,6 +1,7 @@
 // 농장섬 연금술 공방: 같은 등급 작물 3 · 5 개를 맡기면 유리관에 하나씩 넣고 전기를 먹인다.
 // 재료가 관마다 하나씩 떨어지고 (딸깍) → 관 사이 · 관 안으로 번개가 빠지직, 점점 세지며 화면이 떨린다 → 마지막에 번쩍! →
 // 아래에 결과: 성공은 '대성공!' 이 쾅 (관이 금빛), 실패는 '실패…' 도장 (관에서 잿빛 연기).
+import { AdButton } from './AdButton'
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import { useEffect, useRef, useState } from 'react'
@@ -95,6 +96,8 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
   /** 꾹 누르는 동안 차는 전기 (0~1). 연속 성공 수. */
   const [charge, setCharge] = useState(0)
   const [streak, setStreak] = useState(0)
+  /** 이번 판이 광고 보고 다시 시도한 판인지 (한 판에 한 번만). */
+  const [retried, setRetried] = useState(false)
   const streakRef = useRef(0)
   const hold = useRef<{ at: number; timer?: ReturnType<typeof setInterval>; beat: number } | null>(null)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
@@ -140,10 +143,12 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
   }
 
   const later = (fn: () => void, ms: number) => timers.current.push(setTimeout(fn, ms))
-  const start = (count: 3 | 5, power = 0) => {
-    if (!cur || busy) return
-    const b = g.brew(cur.crop, cur.grade, count)
+  /** preset: 광고 보고 다시 시도 (이미 굴린 결과로 연출만). */
+  const start = (count: 3 | 5, power = 0, preset?: Brew) => {
+    if (busy || (!cur && !preset)) return
+    const b = preset ?? (cur ? g.brew(cur.crop, cur.grade, count) : null)
     if (!b) return
+    setRetried(!!preset)
     setPhase({ kind: 'fill', b })
     setFilled(0)
     setTick(0)
@@ -277,6 +282,12 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
         </View>
         )}
         {busy && <T style={{ fontSize: 12, color: colors.muted }}>전기를 먹이는 중…</T>}
+        {/* 실패하면: 광고 보고 같은 재료로 한 번 더 (한 판에 한 번). */}
+        {phase.kind === 'done' && !phase.b.ok && !retried && (
+          <View style={{ alignSelf: 'stretch' }}>
+            <AdButton g={g} place="brew" short="광고 보고 다시 시도" onDone={() => start(phase.b.n, 0, g.rebrew(phase.b))} />
+          </View>
+        )}
       </Animated.View>
       {!busy && (
         <>

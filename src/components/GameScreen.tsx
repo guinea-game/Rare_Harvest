@@ -11,7 +11,7 @@ import Animated, { useReducedMotion } from 'react-native-reanimated'
 import { type FolkId, LOWER_D, estateOf, farmLowerOf, icons, isleLook, isleSeasons, lookOf, sceneOf, type Island } from '../assets'
 import { IsleLookProvider } from './IsleLook'
 import { Mongle, setUiPink } from './PinkLife'
-import { AdButton, AdHubModal, BonusBanner, StaminaAdModal } from './AdButton'
+import { AdButton, BonusBanner, StaminaAdModal } from './AdButton'
 import { initAds, showInterstitial } from '../ads'
 import { isRipe } from '../game/orchard'
 import { FIELD2_GEMS, FIELD2_LEVEL, CROPS, PLOT_COUNT, TOOLS, fieldOf, gradeId, type CropId, type SpriteName } from '../game/data'
@@ -214,7 +214,6 @@ export default function GameScreen() {
   /** 왕궁 작위 단계 (0 평민 ~ 6 공작): 보이는 혜택이 단계마다 열린다. */
   const rank = rankOf(castle.favor)
   const [staminaAd, setStaminaAd] = useState(false)
-  const [adHub, setAdHub] = useState(false)
   // 기력이 모자랄 때마다 광고로 채우기 창 (본 적 없는 tiredAsk 가 있으면 연다).
   const [tiredSeen, setTiredSeen] = useState(0)
   const staminaOpen = staminaAd || g.tiredAsk > tiredSeen
@@ -734,7 +733,7 @@ export default function GameScreen() {
         {/* HUD · 툴바 · 팝업 */}
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
           <View style={[styles.header, { top: edges.top + 5, left: edges.left, right: edges.right }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
-            <Header name={g.extras.profile?.name} rank={rank} skin={g.extras.skin} unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} staminaMax={g.staminaMax} tiredPing={g.tiredPing} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} onSettings={() => setTab('settings')} goldRef={goldRef} onAttend={() => setAttendOpen(true)} attendable={g.attendable} onDiary={() => setTalesOpen(true)} diaryDot={g.talesNews || (g.storyNow !== null && g.storyNow >= 0)} onAdGift={() => setAdHub(true)} adDot={g.giftReady || g.adLeft('income') > 0 || g.adLeft('crow') > 0} onEnergy={() => setStaminaAd(true)} />
+            <Header name={g.extras.profile?.name} rank={rank} skin={g.extras.skin} unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} staminaMax={g.staminaMax} tiredPing={g.tiredPing} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} onSettings={() => setTab('settings')} goldRef={goldRef} onAttend={() => setAttendOpen(true)} attendable={g.attendable} onDiary={() => setTalesOpen(true)} diaryDot={g.talesNews || (g.storyNow !== null && g.storyNow >= 0)} onEnergy={() => setStaminaAd(true)} />
           </View>
           <View style={{ position: 'absolute', top: edges.top + unit + 14, left: edges.left, flexDirection: 'row', gap: 6 }} pointerEvents="none">
             <Calendar season={g.season} dayOfSeason={g.dayOfSeason} rain={g.rain} weather={g.weather} />
@@ -967,7 +966,6 @@ export default function GameScreen() {
           {talesOpen && !storyOpen && <TalesModal g={g} onClose={() => setTalesOpen(false)} onRoyal={() => setStoryOpen(true)} />}
           {attendOpen && <AttendanceModal attendance={g.extras.attendance} date={g.today} onAttend={g.attend} onClose={() => setAttendOpen(false)} extra={<AdButton g={g} place="attend" short="한 번 더" />} />}
           {staminaOpen && <StaminaAdModal g={g} onClose={closeStamina} />}
-          {adHub && <AdHubModal g={g} onClose={() => setAdHub(false)} />}
           <BonusBanner g={g} />
           {letterOpen && <MailModal g={g} onClose={() => setLetterOpen(false)} />}
           {g.ceremony !== null && <RankCeremony rank={g.ceremony} skin={g.extras.skin} onClose={g.endCeremony} />}

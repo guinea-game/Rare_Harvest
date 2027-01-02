@@ -2,7 +2,7 @@
 // 출석 한 번 더는 7일째 다이아가 있어 하루 한 번.
 
 export type AdPlace = 'stamina' | 'gems' | 'attend' | 'harvest' | 'gift' | 'grow' | 'income' | 'market'
-  | 'orchard' | 'ranch' | 'rod' | 'rocks' | 'mill' | 'pal' | 'decree' | 'level' | 'fest' | 'auction' | 'weather' | 'crow'
+  | 'orchard' | 'ranch' | 'rod' | 'rocks' | 'mill' | 'pal' | 'decree' | 'level' | 'fest' | 'auction' | 'weather' | 'crow' | 'brew'
 /** 기력 광고: 보면 오늘부터 AD_BOOST_DAYS 일 동안 하루 기력이 AD_STAMINA 더 찬다 (100을 넘어 쌓인다). */
 export const AD_STAMINA = 25
 export const AD_BOOST_DAYS = 5
@@ -27,6 +27,7 @@ export const AD_PLACES: Record<AdPlace, { cap: number; label: string }> = {
   auction: { cap: Infinity, label: '낙찰가 50% 더' },
   weather: { cap: Infinity, label: '날씨 맑게 개기' },
   crow: { cap: Infinity, label: '까마귀에게서 되찾기' },
+  brew: { cap: Infinity, label: '공방 다시 시도' },
 }
 export const AD_GEMS = 2
 
