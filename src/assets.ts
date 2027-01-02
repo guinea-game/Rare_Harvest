@@ -1276,6 +1276,8 @@ export const snowmanImage = require('../assets/pixel/snowman.png')
 /** 우물 옆 소문 게시판 (32×26px). */
 export const boardImage = require('../assets/pixel/board.png')
 /** 농장섬 연금술 공방 (tools/pixel-art/alchemy.py). */
+/** 공방 주인 얼굴 (tools/pixel-art/tinker.py): 32px 3장 (평소 · 성공 · 실패). */
+export const tinkerFaces = require('../assets/pixel/tinker.png')
 /** 공방 유리관 · 번개 (tools/pixel-art/tubes.py). 번개는 4장 가로 띠. */
 export const tubeImage = require('../assets/pixel/tube.png')
 export const boltH = require('../assets/pixel/bolt_h.png')

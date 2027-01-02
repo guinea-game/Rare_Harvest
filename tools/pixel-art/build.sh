@@ -26,6 +26,7 @@ python quirks.py ../../assets/pixel "$work"
 python signature.py ../../assets/pixel "$work"
 python alchemy.py ../../assets/pixel "$work"
 python tubes.py ../../assets/pixel "$work"
+python tinker.py ../../assets/pixel "$work"
 python tiles.py ../../assets/pixel "$work"
 python ambient.py ../../assets/pixel "$work"
 python farmtiers.py ../../assets/pixel

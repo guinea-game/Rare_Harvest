@@ -6,7 +6,7 @@ import { Image } from 'expo-image'
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated'
-import { boltH, boltV, palWalks, tubeImage } from '../assets'
+import { boltH, boltV, tinkerFaces, tubeImage } from '../assets'
 import { ALL_GRADES, GRADES, MERGE_CHANCE, gradeId, mergeNext, produceName, spotLevel, type Grade, type ProduceId, type SpriteName } from '../game/data'
 import { sfx } from '../sfx'
 import type { Brew, FarmGame } from '../game/useFarmGame'
@@ -43,10 +43,10 @@ const CHARGE_MS = 1200
 const HUSH = [0.64, 0.74] as const
 
 const LINES = {
-  idle: ['재료를 골라 주게. 유리관에 넣고 전기를 먹여 보지!', '셋이면 하나, 다섯이면 둘. 전압은 내가 책임지지.', '실패해도 재료 일부는 돌아온다네. 걱정 말게.'],
-  zap: ['전압 올린다! 물러서게!', '빠지직… 좋아, 좋아!', '관이 버텨 줘야 할 텐데…'],
-  ok: ['성공이다! 내 천재성에 나도 놀랐네!', '보게, 반짝반짝하지 않나!', '흐흐, 오늘 전기 맛이 좋구먼.'],
-  fail: ['펑! …관이 못 버텼군.', '전압이 조금 셌나 보네.', '다음엔 될 걸세. 아마도.'],
+  idle: ['재료 골라 주세요! 유리관에 넣고 전기 팍팍 먹여 볼게요!', '셋이면 하나, 다섯이면 둘! 전압은 제가 책임질게요.', '실패해도 재료 조금은 돌려드려요. 걱정 마세요!'],
+  zap: ['전압 올려요! 물러서세요!', '빠지직… 좋아, 좋아!', '관아, 버텨 줘…!'],
+  ok: ['성공! 역시 저 천재인가 봐요!', '봐요, 반짝반짝하죠?', '헤헤, 오늘 전기 맛 최고!'],
+  fail: ['펑! …으으, 관이 못 버텼어요.', '전압이 좀 셌나 봐요… 에헤헤.', '다, 다음엔 꼭 될 거예요!'],
 }
 
 type Stack = { crop: ProduceId; grade: Grade; count: number; next: Exclude<Grade, 0>; chance: number }
@@ -63,7 +63,7 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
   const [sel, setSel] = useState<{ crop: ProduceId; grade: Grade } | null>(null)
   const [phase, setPhase] = useState<Phase>({ kind: 'pick' })
   // 처음 열면 규칙을 아주 짧게.
-  const [line, setLine] = useState('3개는 1개로, 5개는 2개로 만들어 주지!')
+  const [line, setLine] = useState('3개는 1개로, 5개는 2개로 만들어 드려요!')
   /** 관에 들어간 재료 수, 전기 먹인 지 지난 틱. */
   const [filled, setFilled] = useState(0)
   const [tick, setTick] = useState(0)
@@ -103,7 +103,7 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
     setPhase({ kind: 'fill', b })
     setFilled(0)
     setTick(0)
-    setLine('관에 하나씩 넣겠네…')
+    setLine('관에 하나씩 넣을게요…')
     // 1) 재료가 관마다 하나씩 퐁당.
     for (let i = 1; i <= count; i++)
       later(() => {
@@ -152,7 +152,7 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
       streakRef.current = combo
       setStreak(combo)
       setPhase({ kind: 'done', b })
-      setLine(combo >= 2 ? `${combo}연속 성공이라니! 관이 불타는군!` : pick(b.ok ? LINES.ok : LINES.fail))
+      setLine(combo >= 2 ? `${combo}연속 성공! 관이 불타고 있어요!` : pick(b.ok ? LINES.ok : LINES.fail))
       if (b.ok) {
         // 관이 와장창 깨지며 (Tubes), 연속 성공일수록 더 세게.
         jolt((spotLevel(b.next) >= 1 ? 12 : 8) * (1 + power * 0.5) + Math.min(combo, 6) * 2)
@@ -207,7 +207,7 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
     <Modal maxWidth={460} onClose={close}>
       <Animated.View style={[{ alignSelf: 'stretch', alignItems: 'center', gap: 8 }, shakeStyle]}>
         <View style={styles.head}>
-          <Alchemist />
+          <Tinker mood={phase.kind === 'done' ? (phase.b.ok ? 1 : 2) : 0} />
           <View style={styles.bubble}>
             <T bold style={{ fontSize: 13, color: '#4a2a5c' }}>{line}</T>
           </View>
@@ -313,11 +313,14 @@ function ChargeButton({ label, charge, disabled, onStart, onRelease, onTap }: { 
   )
 }
 
-/** 연금술사 (왕궁 연금술사 그림의 첫 장). */
-function Alchemist() {
+/** 공방 주인: 고글 소녀 기술자 얼굴 (평소 · 성공 · 실패). */
+function Tinker({ mood }: { mood: 0 | 1 | 2 }) {
+  const F = 64
   return (
-    <View style={{ width: 48, height: 72, overflow: 'hidden' }}>
-      <Image source={palWalks.alchemist} contentFit="fill" style={{ width: 48 * 6, height: 72 }} />
+    <View style={styles.face}>
+      <View style={{ width: F, height: F, overflow: 'hidden' }}>
+        <Image source={tinkerFaces} contentFit="fill" style={{ width: F * 3, height: F, marginLeft: -mood * F }} />
+      </View>
     </View>
   )
 }
@@ -473,6 +476,7 @@ function Result({ b, streak }: { b: Brew; streak: number }) {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch' },
+  face: { padding: 2, backgroundColor: '#f4ecff', borderWidth: 2, borderColor: '#7448b0' },
   bubble: { flex: 1, padding: 8, borderWidth: 2, borderColor: '#7448b0', backgroundColor: '#f4ecff' },
   lab: { alignSelf: 'stretch', padding: 3, backgroundColor: '#8a94a8', borderWidth: 2, borderColor: '#4a4a5c' },
   labInner: { alignItems: 'center', paddingVertical: 10, backgroundColor: '#1e2440', borderWidth: 2, borderColor: '#141830', overflow: 'hidden' },
