@@ -1282,6 +1282,19 @@ export const tinkerFaces = require('../assets/pixel/tinker.png')
 export const tubeImage = require('../assets/pixel/tube.png')
 /** 공방 유리관 뒤 실험실 배경 (tools/pixel-art/lab_bg.py, 240×90 도트). */
 export const labBg = require('../assets/pixel/lab_bg.png')
+/** 창고 안: 장소마다 이어 붙이는 벽, 빈 상자 (tools/pixel-art/storehouse.py). */
+export const storeWall = {
+  farm: require('../assets/pixel/store_wall_farm.png'),
+  orchard: require('../assets/pixel/store_wall_orchard.png'),
+  fishery: require('../assets/pixel/store_wall_fishery.png'),
+  ranch: require('../assets/pixel/store_wall_ranch.png'),
+  etc: require('../assets/pixel/store_wall_etc.png'),
+}
+export const storeBox = {
+  crate: require('../assets/pixel/store_box_crate.png'),
+  ice: require('../assets/pixel/store_box_ice.png'),
+  basket: require('../assets/pixel/store_box_basket.png'),
+}
 export const boltH = require('../assets/pixel/bolt_h.png')
 export const boltV = require('../assets/pixel/bolt_v.png')
 const WORKSHOPS: Record<string, { green: number; autumn: number; winter: number }> = {
