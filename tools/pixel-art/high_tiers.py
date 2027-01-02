@@ -544,7 +544,8 @@ def draw(tier, crop_id, crop):
     spec = SK.get((crop_id, tier))
     if not spec or not L.get(crop_id, {}).get(tier):
         return None
-    n = 18
+    # 일반 그림과 같은 모양 · 크기 (24px) 그대로 칠한다.
+    n = crop.shape[0]
     a = crop[:, :, 3] > 0
     cols = crop[:, :, :3].astype(int)
     light = np.zeros((n, n))
@@ -580,7 +581,7 @@ def draw(tier, crop_id, crop):
     leaf_tone = tones(leafy, spec['leaf'] or spec['body'])
     kind, args = spec['pat'][0], spec['pat'][1:]
     g = np.zeros((24, 24, 4), np.uint8)
-    ox, oy = 3, 4
+    ox, oy = 0, 0
     for y in range(n):
         for x in range(n):
             if not a[y, x]:

@@ -5,21 +5,20 @@ import { MONSTERS, MONSTER_IDS } from '../../game/monsters'
 import Constants from 'expo-constants'
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
 import { Modal, Pressable, ScrollView, StyleSheet, View, type HostInstance, type ScrollViewInstance } from 'react-native'
-import { ALL_GRADES, CROPS, DRAG_UNLOCK_LEVEL, FIELD2_LEVEL, WIDE_FIELD_LEVEL, GRADES, START_CROPS, UNLOCKS, HIDDEN_TIERS, MANA_PRICE, PRODUCE, RARES, gradeId, produceName, sellPrice, type CropId, type Grade, type ProduceId, type RareId, type SpriteName } from '../../game/data'
+import { CROPS, DRAG_UNLOCK_LEVEL, FIELD2_LEVEL, WIDE_FIELD_LEVEL, GRADES, START_CROPS, UNLOCKS, HIDDEN_TIERS, PRODUCE, RARES, gradeId, produceName, sellPrice, type CropId, type Grade, type ProduceId, type RareId, type SpriteName } from '../../game/data'
 import { NPCS, RUMOR_TABS, npcLabel, type NpcId, type RumorTab } from '../../game/npcs'
 import { EVENT_KINDS, EVENT_LABEL } from '../../game/events'
 import { VOLUME_STEPS, setSound, useSound } from '../../game/sound'
 import { SPECIALS, WEATHER_INFO } from '../../game/weather'
-import { MINE_LEVEL, ORES, ORE_IDS } from '../../game/mine'
-import { ARTISANS, ARTISAN_IDS, MILL_LEVEL } from '../../game/mill'
-import { freshLeft, recipeOf, wholesale } from '../../game/companions'
-import { BOOK_STAGES, EGG_PRICE, EGGS, EGG_IDS, eggSprite, bookRow, claimable, cropTitle, seasonOf, skinSprite } from '../../game/shop'
+import { MINE_LEVEL } from '../../game/mine'
+import { MILL_LEVEL } from '../../game/mill'
+import { BOOK_STAGES, bookRow, claimable, cropTitle, seasonOf, skinSprite } from '../../game/shop'
 import { DEV_GOLD, DEV_LEVEL, type FarmGame } from '../../game/useFarmGame'
 import { FRUIT_IDS, FRUIT_LEVEL, ORCHARD_LEVEL } from '../../game/orchard'
 import { FISH, FISH_IDS, FISHERY_LEVEL, type FishId } from '../../game/fishery'
 import { CASTLE_LEVEL } from '../../game/castle'
 import { PLAZA_LEVEL, PLAZA_SHOP_LEVEL } from '../../game/world'
-import { ANIMALS, ANIMAL_IDS, GOOD_IDS, MEATS, MEAT_IDS, RANCH_LEVEL } from '../../game/ranch'
+import { ANIMALS, ANIMAL_IDS, GOOD_IDS, RANCH_LEVEL } from '../../game/ranch'
 import { sprites, type Island } from '../../assets'
 import { Image } from 'expo-image'
 import { colors } from '../../theme'
@@ -51,6 +50,7 @@ export function Panel({
   children,
   onClose,
   overlay,
+  backdrop,
 }: {
   title: string
   icon?: SpriteName
@@ -62,6 +62,8 @@ export function Panel({
   onClose: () => void
   /** 패널 전체 위에 덮어 띄우는 팝업 (예: 상세 설명). */
   overlay?: ReactNode
+  /** 스크롤 영역 뒤에 고정되는 배경 (예: 창고 그림). */
+  backdrop?: ReactNode
 }) {
   // iOS 에서 창이 열린 직후 스크롤이 아래로 밀린 채 시작되는 경우가 있어서, 사용자가 직접
   // 스크롤하기 전까지는 내용 크기가 바뀔 때마다 맨 위로 맞춘다.
@@ -79,21 +81,28 @@ export function Panel({
         {extra && <View style={styles.headExtra}>{extra}</View>}
       </View>
       {header}
-      <ScrollView
-        ref={scrollRef}
-        onContentSizeChange={keepTop}
-        onLayout={keepTop}
-        onScrollBeginDrag={() => {
-          touched.current = true
-        }}
-        automaticallyAdjustContentInsets={false}
-        contentInsetAdjustmentBehavior="never"
-        style={styles.body}
-        contentContainerStyle={{ padding: 16 }}
-        showsVerticalScrollIndicator={false}
-      >
-        {children}
-      </ScrollView>
+      <View style={styles.body}>
+        {backdrop && (
+          <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            {backdrop}
+          </View>
+        )}
+        <ScrollView
+          ref={scrollRef}
+          onContentSizeChange={keepTop}
+          onLayout={keepTop}
+          onScrollBeginDrag={() => {
+            touched.current = true
+          }}
+          automaticallyAdjustContentInsets={false}
+          contentInsetAdjustmentBehavior="never"
+          style={styles.body}
+          contentContainerStyle={{ padding: 16 }}
+          showsVerticalScrollIndicator={false}
+        >
+          {children}
+        </ScrollView>
+      </View>
       <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" hitSlop={8} style={styles.close}>
         <Trim style={styles.closeBox}>
           <T bold style={styles.closeText}>×</T>
@@ -419,138 +428,6 @@ function SettingsPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
         <T style={{ fontSize: 11, color: colors.muted, textAlign: 'center' }}>버전 {Constants.expoConfig?.version ?? '-'}</T>
       </View>
     </Panel>
-  )
-}
-
-type BagCard = { key: string; sprite: SpriteName; name: string; grade?: Grade; count: number; price?: number; sell?: (qty?: number) => void; bg?: string; /** 팔기 말고 쓰기 (예: 기력 물약 마시기). */ use?: { label: string; run: () => void }; note?: string }
-
-type BagRow = { key: string; label: string; sprite: SpriteName; cards: BagCard[] }
-type BagTab = BookPlace | 'etc'
-
-/** 창고: 도감처럼 장소마다 탭 (그 밖의 것은 기타). 작물마다 한 줄, 가진 등급만 아이콘 카드로 (넘치면 가로 스크롤). 카드마다 1개 / 전부 팔기, 다이아는 보관만. */
-function BagPanel({ g, place, onClose, goldRef }: { g: FarmGame; /** 지금 있는 섬: 이 섬 탭부터 연다. */ place: Island; onClose: () => void; goldRef: Ref<HostInstance> }) {
-  const byTab: Record<BagTab, BagRow[]> = { farm: [], orchard: [], fishery: [], ranch: [], etc: [] }
-  const rows: BagRow[] = []
-  for (const k of g.produce) {
-    const cards: BagCard[] = []
-    for (const gr of ALL_GRADES) {
-      const count = g.inventory[k][gr]
-      if (!count) continue
-      cards.push({
-        key: `${k}-${gr}`,
-        sprite: gr === 0 ? k : gradeId(k, gr as Exclude<Grade, 0>),
-        name: produceName(k, gr),
-        grade: gr,
-        count,
-        price: sellPrice(k, gr),
-        sell: (qty) => g.sellItem(k, gr, qty),
-      })
-    }
-    if (cards.length) byTab[BOOK_PLACES.find((p) => p.has(k))?.id ?? 'etc'].push({ key: k, label: PRODUCE[k].name, sprite: k, cards })
-  }
-  const extra: BagCard[] = []
-  if (g.manaMushrooms > 0)
-    byTab.farm.push({ key: 'mana', label: '마나 송이', sprite: 'mana_mushroom', cards: [{ key: 'mana', sprite: 'mana_mushroom', name: '마나 송이', grade: 3, count: g.manaMushrooms, price: MANA_PRICE, sell: (qty) => g.sellItem('mana_mushroom', undefined, qty) }] })
-  if (g.extras.eggs > 0)
-    extra.push({ key: 'egg', sprite: 'egg', name: '달걀', count: g.extras.eggs, price: EGG_PRICE, sell: (qty) => g.sellItem('egg', undefined, qty) })
-  for (const e of EGG_IDS) {
-    const n = g.extras.eggBag?.[e] ?? 0
-    if (e !== 'white' && n > 0) extra.push({ key: `egg_${e}`, sprite: eggSprite(e), name: EGGS[e].name, grade: EGGS[e].grade, count: n, price: EGGS[e].price, sell: (qty) => g.sellEgg(e, qty) })
-  }
-  for (const id of ORE_IDS)
-    if (g.extras.mine.ores[id] > 0) extra.push({ key: `ore_${id}`, sprite: `ore_${id}`, name: ORES[id].name, count: g.extras.mine.ores[id], price: ORES[id].price, sell: (qty) => g.sellOre(id, qty) })
-  for (const id of MEAT_IDS)
-    if ((g.extras.meat?.[id] ?? 0) > 0) extra.push({ key: `meat_${id}`, sprite: `meat_${id}`, name: MEATS[id].name, count: g.extras.meat[id], price: MEATS[id].price, sell: (qty) => g.sellMeat(id, qty) })
-  for (const id of ARTISAN_IDS)
-    if (g.extras.mill.goods[id] > 0) extra.push({ key: `art_${id}`, sprite: `art_${id}`, name: ARTISANS[id].name, count: g.extras.mill.goods[id], price: ARTISANS[id].price, sell: (qty) => g.sellArtisan(id, qty) })
-  const made: BagCard[] = []
-  for (const d of g.extras.village.dishes) {
-    const k = `dish_${d.recipe}_${d.star}_${d.made}`
-    made.push({ key: k, sprite: `rc_${d.recipe}`, name: `${recipeOf(d.recipe).name} ${'★'.repeat(d.star)}`, count: d.n, price: wholesale(d.recipe, d.star), sell: (qty) => g.sellMade('dish', d.recipe, d.star, qty), note: `${freshLeft(d, g.day)}일 뒤 상함` })
-  }
-  for (const q of g.extras.village.potions)
-    made.push({ key: `potion_${q.recipe}_${q.star}`, sprite: `rc_${q.recipe}`, name: `${recipeOf(q.recipe).name} ${'★'.repeat(q.star)}`, count: q.n, price: wholesale(q.recipe, q.star), sell: (qty) => g.sellMade('potion', q.recipe, q.star, qty), use: q.recipe === 'stamina_potion' ? { label: '마시기', run: g.drinkPotion } : undefined })
-  if (made.length) byTab.etc.push({ key: 'made', label: '요리 · 포션', sprite: 'rc_potato_pie', cards: made })
-  if (g.diamonds > 0) extra.push({ key: 'diamond', sprite: 'diamond', name: '다이아몬드', count: g.diamonds, bg: '#e8f6ff' })
-  if (extra.length) byTab.etc.push({ key: 'extra', label: '기타', sprite: 'bag', cards: extra })
-  const tabs = [...BOOK_PLACES.filter((p) => g.produce.some(p.has)), { id: 'etc' as const, label: '기타' }]
-  const [tab, setTab] = useState<BagTab>(() => tabs.find((t) => t.id === place)?.id ?? 'farm')
-  rows.push(...byTab[tab])
-
-  return (
-    <Panel
-      title="창고"
-      icon="bag"
-      onClose={onClose}
-      header={tabs.length > 1 ? <PanelTabs tabs={tabs} tab={tab} onChange={setTab} /> : undefined}
-      extra={
-        // 창고 창이 상단바의 재산 칸을 가리므로, 팔 때 동전이 날아올 자리를 여기에 둔다.
-        <View ref={goldRef} collapsable={false}>
-          <GoldCounter gold={g.gold} />
-        </View>
-      }
-    >
-      {rows.length === 0 ? (
-        <T style={styles.empty}>{tab === 'etc' ? '광석 · 장인 물품 · 요리 · 다이아몬드가 여기에 쌓여요.' : `${tabs.find((t) => t.id === tab)?.label ?? ''}에서 거둔 것이 여기에 쌓여요.`}</T>
-      ) : (
-        <View style={{ gap: 10 }}>
-          {rows.map((row) => (
-            <View key={row.key} style={styles.bagRow}>
-              <View style={styles.bagRowHead}>
-                <Sprite name={row.sprite} size={24} />
-                <T bold style={{ fontSize: 11, color: '#5a4024' }}>{row.label}</T>
-              </View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bagRowCards}>
-                {row.cards.map((c) => (
-                  <BagCardView key={c.key} c={c} />
-                ))}
-              </ScrollView>
-            </View>
-          ))}
-        </View>
-      )}
-      <View style={{ marginTop: 16 }}>
-        <YellowButton label="일반 ~ 최상급 한꺼번에 팔기" onPress={g.sell} />
-      </View>
-    </Panel>
-  )
-}
-
-function BagCardView({ c }: { c: BagCard }) {
-  return (
-    <View style={[styles.bagCard, c.bg ? { backgroundColor: c.bg } : null]}>
-      {c.grade !== undefined ? <GradeTag grade={c.grade} /> : <View style={{ height: 14 }} />}
-      <View style={styles.bagIcon}>
-        <GradeSprite name={c.sprite} grade={c.grade} />
-        <View style={styles.bagCount}>
-          <T bold style={{ fontSize: 10, color: '#fff6da' }}>{c.count}</T>
-        </View>
-      </View>
-      <T bold numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontSize: 12, textAlign: 'center' }}>
-        {c.name}
-      </T>
-      {c.sell && c.price !== undefined ? (
-        <>
-          <T style={{ fontSize: 10, color: colors.muted }}>{c.note ? `${c.price}G · ${c.note}` : `개당 ${c.price}G`}</T>
-          <View style={styles.bagBtns}>
-            <Pressable onPress={() => c.sell?.(1)} accessibilityRole="button" accessibilityLabel={`${c.name} 1개 팔기`} style={styles.bagBtn}>
-              <T bold style={styles.bagBtnText}>1개</T>
-            </Pressable>
-            {c.use ? (
-              <Pressable onPress={c.use.run} accessibilityRole="button" accessibilityLabel={`${c.name} ${c.use.label}`} style={[styles.bagBtn, styles.bagBtnAll]}>
-                <T bold style={styles.bagBtnText}>{c.use.label}</T>
-              </Pressable>
-            ) : (
-              <Pressable onPress={() => c.sell?.()} accessibilityRole="button" accessibilityLabel={`${c.name} 전부 팔기`} style={[styles.bagBtn, styles.bagBtnAll]}>
-                <T bold style={styles.bagBtnText}>전부</T>
-              </Pressable>
-            )}
-          </View>
-        </>
-      ) : (
-        <T style={{ fontSize: 10, color: colors.muted, marginTop: 2 }}>보관 중</T>
-      )}
-    </View>
   )
 }
 
@@ -939,7 +816,6 @@ function RumorPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
 export function TabPanel({ tab, g, place, onClose, panelGoldRef }: { tab: Exclude<Tab, 'shop'>; g: FarmGame; /** 지금 있는 섬: 도감이 이 섬 탭부터 연다. */ place: Island; onClose: () => void; panelGoldRef: Ref<HostInstance> }) {
   if (tab === 'settings') return <SettingsPanel g={g} onClose={onClose} />
   if (tab === 'farmer') return <FarmerPanel g={g} onClose={onClose} />
-  if (tab === 'bag') return <BagPanel g={g} place={place} onClose={onClose} goldRef={panelGoldRef} />
   if (tab === 'book') return <BookPanel g={g} place={place} onClose={onClose} goldRef={panelGoldRef} />
   return <RumorPanel g={g} onClose={onClose} />
 }
@@ -1002,16 +878,22 @@ const styles = StyleSheet.create({
     backgroundColor: '#f3ead6',
   },
   empty: { fontSize: 13, lineHeight: 20, color: '#806044', textAlign: 'center', paddingVertical: 16 },
+  storeBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18, paddingVertical: 6, backgroundColor: '#f8dfaa', borderBottomWidth: 2, borderBottomColor: '#d8ac6b' },
+  storeArrow: { width: 32, height: 28, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#b9874e', backgroundColor: '#fff3d6' },
+  storeArrowText: { fontSize: 16, lineHeight: 20, color: '#5a3418' },
+  storeLabel: { minWidth: 110, textAlign: 'center', fontSize: 15, color: '#5a3418' },
+  storeEmpty: { minHeight: 240, justifyContent: 'center', alignItems: 'center' },
+  storeEmptyBox: { paddingHorizontal: 14, backgroundColor: 'rgba(255,246,224,0.88)', borderWidth: 2, borderColor: 'rgba(214,195,154,0.9)' },
   bagRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  bagRowHead: { width: 44, alignItems: 'center', gap: 2 },
+  bagRowHead: { width: 52, alignItems: 'center', gap: 2, paddingVertical: 4, backgroundColor: 'rgba(255,246,224,0.82)', borderWidth: 2, borderColor: 'rgba(214,195,154,0.9)' },
   bagRowCards: { gap: 8, paddingRight: 4 },
   bagCard: {
     width: 112,
     alignItems: 'center',
     gap: 2,
     borderWidth: 2.5,
-    borderColor: '#d6c39a',
-    backgroundColor: '#fff8e6',
+    borderColor: 'rgba(214,195,154,0.95)',
+    backgroundColor: 'rgba(255,248,230,0.78)',
     paddingVertical: 8,
     paddingHorizontal: 6,
   },

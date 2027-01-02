@@ -383,7 +383,9 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
                   <GradeTag grade={s.grade} />
                   <View>
                     <Sprite name={spriteOf(s.crop, s.grade)} size={48} />
-                    <T bold style={styles.count}>{s.count}</T>
+                    <View style={styles.countBadge}>
+                      <T bold style={styles.countText}>×{s.count}</T>
+                    </View>
                   </View>
                   <T bold numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 11 }}>{produceName(s.crop, s.grade)}</T>
                 </Pressable>
@@ -676,7 +678,8 @@ const styles = StyleSheet.create({
   kindGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center' },
   kind: { width: 78, alignItems: 'center', gap: 2, paddingVertical: 6, paddingHorizontal: 4, borderWidth: 2, borderColor: '#d8c098', backgroundColor: '#fff6e0' },
   backBtn: { alignSelf: 'flex-start', width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#7448b0', backgroundColor: '#f4ecff' },
-  count: { position: 'absolute', right: -10, bottom: -2, fontSize: 11, color: '#fff', textShadowColor: '#3a2418', textShadowOffset: { width: 1, height: 1 }, textShadowRadius: 0 },
+  countBadge: { position: 'absolute', right: -14, bottom: -4, paddingHorizontal: 3, backgroundColor: '#4a3322', borderWidth: 1, borderColor: '#fff6e0' },
+  countText: { fontSize: 11, lineHeight: 14, color: '#fff' },
   rankTag: { paddingHorizontal: 4 },
   rankTagText: { fontSize: 9, color: '#fff' },
   card: { width: 84, alignItems: 'center', gap: 2, padding: 4, borderWidth: 2, borderColor: '#d8c098', backgroundColor: '#fff6e0' },

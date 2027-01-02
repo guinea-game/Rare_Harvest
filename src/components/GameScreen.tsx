@@ -37,6 +37,7 @@ import { WorldPause } from './motion'
 import AlchemyModal from './Alchemy'
 import { DiscoveryModal, ExpandModal, Field2Modal, NIGHT_HOLD_MS, NightTransition, Toast, UnlockModal } from './Overlays'
 import { TABS, TabPanel, YellowButton, type Tab } from './panels/Panels'
+import StoreRoom from './StoreRoom'
 import { ToolShopPanel } from './panels/PlazaPanels'
 import AuctionRoom from './Auction'
 import ShopPanel from './panels/ShopPanel'
@@ -322,7 +323,7 @@ export default function GameScreen() {
   const goldRef = useRef<HostInstance>(null)
   const panelGoldRef = useRef<HostInstance>(null)
   /** 상단바의 재산 칸을 가리는 넓은 창. 제목줄에 재산 칸이 따로 있다. */
-  const wide = tab === 'bag' || tab === 'shop' || tab === 'tools' || (tab === 'book' && g.bookUnlocked)
+  const wide = tab === 'shop' || tab === 'tools' || (tab === 'book' && g.bookUnlocked)
   // 흔들림 세기: 떠 있는 흔들림 중 가장 센 것 (희귀 발견이 꽂히는 순간, 등급만큼).
   const shakes = g.shows.filter((s) => s.kind === 'shake')
   const shake = useShake(shakes.length > 0 ? shakes[shakes.length - 1].id : 0, Math.max(0, ...shakes.map((s) => s.level ?? 2)))
@@ -819,7 +820,13 @@ export default function GameScreen() {
               <AuctionRoom g={g} onClose={() => setTab(null)} />
             </View>
           )}
-          {tab && tab !== 'auction' && (
+          {/* 창고도 창이 아니라 창고 안으로 들어간다. */}
+          {tab === 'bag' && (
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: '#2a1a10', paddingTop: edges.top, paddingBottom: edges.bottom, paddingLeft: edges.left, paddingRight: edges.right }]}>
+              <StoreRoom g={g} place={here} onClose={() => setTab(null)} goldRef={panelGoldRef} />
+            </View>
+          )}
+          {tab && tab !== 'auction' && tab !== 'bag' && (
             <Dim style={[styles.menuBg, { paddingTop: edges.top, paddingBottom: edges.bottom, paddingLeft: edges.left, paddingRight: edges.right }]} onClose={() => setTab(null)}>
               <PopIn style={[styles.menuCard, wide && styles.menuCardWide]}>
                 <View accessibilityViewIsModal style={{ maxHeight: '100%' }}>
