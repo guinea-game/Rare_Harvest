@@ -1,6 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react'
-import { StyleSheet, View, type HostInstance } from 'react-native'
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated'
+import { Pressable, StyleSheet, View, type HostInstance } from 'react-native'
+import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
 import { loops } from '../assets'
 import { GRADES, RARES, HITSTOP_MS, IMPACT_AT, INSTANT_MS, SPOT_MS, impactMs, spotLevel, type RareId } from '../game/data'
 import Sprite from './Sprite'
@@ -119,8 +119,38 @@ export const SPOT = {
 }
 const RAINBOW = ['#ff5a5a', '#ffb02e', '#ffe14a', '#5ad85a', '#3ab8ff', '#8a6aff', '#ff6ad8']
 const INK = '#2a1426'
+/** 합성 성공: 연출이 끝나도 사라지지 않고 머문다. 아무 데나 누르면 닫힌다 (살짝 사라지며). */
+function StickySpotlight({ id, w, h, min, count, color, onClose }: { id: RareId; w: number; h: number; min?: number; count?: number; color: string; onClose: () => void }) {
+  const [closing, setClosing] = useState(false)
+  const out = useSharedValue(1)
+  const fadeOut = useAnimatedStyle(() => ({ opacity: out.value }))
+  const hint = useSharedValue(0)
+  useEffect(() => {
+    hint.value = withDelay(900, withTiming(1, { duration: 300 }))
+  }, [hint])
+  const hintStyle = useAnimatedStyle(() => ({ opacity: hint.value }))
+  const close = () => {
+    if (closing) return
+    setClosing(true)
+    out.set(withTiming(0, { duration: 220 }))
+    setTimeout(onClose, 230)
+  }
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, fadeOut]}>
+      <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="닫기" style={StyleSheet.absoluteFill}>
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <RareSpotlight id={id} w={w} h={h} min={min} count={count} instant sticky />
+          <Glory w={w} h={h} color={color} />
+        </View>
+      </Pressable>
+      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, bottom: Math.round(h * 0.06), alignItems: 'center' }, hintStyle]} pointerEvents="none">
+        <T bold style={{ fontSize: 13, color: '#fff6da' }}>눌러서 닫기</T>
+      </Animated.View>
+    </Animated.View>
+  )
+}
 /** min: 이 세기보다 약하게는 안 한다 (합성 성공은 고급이어도 크게). count: 2 면 처음부터 둘이 나란히. instant: 뜸 들이지 않고 바로 꽂힌다. */
-function RareSpotlight({ id, w, h, min = 0, count = 1, instant = false }: { id: RareId; w: number; h: number; min?: number; count?: number; instant?: boolean }) {
+function RareSpotlight({ id, w, h, min = 0, count = 1, instant = false, sticky = false }: { id: RareId; w: number; h: number; min?: number; count?: number; instant?: boolean; /** 끝나도 사라지지 않고 머문다 (닫기는 StickySpotlight). */ sticky?: boolean }) {
   const r = RARES[id]
   const color = GRADES[r.grade].color
   const lv = Math.max(min, spotLevel(r.grade))
@@ -129,14 +159,21 @@ function RareSpotlight({ id, w, h, min = 0, count = 1, instant = false }: { id: 
   const I = IMPACT_AT
   const imp = instant ? INSTANT_MS : impactMs(lv)
   const t = useSharedValue(0)
+  // 정전기 스파크 박자 (연출이 멈춰 머무는 동안에도 계속 파직거리게).
+  const clock = useSharedValue(0)
+  useEffect(() => {
+    clock.value = withRepeat(withTiming(100, { duration: 100000, easing: Easing.linear }), -1, false)
+    return () => cancelAnimation(clock)
+  }, [clock])
   useEffect(() => {
     // 떨어지는 동안은 점점 빨리 (가속), 꽂히는 순간 히트스톱으로 멈췄다가 나머지는 고르게.
     t.value = withSequence(
       withTiming(I, { duration: imp, easing: Easing.in(Easing.quad) }),
       withTiming(I, { duration: stop }),
-      withTiming(1, { duration: Math.max(1, total - imp - stop), easing: Easing.linear }),
+      // 머무는 연출은 사라지기 직전 (0.86) 에서 멈춘다.
+      withTiming(sticky ? 0.86 : 1, { duration: Math.max(1, (total - imp - stop) * (sticky ? 0.84 : 1)), easing: Easing.linear }),
     )
-  }, [t, total, lv, stop, I, imp])
+  }, [t, total, lv, stop, I, imp, sticky])
   const cx = Math.round(w / 2)
   const cy = Math.round(h * 0.46)
   // 도트 한 칸의 화면 크기 (정수): 빛살 · 고리는 화면에 맞춰, 작물은 등급만큼 크게.
@@ -231,7 +268,7 @@ function RareSpotlight({ id, w, h, min = 0, count = 1, instant = false }: { id: 
           <Sprite name={id} size={item} />
         )}
       </Animated.View>
-      {instant && Array.from({ length: STATIC_N }, (_, i) => <StaticSpark key={`st${i}`} i={i} t={t} I={I} cx={cx} cy={cy} item={item} dot={itemDot} two={count > 1} />)}
+      {instant && Array.from({ length: STATIC_N }, (_, i) => <StaticSpark key={`st${i}`} i={i} t={t} clock={clock} I={I} cx={cx} cy={cy} item={item} dot={itemDot} two={count > 1} />)}
       {Array.from({ length: [0, 18, 40, 48, 64][lv] }, (_, i) => <Confetti key={i} i={i} t={t} start={I} cx={cx} cy={cy} reach={Math.min(w, h) * 0.6} dot={dot} color={lv >= 4 ? RAINBOW[i % RAINBOW.length] : i % 3 ? color : i % 2 ? '#ffffff' : '#ffe14a'} />)}
       {lv >= 3 && Array.from({ length: 10 }, (_, i) => <Orbit key={i} i={i} t={t} cx={cx} cy={cy} r={item * 0.95} dot={dot} color={i % 2 ? color : '#ffffff'} />)}
       {Array.from({ length: [0, 8, 12, 14, 18][lv] }, (_, i) => <Twinkle key={i} i={i} t={t} w={w} h={h} dot={dot} color={i % 2 ? color : '#ffffff'} fall={lv >= 4} />)}
@@ -259,16 +296,18 @@ const SPARK_SHAPES: [number, number][][] = [
   [[0, 0], [1, 1], [2, 1], [3, 2], [3, 3], [4, 4], [2, 3]],
   [[1, 0], [1, 1], [0, 2], [1, 3], [2, 3], [2, 4]],
 ]
-function StaticSpark({ i, t, I, cx, cy, item, dot: base, two }: { i: number; t: ReturnType<typeof useSharedValue<number>>; I: number; cx: number; cy: number; item: number; dot: number; two: boolean }) {
+function StaticSpark({ i, t, clock, I, cx, cy, item, dot: base, two }: { i: number; t: ReturnType<typeof useSharedValue<number>>; clock: ReturnType<typeof useSharedValue<number>>; I: number; cx: number; cy: number; item: number; dot: number; two: boolean }) {
   const shape = SPARK_SHAPES[i % SPARK_SHAPES.length]
   // 셋 중 하나는 두 배 굵은 큰 스파크.
   const dot = base * (i % 3 === 0 ? 2 : 1)
   const a = useAnimatedStyle(() => {
     const v = t.value
     // 스파크마다 다른 빠르기로 켜졌다 꺼짐 (켜질 때마다 새 자리).
-    const speed = 20 + (i % 5) * 6
-    const tick = Math.floor(v * speed + i * 1.7)
-    const on = v > I + 0.01 && v < 0.9 && (tick + i) % 2 === 0
+    // clock 은 1초에 1 씩 흐른다: 초당 10~17번 자리를 옮긴다.
+    const speed = 10 + (i % 5) * 1.8
+    const tick = Math.floor(clock.value * speed + i * 1.7)
+    // 5초가 지나면 그친다.
+    const on = v > I + 0.01 && v < 0.9 && clock.value < 5 && (tick + i) % 2 === 0
     if (!on) return { opacity: 0 }
     const h = Math.sin(tick * 12.9898 + i * 78.233) * 43758.5453
     const ang = (h - Math.floor(h)) * Math.PI * 2
@@ -424,18 +463,22 @@ function LevelBurst({ level, w, h, cy }: { level: number; w: number; h: number; 
   )
 }
 
-export function Shows({ shows, w, h, cx, cy, scale, goldRef }: { shows: Show[]; w: number; h: number; cx: number; cy: number; scale: number; goldRef: RefObject<HostInstance | null> }) {
+export function Shows({ shows, w, h, cx, cy, scale, goldRef, onDismiss }: { shows: Show[]; w: number; h: number; cx: number; cy: number; scale: number; goldRef: RefObject<HostInstance | null>; /** 터치해야 닫히는 연출 (합성 성공) 을 닫을 때. */ onDismiss?: (id: number) => void }) {
   const reduce = useReducedMotion()
   return (
-    <View style={[StyleSheet.absoluteFill, { zIndex: 55 }]} pointerEvents="none">
+    <View style={[StyleSheet.absoluteFill, { zIndex: 55 }]} pointerEvents="box-none">
       {shows.map((s) => {
         if (s.kind === 'coins') return reduce ? null : <CoinFlight key={s.id} w={w} h={h} scale={scale} goldRef={goldRef} level={s.level} />
         if (s.kind === 'glory')
           return reduce ? null : (
-            <View key={s.id} style={StyleSheet.absoluteFill}>
-              {s.rare && <RareSpotlight id={s.rare} w={w} h={h} min={s.level} count={s.count} instant={s.instant} />}
-              <Glory w={w} h={h} color={s.color ?? '#ffd23a'} />
-            </View>
+            s.instant && s.rare ? (
+              <StickySpotlight key={s.id} id={s.rare} w={w} h={h} min={s.level} count={s.count} color={s.color ?? '#ffd23a'} onClose={() => onDismiss?.(s.id)} />
+            ) : (
+              <View key={s.id} style={StyleSheet.absoluteFill} pointerEvents="none">
+                {s.rare && <RareSpotlight id={s.rare} w={w} h={h} min={s.level} count={s.count} instant={s.instant} />}
+                <Glory w={w} h={h} color={s.color ?? '#ffd23a'} />
+              </View>
+            )
           )
         if (s.kind === 'reward') return reduce ? null : <RewardBurst key={s.id} w={w} h={h} cy={cy} color={s.color ?? '#ffd23a'} label={s.label} />
         if (s.kind === 'levelUp')

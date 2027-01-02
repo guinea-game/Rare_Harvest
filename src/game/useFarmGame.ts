@@ -484,6 +484,11 @@ export function useFarmGame() {
     setShows((s) => [...s, { id, kind, level, color, rare, label, ...more }])
     // 희귀 작물 연출은 등급이 높을수록 오래 머문다 (신화 이상 3초).
     const hold = rare ? SPOT_MS[Math.max(level ?? 0, spotLevel(RARES[rare].grade))] : 1600
+    // 합성 성공 (instant) 은 터치해야 닫힌다 (dismissShow).
+    if (more?.instant && rare) {
+      spotlightUntil.current = Infinity
+      return
+    }
     if (rare) spotlightUntil.current = Date.now() + hold
     later(() => setShows((s) => s.filter((x) => x.id !== id)), hold)
   }
@@ -3295,6 +3300,10 @@ export function useFarmGame() {
     log,
     floats,
     shows,
+    dismissShow: (id: number) => {
+      spotlightUntil.current = 0
+      setShows((s) => s.filter((x) => x.id !== id))
+    },
     discovery,
     setDiscovery,
     toast,

@@ -1013,7 +1013,7 @@ export default function GameScreen() {
               <Fireworks w={w} h={h} />
             </View>
           )}
-          <Shows shows={g.shows} w={w} h={h} cx={cx} cy={cy} scale={scale} goldRef={wide ? panelGoldRef : goldRef} />
+          <Shows shows={g.shows} onDismiss={g.dismissShow} w={w} h={h} cx={cx} cy={cy} scale={scale} goldRef={wide ? panelGoldRef : goldRef} />
           {writing && <DiaryWriteOverlay entry={writing} onDone={startNight} />}
           {started && !menuOpen && !nightBg && (
             <View style={[StyleSheet.absoluteFill, { zIndex: 54 }]} pointerEvents="box-none">
