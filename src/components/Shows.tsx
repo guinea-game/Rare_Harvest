@@ -119,10 +119,11 @@ export const SPOT = {
 }
 const RAINBOW = ['#ff5a5a', '#ffb02e', '#ffe14a', '#5ad85a', '#3ab8ff', '#8a6aff', '#ff6ad8']
 const INK = '#2a1426'
-function RareSpotlight({ id, w, h }: { id: RareId; w: number; h: number }) {
+/** min: 이 세기보다 약하게는 안 한다 (합성 성공은 고급이어도 크게). */
+function RareSpotlight({ id, w, h, min = 0 }: { id: RareId; w: number; h: number; min?: number }) {
   const r = RARES[id]
   const color = GRADES[r.grade].color
-  const lv = spotLevel(r.grade)
+  const lv = Math.max(min, spotLevel(r.grade))
   const total = SPOT_MS[lv]
   const stop = HITSTOP_MS[lv]
   const I = IMPACT_AT
@@ -376,7 +377,7 @@ export function Shows({ shows, w, h, cx, cy, scale, goldRef }: { shows: Show[]; 
         if (s.kind === 'glory')
           return reduce ? null : (
             <View key={s.id} style={StyleSheet.absoluteFill}>
-              {s.rare && <RareSpotlight id={s.rare} w={w} h={h} />}
+              {s.rare && <RareSpotlight id={s.rare} w={w} h={h} min={s.level} />}
               <Glory w={w} h={h} color={s.color ?? '#ffd23a'} />
             </View>
           )
