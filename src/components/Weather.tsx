@@ -71,7 +71,8 @@ function Petal({ t, x, y0, h, ph, fall, drift, sway, cut }: { t: SharedValue<num
 
 function PetalGroup({ g, gi, w, h }: { g: (typeof PETAL_GROUPS)[number]; gi: number; w: number; h: number }) {
   const t = useLoop(g.ms, true)
-  return Array.from({ length: g.n }, (_, j) => {
+  // 꽃잎 하나하나가 매 프레임 계산된다: 절반만 띄운다.
+  return Array.from({ length: Math.ceil(g.n / 2) }, (_, j) => {
     const r = ((j * 7 + gi * 3) % 11) / 10 - 0.5 // -0.5 ~ 0.5
     return (
       <Petal

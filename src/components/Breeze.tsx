@@ -89,7 +89,8 @@ const LAWN = { x: 46 * PX, y: 68 * PX, w: 388 * PX, h: 150 * PX }
 
 /** 섬 그림(frame) 안, 앞 그림 바로 위에 깐다: 풀포기와 구름 그림자. 겨울엔 풀포기가 눈에 묻힌다. */
 export function Breeze({ island, scene }: { island: Island; scene: Scene; rain?: boolean }) {
-  const spots = GRASS_SPOTS[island] ?? []
+  // 한 포기마다 매 프레임 계산이 돈다: 절반만 심는다 (폰에서 끊김을 줄이려고).
+  const spots = (GRASS_SPOTS[island] ?? []).filter((_, i) => i % 2 === 0)
   const season = scene === 'winter' ? null : scene === 'autumn' ? 'autumn' : 'green'
   return (
     <>

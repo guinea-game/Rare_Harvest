@@ -355,12 +355,31 @@ export function useFarmGame() {
   )
   const latest = useRef(snapshot)
 
+  // 손을 멈추고 2.5초 뒤에 한 번 저장한다 (연달아 누르는 동안 매번 저장하면 터치가 밀린다).
+  // 계속 누르고 있어도 10초에 한 번은 저장한다. 앱을 내리면 바로 저장한다 (아래).
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const saveDue = useRef(0)
   useEffect(() => {
     latest.current = snapshot
     if (!canSave) return
-    const t = setTimeout(() => writeSave(snapshot), 300)
-    return () => clearTimeout(t)
+    const now = Date.now()
+    if (!saveDue.current) saveDue.current = now + 10000
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    saveTimer.current = setTimeout(
+      () => {
+        saveTimer.current = null
+        saveDue.current = 0
+        writeSave(latest.current)
+      },
+      Math.max(0, Math.min(2500, saveDue.current - now)),
+    )
   }, [snapshot, canSave])
+  useEffect(
+    () => () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current)
+    },
+    [],
+  )
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {

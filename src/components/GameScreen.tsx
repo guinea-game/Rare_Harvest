@@ -1,4 +1,4 @@
-import { CloudShadows } from './Breeze'
+import { CloudShadows as CloudShadowsRaw } from './Breeze'
 import { FestivalBanner, FestivalModal, Fireworks } from './Festival'
 import { festivalOn } from '../game/festival'
 import { Crowd } from './IsleFolk'
@@ -10,7 +10,7 @@ import * as SplashScreen from 'expo-splash-screen'
 import Animated, { useReducedMotion } from 'react-native-reanimated'
 import { type FolkId, LOWER_D, estateOf, farmLowerOf, icons, isleLook, isleSeasons, lookOf, sceneOf, type Island } from '../assets'
 import { IsleLookProvider } from './IsleLook'
-import { Mongle, setUiPink } from './PinkLife'
+import { Mongle as MongleRaw, setUiPink } from './PinkLife'
 import { AdButton, BonusBanner, StaminaAdModal } from './AdButton'
 import { initAds, showInterstitial } from '../ads'
 import { isRipe } from '../game/orchard'
@@ -26,16 +26,16 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { useStage } from '../useStage'
 import Dim from './Dim'
 import Farmyard from './Farmyard'
-import { EventChip, EventGuest, GoldenButterfly, MerchantModal } from './Events'
+import { EventChip, EventGuest as EventGuestRaw, GoldenButterfly as GoldenButterflyRaw, MerchantModal } from './Events'
 import { AnimalModal, ButcherModal, NameModal, FISHERY_BRIDGE, Fishery, LostSheep, MINE_BRIDGE, Mine, RANCH_BRIDGE, Ranch } from './Islands'
 import { BridgeModal, Modal, Orchard, TreeExpandModal, orchardBlocks, type OrchardTool } from './Orchard'
-import { Shows, useShake } from './Shows'
+import { Shows as ShowsRaw, useShake } from './Shows'
 import TitleScreen from './TitleScreen'
 import Weather from './Weather'
-import { Calendar, Header } from './Header'
+import { Calendar as CalendarRaw, Header as HeaderRaw } from './Header'
 import { WorldPause } from './motion'
 import AlchemyModal from './Alchemy'
-import { DiscoveryModal, ExpandModal, Field2Modal, NIGHT_HOLD_MS, NightTransition, Toast, UnlockModal } from './Overlays'
+import { DiscoveryModal, ExpandModal, Field2Modal, NIGHT_HOLD_MS, NightTransition as NightTransitionRaw, Toast, UnlockModal } from './Overlays'
 import { TABS, TabPanel, YellowButton, type Tab } from './panels/Panels'
 import StoreRoom from './StoreRoom'
 import { ToolShopPanel } from './panels/PlazaPanels'
@@ -44,13 +44,13 @@ import ShopPanel from './panels/ShopPanel'
 import Plaza, { ErrandModal } from './Plaza'
 import PlotTile, { PlotFloats, TILE_H, TILE_W, type LockState } from './PlotTile'
 import PopIn from './PopIn'
-import Signpost from './Signpost'
+import SignpostRaw from './Signpost'
 import Sprite, { Icon } from './Sprite'
 import T from './T'
 import SlideIn from './SlideIn'
 import WorldMap from './WorldMap'
-import { FarmVisitor, IslandLife } from './Life'
-import { IslandGlow, setDusk } from './Dusk'
+import { FarmVisitor as FarmVisitorRaw, IslandLife as IslandLifeRaw } from './Life'
+import { IslandGlow as IslandGlowRaw, setDusk } from './Dusk'
 import { CastleHonors, RankCeremony } from './Honors'
 import { MailModal } from './Mail'
 import { AttendanceModal } from './Daily'
@@ -66,8 +66,8 @@ import { callOf } from '../game/shop'
 import { RANKS, rankOf } from '../game/castle'
 import { IslandMonster, TameModal } from './Monsters'
 import type { MonsterId } from '../game/monsters'
-import { Butterflies , GoldenBird } from './Ambience'
-import { Critters } from './Critters'
+import { Butterflies as ButterfliesRaw, GoldenBird as GoldenBirdRaw } from './Ambience'
+import { Critters as CrittersRaw } from './Critters'
 import { fishTap } from './Rod'
 import { backdropFrame } from './Backdrop'
 import { medalOf } from '../game/medal'
@@ -76,7 +76,28 @@ import { setBgmWinter } from './Bgm'
 import { CASTLE_BRIDGE, Castle, DecreeModal, MILL_BRIDGE, MachineModal, Mill, canFulfill } from './SkyIsles'
 import type { MachineId } from '../game/mill'
 import BagDrawer, { useBagDrawer } from './BagDrawer'
-import Toolbar, { BadgeButton, OrchardToolbar, SleepButton, SleepHint, RanchToolbar, type RanchTool } from './Toolbar'
+import ToolbarRaw, { BadgeButton, OrchardToolbar as OrchardToolbarRaw, SleepButton, SleepHint, RanchToolbar as RanchToolbarRaw, type RanchTool } from './Toolbar'
+import { live } from './live'
+
+// 부모(GameScreen)는 밭을 누를 때마다 다시 그려진다. 값이 그대로인 층은 다시 그리지 않게 감싼다.
+const CloudShadows = live(CloudShadowsRaw)
+const Mongle = live(MongleRaw)
+const EventGuest = live(EventGuestRaw)
+const GoldenButterfly = live(GoldenButterflyRaw)
+const Shows = live(ShowsRaw)
+const Calendar = live(CalendarRaw)
+const Header = live(HeaderRaw)
+const NightTransition = live(NightTransitionRaw)
+const Signpost = live(SignpostRaw)
+const FarmVisitor = live(FarmVisitorRaw)
+const IslandLife = live(IslandLifeRaw)
+const IslandGlow = live(IslandGlowRaw)
+const Butterflies = live(ButterfliesRaw)
+const GoldenBird = live(GoldenBirdRaw)
+const Critters = live(CrittersRaw)
+const Toolbar = live(ToolbarRaw)
+const OrchardToolbar = live(OrchardToolbarRaw)
+const RanchToolbar = live(RanchToolbarRaw)
 
 const NO_FLOATS: Float[] = []
 
@@ -367,15 +388,31 @@ export default function GameScreen() {
     setPlace(to)
   }
   /** 왼쪽 아래 '방금 거둔 것' 버튼 (어느 섬에서나). 펼친 패널에서 창고를 연다. */
-  const bag = <BagDrawer g={g} state={bagDrawer} onOpenBag={() => setTab('bag')} />
+  const { open: bagOpen, seen: bagSeen, setOpen: setBagOpen, setSeen: setBagSeen } = bagDrawer
+  const bag = useMemo(
+    () => <BagDrawer recent={g.recent} state={{ open: bagOpen, seen: bagSeen, setOpen: setBagOpen, setSeen: setBagSeen }} onOpenBag={() => setTab('bag')} />,
+    [g.recent, bagOpen, bagSeen, setBagOpen, setBagSeen],
+  )
   const menuOpen = Boolean(talesOpen || tab || g.discovery || showUnlock || g.expandAsk !== null || g.field2Ask !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || butcherAsk !== null || nameAsk !== null || festOpen || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || monsterAsk !== null || letterOpen || alchemyOpen || workshopAsk || attendOpen || (started && !g.extras.profile) || friend !== null || storyOpen || g.ceremony !== null || merchantOpen || nightBg)
   const ex = g.expansion
   // 다음 개간 칸 표시: 레벨 부족 / 골드 부족 / 지금 가능 을 확실히 구분한다.
   const lockState: LockState | undefined = ex ? (g.level < ex.level ? 'level' : g.gold < ex.price ? 'poor' : 'ready') : undefined
   const lockTag = !ex ? undefined : lockState === 'level' ? `Lv.${ex.level} 필요` : lockState === 'poor' ? `${ex.price}G 부족` : `${ex.price}G 개간`
-  const tools = TOOLS.filter((t) =>
-    t.id in CROPS ? g.unlocked.includes(t.id as CropId) || (g.extras.seedBag?.[t.id as CropId] ?? 0) > 0 : t.id !== 'fertilizer' || g.fertilizerUnlocked,
-  ).map((t) => (t.id in CROPS && !g.unlocked.includes(t.id as CropId) ? { ...t, label: `${t.label} ${g.extras.seedBag?.[t.id as CropId] ?? 0}` } : t.id === 'hoe' || t.id === 'water' || t.id === 'sickle' ? { ...t, cost: toolCost(t.id, g.extras.tools), sprite: toolSprite(t.id, g.extras.tools[t.id]) } : t.id === 'fertilizer' && g.extras.fertPlus > 0 ? { ...t, label: `${t.label} (고급 ${g.extras.fertPlus})` } : t))
+  const { seedBag, tools: toolLv, fertPlus } = g.extras
+  const tools = useMemo(
+    () =>
+      TOOLS.filter((t) =>
+        t.id in CROPS ? g.unlocked.includes(t.id as CropId) || (seedBag?.[t.id as CropId] ?? 0) > 0 : t.id !== 'fertilizer' || g.fertilizerUnlocked,
+      ).map((t) => (t.id in CROPS && !g.unlocked.includes(t.id as CropId) ? { ...t, label: `${t.label} ${seedBag?.[t.id as CropId] ?? 0}` } : t.id === 'hoe' || t.id === 'water' || t.id === 'sickle' ? { ...t, cost: toolCost(t.id, toolLv), sprite: toolSprite(t.id, toolLv[t.id]) } : t.id === 'fertilizer' && fertPlus > 0 ? { ...t, label: `${t.label} (고급 ${fertPlus})` } : t)),
+    [g.unlocked, g.fertilizerUnlocked, seedBag, toolLv, fertPlus],
+  )
+  const upgradeRef = useRef(g.upgradeDrag)
+  useLayoutEffect(() => {
+    upgradeRef.current = g.upgradeDrag
+  })
+  const onUpgrade = useCallback(() => upgradeRef.current(), [])
+  const dragShow = g.diamonds > 0 || g.dragSlots > 0
+  const drag = useMemo(() => ({ visible: dragShow, slots: g.dragSlots, diamonds: g.diamonds, onUpgrade }), [dragShow, g.dragSlots, g.diamonds, onUpgrade])
   const { setDiscovery, setExpandAsk } = g
 
   // Android back = the web build's Escape key.
@@ -783,7 +820,7 @@ export default function GameScreen() {
           <SleepHint.Provider value={g.sleepHint}>
           <View style={[styles.toolbar, { left: edges.left, right: edges.right, bottom: edges.bottom }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
             {here === 'orchard' ? (
-              <OrchardToolbar drag={{ visible: g.diamonds > 0 || g.dragSlots > 0, slots: g.dragSlots, diamonds: g.diamonds, onUpgrade: g.upgradeDrag }} level={g.level} treePrice={g.treePrice} pruneCost={g.isleCost('basket')} plantCost={g.plantCost} tool={orchardTool} setTool={setOrchardTool} season={g.season} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
+              <OrchardToolbar drag={drag} level={g.level} treePrice={g.treePrice} pruneCost={g.isleCost('basket')} plantCost={g.plantCost} tool={orchardTool} setTool={setOrchardTool} season={g.season} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
             ) : here === 'ranch' ? (
               <RanchToolbar tool={ranchTool} setTool={setRanchTool} hay={ranch.hay} collectCost={g.isleCost('pail')} onSleep={handleSleep} unit={unit} width={w - edges.left - edges.right} bag={bag} />
             ) : away ? (
@@ -793,12 +830,7 @@ export default function GameScreen() {
               </View>
             ) : (
             <Toolbar
-              drag={{
-                visible: g.diamonds > 0 || g.dragSlots > 0,
-                slots: g.dragSlots,
-                diamonds: g.diamonds,
-                onUpgrade: g.upgradeDrag,
-              }}
+              drag={drag}
               tools={tools}
               tool={g.tool}
               season={g.season}
