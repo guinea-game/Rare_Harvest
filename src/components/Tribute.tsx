@@ -185,14 +185,15 @@ export function HomeModal({ g, onClose }: { g: FarmGame; onClose: () => void }) 
         <Image source={homeRoom} contentFit="fill" style={StyleSheet.absoluteFill} />
         {MEDALS.map((x, i) => {
           const have = g.extras.medals.includes(x.id)
-          const size = 22 * k
+          // 진열장 실루엣 받침 다섯 칸 (tools/pixel-art/home_room.py): 가운데 x 80 + i*20, 명패 바로 위 y 61.
+          const size = 17 * k
           return (
             <Pressable
               key={x.id}
               onPress={() => setPicked(x.id)}
               accessibilityRole="button"
               accessibilityLabel={have ? x.name : `${x.name} (명성 ${x.fame} 필요)`}
-              style={{ position: 'absolute', left: (74 + i * 24) * k - size / 2, top: 61 * k - size, width: size, height: size }}
+              style={{ position: 'absolute', left: (80 + i * 20) * k - size / 2, top: 61 * k - size, width: size, height: size }}
             >
               <Image source={medalArt[x.id]} contentFit="fill" style={[{ width: size, height: size }, !have && { opacity: 0.35 }]} tintColor={have ? undefined : '#5a2030'} />
             </Pressable>
