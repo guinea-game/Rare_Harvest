@@ -130,7 +130,11 @@ import { decoSlotsOf,
   DECOS,
   DOGS,
   SKINS,
-  DOG_CHANCE,
+  DOG_MERGE_NEED,
+  DOG_PERKS,
+  DOG_RANKS,
+  dogPerkValue,
+  dogRankOf,
   EGG_DAYS,
   EGG_PRICE,
   SEASON_BOOST,
@@ -1268,7 +1272,10 @@ export function useFarmGame() {
     earnedToday.current = 0
     setExtras((x) => ({ ...x, lastIncome: income }))
     // 밤새 기력은 가득 차고, 소원으로 넘치게 쌓인 기력은 사라진다. 기력 광고 효과가 남아 있으면 그만큼 더 찬다.
-    setStamina(staminaMax + (next <= (extras.boostUntil ?? 0) ? AD_STAMINA : 0))
+    // 허스키가 함께 있으면 아침 기력이 조금 더 찬다.
+    const dogId = extras.dog ? extras.dogNow : null
+    const dogV = dogId ? dogPerkValue(dogId, dogRankOf(extras, dogId)) : 0
+    setStamina(staminaMax + (next <= (extras.boostUntil ?? 0) ? AD_STAMINA : 0) + (dogId === 'husky' ? dogV : 0))
     setRain(tomorrowRain)
     haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
 
@@ -1529,12 +1536,34 @@ export function useFarmGame() {
     // 동물: 닭은 EGG_DAYS 밤마다 달걀 하나, 강아지는 가끔 다이아.
     const aged = extras.chickens.map((d) => d + 1)
     const laid = aged.filter((d) => d >= EGG_DAYS).length
-    const gem = extras.dog && Math.random() < DOG_CHANCE
-    if (aged.length) setExtras((x) => ({ ...x, chickens: aged.map((d) => (d >= EGG_DAYS ? 0 : d)), eggs: x.eggs + laid }))
+    // 코기: 닭이 있으면 가끔 달걀을 하나 더 찾는다.
+    const corgiEgg = dogId === 'corgi' && aged.length > 0 && Math.random() < dogV ? 1 : 0
+    if (aged.length) setExtras((x) => ({ ...x, chickens: aged.map((d) => (d >= EGG_DAYS ? 0 : d)), eggs: x.eggs + laid + corgiEgg }))
     if (laid) addLog({ day: next, who: '닭장', text: `달걀 ${laid}개를 주웠다.`, kind: 'system' })
-    if (gem) {
-      setDiamonds((d) => d + 1)
-      addLog({ day: next, who: '강아지', text: '다이아몬드를 물어 왔다!', kind: 'rare' })
+    // 강아지마다 밤사이 하는 일. dogNews: 아침 알림.
+    let dogNews: { text: string; icon: SpriteName } | null = null
+    if (dogId) {
+      const who = DOGS.find((d) => d.id === dogId)?.name ?? '강아지'
+      if (dogId === 'mutt' && Math.random() < dogV) {
+        setDiamonds((d) => d + 1)
+        addLog({ day: next, who, text: '다이아몬드를 물어 왔다!', kind: 'rare' })
+        dogNews = { text: `${who}가 다이아몬드를 물어 왔어요!`, icon: 'diamond' }
+      } else if (dogId === 'shiba' && Math.random() < 0.3) {
+        const tip = randInt(dogV, dogV * 3)
+        setGold((g) => g + tip)
+        addLog({ day: next, who, text: `동전 ${tip}G를 주워 왔다.`, kind: 'system' })
+        dogNews = { text: `${who}가 동전 ${tip}G를 주워 왔어요!`, icon: dogSprite(dogId) }
+      } else if (corgiEgg) addLog({ day: next, who, text: '닭장 뒤에서 달걀을 하나 더 찾았다.', kind: 'system' })
+      else if (dogId === 'dalmatian' && Math.random() < 0.4) {
+        const crop = pick(unlocked)
+        const n = randInt(1, dogV)
+        setInventory((inv) => ({ ...inv, [crop]: { ...inv[crop], 0: inv[crop][0] + n } }))
+        addLog({ day: next, who, text: `${CROPS[crop].name} ${n}개를 물어 왔다.`, kind: 'system' })
+        dogNews = { text: `${who}가 ${CROPS[crop].name} ${n}개를 물어 왔어요! (창고)`, icon: crop }
+      } else if (dogId === 'poodle' && Math.random() < 0.4) {
+        gainFame(dogV)
+        addLog({ day: next, who, text: `마을 사람들에게 귀여움을 받아 명성 +${dogV}.`, kind: 'system' })
+      }
     }
     // 경매장이 그 자리에서 파는 방식으로 바뀌었다: 옛 방식으로 맡겨 둔 작물은 창고로 돌려준다.
     const lots = extras.auction
@@ -1555,7 +1584,11 @@ export function useFarmGame() {
     const turned = day % 28 === 0
     if (turned) addLog({ day: next, who: '날씨', text: `${nextSeason}이 왔다. 제철 작물: ${SEASON_CROPS[nextSeason].map((c) => CROPS[c].name).join(', ')}`, kind: 'system' })
     const morning = asker ? 2500 : 1300
-    const kind = rollEvent({ day: next, winter: nextSeason === '겨울', plots: field, opened, produce, inventory, scarecrow: extras.decoSlots.includes('deco_scarecrow'), dog: extras.dog, fishery: extras.fishery.open, ranch: pens.some(Boolean), sheep: pens.some((p) => p?.animal === 'sheep') })
+    const rolled = rollEvent({ day: next, winter: nextSeason === '겨울', plots: field, opened, produce, inventory, scarecrow: extras.decoSlots.includes('deco_scarecrow'), dog: extras.dog, fishery: extras.fishery.open, ranch: pens.some(Boolean), sheep: pens.some((p) => p?.animal === 'sheep') })
+    // 블랙탄: 까마귀 · 늑대를 막아 준다.
+    const guarded = dogId === 'night' && (rolled === 'crow' || rolled === 'wolf') && Math.random() < dogV
+    if (guarded) addLog({ day: next, who: '블랙탄', text: rolled === 'crow' ? '밤새 까마귀를 쫓아냈다.' : '밤새 늑대를 쫓아냈다.', kind: 'system' })
+    const kind = guarded ? null : rolled
     const news = kind && startEvent(kind, field, next, GROW_DELAY)
     if (!news) setEvent(null)
     if (stolenCrop) later(() => flash(`까마귀가 ${CROPS[stolenCrop].name} 하나를 물어 갔어요!`, { icon: stolenCrop, color: '#5c5a86' }), morning)
@@ -1565,7 +1598,10 @@ export function useFarmGame() {
       later(() => flash(bentN ? `폭풍이 몰아쳐 작물 ${bentN}개가 쓰러졌어요! (거두면 일반 등급)` : info.note, { color: info.color }), morning)
     }
     else if (news) later(() => flash(news, { color: '#8a5ac0' }), morning)
-    else if (gem) later(() => flash('강아지가 다이아몬드를 물어 왔어요!', { icon: 'diamond', color: '#4aa8e0' }), morning)
+    else if (dogNews) {
+      const d = dogNews
+      later(() => flash(d.text, { icon: d.icon, color: '#4aa8e0' }), morning)
+    }
     else if (bore) later(() => flash('과수원에 열매가 열렸어요!', { icon: 'orchard', color: '#5d9a3a' }), morning)
     else if (laidGoods) later(() => flash('목장 동물들이 산물을 내놓았어요!', { icon: 'ranch', color: '#c8503c' }), morning)
     else if (laid) later(() => flash(`달걀 ${laid}개를 주웠어요! (창고)`, { icon: 'egg', color: '#b87a2a' }), morning)
@@ -1683,6 +1719,28 @@ export function useFarmGame() {
     setExtras((x) => ({ ...x, dog: true, dogs: [...x.dogs, id], dogNow: id }))
     addLog({ day, who: '상점', text: `강아지를 데려왔다: ${dog.name}`, kind: 'system' })
     flash(`새 식구가 왔어요! (${dog.name})`, { icon: dogSprite(id), color: '#b87a2a' })
+  }
+
+  /** 이미 데려온 강아지를 한 마리 더: 공방에서 합쳐 희귀도를 올린다. */
+  const buyDogSpare = (id: DogId) => {
+    const dog = DOGS.find((d) => d.id === id)
+    if (!dog || !extras.dogs.includes(id) || dogRankOf(extras, id) >= 2 || !pay(dog.price)) return
+    sfx('buy')
+    setExtras((x) => ({ ...x, dogSpare: { ...x.dogSpare, [id]: (x.dogSpare?.[id] ?? 0) + 1 } }))
+    addLog({ day, who: '상점', text: `${dog.name}를 한 마리 더 데려왔다. 공방에서 합칠 수 있다.`, kind: 'system' })
+    flash(`${dog.name} 한 마리 더! 공방에서 합쳐 보세요.`, { icon: dogSprite(id), color: '#b87a2a' })
+  }
+  /** 공방: 같은 강아지를 합쳐 희귀도를 한 단계 올린다. */
+  const mergeDog = (id: DogId) => {
+    const r = dogRankOf(extras, id)
+    if (r >= 2) return false
+    const need: number = DOG_MERGE_NEED[r as 0 | 1]
+    if ((extras.dogSpare?.[id] ?? 0) < need) return false
+    const next = (r + 1) as 1 | 2
+    setExtras((x) => ({ ...x, dogRank: { ...x.dogRank, [id]: next }, dogSpare: { ...x.dogSpare, [id]: (x.dogSpare?.[id] ?? 0) - need } }))
+    const name = DOGS.find((d) => d.id === id)?.name ?? '강아지'
+    addLog({ day, who: '연금술 공방', text: `${name}가 ${DOG_RANKS[next].label} 강아지가 되었다! (${DOG_PERKS[id].name})`, kind: 'rare' })
+    return true
   }
 
   /** 데려온 강아지 중 함께 다닐 강아지를 고른다. */
@@ -3352,6 +3410,8 @@ export function useFarmGame() {
     takeDeco,
     buyChicken,
     buyDog,
+    buyDogSpare,
+    mergeDog,
     callDog,
     buySkin,
     wearSkin,

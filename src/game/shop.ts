@@ -103,8 +103,29 @@ export const DOGS: { id: DogId; name: string; price: Price }[] = [
   { id: 'night', name: '블랙탄', price: { gold: 800 } },
 ]
 export const dogSprite = (id: DogId) => (id === 'mutt' ? 'puppy' : (`puppy_${id}` as const))
-/** 강아지가 하룻밤 사이 다이아를 물어 올 확률. */
-export const DOG_CHANCE = 0.03
+/* ---------- 강아지 희귀도 · 저마다의 재주 ---------- */
+
+/** 강아지 희귀도: 일반 → 희귀 → 전설. 공방에서만 올린다 (같은 강아지를 한 마리 더 데려와 합친다). */
+export type DogRank = 0 | 1 | 2
+export const DOG_RANKS: { label: string; color: string }[] = [
+  { label: '일반', color: '#8a7a62' },
+  { label: '희귀', color: '#6b7fd6' },
+  { label: '전설', color: '#c2457a' },
+]
+/** 다음 희귀도로 올릴 때 드는 같은 강아지 수 (희귀 1마리, 전설 2마리 더). */
+export const DOG_MERGE_NEED = [1, 2] as const
+/** 강아지마다 밤사이 하는 일. v: 희귀도별 값. 까마귀 한 마리를 쫓는 건 모두 같다. */
+export const DOG_PERKS: Record<DogId, { name: string; v: [number, number, number]; text: (v: number) => string }> = {
+  mutt: { name: '다이아 찾기', v: [0.03, 0.05, 0.08], text: (v) => `밤사이 ${Math.round(v * 100)}% 확률로 다이아를 물어 와요` },
+  shiba: { name: '동전 줍기', v: [20, 40, 70], text: (v) => `밤사이 30% 확률로 골드를 주워 와요 (최대 ${v * 3}G)` },
+  corgi: { name: '닭 돌보기', v: [0.2, 0.35, 0.5], text: (v) => `밤사이 ${Math.round(v * 100)}% 확률로 달걀을 하나 더 찾아요` },
+  dalmatian: { name: '작물 물어 오기', v: [1, 2, 3], text: (v) => `밤사이 40% 확률로 작물을 ${v}개까지 물어 와요` },
+  husky: { name: '힘 북돋기', v: [5, 10, 15], text: (v) => `아침 기력이 ${v} 더 차요` },
+  poodle: { name: '인기 끌기', v: [1, 2, 3], text: (v) => `밤사이 40% 확률로 명성 +${v}` },
+  night: { name: '밤 지키기', v: [0.3, 0.5, 0.75], text: (v) => `까마귀 · 늑대를 ${Math.round(v * 100)}% 확률로 막아요` },
+}
+export const dogRankOf = (x: { dogRank?: Partial<Record<DogId, DogRank>> }, id: DogId): DogRank => x.dogRank?.[id] ?? 0
+export const dogPerkValue = (id: DogId, r: DogRank) => DOG_PERKS[id].v[r]
 
 /* ---------- 농부 옷 ---------- */
 
@@ -160,6 +181,9 @@ export type Extras = {
   dog: boolean
   dogs: DogId[]
   dogNow: DogId
+  /** 강아지 희귀도 (없으면 일반), 공방에 맡길 같은 강아지 수. */
+  dogRank?: Partial<Record<DogId, DogRank>>
+  dogSpare?: Partial<Record<DogId, number>>
   /** 산 옷과 지금 입은 옷. */
   skins: SkinId[]
   skin: SkinId
