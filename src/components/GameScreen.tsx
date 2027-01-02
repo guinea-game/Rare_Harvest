@@ -33,6 +33,7 @@ import { Shows, useShake } from './Shows'
 import TitleScreen from './TitleScreen'
 import Weather from './Weather'
 import { Calendar, Header } from './Header'
+import AlchemyModal from './Alchemy'
 import { DiscoveryModal, ExpandModal, Field2Modal, NIGHT_HOLD_MS, NightTransition, Toast, UnlockModal } from './Overlays'
 import { TABS, TabPanel, type Tab } from './panels/Panels'
 import { ToolShopPanel } from './panels/PlazaPanels'
@@ -268,6 +269,8 @@ export default function GameScreen() {
   /** 동료 마을 · 시장섬 창: 다리 놓기, 동료 가게 · 서재 · 집, 가게 칸 · 일꾼 · 단골. */
   const [monsterAsk, setMonsterAsk] = useState<MonsterId | null>(null)
   const [letterOpen, setLetterOpen] = useState(false)
+  /** 농장 연금술 공방 창. */
+  const [alchemyOpen, setAlchemyOpen] = useState(false)
   /** 광장 친구 · 왕국 이야기 창. */
   const [friend, setFriend] = useState<{ id: PersonId; line: string } | null>(null)
   /** 출석 창. 출석은 받을 게 있으면 켜자마자 연다 (처음 며칠은 빼고). */
@@ -345,7 +348,7 @@ export default function GameScreen() {
   }
   /** 왼쪽 아래 '방금 거둔 것' 버튼 (어느 섬에서나). 펼친 패널에서 창고를 연다. */
   const bag = <BagDrawer g={g} state={bagDrawer} onOpenBag={() => setTab('bag')} />
-  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || g.field2Ask !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || butcherAsk !== null || nameAsk !== null || festOpen || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || monsterAsk !== null || letterOpen || attendOpen || (started && !g.extras.profile) || friend !== null || g.ceremony !== null || merchantOpen || nightBg)
+  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || g.field2Ask !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || butcherAsk !== null || nameAsk !== null || festOpen || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || monsterAsk !== null || letterOpen || alchemyOpen || attendOpen || (started && !g.extras.profile) || friend !== null || g.ceremony !== null || merchantOpen || nightBg)
   const ex = g.expansion
   // 다음 개간 칸 표시: 레벨 부족 / 골드 부족 / 지금 가능 을 확실히 구분한다.
   const lockState: LockState | undefined = ex ? (g.level < ex.level ? 'level' : g.gold < ex.price ? 'poor' : 'ready') : undefined
@@ -561,7 +564,7 @@ export default function GameScreen() {
         ) : (
         <>
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <Farmyard lower={field2} field={{ w: fieldW, h: fieldH, up: FIELD_UP }} theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onHouse={() => setHomeOpen(true)} onLetter={() => setLetterOpen(true)} letterRoyal={Boolean(castle.letter)} letterCount={g.extras.mail.filter((m) => !m.read).length + (castle.letter ? 1 : 0)} />
+          <Farmyard lower={field2} field={{ w: fieldW, h: fieldH, up: FIELD_UP }} theme={g.extras.theme} rank={rank} rain={g.rain} scene={scene} cx={cx} cy={cy} decoSlots={g.extras.decoSlots} chickens={g.extras.chickens.length} dog={g.extras.dog ? g.extras.dogNow : null} skin={g.extras.skin} bridge={orchard.open} plaza={seen.plaza} boardCrops={boardCrops} boardDot={g.unseen.requests || g.unseen.trades} onBoard={() => setTab('scroll')} onBag={() => setTab('bag')} onWorkshop={() => setAlchemyOpen(true)} onHouse={() => setHomeOpen(true)} onLetter={() => setLetterOpen(true)} letterRoyal={Boolean(castle.letter)} letterCount={g.extras.mail.filter((m) => !m.read).length + (castle.letter ? 1 : 0)} />
         </View>
 
         {/* 밭 */}
@@ -976,6 +979,7 @@ export default function GameScreen() {
             <UnlockModal level={g.pendingUnlock.level} options={g.pendingUnlock.options} onChoose={g.chooseUnlock} />
           )}
 
+          {alchemyOpen && <AlchemyModal g={g} onClose={() => setAlchemyOpen(false)} />}
           {g.discovery && (
             <DiscoveryModal
               id={g.discovery}

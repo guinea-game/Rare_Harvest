@@ -236,6 +236,9 @@ const haptic = (fn: () => Promise<void>) => {
   fn().catch(() => {})
 }
 
+/** 공방 합성 한 번의 결과. */
+export type Brew = { crop: ProduceId; grade: Grade; next: Exclude<Grade, 0>; n: 3 | 5; out: number; ok: boolean }
+
 /** 떠돌이 상인이 쳐 주는 값. */
 export const merchantPrice = (crop: ProduceId, grade: Grade) => Math.round(sellPrice(crop, grade) * MERCHANT_MUL)
 
@@ -2898,12 +2901,12 @@ export function useFarmGame() {
    * 창고 카드 하나를 판다: 작물·등급 또는 마나 송이. qty 를 주면 그만큼, 없으면 전부.
    * 장터 소리 없이 조용히 팔고 로그만 남긴다 (연달아 눌러도 알림이 쌓이지 않게).
    */
-  /** 합성: 같은 등급 n 개 (3 또는 5) → 성공하면 한 등급 위 1 · 2 개, 실패하면 같은 등급 1 · 2 개만 남는다. */
-  const mergeItem = (crop: ProduceId, grade: Grade, n: 3 | 5) => {
+  /** 연금술 공방 합성: 같은 등급 n 개 (3 또는 5) 를 솥에 넣고 결과를 정한다. 성공하면 한 등급 위 1 · 2 개, 실패하면 같은 등급 1 · 2 개만 남는다.
+   * 창고에는 바로 반영하고, 연출 (룰렛) 은 공방 창이 맡는다. 연출이 끝나면 brewDone. */
+  const brew = (crop: ProduceId, grade: Grade, n: 3 | 5): Brew | null => {
     const next = mergeNext(crop, grade)
     const chance = MERGE_CHANCE[grade]
-    if (next === null || chance === undefined) return
-    if (inventory[crop][grade] < n) return flash(`${n}개가 있어야 합성할 수 있어요.`)
+    if (next === null || chance === undefined || inventory[crop][grade] < n) return null
     const out = n === 5 ? 2 : 1
     const ok = Math.random() < chance
     setInventory((inv) => {
@@ -2911,16 +2914,14 @@ export function useFarmGame() {
       if (ok) row[next] = (row[next] ?? 0) + out
       return { ...inv, [crop]: row }
     })
-    if (ok) {
-      const id = gradeId(crop, next)
-      addLog({ day, who: '합성', text: `${produceName(crop, grade)} ${n}개로 ${produceName(crop, next)} ${out}개를 만들었다!`, kind: spotLevel(next) >= 1 ? 'rare' : 'system' })
-      for (let k = 0; k < out; k++) later(() => discover(id, -1), k * 300)
-      sfx('reward')
-    } else {
-      addLog({ day, who: '합성', text: `${produceName(crop, grade)} 합성 실패. ${out}개만 남았다.`, kind: 'system' })
-      flash(`합성 실패… ${produceName(crop, grade)} ${out}개만 남았어요.`, { color: '#8a7a62' })
-      haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error))
-    }
+    addLog({ day, who: '연금술 공방', text: ok ? `${produceName(crop, grade)} ${n}개로 ${produceName(crop, next)} ${out}개를 만들었다!` : `${produceName(crop, grade)} 합성 실패. ${out}개만 남았다.`, kind: ok && spotLevel(next) >= 1 ? 'rare' : 'system' })
+    return { crop, grade, next, n, out, ok }
+  }
+  /** 공방 룰렛이 멈춘 뒤: 성공이면 발견 연출 (희귀 이상은 화면 가득). */
+  const brewDone = (b: Brew) => {
+    if (!b.ok) return
+    const id = gradeId(b.crop, b.next)
+    for (let k = 0; k < b.out; k++) later(() => discover(id, -1), k * 300)
   }
   const sellItem = (crop: ProduceId | 'mana_mushroom' | 'egg', grade?: Grade, qty?: number) => {
     if (crop === 'egg') {
@@ -3293,7 +3294,8 @@ export function useFarmGame() {
     sleepHint,
     sell,
     sellItem,
-    mergeItem,
+    brew,
+    brewDone,
     manaMushrooms,
     unlockStage,
     extras,

@@ -6,7 +6,7 @@ import { MONSTERS, MONSTER_IDS } from '../../game/monsters'
 import Constants from 'expo-constants'
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
 import { Modal, Pressable, ScrollView, StyleSheet, View, type HostInstance, type ScrollViewInstance } from 'react-native'
-import { ALL_GRADES, CROPS, GRADES, START_CROPS, UNLOCKS, HIDDEN_TIERS, MANA_PRICE, MERGE_CHANCE, PRODUCE, RARES, gradeId, mergeNext, produceName, sellPrice, type CropId, type Grade, type ProduceId, type RareId, type SpriteName } from '../../game/data'
+import { ALL_GRADES, CROPS, GRADES, START_CROPS, UNLOCKS, HIDDEN_TIERS, MANA_PRICE, PRODUCE, RARES, gradeId, produceName, sellPrice, type CropId, type Grade, type ProduceId, type RareId, type SpriteName } from '../../game/data'
 import { NPCS, RUMOR_TABS, npcLabel, type NpcId, type RumorTab } from '../../game/npcs'
 import { EVENT_KINDS, EVENT_LABEL } from '../../game/events'
 import { VOLUME_STEPS, setSound, useSound } from '../../game/sound'
@@ -410,7 +410,7 @@ function SettingsPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
   )
 }
 
-type BagCard = { key: string; sprite: SpriteName; name: string; grade?: Grade; count: number; price?: number; sell?: (qty?: number) => void; bg?: string; /** 팔기 말고 쓰기 (예: 기력 물약 마시기). */ use?: { label: string; run: () => void }; note?: string; /** 합성: 성공 확률과 n 개 합치기. */ merge?: { chance: number; run: (n: 3 | 5) => void } }
+type BagCard = { key: string; sprite: SpriteName; name: string; grade?: Grade; count: number; price?: number; sell?: (qty?: number) => void; bg?: string; /** 팔기 말고 쓰기 (예: 기력 물약 마시기). */ use?: { label: string; run: () => void }; note?: string }
 
 type BagRow = { key: string; label: string; sprite: SpriteName; cards: BagCard[] }
 type BagTab = BookPlace | 'etc'
@@ -432,7 +432,6 @@ function BagPanel({ g, place, onClose, goldRef }: { g: FarmGame; /** 지금 있�
         count,
         price: sellPrice(k, gr),
         sell: (qty) => g.sellItem(k, gr, qty),
-        merge: mergeNext(k, gr) !== null ? { chance: MERGE_CHANCE[gr] ?? 0, run: (n) => g.mergeItem(k, gr, n) } : undefined,
       })
     }
     if (cards.length) byTab[BOOK_PLACES.find((p) => p.has(k))?.id ?? 'etc'].push({ key: k, label: PRODUCE[k].name, sprite: k, cards })
@@ -531,18 +530,6 @@ function BagCardView({ c }: { c: BagCard }) {
               </Pressable>
             )}
           </View>
-          {c.merge && (
-            <>
-              <T style={{ fontSize: 9, color: '#7a4fd8', marginTop: 4 }}>합성 성공 {Math.round(c.merge.chance * 100)}%</T>
-              <View style={[styles.bagBtns, { marginTop: 2 }]}>
-                {([3, 5] as const).map((n) => (
-                  <Pressable key={n} disabled={c.count < n} onPress={() => c.merge?.run(n)} accessibilityRole="button" accessibilityLabel={`${c.name} ${n}개 합성`} style={[styles.bagBtn, styles.bagMerge, c.count < n && { opacity: 0.35 }]}>
-                    <T bold style={styles.bagBtnText}>{n}→{n === 5 ? 2 : 1}</T>
-                  </Pressable>
-                ))}
-              </View>
-            </>
-          )}
         </>
       ) : (
         <T style={{ fontSize: 10, color: colors.muted, marginTop: 2 }}>보관 중</T>
@@ -1028,7 +1015,6 @@ const styles = StyleSheet.create({
   bagBtn: { flex: 1, alignItems: 'center', borderWidth: 2.5, borderColor: '#b9a27a', backgroundColor: '#f3ead6', paddingVertical: 2 },
   bagBtnAll: { borderColor: '#3e2818', backgroundColor: '#ffd86a' },
   bagBtnText: { fontSize: 10, color: '#2c1d0e' },
-  bagMerge: { borderColor: '#5a3a9a', backgroundColor: '#e6dcff' },
   gradeTag: { paddingHorizontal: 5, paddingVertical: 1 },
   gradeTagText: { fontSize: 9, color: '#fff' },
   stat: { flex: 1, backgroundColor: '#e9efd4', paddingHorizontal: 8, paddingVertical: 6 },

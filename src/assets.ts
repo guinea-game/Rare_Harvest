@@ -1258,6 +1258,9 @@ export const clouds = [require('../assets/pixel/cloud_0.png'), require('../asset
 export const snowmanImage = require('../assets/pixel/snowman.png')
 /** 우물 옆 소문 게시판 (32×26px). */
 export const boardImage = require('../assets/pixel/board.png')
+/** 농장섬 연금술 공방 (tools/pixel-art/alchemy.py). */
+export const cauldronFrames = [require('../assets/pixel/cauldron_0.png'), require('../assets/pixel/cauldron_1.png')]
+export const workshopImages = { green: require('../assets/pixel/workshop.png'), autumn: require('../assets/pixel/workshop.png'), winter: require('../assets/pixel/workshop_winter.png') }
 export const barnImages = { green: require('../assets/pixel/barn.png'), autumn: require('../assets/pixel/barn.png'), winter: require('../assets/pixel/barn_winter.png') }
 /** 과수원섬으로 가는 출렁다리 (48×36px). */
 export const bridgeImages = { green: require('../assets/pixel/bridge.png'), autumn: require('../assets/pixel/bridge.png'), winter: require('../assets/pixel/bridge_winter.png') }

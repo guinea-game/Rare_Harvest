@@ -15,7 +15,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated'
-import { LOWER_D, LOWER_TOP, estateOf, farmLower, isleLook, themeArt, barnImages, boardImage, bridgeImages, dogStrips, farmerWalks, farmerWalksF, loops, type Scene } from '../assets'
+import { LOWER_D, LOWER_TOP, estateOf, farmLower, isleLook, themeArt, barnImages, workshopImages, boardImage, bridgeImages, dogStrips, farmerWalks, farmerWalksF, loops, type Scene } from '../assets'
 import { useIsleLook } from './IsleLook'
 import type { SpriteName } from '../game/data'
 import type { DecoId, DogId, SkinId } from '../game/shop'
@@ -353,6 +353,11 @@ const BARN_H = 36 * PX
 const HOUSE = [(192 - 240) * PX, (25 - 135) * PX, 62 * PX, 54 * PX] as const
 const BARN_X = 284
 const BARN_UP = 84
+/** 연금술 공방: 게시판과 창고 사이 (그림 36×46px). */
+const WS_X = 213
+const WS_UP = 88
+const WS_W = 36 * PX
+const WS_H = 46 * PX
 
 /** 문 위 널판에 '창고'를 쓴 헛간. */
 function Barn({ scene, style, source }: { scene: Scene; style: StyleProp<ViewStyle>; source?: number }) {
@@ -427,14 +432,15 @@ const LOWER_DECO: Pt[] = [
 /** 게임이 섬 위에 얹는 것들의 발판 (섬 그림 px): 걷는 지도에서 막는다. 그 위쪽 몸통은 발 높이 순서로 앞뒤가 정해진다. */
 const BARN_FOOT = 135 - BARN_UP / PX
 const BOARD_FOOT = 135 - BOARD_UP / PX
+const WS_FOOT = 135 - WS_UP / PX
 /** 닭이 노는 마당: 예전 닭 자리 가운데. */
 const COOPS = CHICKENS.map((c) => ({ x: 240 + (c.from + c.to) / 2 / PX, y: 135 - c.up / PX, r: 46 }))
 
 
 /** (cx, cy): 밭 한가운데. 배경은 여기에 맞춰 놓이고 남는 가장자리는 잘린다. */
-type Props = { /** 우체통: 왕실 편지가 있는지, 안 읽은 편지 수. */ letterRoyal?: boolean; letterCount?: number; rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 광장으로 가는 오른쪽 다리가 보이는지. */ plaza: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 집을 눌렀을 때 (훈장 진열장). */ onHouse?: () => void; /** 왕궁 작위 단계: 오를수록 집이 큰 집 · 저택 · 대저택으로 바뀐다 (배경 그림 자체가 바뀜). */ rank?: number; /** 우체통을 눌렀을 때 (편지함 창). */ onLetter?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void; /** 농장 테마 (집 · 마당 · 창고 · 게시판 그림). */ theme?: string; /** 밭 크기 (화면 px): 밭 한가운데 위로 up 만큼 올라간 데서 w × h. 사람 · 동물이 밭 위를 걷지 않게. */ field?: { w: number; h: number; up: number }; /** 섬 아래쪽 땅 (두 번째 밭, Lv.40) 을 보일지. */ lower?: boolean }
+type Props = { /** 우체통: 왕실 편지가 있는지, 안 읽은 편지 수. */ letterRoyal?: boolean; letterCount?: number; rain: boolean; scene: Scene; cx: number; cy: number; decoSlots: (DecoId | null)[]; chickens: number; /** 함께 다니는 강아지 (없으면 null). */ dog: DogId | null; skin: SkinId; /** 과수원섬으로 다리를 놓았는지. */ bridge: boolean; /** 광장으로 가는 오른쪽 다리가 보이는지. */ plaza: boolean; /** 게시판에 붙일 의뢰 작물 (앞에서 3개). */ boardCrops: SpriteName[]; /** 게시판에 새 소식 점을 띄울지. */ boardDot?: boolean; onBoard?: () => void; /** 창고 건물을 눌렀을 때. 없으면 눌리지 않는다. */ onBag?: () => void; /** 집을 눌렀을 때 (훈장 진열장). */ onHouse?: () => void; /** 왕궁 작위 단계: 오를수록 집이 큰 집 · 저택 · 대저택으로 바뀐다 (배경 그림 자체가 바뀜). */ rank?: number; /** 우체통을 눌렀을 때 (편지함 창). */ onLetter?: () => void; /** 배경 그림이 모두 준비되면 한 번 이상 불린다. */ onReady?: () => void; /** 농장 테마 (집 · 마당 · 창고 · 게시판 그림). */ theme?: string; /** 밭 크기 (화면 px): 밭 한가운데 위로 up 만큼 올라간 데서 w × h. 사람 · 동물이 밭 위를 걷지 않게. */ field?: { w: number; h: number; up: number }; /** 섬 아래쪽 땅 (두 번째 밭, Lv.40) 을 보일지. */ lower?: boolean; /** 연금술 공방을 눌렀을 때. */ onWorkshop?: () => void }
 
-export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, letterRoyal = false, letterCount = 0, onLetter, theme, field, lower = false }: Props) {
+export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge, plaza, boardCrops, boardDot, onBoard, onBag, onHouse, onReady, rank = 0, letterRoyal = false, letterCount = 0, onLetter, theme, field, lower = false, onWorkshop }: Props) {
   const tier = estateOf(rank)
   const fw = field?.w ?? 0
   const fh = field?.h ?? 0
@@ -446,6 +452,7 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
     if (fw) m = blockRect(m, 240 - fw / 2 / PX - 4, 135 - fup / PX - 2, 240 + fw / 2 / PX + 4, 135 - fup / PX + fh / PX + 24)
     m = blockRect(m, 240 + BARN_X / PX - BARN_W / 2 / PX - 2, BARN_FOOT - 8, 240 + BARN_X / PX + BARN_W / 2 / PX + 2, BARN_FOOT + 2)
     m = blockRect(m, 240 + BOARD_X / PX - BOARD_W / 2 / PX, BOARD_FOOT - 5, 240 + BOARD_X / PX + BOARD_W / 2 / PX, BOARD_FOOT + 2)
+    m = blockRect(m, 240 + WS_X / PX - WS_W / 2 / PX + 4, WS_FOOT - 8, 240 + WS_X / PX + WS_W / 2 / PX, WS_FOOT + 2)
     const at = placeSpots(m, DECO_TARGETS, 20, 8, 24, 100).map((p, i) => p ?? DECO_TARGETS[i])
     at.forEach(([x, y], i) => {
       if (filled[i] === '1') m = blockRect(m, x - 10, y - 6, x + 10, y + 2)
@@ -456,8 +463,10 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
   const { look } = useIsleLook()
   const [boardDown, setBoardDown] = useState(false)
   const [barnDown, setBarnDown] = useState(false)
+  const [shopDown, setShopDown] = useState(false)
   // 밑동 y (섬 그림 기준) 를 zIndex 로: 사람이 창고 · 게시판 뒤로 지나가면 가려진다.
   const barn = { position: 'absolute', left: cx + BARN_X - BARN_W / 2, top: cy - BARN_UP - BARN_H, width: BARN_W, height: BARN_H, zIndex: Math.round(135 - BARN_UP / PX) } as const
+  const shop = { position: 'absolute', left: cx + WS_X - WS_W / 2, top: cy - WS_UP - WS_H, width: WS_W, height: WS_H, zIndex: Math.round(WS_FOOT) } as const
   const board = { position: 'absolute', left: cx + BOARD_X - BOARD_W / 2, top: cy - BOARD_UP - BOARD_H, width: BOARD_W, height: BOARD_H, zIndex: Math.round(135 - BOARD_UP / PX) } as const
   const loaded = useRef(new Set<string>())
   const onLoad = (layer: string) => {
@@ -484,6 +493,10 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
         <GroundLife tier={estateOf(rank)} theme={theme} fallDy={lower ? LOWER_D : 0} />
       </View>
       <Barn scene={scene} source={art.barn[scene]} style={[barn, barnDown && { transform: [{ translateY: 2 }] }]} />
+      <View style={[shop, shopDown && { transform: [{ translateY: 2 }] }]} pointerEvents="none">
+        <Image source={workshopImages[scene]} contentFit="fill" style={StyleSheet.absoluteFill} />
+        <T bold style={styles.shopTitle}>공방</T>
+      </View>
       <Board crops={boardCrops} source={art.board} style={[board, boardDown && { transform: [{ translateY: 2 }] }]} />
       {decoSlots.map((id, i) => id && (i < DECO_TARGETS.length || lower) && decoAt[i] && <Sprite key={i} name={id} style={{ position: 'absolute', left: snap(cx + (decoAt[i][0] - 240) * PX) - 24, top: snap(cy + (decoAt[i][1] - 135) * PX) - 48, zIndex: Math.round(decoAt[i][1]) }} />)}
       {CHICKENS.slice(0, chickens).map((c, i) => (
@@ -516,6 +529,9 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
           style={[barn, styles.top]}
         />
       )}
+      {onWorkshop && (
+        <Pressable onPress={onWorkshop} onPressIn={() => setShopDown(true)} onPressOut={() => setShopDown(false)} hitSlop={4} accessibilityRole="button" accessibilityLabel="연금술 공방" style={[shop, styles.top]} />
+      )}
     </View>
   )
 }
@@ -527,6 +543,7 @@ const styles = StyleSheet.create({
   flip: { transform: [{ scaleX: -1 }] },
   bridge: { position: 'absolute', top: 92 * PX, width: 48 * PX, height: 36 * PX },
   boardTitle: { position: 'absolute', left: 0, right: 0, top: 1, textAlign: 'center', fontSize: 11, lineHeight: 15, color: '#fff6da', textShadowColor: '#503427', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
+  shopTitle: { position: 'absolute', left: 0, right: 0, top: 30 * PX, textAlign: 'center', fontSize: 11, lineHeight: 14, color: '#fff6da', textShadowColor: '#3a2016', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
   barnTitle: { position: 'absolute', left: 0, right: 0, top: 16 * PX, textAlign: 'center', fontSize: 11, lineHeight: 14, color: '#fff6da', textShadowColor: '#3a2016', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 0 },
   shadow: { position: 'absolute', left: 4, right: 4, bottom: -2, height: 4, backgroundColor: 'rgba(74,42,44,0.3)' },
 })
