@@ -1284,6 +1284,32 @@ export const snowmanImage = require('../assets/pixel/snowman.png')
 /** 우물 옆 소문 게시판 (32×26px). */
 export const boardImage = require('../assets/pixel/board.png')
 /** 농장섬 연금술 공방 (tools/pixel-art/alchemy.py). */
+/** 길에 다니는 사람 얼굴 초상 40×40 (tools/pixel-art/folk_faces.py): 길게 눌렀을 때 창. */
+export const folkPortraits: Record<string, number> = {
+  guard: require('../assets/pixel/portrait_guard.png'),
+  knight: require('../assets/pixel/portrait_knight.png'),
+  merchant: require('../assets/pixel/portrait_merchant.png'),
+  child: require('../assets/pixel/portrait_child.png'),
+  mage: require('../assets/pixel/portrait_mage.png'),
+  smith: require('../assets/pixel/portrait_smith.png'),
+  bard: require('../assets/pixel/portrait_bard.png'),
+  lady: require('../assets/pixel/portrait_lady.png'),
+  fisher: require('../assets/pixel/portrait_fisher.png'),
+  mira: require('../assets/pixel/portrait_mira.png'),
+  miner: require('../assets/pixel/portrait_miner.png'),
+  foreman: require('../assets/pixel/portrait_foreman.png'),
+  kong: require('../assets/pixel/portrait_kong.png'),
+  marta: require('../assets/pixel/portrait_marta.png'),
+  shepherd: require('../assets/pixel/portrait_shepherd.png'),
+  otto: require('../assets/pixel/portrait_otto.png'),
+  luca: require('../assets/pixel/portrait_luca.png'),
+  lily: require('../assets/pixel/portrait_lily.png'),
+  elsa: require('../assets/pixel/portrait_elsa.png'),
+  pipi: require('../assets/pixel/portrait_pipi.png'),
+  ahmad: require('../assets/pixel/portrait_ahmad.png'),
+  hanna: require('../assets/pixel/portrait_hanna.png'),
+  ben: require('../assets/pixel/portrait_ben.png'),
+}
 /** 닭 품종마다 걷기 띠 (tools/pixel-art/hens.py). */
 export const chickenStrips: Record<string, number> = { white: require('../assets/pixel/chicken.png'), brown: require('../assets/pixel/chicken_brown.png'), gold: require('../assets/pixel/chicken_gold.png'), rainbow: require('../assets/pixel/chicken_rainbow.png'), phoenix: require('../assets/pixel/chicken_phoenix.png') }
 /** 공방 주인 얼굴 (tools/pixel-art/faces.py): 44×44 도트 한 장. */
