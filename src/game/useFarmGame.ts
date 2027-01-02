@@ -2800,6 +2800,12 @@ export function useFarmGame() {
     return true
   }
 
+  /** 개발용: 일반 순무 100개를 창고에 (합성 시험). */
+  const devTurnips = () => {
+    if (!__DEV__) return
+    setInventory((inv) => ({ ...inv, turnip: { ...inv.turnip, 0: inv.turnip[0] + 100 } }))
+    flash('순무 100개를 창고에 넣었어요.')
+  }
   const devTourney = () => {
     const t = makeTourney(day, season)
     setFishery({ tourney: t })
@@ -3398,6 +3404,7 @@ export function useFarmGame() {
     devDiscover,
     devFillBook,
     devTourney,
+    devTurnips,
     catchGoldBird,
     devTame,
     setTheme,
