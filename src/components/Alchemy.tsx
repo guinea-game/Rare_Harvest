@@ -6,7 +6,7 @@ import { Image } from 'expo-image'
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated'
-import { boltH, boltV, tinkerFaces, tubeImage } from '../assets'
+import { boltH, boltV, labBg, tinkerFaces, tubeImage } from '../assets'
 import { ALL_GRADES, GRADES, MERGE_CHANCE, gradeId, mergeNext, produceName, spotLevel, type Grade, type ProduceId, type SpriteName } from '../game/data'
 import { sfx } from '../sfx'
 import type { Brew, FarmGame } from '../game/useFarmGame'
@@ -214,6 +214,7 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
         </View>
         <View style={styles.lab}>
           <Animated.View style={[styles.labInner, zoomStyle]}>
+            <Image source={labBg} contentFit="cover" style={StyleSheet.absoluteFill} />
             <Tubes charge={charge} hush={phase.kind === 'zap' && zapP >= HUSH[0] && zapP < HUSH[1]} tease={phase.kind === 'zap' && zapP > 0.8 && tick % 5 === 0 ? tick % n : -1} n={n} item={content ? spriteOf(content.crop, content.grade) : cur ? spriteOf(cur.crop, cur.grade) : null} filled={phase.kind === 'pick' ? 0 : phase.kind === 'fill' ? filled : n} zap={zapP} tick={tick} result={phase.kind === 'done' ? (phase.b.ok ? 'ok' : 'fail') : null} preview={phase.kind === 'pick'} />
             {/* 결과는 관 위에 겹쳐 찍는다 (창이 길어지지 않게). */}
             {phase.kind === 'done' && (
@@ -476,7 +477,7 @@ const styles = StyleSheet.create({
   face: { padding: 2, backgroundColor: '#f4ecff', borderWidth: 2, borderColor: '#7448b0' },
   bubble: { flex: 1, padding: 8, borderWidth: 2, borderColor: '#7448b0', backgroundColor: '#f4ecff' },
   lab: { alignSelf: 'stretch', padding: 3, backgroundColor: '#8a94a8', borderWidth: 2, borderColor: '#4a4a5c' },
-  labInner: { alignItems: 'center', paddingVertical: 10, backgroundColor: '#1e2440', borderWidth: 2, borderColor: '#141830', overflow: 'hidden' },
+  labInner: { alignItems: 'center', paddingTop: 14, paddingBottom: 6, backgroundColor: '#1e2440', borderWidth: 2, borderColor: '#141830', overflow: 'hidden' },
   card: { width: 84, alignItems: 'center', gap: 2, padding: 4, borderWidth: 2, borderColor: '#d8c098', backgroundColor: '#fff6e0' },
   cardOn: { borderColor: '#7448b0', backgroundColor: '#efe4ff' },
   order: { alignSelf: 'stretch', gap: 6, padding: 8, borderWidth: 2, borderColor: '#d8c098', backgroundColor: '#fffaf0' },

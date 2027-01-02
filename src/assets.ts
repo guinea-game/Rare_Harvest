@@ -1280,6 +1280,8 @@ export const boardImage = require('../assets/pixel/board.png')
 export const tinkerFaces = require('../assets/pixel/tinker.png')
 /** 공방 유리관 · 번개 (tools/pixel-art/tubes.py). 번개는 4장 가로 띠. */
 export const tubeImage = require('../assets/pixel/tube.png')
+/** 공방 유리관 뒤 실험실 배경 (tools/pixel-art/lab_bg.py, 240×90 도트). */
+export const labBg = require('../assets/pixel/lab_bg.png')
 export const boltH = require('../assets/pixel/bolt_h.png')
 export const boltV = require('../assets/pixel/bolt_v.png')
 const WORKSHOPS: Record<string, { green: number; autumn: number; winter: number }> = {

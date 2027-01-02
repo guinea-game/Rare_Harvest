@@ -27,6 +27,8 @@ python signature.py ../../assets/pixel "$work"
 python alchemy.py ../../assets/pixel "$work"
 python tubes.py ../../assets/pixel "$work"
 python tinker.py ../../assets/pixel "$work"
+python lab_bg.py ../../assets/pixel "$work"
+python auction_hall.py ../../assets/pixel "$work"
 python tiles.py ../../assets/pixel "$work"
 python ambient.py ../../assets/pixel "$work"
 python farmtiers.py ../../assets/pixel
