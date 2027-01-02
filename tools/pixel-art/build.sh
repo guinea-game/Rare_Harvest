@@ -11,7 +11,7 @@ python pixelize.py "$work/vectors.json" ../../assets/pixel "$work"   # 신화 ·
 python high_tiers.py ../../src/game/highLore.ts   # 그 이야기의 이름 · 설명 표
 python egg_grades.py ../../assets/pixel   # 자수정 · 밤하늘 가지는 24px 칸에 직접 (pixelize 결과를 덮어쓴다)
 python season_fruit.py ../../assets/pixel   # 계절 과일은 새 기본 과일 그림 위에 다시 얹는다
-python portraits.py ../../assets/pixel
+python faces.py ../../assets/pixel "$work"  # 예전 portraits.py (24px) 대신 받은 그림 도트
 python weather.py ../../assets/pixel
 python mine.py ../../assets/pixel
 python worldmap.py ../../assets/pixel
