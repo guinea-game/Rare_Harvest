@@ -42,9 +42,40 @@ const last: Partial<Record<Sfx, number>> = {}
 /** 같은 소리가 이보다 빨리 겹치면 건너뛴다 (드래그 수확 · 연달아 들어오는 돈). */
 const GAP_MS = 45
 
+/** 플레이어마다 마지막으로 맞춘 크기 · 빠르기. 같으면 다시 설정하지 않는다 (설정 하나하나가 폰 쪽 호출이라 느리다). */
+const set = new WeakMap<AudioPlayer, { volume: number; rate: number }>()
+
+function make(name: Sfx) {
+  return Array.from({ length: POOL[name] ?? 1 }, () => {
+    const p = createAudioPlayer(FILES[name])
+    try {
+      p.shouldCorrectPitch = false
+    } catch {}
+    return p
+  })
+}
+
+let warmed = false
+/**
+ * 켤 때 플레이어를 미리 만들어 둔다. 처음 심거나 물 줄 때 그 자리에서 만들면 한 번 멈칫한다.
+ * 한꺼번에 만들면 켜는 순간이 버벅이므로 조금씩 나눠 만든다.
+ */
+export function warmSfx() {
+  if (warmed) return
+  warmed = true
+  const names = Object.keys(FILES) as Sfx[]
+  names.forEach((name, i) =>
+    setTimeout(() => {
+      try {
+        players[name] ??= make(name)
+      } catch {}
+    }, 300 + i * 60),
+  )
+}
+
 function get(name: Sfx): AudioPlayer | null {
   try {
-    const list = (players[name] ??= Array.from({ length: POOL[name] ?? 1 }, () => createAudioPlayer(FILES[name])))
+    const list = (players[name] ??= make(name))
     const i = (turn[name] = ((turn[name] ?? -1) + 1) % list.length)
     return list[i]
   } catch {
@@ -70,11 +101,15 @@ export function sfx(name: Sfx, rate = 1) {
   last[name] = now
   const p = get(name)
   if (!p) return
-  p.volume = (volume / VOLUME_STEPS) * 0.9
-  try {
-    p.shouldCorrectPitch = false
-    p.setPlaybackRate(rate)
-  } catch {}
+  const vol = (volume / VOLUME_STEPS) * 0.9
+  const was = set.get(p)
+  if (was?.volume !== vol) p.volume = vol
+  if (was?.rate !== rate) {
+    try {
+      p.setPlaybackRate(rate)
+    } catch {}
+  }
+  set.set(p, { volume: vol, rate })
   p.seekTo(0).catch(() => {})
   p.play()
 }

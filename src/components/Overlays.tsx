@@ -473,6 +473,20 @@ export function NightTransition({ bgActive, show, day, rain, scene, island, nigh
     else bob.value = 0
   }, [show, bob, reduce])
   const moonStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -Math.round(bob.value * 3) * 2 }] }))
+  // 밤 화면(섬 밤 그림 · 밤하늘 · 먼 섬 · 별)은 하루를 마칠 때만 띄운다. 평소에도 투명하게 떠 있으면
+  // 큰 그림이 메모리에 남고, 섬을 끌 때마다 안 보이는 섬 한 벌이 같이 움직여 끊긴다. 걷히는 동안(0.42초)은 남겨 둔다.
+  const [prevActive, setPrevActive] = useState(bgActive)
+  const [fading, setFading] = useState(false)
+  if (prevActive !== bgActive) {
+    setPrevActive(bgActive)
+    setFading(!bgActive && !reduce)
+  }
+  useEffect(() => {
+    if (!fading) return
+    const t = setTimeout(() => setFading(false), 520)
+    return () => clearTimeout(t)
+  }, [fading])
+  const mounted = bgActive || fading
   // 밤이 걷히는 순간 (덮여 있다가 벗겨질 때): 아침 해가 쨍.
   const [morning, setMorning] = useState(0)
   const wasDark = useRef(bgActive)
@@ -484,6 +498,7 @@ export function NightTransition({ bgActive, show, day, rain, scene, island, nigh
   return (
     <>
     {morning > 0 && !reduce && <Morning key={morning} day={day} />}
+    {mounted && (
     <Animated.View style={[StyleSheet.absoluteFill, styles.nightWrap, bgStyle]} pointerEvents="none">
       {/* 낮 배경과 같은 자리에 놓아, 농장이 그대로 밤이 되는 것처럼 보인다. */}
       <Animated.View style={[StyleSheet.absoluteFill, pan]}>
@@ -508,6 +523,7 @@ export function NightTransition({ bgActive, show, day, rain, scene, island, nigh
         <T style={styles.nightTip}>TIP. {TIPS[day % TIPS.length]}</T>
       </Animated.View>
     </Animated.View>
+    )}
     </>
   )
 }

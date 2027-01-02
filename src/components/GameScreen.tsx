@@ -78,6 +78,7 @@ import type { MachineId } from '../game/mill'
 import BagDrawer, { useBagDrawer } from './BagDrawer'
 import ToolbarRaw, { BadgeButton, OrchardToolbar as OrchardToolbarRaw, SleepButton, SleepHint, RanchToolbar as RanchToolbarRaw, type RanchTool } from './Toolbar'
 import { live } from './live'
+import { warmSfx } from '../sfx'
 
 // 부모(GameScreen)는 밭을 누를 때마다 다시 그려진다. 값이 그대로인 층은 다시 그리지 않게 감싼다.
 const CloudShadows = live(CloudShadowsRaw)
@@ -260,6 +261,7 @@ export default function GameScreen() {
   // 보상형 광고 SDK 는 처음 한 번 미리 켜 둔다 (광고를 미리 불러 놓는다).
   useEffect(() => {
     initAds()
+    warmSfx()
   }, [])
   // 게임 날짜로 7일마다 (7 · 14 · 21 … 일째) 밤이 걷혀 아침이 될 때 전면 광고 한 편.
   const wasNight = useRef(false)
