@@ -605,7 +605,6 @@ export function useFarmGame() {
         haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
       }, 120)
       later(() => haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)), 380)
-      later(() => setLevelAsk(after), 1600)
       if (before < WIDE_FIELD_LEVEL && after >= WIDE_FIELD_LEVEL) {
         addLog({ day, who: '농사 일지', text: '밭터가 넓어졌다! (7칸씩 4줄)', kind: 'system' })
         flash('밭터가 넓어졌어요! 새 칸을 개간해 보세요.')
