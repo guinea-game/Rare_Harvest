@@ -207,7 +207,7 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
     <Modal maxWidth={460} onClose={close}>
       <Animated.View style={[{ alignSelf: 'stretch', alignItems: 'center', gap: 8 }, shakeStyle]}>
         <View style={styles.head}>
-          <Tinker mood={phase.kind === 'done' ? (phase.b.ok ? 1 : 2) : 0} />
+          <Tinker />
           <View style={styles.bubble}>
             <T bold style={{ fontSize: 13, color: '#4a2a5c' }}>{line}</T>
           </View>
@@ -313,14 +313,11 @@ function ChargeButton({ label, charge, disabled, onStart, onRelease, onTap }: { 
   )
 }
 
-/** 공방 주인: 고글 소녀 기술자 얼굴 (평소 · 성공 · 실패). */
-function Tinker({ mood }: { mood: 0 | 1 | 2 }) {
-  const F = 64
+/** 공방 주인: 고글 소녀 기술자 얼굴 (49×47 도트). */
+function Tinker() {
   return (
     <View style={styles.face}>
-      <View style={{ width: F, height: F, overflow: 'hidden' }}>
-        <Image source={tinkerFaces} contentFit="fill" style={{ width: F * 3, height: F, marginLeft: -mood * F }} />
-      </View>
+      <Image source={tinkerFaces} contentFit="fill" style={{ width: 70, height: 67 }} />
     </View>
   )
 }
