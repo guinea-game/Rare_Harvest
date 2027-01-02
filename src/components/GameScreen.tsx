@@ -7,7 +7,7 @@ import { Image } from 'expo-image'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AppState, BackHandler, Pressable, StyleSheet, View, type GestureResponderEvent, type HostInstance } from 'react-native'
 import * as SplashScreen from 'expo-splash-screen'
-import Animated from 'react-native-reanimated'
+import Animated, { useReducedMotion } from 'react-native-reanimated'
 import { type FolkId, LOWER_D, estateOf, farmLower, icons, isleLook, isleSeasons, lookOf, sceneOf, type Island } from '../assets'
 import { IsleLookProvider } from './IsleLook'
 import { Mongle, setUiPink } from './PinkLife'
@@ -58,6 +58,8 @@ import { ProfileSetup } from './Profile'
 import { talkOf } from './Talk'
 import { personLine } from '../game/people'
 import { setGender } from '../game/look'
+import { DiaryWriteOverlay, StoryModal, TalesModal } from './Story'
+import type { DiaryEntry } from '../game/diary'
 import { callOf } from '../game/shop'
 import { RANKS, rankOf } from '../game/castle'
 import { IslandMonster, TameModal } from './Monsters'
@@ -157,7 +159,11 @@ export default function GameScreen() {
   })
   /** 여름 불꽃놀이 밤인지 (밤 전환 화면 위에 불꽃). */
   const [fireworks, setFireworks] = useState(false)
+  /** 잠들기 전에 써지는 오늘 일기 (끝나면 밤으로). */
+  const [writing, setWriting] = useState<DiaryEntry | null>(null)
+  const reduceMotion = useReducedMotion()
   const startNight = useCallback(() => {
+    setWriting(null)
     if (nightBg) return
     setNightBg(true)
     nightTimers.current.push(
@@ -176,7 +182,11 @@ export default function GameScreen() {
       }, 420),
     )
   }, [nightBg])
-  const handleSleep = startNight
+  const handleSleep = useCallback(() => {
+    if (nightBg || writing) return
+    if (reduceMotion) return startNight()
+    setWriting(g.todayEntry())
+  }, [nightBg, writing, reduceMotion, startNight, g])
   const scene = sceneOf(g.season)
   const look = lookOf(g.season)
   // 기력을 쓸수록 해가 기운다 (노을).
@@ -273,6 +283,16 @@ export default function GameScreen() {
   const [alchemyOpen, setAlchemyOpen] = useState(false)
   /** 광장 친구 · 왕국 이야기 창. */
   const [friend, setFriend] = useState<{ id: PersonId; line: string } | null>(null)
+  const [storyOpen, setStoryOpen] = useState(false)
+  const [talesOpen, setTalesOpen] = useState(false)
+  // 처음 시작하면 그림일기가 펼쳐진 채로 시작한다 (첫 장이 아직 안 써졌을 때, 이름을 정한 뒤 한 번).
+  const diaryShown = useRef(false)
+  useEffect(() => {
+    if (started && g.extras.profile && g.mainNow === 0 && !diaryShown.current) {
+      diaryShown.current = true
+      setTalesOpen(true)
+    }
+  }, [started, g.extras.profile, g.mainNow])
   /** 출석 창. 출석은 받을 게 있으면 켜자마자 연다 (처음 며칠은 빼고). */
   const [attendOpen, setAttendOpen] = useState(() => g.attendable && g.level >= 3 && g.extras.profile !== null)
   /** 광장 사람의 부탁 창, 들어준 뒤 그 사람이 하는 고맙다는 말. */
@@ -348,7 +368,7 @@ export default function GameScreen() {
   }
   /** 왼쪽 아래 '방금 거둔 것' 버튼 (어느 섬에서나). 펼친 패널에서 창고를 연다. */
   const bag = <BagDrawer g={g} state={bagDrawer} onOpenBag={() => setTab('bag')} />
-  const menuOpen = Boolean(tab || g.discovery || showUnlock || g.expandAsk !== null || g.field2Ask !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || butcherAsk !== null || nameAsk !== null || festOpen || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || monsterAsk !== null || letterOpen || alchemyOpen || attendOpen || (started && !g.extras.profile) || friend !== null || g.ceremony !== null || merchantOpen || nightBg)
+  const menuOpen = Boolean(talesOpen || tab || g.discovery || showUnlock || g.expandAsk !== null || g.field2Ask !== null || orchardAsk !== null || fishAsk !== null || ranchAsk !== null || butcherAsk !== null || nameAsk !== null || festOpen || mineAsk || mapOpen || millAsk || castleAsk || machine !== null || decree !== null || errandOpen || monsterAsk !== null || letterOpen || alchemyOpen || attendOpen || (started && !g.extras.profile) || friend !== null || storyOpen || g.ceremony !== null || merchantOpen || nightBg)
   const ex = g.expansion
   // 다음 개간 칸 표시: 레벨 부족 / 골드 부족 / 지금 가능 을 확실히 구분한다.
   const lockState: LockState | undefined = ex ? (g.level < ex.level ? 'level' : g.gold < ex.price ? 'poor' : 'ready') : undefined
@@ -709,7 +729,7 @@ export default function GameScreen() {
         {/* HUD · 툴바 · 팝업 */}
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
           <View style={[styles.header, { top: edges.top + 5, left: edges.left, right: edges.right }]} pointerEvents={menuOpen ? 'none' : 'box-none'}>
-            <Header name={g.extras.profile?.name} rank={rank} skin={g.extras.skin} unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} tiredPing={g.tiredPing} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} onSettings={() => setTab('settings')} goldRef={goldRef} onAttend={() => setAttendOpen(true)} attendable={g.attendable} onAdGift={() => setAdHub(true)} adDot={g.giftReady || g.adLeft('income') > 0 || g.adLeft('crow') > 0} onEnergy={() => setStaminaAd(true)} />
+            <Header name={g.extras.profile?.name} rank={rank} skin={g.extras.skin} unit={unit} level={g.level} levelXp={g.levelXp} levelXpNeed={g.levelXpNeed} stamina={g.stamina} tiredPing={g.tiredPing} gold={g.gold} diamonds={g.diamonds} fame={g.fame} onProfile={() => setTab('farmer')} onSettings={() => setTab('settings')} goldRef={goldRef} onAttend={() => setAttendOpen(true)} attendable={g.attendable} onDiary={() => setTalesOpen(true)} diaryDot={g.talesNews || (g.storyNow !== null && g.storyNow >= 0)} onAdGift={() => setAdHub(true)} adDot={g.giftReady || g.adLeft('income') > 0 || g.adLeft('crow') > 0} onEnergy={() => setStaminaAd(true)} />
           </View>
           <View style={{ position: 'absolute', top: edges.top + unit + 14, left: edges.left, flexDirection: 'row', gap: 6 }} pointerEvents="none">
             <Calendar season={g.season} dayOfSeason={g.dayOfSeason} rain={g.rain} weather={g.weather} />
@@ -950,6 +970,8 @@ export default function GameScreen() {
           )}
           {started && !g.extras.profile && <ProfileSetup onDone={g.setProfile} />}
           {friend && <FriendModal key={friend.id} g={g} id={friend.id} line={friend.line} onClose={() => setFriend(null)} />}
+          {storyOpen && <StoryModal g={g} onClose={() => setStoryOpen(false)} />}
+          {talesOpen && !storyOpen && <TalesModal g={g} onClose={() => setTalesOpen(false)} onRoyal={() => setStoryOpen(true)} />}
           {attendOpen && <AttendanceModal attendance={g.extras.attendance} date={g.today} onAttend={g.attend} onClose={() => setAttendOpen(false)} extra={<AdButton g={g} place="attend" short="한 번 더" />} />}
           {staminaOpen && <StaminaAdModal g={g} onClose={closeStamina} />}
           {adHub && <AdHubModal g={g} onClose={() => setAdHub(false)} />}
@@ -995,6 +1017,7 @@ export default function GameScreen() {
             </View>
           )}
           <Shows shows={g.shows} w={w} h={h} cx={cx} cy={cy} scale={scale} goldRef={wide ? panelGoldRef : goldRef} />
+          {writing && <DiaryWriteOverlay entry={writing} onDone={startNight} />}
           {started && !menuOpen && !nightBg && (
             <View style={[StyleSheet.absoluteFill, { zIndex: 54 }]} pointerEvents="box-none">
               <GoldenBird w={w} h={h} onCatch={g.catchGoldBird} />

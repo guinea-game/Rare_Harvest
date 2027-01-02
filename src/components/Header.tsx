@@ -41,12 +41,15 @@ type Props = {
   /** 출석 버튼 (재산 왼쪽). attendable: 오늘 받을 게 있으면 점을 띄운다. */
   onAttend?: () => void
   attendable?: boolean
+  /** 일기장 버튼 (재산 바로 왼쪽). diaryDot: 새로 써질 장이나 건네줄 수 있는 부탁이 있으면 점. */
+  onDiary?: () => void
+  diaryDot?: boolean
   /** 광고 선물 버튼 (출석 왼쪽). adDot: 볼 수 있는 광고가 있으면 점. */
   onAdGift?: () => void
   adDot?: boolean
 }
 
-export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina, tiredPing = 0, gold, diamonds, fame, onProfile, onSettings, goldRef, rank = 0, onAttend, attendable, onAdGift, adDot, onEnergy }: Props) {
+export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina, tiredPing = 0, gold, diamonds, fame, onProfile, onSettings, goldRef, rank = 0, onAttend, attendable, onDiary, diaryDot, onAdGift, adDot, onEnergy }: Props) {
   const gender = useGender()
   return (
     <View style={styles.row} pointerEvents="box-none">
@@ -109,7 +112,13 @@ export function Header({ name, skin, unit, level, levelXp, levelXpNeed, stamina,
             {attendable && <View style={styles.attendDot} pointerEvents="none" />}
           </Pressable>
         )}
-        <View ref={goldRef} collapsable={false} style={{ marginLeft: GAP + COIN_OUT - COIN_SIDE - (onAttend ? ICON_SIDE : 0) - 1 }}>
+        {onDiary && (
+          <Pressable onPress={onDiary} hitSlop={6} accessibilityRole="button" accessibilityLabel={diaryDot ? '일기, 새 소식 있음' : '일기'} style={({ pressed }) => [styles.attend, (onAttend || onAdGift) && { marginLeft: GAP - ICON_SIDE }, pressed && { transform: [{ scale: 0.92 }] }]}>
+            <Icon name="diary" size={32} />
+            {diaryDot && <View style={styles.attendDot} pointerEvents="none" />}
+          </Pressable>
+        )}
+        <View ref={goldRef} collapsable={false} style={{ marginLeft: GAP + COIN_OUT - COIN_SIDE - (onAttend || onDiary ? ICON_SIDE : 0) - 1 }}>
           <GoldCounter gold={gold} />
         </View>
         {diamonds > 0 && (
