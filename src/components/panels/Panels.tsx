@@ -5,19 +5,21 @@ import { MONSTERS, MONSTER_IDS } from '../../game/monsters'
 import Constants from 'expo-constants'
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
 import { Modal, Pressable, ScrollView, StyleSheet, View, type HostInstance, type ScrollViewInstance } from 'react-native'
-import { ALL_GRADES, CROPS, GRADES, START_CROPS, UNLOCKS, HIDDEN_TIERS, MANA_PRICE, PRODUCE, RARES, gradeId, produceName, sellPrice, type CropId, type Grade, type ProduceId, type RareId, type SpriteName } from '../../game/data'
+import { ALL_GRADES, CROPS, DRAG_UNLOCK_LEVEL, FIELD2_LEVEL, WIDE_FIELD_LEVEL, GRADES, START_CROPS, UNLOCKS, HIDDEN_TIERS, MANA_PRICE, PRODUCE, RARES, gradeId, produceName, sellPrice, type CropId, type Grade, type ProduceId, type RareId, type SpriteName } from '../../game/data'
 import { NPCS, RUMOR_TABS, npcLabel, type NpcId, type RumorTab } from '../../game/npcs'
 import { EVENT_KINDS, EVENT_LABEL } from '../../game/events'
 import { VOLUME_STEPS, setSound, useSound } from '../../game/sound'
 import { SPECIALS, WEATHER_INFO } from '../../game/weather'
-import { ORES, ORE_IDS } from '../../game/mine'
-import { ARTISANS, ARTISAN_IDS } from '../../game/mill'
+import { MINE_LEVEL, ORES, ORE_IDS } from '../../game/mine'
+import { ARTISANS, ARTISAN_IDS, MILL_LEVEL } from '../../game/mill'
 import { freshLeft, recipeOf, wholesale } from '../../game/companions'
 import { BOOK_STAGES, EGG_PRICE, bookRow, claimable, cropTitle, seasonOf, skinSprite } from '../../game/shop'
 import { DEV_GOLD, DEV_LEVEL, type FarmGame } from '../../game/useFarmGame'
-import { FRUIT_IDS } from '../../game/orchard'
-import { FISH, FISH_IDS, type FishId } from '../../game/fishery'
-import { GOOD_IDS, MEATS, MEAT_IDS } from '../../game/ranch'
+import { FRUIT_IDS, FRUIT_LEVEL, ORCHARD_LEVEL } from '../../game/orchard'
+import { FISH, FISH_IDS, FISHERY_LEVEL, type FishId } from '../../game/fishery'
+import { CASTLE_LEVEL } from '../../game/castle'
+import { PLAZA_LEVEL, PLAZA_SHOP_LEVEL } from '../../game/world'
+import { ANIMALS, ANIMAL_IDS, GOOD_IDS, MEATS, MEAT_IDS, RANCH_LEVEL } from '../../game/ranch'
 import { sprites, type Island } from '../../assets'
 import { Image } from 'expo-image'
 import { colors } from '../../theme'
@@ -254,10 +256,36 @@ function FarmerPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
 }
 
 /** 레벨 로드맵: 작물이 나오는 레벨마다 한 칸. 받은 작물은 그림, 아직이면 ?. */
+/** 레벨 로드맵에 놓일 한 칸: 작물 · 섬 · 과일 묘목 · 가게 · 동물 … 레벨 순. got: 이미 얻었는지. */
+type RoadStep = { key: string; level: number; name: string; sprite: SpriteName; got: boolean; kind: string }
+function roadSteps(level: number, unlocked: CropId[]): RoadStep[] {
+  const at = (lv: number) => level >= lv
+  const steps: RoadStep[] = [
+    ...START_CROPS.map((c) => ({ key: c, level: 1, name: CROPS[c].name, sprite: c as SpriteName, got: unlocked.includes(c), kind: '작물' })),
+    ...UNLOCKS.map((u) => ({ key: u.options[0], level: u.level, name: CROPS[u.options[0]].name, sprite: u.options[0] as SpriteName, got: unlocked.includes(u.options[0]), kind: '작물' })),
+    { key: 'plaza', level: PLAZA_LEVEL, name: '광장섬', sprite: 'shop', got: at(PLAZA_LEVEL), kind: '섬' },
+    { key: 'p_shop', level: PLAZA_SHOP_LEVEL.shop, name: '상점', sprite: 'shop', got: at(PLAZA_SHOP_LEVEL.shop), kind: '가게' },
+    { key: 'p_tools', level: PLAZA_SHOP_LEVEL.tools, name: '도구상점', sprite: 'hoe', got: at(PLAZA_SHOP_LEVEL.tools), kind: '가게' },
+    { key: 'p_auction', level: PLAZA_SHOP_LEVEL.auction, name: '경매장', sprite: 'bag', got: at(PLAZA_SHOP_LEVEL.auction), kind: '가게' },
+    { key: 'drag', level: DRAG_UNLOCK_LEVEL, name: '드래그 농사', sprite: 'hoe', got: at(DRAG_UNLOCK_LEVEL), kind: '기능' },
+    { key: 'wide', level: WIDE_FIELD_LEVEL, name: '넓은 밭', sprite: 'sprout', got: at(WIDE_FIELD_LEVEL), kind: '기능' },
+    { key: 'orchard', level: ORCHARD_LEVEL, name: '과수원섬', sprite: 'orchard', got: at(ORCHARD_LEVEL), kind: '섬' },
+    ...FRUIT_IDS.map((f) => ({ key: `f_${f}`, level: FRUIT_LEVEL[f], name: `${PRODUCE[f].name}나무`, sprite: f as SpriteName, got: at(FRUIT_LEVEL[f]), kind: '과수원' })),
+    { key: 'fishery', level: FISHERY_LEVEL, name: '어장섬', sprite: 'fishery', got: at(FISHERY_LEVEL), kind: '섬' },
+    { key: 'ranch', level: RANCH_LEVEL, name: '목장섬', sprite: 'ranch', got: at(RANCH_LEVEL), kind: '섬' },
+    ...ANIMAL_IDS.filter((a) => ANIMALS[a].level > 0).map((a) => ({ key: `a_${a}`, level: ANIMALS[a].level, name: ANIMALS[a].name, sprite: ANIMALS[a].good as SpriteName, got: at(ANIMALS[a].level), kind: '목장' })),
+    { key: 'mine', level: MINE_LEVEL, name: '광산섬', sprite: 'mine', got: at(MINE_LEVEL), kind: '섬' },
+    { key: 'mill', level: MILL_LEVEL, name: '풍차섬', sprite: 'mill', got: at(MILL_LEVEL), kind: '섬' },
+    { key: 'castle', level: CASTLE_LEVEL, name: '성섬', sprite: 'castle', got: at(CASTLE_LEVEL), kind: '섬' },
+    { key: 'field2', level: FIELD2_LEVEL, name: '두 번째 밭', sprite: 'sprout', got: at(FIELD2_LEVEL), kind: '기능' },
+  ]
+  return steps.sort((a, b) => a.level - b.level)
+}
+
 function LevelRoadmap({ level, unlocked }: { level: number; unlocked: CropId[] }) {
-  const steps = [...START_CROPS.map((c) => ({ level: 1, crop: c })), ...UNLOCKS.map((u) => ({ level: u.level, crop: u.options[0] }))]
+  const steps = roadSteps(level, unlocked)
   const ref = useRef<ScrollViewInstance>(null)
-  const nextIdx = steps.findIndex((s) => !unlocked.includes(s.crop))
+  const nextIdx = steps.findIndex((s) => !s.got)
   const STEP_W = 64
   return (
     <View style={{ gap: 6 }}>
@@ -270,17 +298,16 @@ function LevelRoadmap({ level, unlocked }: { level: number; unlocked: CropId[] }
         contentContainerStyle={{ paddingVertical: 4 }}
       >
         {steps.map((s, i) => {
-          const got = unlocked.includes(s.crop)
           const next = i === nextIdx
           const reached = level >= s.level
           return (
-            <View key={s.crop} style={{ width: STEP_W, alignItems: 'center' }}>
-              {i > 0 && <View style={[styles.roadLine, (got || reached) && styles.roadLineOn]} />}
-              <View style={[styles.roadNode, got && styles.roadNodeGot, next && styles.roadNodeNext]}>
-                {got ? <Sprite name={s.crop} size={32} /> : <T bold style={styles.roadQ}>?</T>}
+            <View key={s.key} style={{ width: STEP_W, alignItems: 'center' }}>
+              {i > 0 && <View style={[styles.roadLine, (s.got || reached) && styles.roadLineOn]} />}
+              <View style={[styles.roadNode, s.got && styles.roadNodeGot, next && styles.roadNodeNext]}>
+                {s.got ? <Sprite name={s.sprite} size={32} /> : <T bold style={styles.roadQ}>?</T>}
               </View>
               <T bold style={[styles.roadLv, next && { color: '#c0502e' }]}>Lv.{s.level}</T>
-              <T style={styles.roadName} numberOfLines={1}>{got ? CROPS[s.crop].name : '새 작물'}</T>
+              <T style={styles.roadName} numberOfLines={1}>{s.got ? s.name : `새 ${s.kind}`}</T>
             </View>
           )
         })}
