@@ -1,11 +1,12 @@
-// 농장섬 연금술 공방: 같은 등급 작물 3 · 5 개를 연금술사에게 맡기면 솥에 넣고 룰렛이 돈다.
-// 재료가 하나씩 솥으로 떨어지고 → 성공 · 실패 칸이 섞인 띠가 빠르게 돌다 느려지며 (칸마다 딸깍 · 진동) → 멈추면 두근 한 번 쉬고 결과.
+// 농장섬 연금술 공방: 같은 등급 작물 3 · 5 개를 맡기면 유리관에 하나씩 넣고 전기를 먹인다.
+// 재료가 관마다 하나씩 떨어지고 (딸깍) → 관 사이 · 관 안으로 번개가 빠지직, 점점 세지며 화면이 떨린다 → 마지막에 번쩍! →
+// 아래에 결과: 성공은 '대성공!' 이 쾅 (관이 금빛), 실패는 '실패…' 도장 (관에서 잿빛 연기).
 import * as Haptics from 'expo-haptics'
 import { Image } from 'expo-image'
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import Animated, { Easing, runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated'
-import { cauldronFrames, palWalks } from '../assets'
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated'
+import { boltH, boltV, palWalks, tubeImage } from '../assets'
 import { ALL_GRADES, GRADES, MERGE_CHANCE, gradeId, mergeNext, produceName, spotLevel, type Grade, type ProduceId, type SpriteName } from '../game/data'
 import { sfx } from '../sfx'
 import type { Brew, FarmGame } from '../game/useFarmGame'
@@ -19,25 +20,30 @@ const buzz = (fn: () => Promise<void>) => {
   fn().catch(() => {})
 }
 const spriteOf = (crop: ProduceId, grade: Grade): SpriteName => (grade === 0 ? crop : gradeId(crop, grade as Exclude<Grade, 0>))
+const pick = <V,>(a: V[]) => a[Math.floor(Math.random() * a.length)]
 
-/** 룰렛 칸 너비 · 보이는 칸 수 · 띠 길이 · 멈추는 칸. */
-const SLOT = 56
-const VISIBLE = 5
-const REEL = 30
-const STOP = REEL - 3
-const SPIN_MS = 2800
-/** 재료가 솥에 하나씩 떨어지는 간격. */
-const DROP_MS = 170
+/** 유리관 그림 16×40px 을 3배. 관 사이 틈. 유리 안쪽 (그림 px 7~33). */
+const K = 3
+const TW = 16 * K
+const TH = 40 * K
+const GAP = 18
+const GLASS_TOP = 7 * K
+const GLASS_H = 27 * K
+/** 재료가 관에 하나씩 떨어지는 간격, 전기 먹이는 시간, 번개 한 번 바뀌는 간격. */
+const DROP_MS = 230
+const ZAP_MS = 2300
+const TICK_MS = 70
+const TICKS = Math.floor(ZAP_MS / TICK_MS)
 
 const LINES = {
-  idle: ['오늘은 무엇을 끓여 볼까?', '같은 것 셋이면 하나, 다섯이면 둘. 솥은 욕심을 좋아하지.', '실패해도 울지 마. 솥이 조금은 돌려준다네.'],
-  ok: ['보게나! 솥이 웃었어!', '흐흐, 역시 내 솥이야.', '이건 장터에서 꽤 나가겠는걸?'],
-  fail: ['펑… 이런, 솥이 삐졌군.', '다음엔 될 거야. 아마도.', '연기만 잔뜩이구먼.'],
+  idle: ['재료를 골라 주게. 유리관에 넣고 전기를 먹여 보지!', '셋이면 하나, 다섯이면 둘. 전압은 내가 책임지지.', '실패해도 재료 일부는 돌아온다네. 걱정 말게.'],
+  zap: ['전압 올린다! 물러서게!', '빠지직… 좋아, 좋아!', '관이 버텨 줘야 할 텐데…'],
+  ok: ['성공이다! 내 천재성에 나도 놀랐네!', '보게, 반짝반짝하지 않나!', '흐흐, 오늘 전기 맛이 좋구먼.'],
+  fail: ['펑! …관이 못 버텼군.', '전압이 조금 셌나 보네.', '다음엔 될 걸세. 아마도.'],
 }
-const pick = (a: string[]) => a[Math.floor(Math.random() * a.length)]
 
 type Stack = { crop: ProduceId; grade: Grade; count: number; next: Exclude<Grade, 0>; chance: number }
-type Phase = { kind: 'pick' } | { kind: 'drop'; b: Brew } | { kind: 'spin'; b: Brew } | { kind: 'done'; b: Brew }
+type Phase = { kind: 'pick' } | { kind: 'fill'; b: Brew } | { kind: 'zap'; b: Brew } | { kind: 'done'; b: Brew }
 
 export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () => void }) {
   const stacks: Stack[] = []
@@ -50,51 +56,110 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
   const [sel, setSel] = useState<{ crop: ProduceId; grade: Grade } | null>(null)
   const [phase, setPhase] = useState<Phase>({ kind: 'pick' })
   const [line, setLine] = useState(() => pick(LINES.idle))
+  /** 관에 들어간 재료 수, 전기 먹인 지 지난 틱. */
+  const [filled, setFilled] = useState(0)
+  const [tick, setTick] = useState(0)
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
   const cur = sel ? stacks.find((s) => s.crop === sel.crop && s.grade === sel.grade) : undefined
-  const busy = phase.kind === 'drop' || phase.kind === 'spin'
+  const busy = phase.kind === 'fill' || phase.kind === 'zap'
+  const n = phase.kind === 'pick' ? (cur && cur.count >= 5 ? 5 : 3) : phase.b.n
 
-  const start = (n: 3 | 5) => {
+  // 화면 흔들림 · 번쩍.
+  const shake = useSharedValue(0)
+  const flash = useSharedValue(0)
+  const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }))
+  const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value }))
+  const jolt = (px: number) => {
+    shake.set(withSequence(withTiming(-px, { duration: 35 }), withTiming(px, { duration: 50 }), withTiming(-px * 0.6, { duration: 50 }), withTiming(px * 0.3, { duration: 50 }), withTiming(0, { duration: 60 })))
+  }
+
+  const later = (fn: () => void, ms: number) => timers.current.push(setTimeout(fn, ms))
+  const start = (count: 3 | 5) => {
     if (!cur || busy) return
-    const b = g.brew(cur.crop, cur.grade, n)
+    const b = g.brew(cur.crop, cur.grade, count)
     if (!b) return
-    sfx('click')
-    setLine('자, 들어간다…')
-    setPhase({ kind: 'drop', b })
+    setPhase({ kind: 'fill', b })
+    setFilled(0)
+    setTick(0)
+    setLine('관에 하나씩 넣겠네…')
+    // 1) 재료가 관마다 하나씩 퐁당.
+    for (let i = 1; i <= count; i++)
+      later(() => {
+        setFilled(i)
+        sfx('pop')
+        buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
+      }, i * DROP_MS)
+    const zapAt = count * DROP_MS + 350
+    // 2) 전기: 틱마다 번개가 바뀌고, 점점 세진다 (소리 · 진동 · 떨림도).
+    later(() => {
+      setPhase({ kind: 'zap', b })
+      setLine(pick(LINES.zap))
+    }, zapAt)
+    for (let t = 1; t <= TICKS; t++)
+      later(() => {
+        setTick(t)
+        const p = t / TICKS
+        if (t % 2 === 0 || p > 0.6) sfx('click')
+        if (p > 0.3) buzz(() => Haptics.impactAsync(p > 0.75 ? Haptics.ImpactFeedbackStyle.Rigid : Haptics.ImpactFeedbackStyle.Light))
+        if (p > 0.5 && t % 3 === 0) jolt(1 + p * 4)
+      }, zapAt + t * TICK_MS)
+    // 3) 번쩍! → 결과.
+    const endAt = zapAt + ZAP_MS + 80
+    later(() => {
+      flash.set(withSequence(withTiming(1, { duration: 60 }), withTiming(0, { duration: 420 })))
+      sfx('hit')
+      buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
+    }, endAt)
+    later(() => {
+      setPhase({ kind: 'done', b })
+      setLine(pick(b.ok ? LINES.ok : LINES.fail))
+      if (b.ok) {
+        jolt(spotLevel(b.next) >= 1 ? 12 : 8)
+        sfx(spotLevel(b.next) >= 1 ? 'jackpot' : 'reward')
+        later(() => buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)), 110)
+        later(() => buzz(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)), 240)
+      } else {
+        jolt(6)
+        sfx('break')
+        buzz(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error))
+      }
+      // 희귀 이상은 발견 연출 (화면 가득) 이 이어진다.
+      later(() => g.brewDone(b), 800)
+    }, endAt + 180)
   }
   const close = () => {
     if (!busy) onClose()
   }
 
+  const zapP = phase.kind === 'zap' ? tick / TICKS : 0
+  const content = phase.kind === 'pick' ? null : phase.b
   return (
     <Modal maxWidth={460} onClose={close}>
-      <View style={styles.head}>
-        <Alchemist />
-        <View style={styles.bubble}>
-          <T bold style={{ fontSize: 13, color: '#4a2a5c' }}>{line}</T>
+      <Animated.View style={[{ alignSelf: 'stretch', alignItems: 'center', gap: 8 }, shakeStyle]}>
+        <View style={styles.head}>
+          <Alchemist />
+          <View style={styles.bubble}>
+            <T bold style={{ fontSize: 13, color: '#4a2a5c' }}>{line}</T>
+          </View>
         </View>
-      </View>
-      <View style={{ width: 128, height: 112 }}>
-        <Cauldron phase={phase} />
-        {phase.kind === 'drop' && <Drops b={phase.b} onDone={() => setPhase({ kind: 'spin', b: phase.b })} />}
-      </View>
-      {(phase.kind === 'spin' || phase.kind === 'done') && (
-        <Roulette
-          key={`${phase.b.crop}-${phase.b.grade}-${phase.b.n}-${phase.kind === 'spin' ? 's' : 'd'}`}
-          b={phase.b}
-          spinning={phase.kind === 'spin'}
-          onStop={() => {
-            setPhase({ kind: 'done', b: phase.b })
-            setLine(pick(phase.b.ok ? LINES.ok : LINES.fail))
-            g.brewDone(phase.b)
-          }}
-        />
-      )}
-      {phase.kind === 'done' && <Result b={phase.b} />}
+        <View style={styles.lab}>
+          <View style={styles.labInner}>
+            <Tubes n={n} item={content ? spriteOf(content.crop, content.grade) : cur ? spriteOf(cur.crop, cur.grade) : null} filled={phase.kind === 'pick' ? 0 : phase.kind === 'fill' ? filled : n} zap={zapP} tick={tick} result={phase.kind === 'done' ? (phase.b.ok ? 'ok' : 'fail') : null} preview={phase.kind === 'pick'} />
+            <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#f4fbff' }, flashStyle]} pointerEvents="none" />
+          </View>
+        </View>
+        {phase.kind === 'done' ? (
+          <Result b={phase.b} />
+        ) : (
+          <T style={{ fontSize: 12, color: colors.muted }}>{busy ? '전기를 먹이는 중…' : cur ? `성공하면 ${produceName(cur.crop, cur.next)} · 확률 ${Math.round(cur.chance * 100)}%` : '맡길 재료를 골라 주세요'}</T>
+        )}
+      </Animated.View>
       {!busy && (
         <>
           <T bold style={{ fontSize: 12, color: '#5a4024', alignSelf: 'flex-start' }}>맡길 재료 (같은 등급 3개 이상)</T>
           {stacks.length === 0 ? (
-            <T style={{ fontSize: 12, color: colors.muted }}>같은 등급 작물이 3개 이상 있어야 해요. 특수 등급 · 태초는 합성할 수 없어요.</T>
+            <T style={{ fontSize: 12, color: colors.muted }}>같은 등급 작물이 3개 이상 있어야 해요. 특수 등급 · 태초는 맡길 수 없어요.</T>
           ) : (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ alignSelf: 'stretch' }} contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
               {stacks.map((s) => {
@@ -130,9 +195,9 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
                 <T style={{ fontSize: 11, color: colors.muted }}>성공 {Math.round(cur.chance * 100)}%</T>
               </View>
               <View style={{ flexDirection: 'row', gap: 6, alignSelf: 'stretch' }}>
-                {([3, 5] as const).map((n) => (
-                  <View key={n} style={{ flex: 1, opacity: cur.count >= n ? 1 : 0.4 }}>
-                    <YellowButton label={`${n}개 넣기 (${n === 5 ? '성공 2개 · 실패 2개 남음' : '성공 1개 · 실패 1개 남음'})`} onPress={() => cur.count >= n && start(n)} />
+                {([3, 5] as const).map((c) => (
+                  <View key={c} style={{ flex: 1, opacity: cur.count >= c ? 1 : 0.4 }}>
+                    <YellowButton label={`${c}개 맡기기 (성공 ${c === 5 ? 2 : 1}개 · 실패 ${c === 5 ? 2 : 1}개 남음)`} onPress={() => cur.count >= c && start(c)} />
                   </View>
                 ))}
               </View>
@@ -144,7 +209,7 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
   )
 }
 
-/** 연금술사 (광장 왕궁 연금술사 그림의 첫 장). */
+/** 연금술사 (왕궁 연금술사 그림의 첫 장). */
 function Alchemist() {
   return (
     <View style={{ width: 48, height: 72, overflow: 'hidden' }}>
@@ -153,163 +218,72 @@ function Alchemist() {
   )
 }
 
-/** 큰 솥: 두 장을 번갈아 보글보글. 도는 동안은 더 빨리 끓고 덜컹거린다. */
-function Cauldron({ phase }: { phase: Phase }) {
-  const hot = phase.kind === 'drop' || phase.kind === 'spin'
-  const [f, setF] = useState(0)
-  useEffect(() => {
-    const t = setInterval(() => setF((v) => 1 - v), hot ? 120 : 320)
-    return () => clearInterval(t)
-  }, [hot])
-  const shake = useSharedValue(0)
-  useEffect(() => {
-    if (phase.kind === 'done') {
-      const big = phase.b.ok ? 6 : 3
-      shake.value = withSequence(withTiming(-big, { duration: 40 }), withTiming(big, { duration: 60 }), withTiming(-big / 2, { duration: 60 }), withTiming(0, { duration: 80 }))
-    }
-  }, [phase, shake])
-  const rock = hot ? (f ? 1 : -1) : 0
-  const a = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }))
+/** 번개 한 장 (4장 띠에서 v 번째). */
+function Bolt({ src, w, h, v, left, top }: { src: number; w: number; h: number; v: number; left: number; top: number }) {
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, a]}>
-      <View style={[StyleSheet.absoluteFill, { transform: [{ rotate: `${rock * 2}deg` }] }]}>
-        <Image source={cauldronFrames[f]} contentFit="fill" style={StyleSheet.absoluteFill} />
-      </View>
-    </Animated.View>
+    <View style={{ position: 'absolute', left, top, width: w, height: h, overflow: 'hidden' }} pointerEvents="none">
+      <Image source={src} contentFit="fill" style={{ width: w * 4, height: h, marginLeft: -v * w }} />
+    </View>
   )
 }
 
-/** 재료가 하나씩 솥으로 퐁당 (딸깍 · 가벼운 진동). */
-function Drops({ b, onDone }: { b: Brew; onDone: () => void }) {
-  const [k, setK] = useState(0)
-  const done = useRef(onDone)
-  useEffect(() => {
-    done.current = onDone
-  })
-  useEffect(() => {
-    if (k >= b.n) {
-      const t = setTimeout(() => done.current(), 260)
-      return () => clearTimeout(t)
-    }
-    const t = setTimeout(() => {
-      sfx('pop')
-      buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
-      setK((v) => v + 1)
-    }, DROP_MS)
-    return () => clearTimeout(t)
-  }, [k, b.n])
+/** 유리관 n 개 한 줄. 들어간 관엔 재료가 떠 있고, 전기 먹이는 동안 번개가 튄다. */
+function Tubes({ n, item, filled, zap, tick, result, preview }: { n: number; item: SpriteName | null; filled: number; zap: number; tick: number; result: 'ok' | 'fail' | null; preview: boolean }) {
+  const width = n * TW + (n - 1) * GAP
+  // 틱마다 어느 번개가 켜질지 (세질수록 많이). 같은 틱에선 같은 모양.
+  const on = (i: number) => zap > 0 && ((tick * 7 + i * 13) % 10) / 10 < 0.25 + zap * 0.7
+  const variant = (i: number) => (tick * 3 + i * 5) % 4
   return (
-    <View style={{ position: 'absolute', left: 0, right: 0, top: -6, flexDirection: 'row', justifyContent: 'center', gap: 4 }} pointerEvents="none">
-      {Array.from({ length: b.n }, (_, i) => (
-        <Drop key={i} name={spriteOf(b.crop, b.grade)} gone={i < k} />
+    <View style={{ width, height: TH + 8, marginTop: 4 }}>
+      {Array.from({ length: n }, (_, i) => (
+        <View key={i} style={{ position: 'absolute', left: i * (TW + GAP), top: 4, width: TW, height: TH }}>
+          {/* 유리 안 빛: 전기 먹이면 하늘색이 깜빡, 성공은 금빛, 실패는 잿빛. */}
+          <View
+            style={{
+              position: 'absolute',
+              left: 4 * K,
+              top: GLASS_TOP,
+              width: 8 * K,
+              height: GLASS_H,
+              backgroundColor: result === 'ok' ? '#ffd35a' : result === 'fail' ? '#5a5660' : '#6ad8ff',
+              opacity: result ? 0.55 : zap > 0 ? (on(i + 20) ? 0.35 + zap * 0.4 : 0.12) : 0,
+            }}
+          />
+          {item && (i < filled || preview) && <Floating name={item} i={i} ghost={preview} shake={zap} />}
+          <Image source={tubeImage} contentFit="fill" style={StyleSheet.absoluteFill} />
+          {on(i + 40) && <Bolt src={boltV} w={24} h={68} v={variant(i)} left={TW / 2 - 12} top={GLASS_TOP + 6} />}
+          {result === 'fail' && <Smoke />}
+        </View>
       ))}
+      {/* 관 사이 번개 */}
+      {Array.from({ length: n - 1 }, (_, i) =>
+        on(i) ? <Bolt key={`h${i}`} src={boltH} w={GAP + 16} h={20} v={variant(i + 1)} left={(i + 1) * (TW + GAP) - GAP - 8} top={4 + TH / 2 - 10 - ((i + tick) % 3) * 8} /> : null,
+      )}
     </View>
   )
 }
-function Drop({ name, gone }: { name: SpriteName; gone: boolean }) {
-  const y = useSharedValue(0)
+
+/** 관 속에 떠 있는 재료: 떨어질 때는 위에서 퐁, 전기 먹이는 동안 바들바들. ghost: 고르는 중 (흐리게). */
+function Floating({ name, i, ghost, shake }: { name: SpriteName; i: number; ghost: boolean; shake: number }) {
+  const y = useSharedValue(ghost ? 0 : -60)
   useEffect(() => {
-    if (gone) y.value = withTiming(1, { duration: DROP_MS, easing: Easing.in(Easing.quad) })
-  }, [gone, y])
-  const a = useAnimatedStyle(() => ({ opacity: 1 - y.value, transform: [{ translateY: y.value * 70 }, { scale: 1 - y.value * 0.5 }] }))
+    if (!ghost) y.set(withSpring(0, { damping: 7, stiffness: 200 }))
+  }, [ghost, y])
+  const a = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }))
+  const jitter = shake > 0 ? (((i * 3 + Math.round(shake * 40)) % 3) - 1) * Math.ceil(shake * 2) : 0
   return (
-    <Animated.View style={a}>
-      <Sprite name={name} size={24} />
+    <Animated.View style={[{ position: 'absolute', left: TW / 2 - 18 + jitter, top: GLASS_TOP + GLASS_H / 2 - 18, opacity: ghost ? 0.35 : 1 }, a]}>
+      <Sprite name={name} size={36} />
     </Animated.View>
   )
 }
 
-/** 성공 · 실패 칸이 섞인 띠. 성공 칸 비율은 확률과 비슷하게, 멈추는 칸은 결과. */
-function Roulette({ b, spinning, onStop }: { b: Brew; spinning: boolean; onStop: () => void }) {
-  const chance = MERGE_CHANCE[b.grade] ?? 0.5
-  const [reel] = useState(() => {
-    const r: boolean[] = []
-    for (let i = 0; i < REEL; i++) r.push(i % 2 === 0 ? Math.random() < Math.max(0.35, chance) : Math.random() < chance * 0.6)
-    r[STOP] = b.ok
-    // 멈추기 바로 앞뒤는 반대 칸: 아슬아슬하게 보이게.
-    r[STOP - 1] = !b.ok
-    r[STOP + 1] = !b.ok
-    return r
-  })
-  const x = useSharedValue(spinning ? 0 : -STOP * SLOT)
-  const stopped = useRef(onStop)
-  useEffect(() => {
-    stopped.current = onStop
-  })
-  const tick = () => {
-    sfx('click')
-    buzz(() => Haptics.selectionAsync())
-  }
-  useAnimatedReaction(
-    () => Math.floor((-x.value + SLOT / 2) / SLOT),
-    (i, prev) => {
-      if (spinning && prev !== null && i !== prev) runOnJS(tick)()
-    },
-  )
-  useEffect(() => {
-    if (!spinning) return
-    // 빠르게 돌다가 끝에서 길게 늘어진다 (마지막 두세 칸이 애간장).
-    x.value = withTiming(-STOP * SLOT, { duration: SPIN_MS, easing: Easing.bezier(0.12, 0.8, 0.18, 1) })
-    const t = setTimeout(() => {
-      buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium))
-      setTimeout(() => stopped.current(), 380)
-    }, SPIN_MS + 60)
-    return () => clearTimeout(t)
-  }, [spinning, x])
-  const strip = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }))
-  const win = SLOT * VISIBLE
-  return (
-    <View style={[styles.window, { width: win }]}>
-      <Animated.View style={[{ flexDirection: 'row', position: 'absolute', left: win / 2 - SLOT / 2, top: 0, bottom: 0 }, strip]}>
-        {reel.map((hit, i) => (
-          <View key={i} style={[styles.slot, { backgroundColor: hit ? '#fff4c8' : '#e4dccd' }]}>
-            <Sprite name={spriteOf(b.crop, hit ? b.next : b.grade)} size={40} style={!hit && { opacity: 0.55 }} />
-            <T bold style={{ fontSize: 9, color: hit ? GRADES[b.next].color : '#8a7a62' }}>{hit ? '성공' : '실패'}</T>
-          </View>
-        ))}
-      </Animated.View>
-      <View style={[styles.pointer, { left: win / 2 - SLOT / 2 }]} pointerEvents="none" />
-    </View>
-  )
-}
-
-/** 결과: 성공이면 번쩍 · 통통 튀며 등장, 실패면 잿빛 연기. */
-function Result({ b }: { b: Brew }) {
-  const s = useSharedValue(0)
-  const flash = useSharedValue(b.ok ? 1 : 0)
-  useEffect(() => {
-    s.value = withSpring(1, { damping: 7, stiffness: 180 })
-    flash.value = withDelay(60, withTiming(0, { duration: 420 }))
-    if (b.ok) {
-      sfx(spotLevel(b.next) >= 1 ? 'jackpot' : 'reward')
-      buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy))
-      setTimeout(() => buzz(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)), 140)
-    } else {
-      sfx('break')
-      buzz(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error))
-    }
-  }, [b, s, flash])
-  const pop = useAnimatedStyle(() => ({ transform: [{ scale: 0.4 + s.value * 0.6 }], opacity: Math.min(1, s.value * 2) }))
-  const fl = useAnimatedStyle(() => ({ opacity: flash.value }))
-  const shown = b.ok ? b.next : b.grade
-  return (
-    <View style={styles.result}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#ffffff' }, fl]} pointerEvents="none" />
-      <Animated.View style={[{ alignItems: 'center', gap: 2 }, pop]}>
-        <GradeSprite name={spriteOf(b.crop, shown)} grade={shown} style={!b.ok && { opacity: 0.7 }} />
-        <T bold style={{ fontSize: 16, color: b.ok ? GRADES[b.next].color : '#8a7a62' }}>{b.ok ? `성공! ${produceName(b.crop, b.next)} ×${b.out}` : `실패… ${produceName(b.crop, b.grade)} ×${b.out} 남음`}</T>
-      </Animated.View>
-      {!b.ok && <Smoke />}
-    </View>
-  )
-}
-
-/** 실패 연기: 잿빛 네모 몇 개가 뭉게뭉게 올라가며 사라진다. */
+/** 실패 연기: 관 위로 잿빛 네모가 뭉게뭉게. */
 function Smoke() {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {[-34, -12, 10, 30].map((dx, i) => (
-        <Puff key={i} dx={dx} delay={i * 70} />
+      {[-8, 6].map((dx, i) => (
+        <Puff key={i} dx={dx} delay={i * 90} />
       ))}
     </View>
   )
@@ -317,20 +291,43 @@ function Smoke() {
 function Puff({ dx, delay }: { dx: number; delay: number }) {
   const t = useSharedValue(0)
   useEffect(() => {
-    t.value = withDelay(delay, withTiming(1, { duration: 900, easing: Easing.out(Easing.quad) }))
+    t.set(withDelay(delay, withTiming(1, { duration: 1000, easing: Easing.out(Easing.quad) })))
   }, [delay, t])
-  const a = useAnimatedStyle(() => ({ opacity: 0.8 * (1 - t.value), transform: [{ translateX: dx * (0.6 + t.value) }, { translateY: -40 * t.value }, { scale: 0.6 + t.value }] }))
-  return <Animated.View style={[{ position: 'absolute', left: '50%', top: 30, width: 14, height: 14, marginLeft: -7, backgroundColor: '#a8a098' }, a]} />
+  const a = useAnimatedStyle(() => ({ opacity: 0.85 * (1 - t.value), transform: [{ translateX: dx * (1 + t.value) }, { translateY: -34 * t.value }, { scale: 0.6 + t.value }] }))
+  return <Animated.View style={[{ position: 'absolute', left: TW / 2 - 6, top: 0, width: 12, height: 12, backgroundColor: '#9a948c' }, a]} />
+}
+
+/** 결과 (관 아래): 성공은 '대성공!' 이 크게 쾅 (통통), 실패는 도장이 비스듬히 찍힌다. */
+function Result({ b }: { b: Brew }) {
+  const s = useSharedValue(0)
+  useEffect(() => {
+    s.set(b.ok ? withSpring(1, { damping: 6, stiffness: 220 }) : withDelay(30, withTiming(1, { duration: 140, easing: Easing.in(Easing.quad) })))
+  }, [b.ok, s])
+  const stamp = useAnimatedStyle(() =>
+    b.ok ? { transform: [{ scale: 0.3 + s.value * 0.7 }], opacity: Math.min(1, s.value * 2) } : { transform: [{ scale: 2.2 - s.value * 1.2 }, { rotate: '-6deg' }], opacity: Math.min(1, s.value * 3) },
+  )
+  const shown = b.ok ? b.next : b.grade
+  return (
+    <Animated.View style={[styles.result, b.ok ? styles.resultOk : styles.resultFail, stamp]}>
+      <T bold style={[styles.banner, b.ok ? styles.win : styles.lose]}>{b.ok ? '대성공!' : '실패…'}</T>
+      <GradeSprite name={spriteOf(b.crop, shown)} grade={shown} />
+      <T bold style={{ fontSize: 13, color: b.ok ? GRADES[b.next].color : '#8a7a62' }}>{b.ok ? `${produceName(b.crop, b.next)} ×${b.out}` : `${produceName(b.crop, b.grade)} ×${b.out} 돌려받음`}</T>
+    </Animated.View>
+  )
 }
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch' },
   bubble: { flex: 1, padding: 8, borderWidth: 2, borderColor: '#7448b0', backgroundColor: '#f4ecff' },
+  lab: { alignSelf: 'stretch', padding: 3, backgroundColor: '#8a94a8', borderWidth: 2, borderColor: '#4a4a5c' },
+  labInner: { alignItems: 'center', paddingVertical: 10, backgroundColor: '#1e2440', borderWidth: 2, borderColor: '#141830', overflow: 'hidden' },
   card: { width: 84, alignItems: 'center', gap: 2, padding: 4, borderWidth: 2, borderColor: '#d8c098', backgroundColor: '#fff6e0' },
   cardOn: { borderColor: '#7448b0', backgroundColor: '#efe4ff' },
   order: { alignSelf: 'stretch', gap: 6, padding: 8, borderWidth: 2, borderColor: '#d8c098', backgroundColor: '#fffaf0' },
-  window: { height: 64, overflow: 'hidden', borderWidth: 3, borderColor: '#5a3a2a', backgroundColor: '#3a2a22' },
-  slot: { width: SLOT, height: 58, alignItems: 'center', justifyContent: 'center', borderRightWidth: 2, borderColor: '#5a3a2a' },
-  pointer: { position: 'absolute', top: 0, bottom: 0, width: SLOT, borderWidth: 3, borderColor: '#ffd35a' },
-  result: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: 8, minHeight: 90 },
+  result: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 4, borderWidth: 3 },
+  resultOk: { backgroundColor: '#fff6d0', borderColor: '#d89a2a' },
+  resultFail: { backgroundColor: '#ece6de', borderColor: '#8a7a62' },
+  banner: { fontSize: 26, lineHeight: 32, textShadowColor: '#3a1a08', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },
+  win: { color: '#ffb020' },
+  lose: { color: '#b0452f' },
 })
