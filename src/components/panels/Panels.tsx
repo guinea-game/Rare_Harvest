@@ -1,5 +1,4 @@
 import { THEMES, THEME_IDS } from '../../game/theme'
-import { INVEST_TIERS, investMul, investNext, investTier } from '../../game/invest'
 import { sfx } from '../../sfx'
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { MONSTERS, MONSTER_IDS } from '../../game/monsters'
@@ -238,21 +237,6 @@ function FarmerPanel({ g, onClose }: { g: FarmGame; onClose: () => void }) {
         </View>
         <Bar label={`레벨 ${g.level} · 경험치`} value={g.levelXp} max={g.levelXpNeed} color="#ffc23a" />
         <LevelRoadmap level={g.level} unlocked={g.unlocked} />
-        {(() => {
-          // 농장 투자: 지금까지 쓴 골드가 쌓일수록 희귀 이상이 더 잘 나온다.
-          const spent = g.extras.invested ?? 0
-          const tier = investTier(spent)
-          const next = investNext(spent)
-          const stars = '★'.repeat(tier) + '☆'.repeat(INVEST_TIERS.length - tier)
-          return (
-            <Bar
-              label={next ? `농장 투자 ${stars} · 지금 희귀 +${Math.round((investMul(spent) - 1) * 100)}% · 다음 (+${Math.round(next.bonus * 100)}%) 까지 ${next.left.toLocaleString()}G 더 쓰기` : `농장 투자 ${stars} · 최고 등급 · 희귀 +${Math.round((investMul(spent) - 1) * 100)}%`}
-              value={next ? Math.round(next.progress * 1000) : 1}
-              max={next ? 1000 : 1}
-              color="#8a6ad8"
-            />
-          )
-        })()}
         <Bar
           label={g.next ? `명성 · 다음 칭호 「${g.next.title}」` : '명성 · 최고 칭호'}
           value={g.fame}
