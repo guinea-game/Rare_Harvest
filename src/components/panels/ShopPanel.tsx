@@ -1,7 +1,7 @@
 import { useState, type ReactNode, type Ref } from 'react'
 import { Pressable, StyleSheet, View, type HostInstance } from 'react-native'
 import type { SpriteName } from '../../game/data'
-import { CHICKEN, CHICKEN_MAX, DOGS, EGG_DAYS, EGG_PRICE, SKINS, dogSprite, skinSprite, type Price } from '../../game/shop'
+import { CHICKEN, CHICKEN_MAX, DOGS, DOG_MERGE_NEED, DOG_PERKS, DOG_RANKS, EGG_DAYS, EGG_PRICE, SKINS, dogPerkValue, dogRankOf, dogSprite, skinSprite, type Price } from '../../game/shop'
 import { HAY_PER_WHEAT, HAY_PRICE } from '../../game/ranch'
 import { BAITS, BAIT_IDS } from '../../game/fishery'
 import { ISLE_TOOLS, isleTierLines, isleToolName, isleToolSprite } from '../../game/tools'
@@ -68,17 +68,33 @@ function Animals({ g }: { g: FarmGame }) {
         <Card art={art('chick')} name="닭" lines={[`${EGG_DAYS}일에 한 번 달걀 (${EGG_PRICE}G)`, `${chickens.length} / ${CHICKEN_MAX}마리`]}>
           {chickens.length < CHICKEN_MAX ? <BuyButton name="닭" price={CHICKEN} g={g} onPress={g.buyChicken} /> : <T bold style={styles.done}>모두 데려왔어요</T>}
         </Card>
-        {DOGS.map((d) => (
-          <Card key={d.id} art={art(dogSprite(d.id))} name={d.name} lines={[]}>
-            {dogs.includes(d.id) ? (
-              <OwnedButton on={dogNow === d.id} now="함께 있어요" pick="부르기" label={`${d.name} 부르기`} onPress={() => g.callDog(d.id)} />
-            ) : (
-              <BuyButton name={d.name} price={d.price} g={g} onPress={() => g.buyDog(d.id)} />
-            )}
-          </Card>
-        ))}
+        {DOGS.map((d) => {
+          const owned = dogs.includes(d.id)
+          const r = dogRankOf(g.extras, d.id)
+          const spare = g.extras.dogSpare?.[d.id] ?? 0
+          const perk = DOG_PERKS[d.id]
+          const lines = [`${perk.name}: ${perk.text(dogPerkValue(d.id, r))}`]
+          if (owned && r < 2) lines.push(`공방에 맡길 ${d.name} ${spare} / ${DOG_MERGE_NEED[r as 0 | 1]}마리`)
+          return (
+            <Card key={d.id} art={art(dogSprite(d.id))} name={owned ? `${d.name} · ${DOG_RANKS[r].label}` : d.name} lines={lines}>
+              {owned ? (
+                <View style={{ alignSelf: 'stretch', gap: 4 }}>
+                  <OwnedButton on={dogNow === d.id} now="함께 있어요" pick="부르기" label={`${d.name} 부르기`} onPress={() => g.callDog(d.id)} />
+                  {r < 2 && (
+                    <View style={{ alignItems: 'center', gap: 2 }}>
+                      <T style={styles.line}>한 마리 더</T>
+                      <BuyButton name={`${d.name} 한 마리 더`} price={d.price} g={g} onPress={() => g.buyDogSpare(d.id)} />
+                    </View>
+                  )}
+                </View>
+              ) : (
+                <BuyButton name={d.name} price={d.price} g={g} onPress={() => g.buyDog(d.id)} />
+              )}
+            </Card>
+          )
+        })}
       </View>
-      <T style={styles.line}>강아지는 밤사이 가끔 다이아를 물어 오고 까마귀를 쫓아 줘요. 하는 일은 모두 같고, 한 마리씩 함께 다녀요.</T>
+      <T style={styles.line}>강아지는 저마다 재주가 달라요. 함께 다니는 한 마리만 일하고, 모두 까마귀 한 마리를 쫓아 줘요. 같은 강아지를 한 마리 더 데려와 공방에서 합치면 희귀 · 전설로 올라 재주가 세져요.</T>
     </View>
   )
 }

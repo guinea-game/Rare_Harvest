@@ -7,14 +7,29 @@ import { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated'
 import { boltH, boltV, labBg, tinkerFaces, tubeImage } from '../assets'
-import { ALL_GRADES, GRADES, MERGE_CHANCE, gradeId, mergeNext, produceName, spotLevel, type Grade, type ProduceId, type SpriteName } from '../game/data'
+import { ALL_GRADES, CROP_IDS, GRADES, MERGE_CHANCE, PRODUCE, gradeId, mergeNext, produceName, spotLevel, type Grade, type ProduceId, type SpriteName } from '../game/data'
 import { sfx } from '../sfx'
 import type { Brew, FarmGame } from '../game/useFarmGame'
 import { colors } from '../theme'
 import { Modal } from './Orchard'
 import Sprite, { GradeSprite } from './Sprite'
 import T from './T'
-import { GradeTag } from './panels/Panels'
+import { GradeTag, YellowButton } from './panels/Panels'
+import { FRUIT_IDS } from '../game/orchard'
+import { FISH_IDS } from '../game/fishery'
+import { GOOD_IDS } from '../game/ranch'
+import { DOGS, DOG_MERGE_NEED, DOG_PERKS, DOG_RANKS, dogPerkValue, dogRankOf, dogSprite, type DogId } from '../game/shop'
+
+/** 재료 분류: 밭작물 · 과일 · 물고기 · 목장. */
+const CATS = [
+  { id: 'crop', label: '밭작물', ids: CROP_IDS as readonly ProduceId[] },
+  { id: 'fruit', label: '과일', ids: FRUIT_IDS as readonly ProduceId[] },
+  { id: 'fish', label: '물고기', ids: FISH_IDS as readonly ProduceId[] },
+  { id: 'good', label: '목장', ids: GOOD_IDS as readonly ProduceId[] },
+  { id: 'dog', label: '동물', ids: [] as readonly ProduceId[] },
+] as const
+type CatId = (typeof CATS)[number]['id']
+const catOf = (crop: ProduceId): CatId => CATS.find((c) => c.ids.includes(crop))?.id ?? 'crop'
 
 const buzz = (fn: () => Promise<void>) => {
   fn().catch(() => {})
@@ -61,6 +76,16 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
       if (count >= 3 && next !== null) stacks.push({ crop, grade, count, next, chance: MERGE_CHANCE[grade] ?? 0 })
     }
   const [sel, setSel] = useState<{ crop: ProduceId; grade: Grade } | null>(null)
+  // 분류 → 종류 → 등급 순서로 고른다. 맡길 수 있는 것이 있는 분류 · 종류만 보인다.
+  const ownDogs = DOGS.filter((d) => g.extras.dogs.includes(d.id))
+  const cats = CATS.filter((c) => (c.id === 'dog' ? ownDogs.length > 0 : stacks.some((s) => catOf(s.crop) === c.id)))
+  /** 동물 탭에서 고른 강아지 (희귀도 올리기). */
+  const [dogPick, setDogPick] = useState<DogId | null>(null)
+  const [catPick, setCatPick] = useState<CatId | null>(null)
+  const cat = cats.find((c) => c.id === catPick) ?? cats[0]
+  const kinds = cat ? [...new Set(stacks.filter((s) => catOf(s.crop) === cat.id).map((s) => s.crop))] : []
+  const [kindPick, setKindPick] = useState<ProduceId | null>(null)
+  const gradeStacks = stacks.filter((s) => s.crop === kindPick)
   const [phase, setPhase] = useState<Phase>({ kind: 'pick' })
   // 처음 열면 규칙을 아주 짧게.
   const [line, setLine] = useState('3개는 1개로, 5개는 2개로 만들어 드려요!')
@@ -82,6 +107,25 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
   )
   const cur = sel ? stacks.find((s) => s.crop === sel.crop && s.grade === sel.grade) : undefined
   const busy = phase.kind === 'fill' || phase.kind === 'zap'
+  /** 1단계: 분류 · 종류 고르기 (관 없이). 2단계: 관 · 등급 · 맡기기. */
+  const lab = phase.kind !== 'pick' || gradeStacks.length > 0
+  const back = () => {
+    sfx('click')
+    setSel(null)
+    setKindPick(null)
+    setDogPick(null)
+    setPhase({ kind: 'pick' })
+  }
+  /** 강아지 합치기: 번쩍 · 떨림과 함께 희귀도가 오른다. */
+  const mergeDog = (id: DogId) => {
+    if (!g.mergeDog(id)) return
+    const r = dogRankOf(g.extras, id)
+    flash.set(withSequence(withTiming(1, { duration: 60 }), withTiming(0, { duration: 420 })))
+    jolt(10)
+    sfx('jackpot')
+    buzz(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
+    setLine(`좋아! ${DOGS.find((d) => d.id === id)?.name}가 ${DOG_RANKS[Math.min(2, r + 1)].label} 강아지가 됐네!`)
+  }
   const n = phase.kind === 'pick' ? (cur && cur.count >= 5 ? 5 : 3) : phase.b.n
 
   // 화면 흔들림 · 번쩍.
@@ -207,11 +251,17 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
     <Modal maxWidth={460} onClose={close}>
       <Animated.View style={[{ alignSelf: 'stretch', alignItems: 'center', gap: 8 }, shakeStyle]}>
         <View style={styles.head}>
+          {(lab || dogPick) && !busy && (
+            <Pressable onPress={back} hitSlop={8} accessibilityRole="button" accessibilityLabel="뒤로 가기" style={styles.backBtn}>
+              <BackArrow />
+            </Pressable>
+          )}
           <Tinker />
           <View style={styles.bubble}>
             <T bold style={{ fontSize: 13, color: '#4a2a5c' }}>{line}</T>
           </View>
         </View>
+        {lab && (
         <View style={styles.lab}>
           <Animated.View style={[styles.labInner, zoomStyle]}>
             <Image source={labBg} contentFit="cover" style={StyleSheet.absoluteFill} />
@@ -225,55 +275,134 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
             <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#f4fbff' }, flashStyle]} pointerEvents="none" />
           </Animated.View>
         </View>
-        {phase.kind !== 'done' && (
-          <T style={{ fontSize: 12, color: colors.muted }}>{busy ? '전기를 먹이는 중…' : cur ? `성공하면 ${produceName(cur.crop, cur.next)} · 확률 ${Math.round(cur.chance * 100)}%` : '같은 등급 3개는 1개로, 5개는 2개로 올려 줘요.'}</T>
         )}
+        {busy && <T style={{ fontSize: 12, color: colors.muted }}>전기를 먹이는 중…</T>}
       </Animated.View>
       {!busy && (
         <>
-          {stacks.length === 0 ? (
+          {lab || dogPick ? null : cats.length === 0 ? (
             <T style={{ fontSize: 12, color: colors.muted }}>같은 등급 작물이 3개 이상 있어야 해요. 특수 등급 · 태초는 맡길 수 없어요.</T>
           ) : (
+            <View style={{ alignSelf: 'stretch', gap: 6 }}>
+              {/* 1) 분류 */}
+              <View style={styles.catBar}>
+                {cats.map((c) => {
+                  const on = c.id === cat?.id
+                  return (
+                    <Pressable
+                      key={c.id}
+                      onPress={() => {
+                        sfx('click')
+                        setCatPick(c.id)
+                        setKindPick(null)
+                      }}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: on }}
+                      style={[styles.catItem, on && styles.catItemOn]}
+                    >
+                      <T bold={on} style={{ fontSize: 13, color: on ? '#4a2a5c' : '#8a7458' }}>{c.label}</T>
+                    </Pressable>
+                  )
+                })}
+              </View>
+              {/* 2) 종류 (동물 탭은 강아지) */}
+              <View style={styles.kindGrid}>
+                {cat?.id === 'dog' &&
+                  ownDogs.map((d) => {
+                    const r = dogRankOf(g.extras, d.id)
+                    return (
+                      <Pressable
+                        key={d.id}
+                        onPress={() => {
+                          sfx('click')
+                          setDogPick(d.id)
+                          setLine(r >= 2 ? '이 녀석은 벌써 전설이라네. 더 올릴 데가 없지!' : `같은 ${d.name}를 데려오면 합쳐 주지!`)
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${d.name} ${DOG_RANKS[r].label}`}
+                        style={styles.kind}
+                      >
+                        <View style={[styles.rankTag, { backgroundColor: DOG_RANKS[r].color }]}>
+                          <T bold style={styles.rankTagText}>{DOG_RANKS[r].label}</T>
+                        </View>
+                        <Sprite name={dogSprite(d.id)} size={44} />
+                        <T bold numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 12, color: '#5a4630' }}>{d.name}</T>
+                      </Pressable>
+                    )
+                  })}
+                {kinds.map((k) => {
+                  return (
+                    <Pressable
+                      key={k}
+                      onPress={() => {
+                        sfx('click')
+                        setKindPick(k)
+                        const first = stacks.find((s) => s.crop === k)
+                        if (first) setSel({ crop: k, grade: first.grade })
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={PRODUCE[k].name}
+                      style={styles.kind}
+                    >
+                      <Sprite name={k} size={44} />
+                      <T bold numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 12, color: '#5a4630' }}>{PRODUCE[k].name}</T>
+                    </Pressable>
+                  )
+                })}
+              </View>
+            </View>
+          )}
+          {/* 강아지 희귀도 올리기 */}
+          {dogPick && <DogMerge id={dogPick} g={g} onMerge={() => mergeDog(dogPick)} />}
+          {/* 등급 */}
+          {lab && (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ alignSelf: 'stretch' }} contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
-              {stacks.map((s) => {
-                const on = sel?.crop === s.crop && sel.grade === s.grade
-                return (
-                  <Pressable
-                    key={`${s.crop}-${s.grade}`}
-                    onPress={() => {
-                      sfx('click')
-                      setSel({ crop: s.crop, grade: s.grade })
-                      if (phase.kind === 'done') setPhase({ kind: 'pick' })
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${produceName(s.crop, s.grade)} ${s.count}개, 성공 ${Math.round(s.chance * 100)}%`}
-                    style={[styles.card, on && styles.cardOn]}
-                  >
-                    <GradeTag grade={s.grade} />
+              {gradeStacks.map((s) => (
+                <Pressable
+                  key={`${s.crop}-${s.grade}`}
+                  onPress={() => {
+                    sfx('click')
+                    setSel({ crop: s.crop, grade: s.grade })
+                    if (phase.kind === 'done') setPhase({ kind: 'pick' })
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${produceName(s.crop, s.grade)} ${s.count}개`}
+                  style={[styles.card, sel?.crop === s.crop && sel.grade === s.grade && styles.cardOn]}
+                >
+                  <GradeTag grade={s.grade} />
+                  <View>
                     <Sprite name={spriteOf(s.crop, s.grade)} size={48} />
-                    <T bold numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 11 }}>{produceName(s.crop, s.grade)}</T>
-                    <T style={{ fontSize: 10, color: colors.muted }}>{s.count}개 · {Math.round(s.chance * 100)}%</T>
-                  </Pressable>
-                )
-              })}
+                    <T bold style={styles.count}>{s.count}</T>
+                  </View>
+                  <T bold numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 11 }}>{produceName(s.crop, s.grade)}</T>
+                </Pressable>
+              ))}
             </ScrollView>
           )}
-          {cur && (
+          {lab && (
             <View style={styles.order}>
-              <T style={{ fontSize: 11, color: colors.muted }}>꾹 눌러 전기를 채우고 떼면 발사!</T>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Sprite name={spriteOf(cur.crop, cur.grade)} size={24} />
-                <T bold style={{ fontSize: 12 }}>→</T>
-                <Sprite name={spriteOf(cur.crop, cur.next)} size={24} />
-                <T bold style={{ fontSize: 12, color: GRADES[cur.next].color }}>{produceName(cur.crop, cur.next)}</T>
-                <T style={{ fontSize: 11, color: colors.muted }}>성공 {Math.round(cur.chance * 100)}%</T>
-              </View>
+              {cur && <T style={{ fontSize: 11, color: colors.muted }}>꾹 눌러 전기를 채우고 떼면 발사!</T>}
+              {cur ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Sprite name={spriteOf(cur.crop, cur.grade)} size={24} />
+                  <T bold style={{ fontSize: 12 }}>→</T>
+                  <Sprite name={spriteOf(cur.crop, cur.next)} size={24} />
+                  <T bold style={{ fontSize: 12, color: GRADES[cur.next].color }}>{produceName(cur.crop, cur.next)}</T>
+                  <T style={{ fontSize: 11, color: colors.muted }}>성공 {Math.round(cur.chance * 100)}%</T>
+                </View>
+              ) : (
+                <T style={{ fontSize: 12, color: colors.muted }}>이 재료는 더 맡길 수 없어요.</T>
+              )}
               <View style={{ flexDirection: 'row', gap: 6, alignSelf: 'stretch' }}>
-                {([3, 5] as const).map((c) => (
-                  <View key={c} style={{ flex: 1, opacity: cur.count >= c ? 1 : 0.4 }}>
-                    <ChargeButton label={`${c}개 맡기기`} charge={charge} disabled={cur.count < c} onStart={chargeStart} onRelease={() => chargeRelease(c)} onTap={() => cur.count >= c && start(c)} />
+                {cur && (
+                  <View style={{ flex: 1, flexDirection: 'row', gap: 6 }}>
+                    {([3, 5] as const).map((c) => (
+                      <View key={c} style={{ flex: 1, opacity: cur.count >= c ? 1 : 0.4 }}>
+                        <ChargeButton label={`${c}개 맡기기`} charge={charge} disabled={cur.count < c} onStart={chargeStart} onRelease={() => chargeRelease(c)} onTap={() => cur.count >= c && start(c)} />
+                      </View>
+                    ))}
                   </View>
-                ))}
+                )}
               </View>
             </View>
           )}
@@ -311,6 +440,58 @@ function ChargeButton({ label, charge, disabled, onStart, onRelease, onTap }: { 
       <View style={[styles.chargeFill, { width: `${Math.round((down ? charge : 0) * 100)}%`, backgroundColor: full ? '#fff6a0' : '#8ae4ff' }]} />
       <T bold style={{ fontSize: 13, color: '#2c1d0e' }}>{down ? (full ? '가득! 놓으면 발사' : '충전 중…') : label}</T>
     </Pressable>
+  )
+}
+
+/** 강아지 한 마리: 지금 희귀도 → 다음 희귀도, 재주가 얼마나 세지는지, 합칠 같은 강아지 수. */
+function DogMerge({ id, g, onMerge }: { id: DogId; g: FarmGame; onMerge: () => void }) {
+  const d = DOGS.find((x) => x.id === id)!
+  const r = dogRankOf(g.extras, id)
+  const perk = DOG_PERKS[id]
+  const spare = g.extras.dogSpare?.[id] ?? 0
+  const top = r >= 2
+  const need = top ? 0 : DOG_MERGE_NEED[r as 0 | 1]
+  const nextR = Math.min(2, r + 1) as 0 | 1 | 2
+  return (
+    <View style={styles.order}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Sprite name={dogSprite(id)} size={56} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <T bold style={{ fontSize: 13 }}>
+            {d.name} <T bold style={{ color: DOG_RANKS[r].color }}>{DOG_RANKS[r].label}</T>
+            {!top && (
+              <>
+                {' → '}
+                <T bold style={{ color: DOG_RANKS[nextR].color }}>{DOG_RANKS[nextR].label}</T>
+              </>
+            )}
+          </T>
+          <T style={{ fontSize: 11, color: '#5a4630' }}>{perk.name}: {perk.text(dogPerkValue(id, r))}</T>
+          {!top && <T style={{ fontSize: 11, color: DOG_RANKS[nextR].color }}>{DOG_RANKS[nextR].label}: {perk.text(dogPerkValue(id, nextR))}</T>}
+        </View>
+      </View>
+      {top ? (
+        <T style={{ fontSize: 12, color: colors.muted }}>가장 높은 희귀도예요.</T>
+      ) : (
+        <>
+          <T style={{ fontSize: 11, color: colors.muted }}>같은 {d.name} {spare} / {need}마리 (상점에서 한 마리 더 데려와요)</T>
+          <View style={{ opacity: spare >= need ? 1 : 0.4 }}>
+            <YellowButton label={`합쳐서 ${DOG_RANKS[nextR].label}로`} onPress={() => spare >= need && onMerge()} />
+          </View>
+        </>
+      )}
+    </View>
+  )
+}
+
+/** 뒤로 가기 화살표: 픽셀 블록으로 그린 '<' (3px 한 칸). */
+const ARROW = ['..##', '.##.', '##..', '.##.', '..##']
+function BackArrow() {
+  const u = 3
+  return (
+    <View style={{ width: 4 * u, height: 5 * u }}>
+      {ARROW.flatMap((row, y) => [...row].map((c, x) => (c === '#' ? <View key={`${x}-${y}`} style={{ position: 'absolute', left: x * u, top: y * u, width: u, height: u, backgroundColor: '#4a2a5c' }} /> : null)))}
+    </View>
   )
 }
 
@@ -478,6 +659,15 @@ const styles = StyleSheet.create({
   bubble: { flex: 1, padding: 8, borderWidth: 2, borderColor: '#7448b0', backgroundColor: '#f4ecff' },
   lab: { alignSelf: 'stretch', padding: 3, backgroundColor: '#8a94a8', borderWidth: 2, borderColor: '#4a4a5c' },
   labInner: { alignItems: 'center', paddingTop: 14, paddingBottom: 6, backgroundColor: '#1e2440', borderWidth: 2, borderColor: '#141830', overflow: 'hidden' },
+  catBar: { flexDirection: 'row', gap: 4, borderBottomWidth: 2, borderBottomColor: '#c8a8e0' },
+  catItem: { flex: 1, alignItems: 'center', paddingVertical: 6, backgroundColor: '#f4ecdc' },
+  catItemOn: { backgroundColor: '#efe4ff' },
+  kindGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center' },
+  kind: { width: 78, alignItems: 'center', gap: 2, paddingVertical: 6, paddingHorizontal: 4, borderWidth: 2, borderColor: '#d8c098', backgroundColor: '#fff6e0' },
+  backBtn: { alignSelf: 'flex-start', width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#7448b0', backgroundColor: '#f4ecff' },
+  count: { position: 'absolute', right: -10, bottom: -2, fontSize: 11, color: '#fff', textShadowColor: '#3a2418', textShadowOffset: { width: 1, height: 1 }, textShadowRadius: 0 },
+  rankTag: { paddingHorizontal: 4 },
+  rankTagText: { fontSize: 9, color: '#fff' },
   card: { width: 84, alignItems: 'center', gap: 2, padding: 4, borderWidth: 2, borderColor: '#d8c098', backgroundColor: '#fff6e0' },
   cardOn: { borderColor: '#7448b0', backgroundColor: '#efe4ff' },
   order: { alignSelf: 'stretch', gap: 6, padding: 8, borderWidth: 2, borderColor: '#d8c098', backgroundColor: '#fffaf0' },

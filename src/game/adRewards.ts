@@ -1,7 +1,7 @@
 // 보상형 광고 자리. 다이아를 주는 광고만 실제 날짜로 하루 몇 번까지 (테마 판매를 지키려고), 나머지는 무제한.
 // 출석 한 번 더는 7일째 다이아가 있어 하루 한 번.
 
-export type AdPlace = 'stamina' | 'gems' | 'attend' | 'harvest' | 'gift' | 'grow' | 'rewish' | 'income' | 'market'
+export type AdPlace = 'stamina' | 'gems' | 'attend' | 'harvest' | 'gift' | 'grow' | 'income' | 'market'
   | 'orchard' | 'ranch' | 'rod' | 'rocks' | 'mill' | 'pal' | 'decree' | 'level' | 'fest' | 'auction' | 'weather' | 'crow'
 /** 기력 광고: 보면 오늘부터 AD_BOOST_DAYS 일 동안 하루 기력이 AD_STAMINA 더 찬다 (100을 넘어 쌓인다). */
 export const AD_STAMINA = 25
@@ -13,7 +13,6 @@ export const AD_PLACES: Record<AdPlace, { cap: number; label: string }> = {
   harvest: { cap: Infinity, label: '한 개 더' },
   gift: { cap: Infinity, label: '선물 상자 열기' },
   grow: { cap: Infinity, label: '밭 전체 하루치 키우기' },
-  rewish: { cap: Infinity, label: '다시 빌기' },
   income: { cap: Infinity, label: '어제 번 골드 2배' },
   market: { cap: Infinity, label: '어제 시장 매출 2배' },
   orchard: { cap: Infinity, label: '과수원 하루치 키우기' },
