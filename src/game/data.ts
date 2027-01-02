@@ -672,8 +672,8 @@ export function gradeId(crop: ProduceId, grade: Exclude<Grade, 0>): RareId {
 }
 
 /** 합성: 같은 등급 3개 → 한 등급 위 1개, 5개 → 2개. 실패하면 3개는 1개, 5개는 2개만 같은 등급으로 돌아온다.
- * 성공 확률은 합치는 등급이 높을수록 낮고, 가장 낮아도 10%. 일반 · 고급 · 최상급 · 희귀 · 전설 · 신화 · 천계만 (특수 등급은 못 합친다). */
-export const MERGE_CHANCE: Partial<Record<Grade, number>> = { 0: 0.5, 1: 0.4, 2: 0.3, 3: 0.25, 4: 0.2, 5: 0.15, 6: 0.1 }
+ * 성공 확률은 일반 80% 에서 한 등급마다 10% 씩 낮아져 천계 → 태초 20%. 일반 · 고급 · 최상급 · 희귀 · 전설 · 신화 · 천계만 (특수 등급은 못 합친다). */
+export const MERGE_CHANCE: Partial<Record<Grade, number>> = { 0: 0.8, 1: 0.7, 2: 0.6, 3: 0.5, 4: 0.4, 5: 0.3, 6: 0.2 }
 /** 합성하면 나오는 등급. 그 작물에 그 등급 그림이 없으면 null. */
 export function mergeNext(crop: ProduceId, grade: Grade): Exclude<Grade, 0> | null {
   if (MERGE_CHANCE[grade] === undefined) return null
