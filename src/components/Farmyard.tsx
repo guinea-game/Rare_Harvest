@@ -20,7 +20,7 @@ import { useIsleLook } from './IsleLook'
 import type { SpriteName } from '../game/data'
 import type { DecoId, DogId, SkinId } from '../game/shop'
 import { GroundLife, SkyLife } from './Ambience'
-import { BG_W, PX, snap } from '../theme'
+import { BG_H, BG_W, PX, snap } from '../theme'
 import Backdrop, { backdropFrame } from './Backdrop'
 import { NewsDot } from './Signpost'
 import Sprite, { Icon } from './Sprite'
@@ -414,6 +414,15 @@ const DECO_AT = [
   [296, 70],
 ]
 const DECO_TARGETS: Pt[] = DECO_AT.map(([dx, dy]) => [240 + dx / PX, 135 + dy / PX])
+/** 섬 아래쪽 땅의 장식 자리 (두 번째 밭 둘레, 섬 그림 px). 왼쪽은 폭포 냇물을 비켜 조금 안쪽. */
+const LOWER_DECO: Pt[] = [
+  [110, 120 + LOWER_D],
+  [108, 145 + LOWER_D],
+  [110, 170 + LOWER_D],
+  [388, 120 + LOWER_D],
+  [391, 145 + LOWER_D],
+  [388, 170 + LOWER_D],
+]
 
 /** 게임이 섬 위에 얹는 것들의 발판 (섬 그림 px): 걷는 지도에서 막는다. 그 위쪽 몸통은 발 높이 순서로 앞뒤가 정해진다. */
 const BARN_FOOT = 135 - BARN_UP / PX
@@ -441,7 +450,7 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
     at.forEach(([x, y], i) => {
       if (filled[i] === '1') m = blockRect(m, x - 10, y - 6, x + 10, y + 2)
     })
-    return { walk: largestRegion(m), decoAt: at }
+    return { walk: largestRegion(m), decoAt: [...at, ...LOWER_DECO] }
   }, [theme, tier, fw, fh, fup, filled])
   const art = themeArt(theme)
   const { look } = useIsleLook()
@@ -461,7 +470,10 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
       <Backdrop onLoad={() => onLoad('back')} island="farm" scene={scene} cx={cx} cy={cy} />
       <View style={frame} pointerEvents="none">
         <SkyLife rain={rain} />
-        <Image source={isleLook(art.tiers[estateOf(rank)], look).front} onLoad={() => onLoad('front')} contentFit="fill" style={StyleSheet.absoluteFill} />
+        {/* 아래쪽 땅이 있으면 원래 섬은 가장 넓은 줄 (LOWER_TOP) 까지만: 그 아래는 아래쪽 땅 그림이 옆면 · 절벽을 새로 그린다. */}
+        <View style={lower ? { position: 'absolute', left: 0, top: 0, width: BG_W, height: LOWER_TOP * PX, overflow: 'hidden' } : StyleSheet.absoluteFill}>
+          <Image source={isleLook(art.tiers[estateOf(rank)], look).front} onLoad={() => onLoad('front')} contentFit="fill" style={{ position: 'absolute', left: 0, top: 0, width: BG_W, height: BG_H }} />
+        </View>
         {lower && <Image source={isleLook(farmLower, look).front} contentFit="fill" style={{ position: 'absolute', left: 0, top: LOWER_TOP * PX, width: BG_W, height: (270 + LOWER_D - LOWER_TOP) * PX }} />}
         <Breeze island="farm" scene={scene} rain={rain} />
         {/* 왼쪽은 과수원섬, 오른쪽은 광장섬. 덧댄 하늘까지 뒤집어 가며 이어 붙인다. */}
@@ -473,7 +485,7 @@ export default function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog
       </View>
       <Barn scene={scene} source={art.barn[scene]} style={[barn, barnDown && { transform: [{ translateY: 2 }] }]} />
       <Board crops={boardCrops} source={art.board} style={[board, boardDown && { transform: [{ translateY: 2 }] }]} />
-      {decoSlots.map((id, i) => id && <Sprite key={i} name={id} style={{ position: 'absolute', left: snap(cx + (decoAt[i][0] - 240) * PX) - 24, top: snap(cy + (decoAt[i][1] - 135) * PX) - 48, zIndex: Math.round(decoAt[i][1]) }} />)}
+      {decoSlots.map((id, i) => id && (i < DECO_TARGETS.length || lower) && decoAt[i] && <Sprite key={i} name={id} style={{ position: 'absolute', left: snap(cx + (decoAt[i][0] - 240) * PX) - 24, top: snap(cy + (decoAt[i][1] - 135) * PX) - 48, zIndex: Math.round(decoAt[i][1]) }} />)}
       {CHICKENS.slice(0, chickens).map((c, i) => (
         <Roamer key={c.phase} strip={c.strip} label={c.label} cx={cx} cy={cy} map={walk} near={COOPS[i]} speed={18} />
       ))}

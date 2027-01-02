@@ -1,7 +1,7 @@
 import { useState, type ReactNode, type Ref } from 'react'
 import { Pressable, StyleSheet, View, type HostInstance } from 'react-native'
-import type { SpriteName } from '../../game/data'
-import { CHICKEN, CHICKEN_MAX, DECOS, DECO_SLOTS, DOGS, EGG_DAYS, EGG_PRICE, SKINS, dogSprite, skinSprite, type Price } from '../../game/shop'
+import { FIELD2_LEVEL, type SpriteName } from '../../game/data'
+import { CHICKEN, CHICKEN_MAX, DECOS, DECO_SLOTS, DOGS, decoSlotsOf, EGG_DAYS, EGG_PRICE, SKINS, dogSprite, skinSprite, type Price } from '../../game/shop'
 import { HAY_PER_WHEAT, HAY_PRICE } from '../../game/ranch'
 import { BAITS, BAIT_IDS } from '../../game/fishery'
 import { ISLE_TOOLS, isleTierLines, isleToolName, isleToolSprite } from '../../game/tools'
@@ -64,7 +64,10 @@ const art = (name: SpriteName) => <Sprite name={name} />
 const SLOT_NAMES = ['왼쪽 위', '왼쪽 가운데', '왼쪽 아래', '오른쪽 위', '오른쪽 가운데', '오른쪽 아래']
 
 function Decos({ g }: { g: FarmGame }) {
-  const { decoSlots, decoStock } = g.extras
+  const { decoStock } = g.extras
+  // 섬 아래쪽 땅이 생기면 그 둘레 6자리도 쓴다.
+  const lower = g.level >= FIELD2_LEVEL
+  const decoSlots = decoSlotsOf(g.extras.decoSlots).slice(0, lower ? DECO_SLOTS * 2 : DECO_SLOTS)
   // 고른 자리. 이미 차 있으면(방금 놓았으면) 다음 빈자리를 쓴다.
   const [picked, setPicked] = useState(0)
   const target = decoSlots[picked] === null ? picked : decoSlots.indexOf(null)
@@ -76,7 +79,7 @@ function Decos({ g }: { g: FarmGame }) {
         onPress={() => (id ? g.takeDeco(i) : setPicked(i))}
         accessibilityRole="button"
         accessibilityState={{ selected: target === i }}
-        accessibilityLabel={`${SLOT_NAMES[i]} 자리${id ? ', 거두기' : ', 비어 있음'}`}
+        accessibilityLabel={`${i >= DECO_SLOTS ? '아래 밭 ' : ''}${SLOT_NAMES[i % DECO_SLOTS]} 자리${id ? ', 거두기' : ', 비어 있음'}`}
         style={[styles.slot, target === i && styles.slotOn]}
       >
         {id ? <Sprite name={id} /> : <T style={styles.line}>{target === i ? '여기에' : '빈자리'}</T>}
@@ -84,15 +87,19 @@ function Decos({ g }: { g: FarmGame }) {
     )
   }
   const half = DECO_SLOTS / 2
+  const row = (base: number, label: string) => (
+    <View style={styles.map}>
+      <View style={styles.slots}>{Array.from({ length: half }, (_, i) => slot(base + i))}</View>
+      <View style={styles.field}>
+        <T bold style={{ fontSize: 13, color: '#6a4020' }}>{label}</T>
+      </View>
+      <View style={styles.slots}>{Array.from({ length: half }, (_, i) => slot(base + i + half))}</View>
+    </View>
+  )
   return (
     <View style={{ gap: 10 }}>
-      <View style={styles.map}>
-        <View style={styles.slots}>{Array.from({ length: half }, (_, i) => slot(i))}</View>
-        <View style={styles.field}>
-          <T bold style={{ fontSize: 13, color: '#6a4020' }}>밭</T>
-        </View>
-        <View style={styles.slots}>{Array.from({ length: half }, (_, i) => slot(i + half))}</View>
-      </View>
+      {row(0, '밭')}
+      {lower && row(DECO_SLOTS, '아래 밭')}
       <T style={styles.line}>왼쪽부터 위 · 가운데 · 아래 자리예요. 빈자리를 고르고 장식을 사세요. 놓은 장식을 누르면 거둬서 다시 쓸 수 있어요.</T>
       <View style={styles.grid}>
         {DECOS.map((d) => {
