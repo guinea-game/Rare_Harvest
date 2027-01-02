@@ -44,7 +44,7 @@ if THEMES:
     sys.exit(0)
 day = np.array(Image.open(here / 'sky-scene/sky.png').convert('RGB')).astype(int)
 H, W = day.shape[:2]
-save(day, 'sky')
+save(day, 'sky', k=2)  # 하늘은 화면을 넓게 덮어 메모리를 많이 먹는다: 2배로만 키운다 (4배면 풀었을 때 19MB)
 steps = np.array([rgb(c) for c in ('#090b28', '#0d1036', '#141a4c', '#1d2763', '#2a3880', '#3c509c')], float)
 moonlit = np.array([rgb(c) for c in ('#36488c', '#42569c', '#5068ac', '#667fc0')], float)
 yy, xx = np.mgrid[0:H, 0:W]
@@ -67,7 +67,7 @@ for _ in range(22):
         if not cloud[y + dy, x + dx]:
             night[y + dy, x + dx] = (170, 190, 246) if dx or dy else (255, 255, 255)
 night[cloud] = moonlit[np.digitize(lum, (205, 222, 236))][cloud]
-save(night, 'sky_night')
+save(night, 'sky_night', k=2)
 
 # ---------- 멀리 뜬 섬 ----------
 # 이름: (그림 안의 자리 x0, y0, x1, y1), 불 켜진 창
