@@ -1,5 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react'
 import { StyleSheet, View, type HostInstance } from 'react-native'
+import { Image } from 'expo-image'
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated'
 import { loops } from '../assets'
 import { GRADES, RARES, HITSTOP_MS, IMPACT_AT, INSTANT_MS, SPOT_MS, impactMs, spotLevel, type RareId } from '../game/data'
@@ -235,6 +236,7 @@ function RareSpotlight({ id, w, h, min = 0, count = 1, instant = false }: { id: 
           <Sprite name={id} size={item} />
         )}
       </Animated.View>
+      {instant && ZAPS.map((z, i) => <Zap key={`z${i}`} i={i} t={t} I={I} cx={cx} cy={cy} r={item / 2} z={z} />)}
       {Array.from({ length: [0, 18, 40, 48, 64][lv] }, (_, i) => <Confetti key={i} i={i} t={t} start={I} cx={cx} cy={cy} reach={Math.min(w, h) * 0.6} dot={dot} color={lv >= 4 ? RAINBOW[i % RAINBOW.length] : i % 3 ? color : i % 2 ? '#ffffff' : '#ffe14a'} />)}
       {lv >= 3 && Array.from({ length: 10 }, (_, i) => <Orbit key={i} i={i} t={t} cx={cx} cy={cy} r={item * 0.95} dot={dot} color={i % 2 ? color : '#ffffff'} />)}
       {Array.from({ length: [0, 8, 12, 14, 18][lv] }, (_, i) => <Twinkle key={i} i={i} t={t} w={w} h={h} dot={dot} color={i % 2 ? color : '#ffffff'} fall={lv >= 4} />)}
@@ -249,6 +251,36 @@ function RareSpotlight({ id, w, h, min = 0, count = 1, instant = false }: { id: 
         </Trim>
       </Animated.View>
     </View>
+  )
+}
+/** 합성 성공: 꽂힌 뒤 작물 둘레로 번개가 빠지직 (공방 유리관 번개 그림, 4장 띠). dx · dy 는 작물 가장자리에서 어느 쪽으로. */
+const ZAPS: { v: boolean; dx: number; dy: number }[] = [
+  { v: false, dx: -1, dy: 0 },
+  { v: false, dx: 1, dy: 0 },
+  { v: true, dx: 0, dy: -1 },
+  { v: true, dx: 0, dy: 1 },
+  { v: false, dx: -1, dy: -0.6 },
+  { v: false, dx: 1, dy: 0.6 },
+]
+const BOLT = { h: require('../../assets/pixel/bolt_h.png'), v: require('../../assets/pixel/bolt_v.png') }
+function Zap({ i, t, I, cx, cy, r, z }: { i: number; t: ReturnType<typeof useSharedValue<number>>; I: number; cx: number; cy: number; r: number; z: (typeof ZAPS)[number] }) {
+  const K = 3
+  const w = (z.v ? 12 : 24) * K
+  const h = (z.v ? 34 : 14) * K
+  const left = z.v ? cx - w / 2 : z.dx < 0 ? cx - r - w + 6 : cx + r - 6
+  const top = z.v ? (z.dy < 0 ? cy - r - h + 6 : cy + r - 6) : cy - h / 2 + z.dy * r
+  // 꽂힌 뒤 절반 동안, 번개마다 다른 박자로 깜빡이며 모양이 바뀐다.
+  const box = useAnimatedStyle(() => {
+    const on = t.value >= I && t.value < I + 0.45 && (Math.floor(t.value * 70) + i) % 3 !== 0
+    return { opacity: on ? 1 : 0 }
+  })
+  const strip = useAnimatedStyle(() => ({ transform: [{ translateX: -((Math.floor(t.value * 50) + i * 3) % 4) * w }] }))
+  return (
+    <Animated.View style={[{ position: 'absolute', left: Math.round(left), top: Math.round(top), width: w, height: h, overflow: 'hidden' }, box]} pointerEvents="none">
+      <Animated.View style={[{ width: w * 4, height: h }, strip]}>
+        <Image source={z.v ? BOLT.v : BOLT.h} contentFit="fill" style={{ width: '100%', height: '100%' }} />
+      </Animated.View>
+    </Animated.View>
   )
 }
 /** 도트 테두리 글씨: 진한 색 글씨를 사방 (여덟 방향) 으로 한 칸씩 밀어 깔고 그 위에 본 글씨. */
