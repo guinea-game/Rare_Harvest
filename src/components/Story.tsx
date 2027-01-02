@@ -1,5 +1,6 @@
 // 왕국 이야기 창: 지금 장의 이야기 (왕실 사람 초상화와 대사), 부탁받은 물건, 바치기. 지난 장은 다시 읽을 수 있다.
 
+import { CloseX } from './AdButton'
 import { useEffect, useState } from 'react'
 import { Image } from 'expo-image'
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
@@ -238,6 +239,7 @@ export function TalesModal({ g, onClose, onRoyal }: { g: FarmGame; onClose: () =
     const ready = t.needs.every((x) => g.needHave(x) >= x.n)
     return (
       <Modal maxWidth={420} onClose={() => setView('asks')}>
+        <CloseX onPress={onClose} />
         <T bold style={styles.title}>{t.title}</T>
         <TaleLines lines={t.lines} />
         {finished ? (
@@ -282,6 +284,7 @@ export function TalesModal({ g, onClose, onRoyal }: { g: FarmGame; onClose: () =
     const e = entries[dayPage]
     return (
       <Modal maxWidth={400} onClose={onClose}>
+        <CloseX onPress={onClose} />
         <View style={[styles.diary, pinkUi && styles.diaryPink]}>
           <View style={styles.rings}>
             {[0, 1, 2, 3, 4, 5].map((k) => (
@@ -330,6 +333,7 @@ export function TalesModal({ g, onClose, onRoyal }: { g: FarmGame; onClose: () =
   if (view === 'asks') {
     return (
       <Modal maxWidth={420} onClose={() => setView('daily')}>
+        <CloseX onPress={onClose} />
         <T bold style={{ fontSize: 17, color: '#5a4024' }}>이웃 부탁</T>
         <View style={styles.box}>
           {g.talesOpen.length === 0 && <T style={{ fontSize: 11, color: colors.muted }}>다른 섬으로 다리를 놓으면 이웃들이 찾아와요.</T>}
