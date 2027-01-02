@@ -250,25 +250,31 @@ function RareSpotlight({ id, w, h, min = 0, count = 1, instant = false }: { id: 
 }
 /** 합성 성공: 작물 표면에 정전기. 작물과 같은 도트 크기의 짧은 꺾인 스파크 (3~4칸) 가 테두리 여기저기에 파직 생겼다 사라진다.
  * 스파크마다 박자가 달라서 늘 몇 개만 보이고, 켜질 때마다 자리를 옮긴다. 둘이면 반씩 나눠 붙는다. */
-const STATIC_N = 10
+const STATIC_N = 26
 const SPARK_SHAPES: [number, number][][] = [
-  [[0, 0], [1, 1], [0, 2]],
-  [[0, 0], [1, 0], [1, 1], [2, 1]],
-  [[1, 0], [0, 1], [1, 2]],
-  [[0, 1], [1, 0], [2, 1], [3, 0]],
+  [[0, 0], [1, 1], [0, 2], [1, 3], [0, 4]],
+  [[0, 0], [1, 0], [1, 1], [2, 1], [3, 2], [4, 2]],
+  [[2, 0], [1, 1], [2, 2], [1, 3], [0, 4], [1, 5]],
+  [[0, 1], [1, 0], [2, 1], [3, 0], [4, 1], [5, 0]],
+  [[0, 0], [1, 1], [2, 1], [3, 2], [3, 3], [4, 4], [2, 3]],
+  [[1, 0], [1, 1], [0, 2], [1, 3], [2, 3], [2, 4]],
 ]
-function StaticSpark({ i, t, I, cx, cy, item, dot, two }: { i: number; t: ReturnType<typeof useSharedValue<number>>; I: number; cx: number; cy: number; item: number; dot: number; two: boolean }) {
+function StaticSpark({ i, t, I, cx, cy, item, dot: base, two }: { i: number; t: ReturnType<typeof useSharedValue<number>>; I: number; cx: number; cy: number; item: number; dot: number; two: boolean }) {
   const shape = SPARK_SHAPES[i % SPARK_SHAPES.length]
+  // 셋 중 하나는 두 배 굵은 큰 스파크.
+  const dot = base * (i % 3 === 0 ? 2 : 1)
   const a = useAnimatedStyle(() => {
     const v = t.value
     // 스파크마다 다른 빠르기로 켜졌다 꺼짐 (켜질 때마다 새 자리).
-    const speed = 18 + (i % 4) * 5
+    const speed = 20 + (i % 5) * 6
     const tick = Math.floor(v * speed + i * 1.7)
-    const on = v > I + 0.02 && v < 0.9 && (tick + i) % 3 === 0
+    const on = v > I + 0.01 && v < 0.9 && (tick + i) % 2 === 0
     if (!on) return { opacity: 0 }
     const h = Math.sin(tick * 12.9898 + i * 78.233) * 43758.5453
     const ang = (h - Math.floor(h)) * Math.PI * 2
-    const r = item * 0.4
+    // 표면에 붙은 것부터 살짝 바깥으로 튀는 것까지.
+    const h2 = Math.sin(tick * 4.1414 + i * 19.19) * 24634.6345
+    const r = item * (0.34 + (h2 - Math.floor(h2)) * 0.26)
     // 둘이면 짝수는 왼쪽, 홀수는 오른쪽 작물 표면에.
     const side = two ? (i % 2 ? 1 : -1) * item * 0.62 : 0
     const snapTo = (n: number) => Math.round(n / dot) * dot
@@ -277,7 +283,7 @@ function StaticSpark({ i, t, I, cx, cy, item, dot, two }: { i: number; t: Return
   return (
     <Animated.View style={[{ position: 'absolute', left: -dot, top: -dot }, a]} pointerEvents="none">
       {shape.map(([x, y], k) => (
-        <View key={k} style={{ position: 'absolute', left: x * dot, top: y * dot, width: dot, height: dot, backgroundColor: k === 1 ? '#ffffff' : i % 3 ? '#9ae8ff' : '#fff27a' }} />
+        <View key={k} style={{ position: 'absolute', left: x * dot, top: y * dot, width: dot, height: dot, backgroundColor: k % 2 ? '#ffffff' : i % 4 === 1 ? '#fff27a' : '#8ae4ff' }} />
       ))}
     </Animated.View>
   )
