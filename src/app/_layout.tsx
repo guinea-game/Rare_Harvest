@@ -14,6 +14,13 @@ import { colors } from '../theme'
 // 스플래시는 농장 그림이 준비된 뒤 GameScreen 이 걷는다.
 SplashScreen.preventAutoHideAsync().catch(() => {})
 
+// 웹: 그림은 도트 크기로 들어 있으니 칸째로 키운다 (폰은 expo-image 패치가 한다).
+if (typeof document !== 'undefined') {
+  const style = document.createElement('style')
+  style.textContent = 'img { image-rendering: pixelated; }'
+  document.head.appendChild(style)
+}
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets)
   const [saveLoaded, setSaveLoaded] = useState(false)

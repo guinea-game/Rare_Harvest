@@ -31,3 +31,33 @@ index 39de154..39128c2 100644
      builder.setDiskCache(
        ExpoImageDiskCache.Factory(InternalCacheDiskCacheFactory(context))
      )
+diff --git a/node_modules/expo-image/android/src/main/java/expo/modules/image/ExpoImageView.kt b/node_modules/expo-image/android/src/main/java/expo/modules/image/ExpoImageView.kt
+index 423e3b7..2579ea0 100644
+--- a/node_modules/expo-image/android/src/main/java/expo/modules/image/ExpoImageView.kt
++++ b/node_modules/expo-image/android/src/main/java/expo/modules/image/ExpoImageView.kt
+@@ -124,6 +124,8 @@ class ExpoImageView(
+   }
+ 
+   override fun setImageDrawable(drawable: Drawable?) {
++    // Rare Harvest: 모든 그림이 도트라 작은 원본을 칸째로 키운다 (부드럽게 늘리면 뭉개진다).
++    drawable?.isFilterBitmap = false
+     super.setImageDrawable(drawable)
+ 
+     updateImageRenderingLayer()
+diff --git a/node_modules/expo-image/ios/ImageView.swift b/node_modules/expo-image/ios/ImageView.swift
+index 23bc920..798a463 100644
+--- a/node_modules/expo-image/ios/ImageView.swift
++++ b/node_modules/expo-image/ios/ImageView.swift
+@@ -172,9 +172,9 @@ public final class ImageView: ExpoView {
+     sdImageView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+     sdImageView.layer.masksToBounds = false
+ 
+-    // Apply trilinear filtering to smooth out mis-sized images.
+-    sdImageView.layer.magnificationFilter = .trilinear
+-    sdImageView.layer.minificationFilter = .trilinear
++    // Rare Harvest: 모든 그림이 도트라 작은 원본을 칸째로 키운다 (부드럽게 늘리면 뭉개진다).
++    sdImageView.layer.magnificationFilter = .nearest
++    sdImageView.layer.minificationFilter = .nearest
+ 
+     addSubview(sdImageView)
+ 

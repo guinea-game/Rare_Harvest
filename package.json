@@ -51,6 +51,11 @@
         "buildFromSource": [
           "expo-image"
         ]
+      },
+      "ios": {
+        "buildFromSource": [
+          "expo-image"
+        ]
       }
     }
   }

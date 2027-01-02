@@ -58,3 +58,4 @@ python pink_recolor.py ../../assets/pixel   # 핑크 리본 마을: 기본 그�
 python theme_assets.py
 python farm_falls.py ../../assets/pixel   # 농장 폭포를 연못처럼 (모든 농장 그림을 만든 뒤에)
 echo "미리보기: $work/contact.png, $work/tiles.png"
+python shrink.py ../../assets/pixel  # 마지막: 도트 크기로 줄인다 (메모리)
