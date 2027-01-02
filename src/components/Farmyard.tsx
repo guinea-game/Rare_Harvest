@@ -11,6 +11,8 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
+  withRepeat,
   withSequence,
   withTiming,
   type SharedValue,
@@ -362,6 +364,24 @@ const WS_UP = 88
 const WS_W = 36 * PX
 const WS_H = 46 * PX
 
+/** 아직 안 연 공방: 창문 너머로 가끔 유리관 번개가 파직 번쩍인다 (창은 그림 px (14, 21) ~ (21, 27)). */
+function WindowZap() {
+  const o = useSharedValue(0)
+  useEffect(() => {
+    o.set(withRepeat(withSequence(withDelay(2400, withTiming(1, { duration: 40 })), withTiming(0.25, { duration: 60 }), withTiming(1, { duration: 40 }), withTiming(0, { duration: 260 }), withDelay(1500, withTiming(0.8, { duration: 40 })), withTiming(0, { duration: 180 })), -1, false))
+    return () => cancelAnimation(o)
+  }, [o])
+  const a = useAnimatedStyle(() => ({ opacity: o.value }))
+  return (
+    <Animated.View style={[{ position: 'absolute', left: 14 * PX, top: 21 * PX, width: 8 * PX, height: 7 * PX }, a]} pointerEvents="none">
+      <View style={{ position: 'absolute', left: PX, top: PX, right: PX, bottom: PX, backgroundColor: '#bff4ff' }} />
+      {[[3, 0], [4, 1], [3, 2], [4, 3], [3, 4], [4, 5], [2, 3], [5, 2]].map(([x, y], k) => (
+        <View key={k} style={{ position: 'absolute', left: x * PX, top: y * PX, width: PX, height: PX, backgroundColor: '#ffffff' }} />
+      ))}
+    </Animated.View>
+  )
+}
+
 /** 문 위 널판에 '창고'를 쓴 헛간. */
 function Barn({ scene, style, source }: { scene: Scene; style: StyleProp<ViewStyle>; source?: number }) {
   return (
@@ -500,8 +520,9 @@ function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, hens, dog, skin, b
       </View>
       <Barn scene={scene} source={art.barn[scene]} style={[barn, barnDown && { transform: [{ translateY: 2 }] }]} />
       <View style={[shop, shopDown && { transform: [{ translateY: 2 }] }]} pointerEvents="none">
-        <Image source={workshopArt(theme)[scene === 'winter' ? 'winter' : scene === 'autumn' ? 'autumn' : 'green']} contentFit="fill" style={StyleSheet.absoluteFill} />
-        <T bold style={styles.shopTitle}>{workshopOpen ? '공방' : '1000G'}</T>
+        <Image source={workshopArt(theme, !workshopOpen)[scene === 'winter' ? 'winter' : scene === 'autumn' ? 'autumn' : 'green']} contentFit="fill" style={StyleSheet.absoluteFill} />
+        {!workshopOpen && <WindowZap />}
+        <T bold style={[styles.shopTitle, !workshopOpen && { color: '#ff5a4a' }]}>{workshopOpen ? '공방' : '1000G'}</T>
       </View>
       <Board crops={boardCrops} source={art.board} style={[board, boardDown && { transform: [{ translateY: 2 }] }]} />
       {decoSlots.map((id, i) => id && (i < DECO_TARGETS.length || lower) && decoAt[i] && <Sprite key={i} name={id} style={{ position: 'absolute', left: snap(cx + (decoAt[i][0] - 240) * PX) - 24, top: snap(cy + (decoAt[i][1] - 135) * PX) - 48, zIndex: Math.round(decoAt[i][1]) }} />)}

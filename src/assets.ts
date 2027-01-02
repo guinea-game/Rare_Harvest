@@ -1328,8 +1328,17 @@ const WORKSHOPS: Record<string, { green: number; autumn: number; winter: number 
   wa: { green: require('../assets/pixel/workshop_wa.png'), autumn: require('../assets/pixel/workshop_wa.png'), winter: require('../assets/pixel/workshop_wa_winter.png') },
   chinese: { green: require('../assets/pixel/workshop_chinese.png'), autumn: require('../assets/pixel/workshop_chinese.png'), winter: require('../assets/pixel/workshop_chinese_winter.png') },
 }
-/** 테마에 맞는 공방 그림 (없는 테마는 기본). */
-export const workshopArt = (theme: string | undefined) => WORKSHOPS[theme ?? 'west'] ?? WORKSHOPS.west
+/** 아직 안 연 공방 (잿빛). */
+const WORKSHOPS_GRAY: Record<string, { green: number; autumn: number; winter: number }> = {
+  west: { green: require('../assets/pixel/workshop_gray.png'), autumn: require('../assets/pixel/workshop_gray.png'), winter: require('../assets/pixel/workshop_winter_gray.png') },
+  pink: { green: require('../assets/pixel/workshop_pink_gray.png'), autumn: require('../assets/pixel/workshop_pink_gray.png'), winter: require('../assets/pixel/workshop_pink_winter_gray.png') },
+  desert: { green: require('../assets/pixel/workshop_desert_gray.png'), autumn: require('../assets/pixel/workshop_desert_gray.png'), winter: require('../assets/pixel/workshop_desert_winter_gray.png') },
+  hanok: { green: require('../assets/pixel/workshop_hanok_gray.png'), autumn: require('../assets/pixel/workshop_hanok_gray.png'), winter: require('../assets/pixel/workshop_hanok_winter_gray.png') },
+  wa: { green: require('../assets/pixel/workshop_wa_gray.png'), autumn: require('../assets/pixel/workshop_wa_gray.png'), winter: require('../assets/pixel/workshop_wa_winter_gray.png') },
+  chinese: { green: require('../assets/pixel/workshop_chinese_gray.png'), autumn: require('../assets/pixel/workshop_chinese_gray.png'), winter: require('../assets/pixel/workshop_chinese_winter_gray.png') },
+}
+/** 테마에 맞는 공방 그림 (없는 테마는 기본). gray: 아직 안 열었으면 잿빛. */
+export const workshopArt = (theme: string | undefined, gray = false) => ((gray ? WORKSHOPS_GRAY : WORKSHOPS)[theme ?? 'west'] ?? (gray ? WORKSHOPS_GRAY : WORKSHOPS).west)
 export const barnImages = { green: require('../assets/pixel/barn.png'), autumn: require('../assets/pixel/barn.png'), winter: require('../assets/pixel/barn_winter.png') }
 /** 과수원섬으로 가는 출렁다리 (48×36px). */
 export const bridgeImages = { green: require('../assets/pixel/bridge.png'), autumn: require('../assets/pixel/bridge.png'), winter: require('../assets/pixel/bridge_winter.png') }

@@ -206,6 +206,16 @@ def save(name, rows, pal):
                 im.putpixel((x, y), (*bytes.fromhex(pal[ch]), 255))
     im = soften(im).resize((W * SCALE, H * SCALE), Image.NEAREST)
     im.quantize(255, method=Image.Quantize.FASTOCTREE).save(Path(sys.argv[1]) / f'{name}.png', optimize=True)
+    # 아직 안 연 공방: 색을 빼고 살짝 어둡게 (잿빛).
+    g = im.convert('LA').convert('RGBA')
+    px = g.load()
+    for y in range(g.height):
+        for x in range(g.width):
+            r, gg, b, a = px[x, y]
+            if a:
+                v = int(r * 0.82 + 18)
+                px[x, y] = (v, v, int(v * 1.02), a)
+    g.save(Path(sys.argv[1]) / f'{name}_gray.png', optimize=True)
     if len(sys.argv) > 2:
         im.save(Path(sys.argv[2]) / f'{name}.png')
 
