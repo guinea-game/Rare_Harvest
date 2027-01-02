@@ -707,15 +707,8 @@ export function useFarmGame() {
       for (let k = 1; k <= lv + 1; k++) later(() => haptic(() => Haptics.impactAsync(k <= 1 ? Haptics.ImpactFeedbackStyle.Heavy : k <= 3 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light)), (force ? INSTANT_MS : 250 + impactMs(lv)) + HITSTOP_MS[lv] + k * 110)
       later(() => haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)), (force ? INSTANT_MS : 250 + impactMs(lv)) + HITSTOP_MS[lv] + (lv + 2) * 110)
     } else haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
-    // 합성 성공 (force) 은 카드 없이 픽셀 '발견!!' 연출만. 꽂힌 뒤 번개가 빠지직 (딸깍 · 잔진동).
-    if (force) {
-      for (let k = 0; k < 7; k++)
-        later(() => {
-          sfx('click')
-          haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid))
-        }, INSTANT_MS + 60 + k * 75)
-      return
-    }
+    // 합성 성공 (force) 은 카드 없이 픽셀 '발견!!' 연출만.
+    if (force) return
     if (!found[id]) later(() => setDiscovery(id), DISCOVERY_DELAY)
     else flash(`${label} · ${r.name} 발견! (명성 +${r.fame + bonusFame})`, { grade: r.grade, icon: id, key: `found:${id}`, add: r.fame + bonusFame, merge: (n, sum) => `${label} · ${r.name} ${n}개 발견! (명성 +${sum})` })
   }
