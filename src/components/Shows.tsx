@@ -235,6 +235,7 @@ function RareSpotlight({ id, w, h, min = 0, count = 1, instant = false }: { id: 
           <Sprite name={id} size={item} />
         )}
       </Animated.View>
+      {instant && Array.from({ length: STATIC_N }, (_, i) => <StaticSpark key={`st${i}`} i={i} t={t} I={I} cx={cx} cy={cy} item={item} dot={itemDot} two={count > 1} />)}
       {Array.from({ length: [0, 18, 40, 48, 64][lv] }, (_, i) => <Confetti key={i} i={i} t={t} start={I} cx={cx} cy={cy} reach={Math.min(w, h) * 0.6} dot={dot} color={lv >= 4 ? RAINBOW[i % RAINBOW.length] : i % 3 ? color : i % 2 ? '#ffffff' : '#ffe14a'} />)}
       {lv >= 3 && Array.from({ length: 10 }, (_, i) => <Orbit key={i} i={i} t={t} cx={cx} cy={cy} r={item * 0.95} dot={dot} color={i % 2 ? color : '#ffffff'} />)}
       {Array.from({ length: [0, 8, 12, 14, 18][lv] }, (_, i) => <Twinkle key={i} i={i} t={t} w={w} h={h} dot={dot} color={i % 2 ? color : '#ffffff'} fall={lv >= 4} />)}
@@ -249,6 +250,41 @@ function RareSpotlight({ id, w, h, min = 0, count = 1, instant = false }: { id: 
         </Trim>
       </Animated.View>
     </View>
+  )
+}
+/** 합성 성공: 작물 표면에 정전기. 작물과 같은 도트 크기의 짧은 꺾인 스파크 (3~4칸) 가 테두리 여기저기에 파직 생겼다 사라진다.
+ * 스파크마다 박자가 달라서 늘 몇 개만 보이고, 켜질 때마다 자리를 옮긴다. 둘로 갈라지면 반씩 나눠 따라간다. */
+const STATIC_N = 10
+const SPARK_SHAPES: [number, number][][] = [
+  [[0, 0], [1, 1], [0, 2]],
+  [[0, 0], [1, 0], [1, 1], [2, 1]],
+  [[1, 0], [0, 1], [1, 2]],
+  [[0, 1], [1, 0], [2, 1], [3, 0]],
+]
+function StaticSpark({ i, t, I, cx, cy, item, dot, two }: { i: number; t: ReturnType<typeof useSharedValue<number>>; I: number; cx: number; cy: number; item: number; dot: number; two: boolean }) {
+  const shape = SPARK_SHAPES[i % SPARK_SHAPES.length]
+  const a = useAnimatedStyle(() => {
+    const v = t.value
+    // 스파크마다 다른 빠르기로 켜졌다 꺼짐 (켜질 때마다 새 자리).
+    const speed = 18 + (i % 4) * 5
+    const tick = Math.floor(v * speed + i * 1.7)
+    const on = v > I + 0.02 && v < 0.9 && (tick + i) % 3 === 0
+    if (!on) return { opacity: 0 }
+    const h = Math.sin(tick * 12.9898 + i * 78.233) * 43758.5453
+    const ang = (h - Math.floor(h)) * Math.PI * 2
+    const r = item * 0.4
+    // 둘로 갈라지는 중이면 짝수는 왼쪽, 홀수는 오른쪽 작물을 따라간다.
+    const u = two ? Math.max(0, Math.min(1, (v - I - 0.1) / 0.08)) : 0
+    const side = two ? (i % 2 ? 1 : -1) * Math.round(u * 4) / 4 * item * 0.62 : 0
+    const snapTo = (n: number) => Math.round(n / dot) * dot
+    return { opacity: 1, transform: [{ translateX: snapTo(cx + side + Math.cos(ang) * r) }, { translateY: snapTo(cy + Math.sin(ang) * r) }] }
+  })
+  return (
+    <Animated.View style={[{ position: 'absolute', left: -dot, top: -dot }, a]} pointerEvents="none">
+      {shape.map(([x, y], k) => (
+        <View key={k} style={{ position: 'absolute', left: x * dot, top: y * dot, width: dot, height: dot, backgroundColor: k === 1 ? '#ffffff' : i % 3 ? '#9ae8ff' : '#fff27a' }} />
+      ))}
+    </Animated.View>
   )
 }
 /** 도트 테두리 글씨: 진한 색 글씨를 사방 (여덟 방향) 으로 한 칸씩 밀어 깔고 그 위에 본 글씨. */
