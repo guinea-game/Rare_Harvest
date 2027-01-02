@@ -1,7 +1,7 @@
 import { useState, type ReactNode, type Ref } from 'react'
 import { Pressable, StyleSheet, View, type HostInstance } from 'react-native'
-import { FIELD2_LEVEL, type SpriteName } from '../../game/data'
-import { CHICKEN, CHICKEN_MAX, DECOS, DECO_SLOTS, DOGS, decoSlotsOf, EGG_DAYS, EGG_PRICE, SKINS, dogSprite, skinSprite, type Price } from '../../game/shop'
+import type { SpriteName } from '../../game/data'
+import { CHICKEN, CHICKEN_MAX, DOGS, EGG_DAYS, EGG_PRICE, SKINS, dogSprite, skinSprite, type Price } from '../../game/shop'
 import { HAY_PER_WHEAT, HAY_PRICE } from '../../game/ranch'
 import { BAITS, BAIT_IDS } from '../../game/fishery'
 import { ISLE_TOOLS, isleTierLines, isleToolName, isleToolSprite } from '../../game/tools'
@@ -16,9 +16,8 @@ import { ThemePreview, ThemeShot, themeShots } from '../ThemePreview'
 import { AdButton } from '../AdButton'
 import { THEMES, THEME_IDS, THEME_PRICE, type ThemeId } from '../../game/theme'
 
-type ShopTab = 'decos' | 'animals' | 'skins' | 'themes' | 'islands'
+type ShopTab = 'animals' | 'skins' | 'themes' | 'islands'
 const SHOP_TABS: { id: ShopTab; label: string }[] = [
-  { id: 'decos', label: '장식' },
   { id: 'animals', label: '동물' },
   { id: 'skins', label: '옷' },
   { id: 'themes', label: '테마' },
@@ -60,65 +59,6 @@ export function Card({ art, name, lines, wide, children }: { art: ReactNode; nam
 }
 
 const art = (name: SpriteName) => <Sprite name={name} />
-
-const SLOT_NAMES = ['왼쪽 위', '왼쪽 가운데', '왼쪽 아래', '오른쪽 위', '오른쪽 가운데', '오른쪽 아래']
-
-function Decos({ g }: { g: FarmGame }) {
-  const { decoStock } = g.extras
-  // 섬 아래쪽 땅이 생기면 그 둘레 6자리도 쓴다.
-  const lower = g.level >= FIELD2_LEVEL
-  const decoSlots = decoSlotsOf(g.extras.decoSlots).slice(0, lower ? DECO_SLOTS * 2 : DECO_SLOTS)
-  // 고른 자리. 이미 차 있으면(방금 놓았으면) 다음 빈자리를 쓴다.
-  const [picked, setPicked] = useState(0)
-  const target = decoSlots[picked] === null ? picked : decoSlots.indexOf(null)
-  const slot = (i: number) => {
-    const id = decoSlots[i]
-    return (
-      <Pressable
-        key={i}
-        onPress={() => (id ? g.takeDeco(i) : setPicked(i))}
-        accessibilityRole="button"
-        accessibilityState={{ selected: target === i }}
-        accessibilityLabel={`${i >= DECO_SLOTS ? '아래 밭 ' : ''}${SLOT_NAMES[i % DECO_SLOTS]} 자리${id ? ', 거두기' : ', 비어 있음'}`}
-        style={[styles.slot, target === i && styles.slotOn]}
-      >
-        {id ? <Sprite name={id} /> : <T style={styles.line}>{target === i ? '여기에' : '빈자리'}</T>}
-      </Pressable>
-    )
-  }
-  const half = DECO_SLOTS / 2
-  const row = (base: number, label: string) => (
-    <View style={styles.map}>
-      <View style={styles.slots}>{Array.from({ length: half }, (_, i) => slot(base + i))}</View>
-      <View style={styles.field}>
-        <T bold style={{ fontSize: 13, color: '#6a4020' }}>{label}</T>
-      </View>
-      <View style={styles.slots}>{Array.from({ length: half }, (_, i) => slot(base + i + half))}</View>
-    </View>
-  )
-  return (
-    <View style={{ gap: 10 }}>
-      {row(0, '밭')}
-      {lower && row(DECO_SLOTS, '아래 밭')}
-      <T style={styles.line}>왼쪽부터 위 · 가운데 · 아래 자리예요. 빈자리를 고르고 장식을 사세요. 놓은 장식을 누르면 거둬서 다시 쓸 수 있어요.</T>
-      <View style={styles.grid}>
-        {DECOS.map((d) => {
-          const stock = decoStock[d.id] ?? 0
-          return (
-            <Card key={d.id} art={art(d.id)} name={d.name} lines={stock ? [`보관 ${stock}개`] : []}>
-              {stock > 0 && (
-                <Pressable onPress={() => g.placeDeco(d.id, target)} accessibilityRole="button" accessibilityLabel={`${d.name} 놓기`} style={styles.place}>
-                  <T bold style={{ fontSize: 12, color: '#ffffff' }}>놓기</T>
-                </Pressable>
-              )}
-              <BuyButton name={d.name} price={d.price} g={g} onPress={() => g.buyDeco(d.id, target)} />
-            </Card>
-          )
-        })}
-      </View>
-    </View>
-  )
-}
 
 function Animals({ g }: { g: FarmGame }) {
   const { chickens, dogs, dogNow } = g.extras
@@ -247,7 +187,7 @@ function Themes({ g }: { g: FarmGame }) {
 }
 
 export default function ShopPanel({ g, onClose, goldRef }: { g: FarmGame; onClose: () => void; goldRef: Ref<HostInstance> }) {
-  const [tab, setTab] = useState<ShopTab>('decos')
+  const [tab, setTab] = useState<ShopTab>('animals')
   return (
     <Panel
       title="상점"
@@ -260,7 +200,7 @@ export default function ShopPanel({ g, onClose, goldRef }: { g: FarmGame; onClos
       }
       header={<PanelTabs tabs={SHOP_TABS} tab={tab} onChange={setTab} />}
     >
-      {tab === 'decos' ? <Decos g={g} /> : tab === 'animals' ? <Animals g={g} /> : tab === 'skins' ? <Skins g={g} /> : tab === 'themes' ? <Themes g={g} /> : <IslandGoods g={g} />}
+      {tab === 'animals' ? <Animals g={g} /> : tab === 'skins' ? <Skins g={g} /> : tab === 'themes' ? <Themes g={g} /> : <IslandGoods g={g} />}
     </Panel>
   )
 }
