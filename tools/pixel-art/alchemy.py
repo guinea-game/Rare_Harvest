@@ -1,4 +1,4 @@
-"""농장섬 연금술 공방 (36×46px): 돌 탑에 보라 돔 지붕, 초록빛 둥근 창, 옆에 끓는 솥.  python alchemy.py <assets/pixel> [work dir]
+"""농장섬 연금술 공방 (36×46px): 돌 탑에 보라 돔 지붕, 초록빛 둥근 창, 옆에 전기 코일.  python alchemy.py <assets/pixel> [work dir]
 
 문 위 널판의 이름과 누르는 일은 게임이 맡는다 (src/components/Farmyard.tsx 의 Workshop). 겨울 그림은 돔에 눈.
 """
@@ -94,18 +94,21 @@ def art():
     # 바닥선
     for x in range(x0, x1 + 1):
         put(x, H - 1, '#')
-    # 솥 (왼쪽 아래, 벽 앞)
-    for y in range(38, H):
-        for x in range(0, 9):
-            dx, dy = x + 0.5 - 4.5, y + 0.5 - 41.5
-            if dy >= -2.5 and (dx * dx) / 20 + (dy * dy) / 16 <= 1:
-                edge = (dx * dx) / 20 + (dy * dy) / 16 > 0.6 or y == H - 1
-                put(x, y, '#' if edge else 'x' if dx < -1 else 'C' if dx < 1.5 else 'c')
-    for x in range(1, 8):
-        put(x, 38, '#')
-        put(x, 39, 'B' if x % 2 else 'b')
-    for x, y in ((2, 36), (3, 35), (6, 36), (5, 34)):
-        put(x, y, 'B')
+    # 전기 코일 (왼쪽 아래, 벽 앞): 구리 고리를 감은 기둥 위에 하늘빛 구슬, 작은 번개
+    for y in range(33, H):
+        for x in range(2, 6):
+            ring = (y - 33) % 3 == 0
+            put(x, y, '#' if x in (2, 5) else ('G' if x == 3 else 'g') if ring else ('x' if x == 3 else 'C'))
+    for x in range(1, 7):
+        put(x, H - 1, '#')
+    for y in range(28, 33):
+        for x in range(1, 7):
+            dx, dy = x + 0.5 - 4, y + 0.5 - 30.5
+            r = (dx * dx + dy * dy) ** 0.5
+            if r <= 2.6:
+                put(x, y, '#' if r > 1.9 else 'w' if dx < 0 and dy < 0 else 'V')
+    for x, y in ((0, 27), (1, 26), (0, 25), (7, 27), (8, 26), (7, 25)):
+        put(x, y, 'w')
     return [''.join(r) for r in g]
 
 
