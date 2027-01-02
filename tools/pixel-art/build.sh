@@ -13,7 +13,6 @@ python egg_grades.py ../../assets/pixel   # 자수정 · 밤하늘 가지는 24p
 python season_fruit.py ../../assets/pixel   # 계절 과일은 새 기본 과일 그림 위에 다시 얹는다
 python faces.py ../../assets/pixel "$work"  # 예전 portraits.py (24px) 대신 받은 그림 도트
 python folk_faces.py ../../assets/pixel "$work"
-python fix_eyes.py ../../assets/pixel
 python weather.py ../../assets/pixel
 python mine.py ../../assets/pixel
 python worldmap.py ../../assets/pixel
