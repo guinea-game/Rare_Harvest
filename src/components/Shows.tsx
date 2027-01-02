@@ -119,7 +119,7 @@ export const SPOT = {
 }
 const RAINBOW = ['#ff5a5a', '#ffb02e', '#ffe14a', '#5ad85a', '#3ab8ff', '#8a6aff', '#ff6ad8']
 const INK = '#2a1426'
-/** min: 이 세기보다 약하게는 안 한다 (합성 성공은 고급이어도 크게). count: 2 면 꽂힌 뒤 톡 튀며 양옆 둘로 갈라진다. instant: 뜸 들이지 않고 바로 꽂힌다. */
+/** min: 이 세기보다 약하게는 안 한다 (합성 성공은 고급이어도 크게). count: 2 면 처음부터 둘이 나란히. instant: 뜸 들이지 않고 바로 꽂힌다. */
 function RareSpotlight({ id, w, h, min = 0, count = 1, instant = false }: { id: RareId; w: number; h: number; min?: number; count?: number; instant?: boolean }) {
   const r = RARES[id]
   const color = GRADES[r.grade].color
@@ -181,14 +181,10 @@ function RareSpotlight({ id, w, h, min = 0, count = 1, instant = false }: { id: 
       transform: [{ translateY: step(hop * itemDot + bob * itemDot * 0.5 + (item * (1 - sy)) / 2) }, { scaleX: sx }, { scaleY: sy }],
     }
   })
-  // 둘: 꽂힌 뒤 톡 튀어 오르며 양옆으로 갈라져 나란히 선다 (도트 단위로 뚝뚝).
+  // 둘: 처음부터 둘이 나란히 (갈라지지 않는다).
   const split = (dir: number) => {
     'worklet'
-    const u = Math.max(0, Math.min(1, (t.value - I - 0.1) / 0.08))
-    const k = Math.round(u * 4) / 4
-    const dx = Math.round((dir * k * item * 0.62) / itemDot) * itemDot
-    const dy = -Math.round((Math.sin(u * Math.PI) * 5 * itemDot) / itemDot) * itemDot
-    return { transform: [{ translateX: dx }, { translateY: dy }] }
+    return { transform: [{ translateX: Math.round((dir * item * 0.62) / itemDot) * itemDot }] }
   }
   const splitL = useAnimatedStyle(() => split(-1))
   const splitR = useAnimatedStyle(() => split(1))
@@ -253,7 +249,7 @@ function RareSpotlight({ id, w, h, min = 0, count = 1, instant = false }: { id: 
   )
 }
 /** 합성 성공: 작물 표면에 정전기. 작물과 같은 도트 크기의 짧은 꺾인 스파크 (3~4칸) 가 테두리 여기저기에 파직 생겼다 사라진다.
- * 스파크마다 박자가 달라서 늘 몇 개만 보이고, 켜질 때마다 자리를 옮긴다. 둘로 갈라지면 반씩 나눠 따라간다. */
+ * 스파크마다 박자가 달라서 늘 몇 개만 보이고, 켜질 때마다 자리를 옮긴다. 둘이면 반씩 나눠 붙는다. */
 const STATIC_N = 10
 const SPARK_SHAPES: [number, number][][] = [
   [[0, 0], [1, 1], [0, 2]],
@@ -273,9 +269,8 @@ function StaticSpark({ i, t, I, cx, cy, item, dot, two }: { i: number; t: Return
     const h = Math.sin(tick * 12.9898 + i * 78.233) * 43758.5453
     const ang = (h - Math.floor(h)) * Math.PI * 2
     const r = item * 0.4
-    // 둘로 갈라지는 중이면 짝수는 왼쪽, 홀수는 오른쪽 작물을 따라간다.
-    const u = two ? Math.max(0, Math.min(1, (v - I - 0.1) / 0.08)) : 0
-    const side = two ? (i % 2 ? 1 : -1) * Math.round(u * 4) / 4 * item * 0.62 : 0
+    // 둘이면 짝수는 왼쪽, 홀수는 오른쪽 작물 표면에.
+    const side = two ? (i % 2 ? 1 : -1) * item * 0.62 : 0
     const snapTo = (n: number) => Math.round(n / dot) * dot
     return { opacity: 1, transform: [{ translateX: snapTo(cx + side + Math.cos(ang) * r) }, { translateY: snapTo(cy + Math.sin(ang) * r) }] }
   })
