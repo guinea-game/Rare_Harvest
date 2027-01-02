@@ -332,51 +332,6 @@ function SlamLabel({ t, cy, color, label }: { t: ReturnType<typeof useSharedValu
     </Animated.View>
   )
 }
-/** 다리 개통: 화면 아래쪽에 판자가 왼쪽부터 하나씩 떨어져 깔리고, 다 이어지면 '다리 개통!'. */
-function BridgeBuild({ w, h, label }: { w: number; h: number; label?: string }) {
-  const t = useSharedValue(0)
-  useEffect(() => {
-    t.value = withTiming(1, { duration: 2200, easing: Easing.linear })
-  }, [t])
-  const N = 10
-  const pw = Math.round(Math.min(w * 0.6, 420) / N)
-  const x0 = Math.round(w / 2 - (pw * N) / 2)
-  const y = Math.round(h * 0.6)
-  const fade = useAnimatedStyle(() => ({ opacity: t.value > 0.85 ? (1 - t.value) / 0.15 : 1 }))
-  return (
-    <Animated.View style={[StyleSheet.absoluteFill, fade]}>
-      <View style={{ position: 'absolute', left: x0 - 4, top: y - 22, width: pw * N + 8, height: 3, backgroundColor: '#e8d8b8' }} />
-      <View style={{ position: 'absolute', left: x0 - 4, top: y + 18, width: pw * N + 8, height: 3, backgroundColor: '#e8d8b8' }} />
-      {Array.from({ length: N }, (_, k) => <Plank key={k} k={k} t={t} x={x0 + k * pw} y={y} w={pw - 3} />)}
-      {label && <BridgeLabel t={t} y={y} label={label} />}
-    </Animated.View>
-  )
-}
-function Plank({ k, t, x, y, w }: { k: number; t: ReturnType<typeof useSharedValue<number>>; x: number; y: number; w: number }) {
-  const a = useAnimatedStyle(() => {
-    const u = (t.value - 0.05 - k * 0.041) / 0.06
-    if (u <= 0) return { opacity: 0 }
-    const fall = Math.min(1, u)
-    return { opacity: 1, transform: [{ translateY: Math.round((1 - fall) * -40) }] }
-  })
-  return (
-    <Animated.View style={[{ position: 'absolute', left: x, top: y - 10, width: w, height: 22, backgroundColor: '#c08a52', borderTopWidth: 3, borderColor: '#e0aa6c', borderBottomWidth: 3 }, a]}>
-      <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 3, backgroundColor: '#7a4a2a' }} />
-    </Animated.View>
-  )
-}
-function BridgeLabel({ t, y, label }: { t: ReturnType<typeof useSharedValue<number>>; y: number; label: string }) {
-  const a = useAnimatedStyle(() => {
-    const u = (t.value - 0.5) / 0.06
-    return { opacity: u <= 0 ? 0 : 1, transform: [{ scale: u < 1 ? 2 - Math.max(0, u) : 1 }] }
-  })
-  return (
-    <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: y - 80, alignItems: 'center' }, a]}>
-      <Outlined size={34} color="#ffd23a">{label}</Outlined>
-    </Animated.View>
-  )
-}
-
 /** 레벨 업: 화면이 살짝 번쩍, 'LEVEL UP!' 이 크게 찍혔다 쾅 줄어들고, 금빛 충격파 · 색종이가 터진다. */
 function LevelBurst({ level, w, h, cy }: { level: number; w: number; h: number; cy: number }) {
   const t = useSharedValue(0)
@@ -426,7 +381,6 @@ export function Shows({ shows, w, h, cx, cy, scale, goldRef }: { shows: Show[]; 
             </View>
           )
         if (s.kind === 'reward') return reduce ? null : <RewardBurst key={s.id} w={w} h={h} cy={cy} color={s.color ?? '#ffd23a'} label={s.label} />
-        if (s.kind === 'bridge') return reduce ? null : <BridgeBuild key={s.id} w={w} h={h} label={s.label} />
         if (s.kind === 'levelUp')
           return (
             <View key={s.id} style={StyleSheet.absoluteFill}>

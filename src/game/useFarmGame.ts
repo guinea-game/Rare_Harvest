@@ -165,7 +165,7 @@ import { MULE_LOAD, dueMedals, isTribute, medalOf, tributeReward, type Load } fr
 
 
 /** 화면 전체 연출. levelUp: 레벨 업, coins: 돈이 들어옴, shake: 최고 등급 수확. */
-export type Show = { id: number; kind: 'levelUp' | 'coins' | 'shake' | 'glory' | 'reward' | 'bridge'; /** reward · bridge: 크게 찍히는 글자. */ label?: string; /** levelUp: 레벨 · shake: 세기 (1~4). */ level?: number; color?: string; /** glory: 가운데 떠오를 희귀 작물. */ rare?: RareId }
+export type Show = { id: number; kind: 'levelUp' | 'coins' | 'shake' | 'glory' | 'reward'; /** reward: 크게 찍히는 글자. */ label?: string; /** levelUp: 레벨 · shake: 세기 (1~4). */ level?: number; color?: string; /** glory: 가운데 떠오를 희귀 작물. */ rare?: RareId }
 
 /** 등급별 수확 효과 (0 일반 … 7 태초). */
 /** 밭일 · 발견 연출마다 효과음 (희귀는 등급이 높을수록 길고 화려한 소리). */
@@ -1739,15 +1739,6 @@ export function useFarmGame() {
   }
 
   /** 다리를 놓았을 때: 판자가 하나씩 깔리는 소리와 '다리 개통!'. */
-  const bridgeFx = () => {
-    daily.current.badges.push('새 다리')
-    show('bridge', undefined, undefined, undefined, '다리 개통!')
-    for (let k = 0; k < 10; k++) later(() => sfx('hit', 0.9 + k * 0.05), 120 + k * 90)
-    later(() => {
-      sfx('reward')
-      haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
-    }, 1100)
-  }
   /** 오늘 경매에 참여했는지 (하루 한 번). */
   const auctionedToday = extras.auctionDay === day
   /** 경매를 시작한다: 오늘 참여한 것으로 적어 둔다. 이미 했으면 false. */
@@ -1777,7 +1768,6 @@ export function useFarmGame() {
     if (extras.orchard.open || level < ORCHARD_LEVEL || !pay({ gold: ORCHARD_PRICE })) return false
     setOrchard({ open: true })
     addLog({ day, who: '농사 일지', text: `과수원섬으로 다리를 놓았다! (-${ORCHARD_PRICE}G)`, kind: 'system' })
-    bridgeFx()
     return true
   }
 
@@ -1941,7 +1931,6 @@ export function useFarmGame() {
     if (extras.mine.open || level < MINE_LEVEL || !pay({ gold: MINE_PRICE })) return false
     setMine({ open: true, rocks: refillRocks(extras.mine.rocks) })
     addLog({ day, who: '농사 일지', text: `광산섬으로 다리를 놓았다! (-${MINE_PRICE}G)`, kind: 'system' })
-    bridgeFx()
     return true
   }
   /** 바위를 한 번 두드린다. 다 두드리면 깨지며 광석이 나온다 (돌덩이는 가끔 구리, 어느 바위든 드물게 다이아). */
@@ -1996,7 +1985,6 @@ export function useFarmGame() {
     if (extras.village.open || level < VILLAGE_LEVEL || !pay({ gold: VILLAGE_PRICE })) return false
     setExtras((x) => ({ ...x, village: { ...x.village, open: true, alchemist: { ...x.village.alchemist, here: level >= ALCHEMIST_LEVEL } } }))
     addLog({ day, who: '농사 일지', text: `동료 마을섬으로 다리를 놓았다! (-${VILLAGE_PRICE}G)`, kind: 'system' })
-    bridgeFx()
     return true
   }
   /** 재료 하나의 창고 수 (광석은 등급이 없다). */
@@ -2191,7 +2179,6 @@ export function useFarmGame() {
     if (extras.market.open || level < MARKET_LEVEL || !pay({ gold: MARKET_PRICE })) return false
     setMarket({ open: true })
     addLog({ day, who: '농사 일지', text: `시장섬으로 다리를 놓았다! (-${MARKET_PRICE}G)`, kind: 'system' })
-    bridgeFx()
     return true
   }
   /** 진열대 칸을 채운다: 같은 물건이면 8개까지 더 얹고, 다른 물건이면 있던 것은 창고로 돌려놓는다. */
@@ -2264,7 +2251,6 @@ export function useFarmGame() {
     if (extras.mill.open || level < MILL_LEVEL || !pay({ gold: MILL_PRICE })) return false
     setMill({ open: true })
     addLog({ day, who: '농사 일지', text: `풍차섬으로 다리를 놓았다! (-${MILL_PRICE}G)`, kind: 'system' })
-    bridgeFx()
     return true
   }
   const buyMachine = (m: MachineId) => {
@@ -2446,7 +2432,6 @@ export function useFarmGame() {
     if (extras.fishery.open || level < FISHERY_LEVEL || !pay({ gold: FISHERY_PRICE })) return false
     setFishery({ open: true })
     addLog({ day, who: '농사 일지', text: `어장섬으로 다리를 놓았다! (-${FISHERY_PRICE}G)`, kind: 'system' })
-    bridgeFx()
     return true
   }
   /** 호수에 새 그림자 하나: 무엇이 될지 정한다. hot: 물때 좋은 자리에 생긴 그림자 (좋은 등급 1.5배, 판타지 물고기 더). */
@@ -2538,7 +2523,6 @@ export function useFarmGame() {
     if (extras.ranch.open || level < RANCH_LEVEL || !pay({ gold: RANCH_PRICE })) return false
     setRanch({ open: true })
     addLog({ day, who: '농사 일지', text: `목장섬으로 다리를 놓았다! (-${RANCH_PRICE}G)`, kind: 'system' })
-    bridgeFx()
     return true
   }
   const buyAnimal = (slot: number, animal: AnimalId) => {
