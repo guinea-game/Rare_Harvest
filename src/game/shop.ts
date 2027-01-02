@@ -1,5 +1,6 @@
 // 종자 상점 · 도감 보상 · 제철 작물 · 장식 · 동물의 숫자와 규칙.
 
+import { hasSig } from './signature'
 import type { ThemeId } from './theme'
 import { emptyAdViews, type AdViews } from './adRewards'
 import type { FestivalState, Trophy } from './festival'
@@ -45,7 +46,7 @@ const cropSeason = (crop: CropId) => Object.keys(SEASON_CROPS).find((s) => inSea
 
 /** 작물 하나의 도감 항목, 낮은 등급부터. 빨리 자라는 작물은 깜짝 등급(8~10)이, 과일은 계절 과일(13~16)이 사이에 낀다. */
 export const bookRow = (crop: ProduceId): RareId[] =>
-  ALL_GRADES.filter((gr): gr is Exclude<Grade, 0> => gr !== 0 && !isHidden(gr) && (gr < 8 || (isSeasonal(gr) ? crop in FRUITS : isQuick(crop)))).map((gr) => gradeId(crop, gr))
+  ALL_GRADES.filter((gr): gr is Exclude<Grade, 0> => gr !== 0 && !isHidden(gr) && (gr < 8 || (gr === 17 ? hasSig(crop) : isSeasonal(gr) ? crop in FRUITS : isQuick(crop)))).map((gr) => gradeId(crop, gr))
 
 /** 등급 번호 1 ~ need 를 모두 찾으면 받는다 (깜짝 등급은 세지 않음). 마지막 단계(title)는 도감 항목 전부. hint 는 아직 모르는 등급 이름을 흘리지 않게 쓴다. */
 export const BOOK_STAGES: { need: number; gold?: number; diamonds?: number; title?: boolean; hint: string; reward: string }[] = [

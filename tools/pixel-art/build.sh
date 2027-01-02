@@ -22,6 +22,7 @@ python daily.py ../../assets/pixel
 python isletools.py ../../assets/pixel
 python life.py ../../assets/pixel
 python quirks.py ../../assets/pixel "$work"
+python signature.py ../../assets/pixel "$work"
 python tiles.py ../../assets/pixel "$work"
 python ambient.py ../../assets/pixel "$work"
 python farmtiers.py ../../assets/pixel

@@ -118,6 +118,7 @@ import { FIELD2_SLIME_LEVEL, MAX_LEVEL, MONSTERS, MONSTER_IDS, APPEAR_CHANCE, MO
 import { RANK_CAPE, RANK_DUKE, RANK_LETTER, CASTLE_LEVEL, CASTLE_PRICE, RANKS, ROYALS, makeDecree, rankOf, type CastleState, type Need, type PoolId, type Want, type Wish } from './castle'
 import { FOG_MAGIC, RAINBOW_BOOST, STORM_BENDS, WEATHER_INFO, rollWeather, type Special } from './weather'
 import { BUTTERFLY_GOLD, CROW_GOLD, EVENT_LABEL, GOLDFISH_GOLD, MERCHANT_MUL, SHEEP_WOOL, SNOWMAN_GOLD, WOLF_GOLD, makeEvent, rollEvent, type EventKind, type GameEvent } from './events'
+import { rollSig, SIG_GRADE, type SigCtx } from './signature'
 import { FISH, FISH_SIZE, FISHERY_LEVEL, FISHERY_PRICE, FISH_IDS, BAITS, HOT_LUCK, HOT_MAGIC, TOURNEY_PRIZES, fishPull, isTourneyDay, makeTourney, rollSize, tourneyRank, type BaitId, hotSpot, rodFish, rodWindow, type FishId, type SpotId, type FisheryState } from './fishery'
 import { GROW_DAYS, MEATS, goodCount, growLeft, isGrown, meatOf, meatYield, penName, type MeatId, ANIMALS, GOODS, GOOD_IDS, HAY_PER_WHEAT, HAY_PRICE, LOVE_MAX, RANCH_LEVEL, RANCH_PRICE, loveBoost, newPen, nightPen, type AnimalId, type RanchState } from './ranch'
 import { FRUITS, ORCHARD_LEVEL, ORCHARD_PRICE, PICK_COST, PRUNE_AGE, TREE_DAYS, TREE_PRICE, FRUIT_IDS, FRUIT_LEVEL, DIG_COST, needsDig, bearing, canPrune, fruitsAt, treeExpansion, fruitLeft, fruitOrderDays, growTree, isRipe, ripen, type FruitId, type OrchardState, type Tree } from './orchard'
@@ -168,7 +169,7 @@ export type Show = { id: number; kind: 'levelUp' | 'coins' | 'shake' | 'glory' |
 /** 등급별 수확 효과 (0 일반 … 7 태초). */
 /** 밭일 · 발견 연출마다 효과음 (희귀는 등급이 높을수록 길고 화려한 소리). */
 const FX_SFX: Partial<Record<EffectName, Sfx>> = { till: 'till', sow: 'sow', sprinkle: 'water', harvest: 'pop', unearth: 'dig', burst: 'rare1', beamRare: 'rare2', beamLegend: 'rare3', beamMythic: 'rare4', beamCelestial: 'rare5', beamPrimordial: 'rare5', gem: 'gem' }
-const HARVEST_FX: Record<Grade, EffectName> = { 0: 'harvest', 1: 'burst', 2: 'burst', 3: 'beamRare', 4: 'beamLegend', 5: 'beamMythic', 6: 'beamCelestial', 7: 'beamPrimordial', 8: 'burst', 9: 'beamRare', 10: 'beamLegend', 11: 'beamCelestial', 12: 'beamPrimordial', 13: 'beamRare', 14: 'beamRare', 15: 'beamRare', 16: 'beamRare' }
+const HARVEST_FX: Record<Grade, EffectName> = { 0: 'harvest', 1: 'burst', 2: 'burst', 3: 'beamRare', 4: 'beamLegend', 5: 'beamMythic', 6: 'beamCelestial', 7: 'beamPrimordial', 8: 'burst', 9: 'beamRare', 10: 'beamLegend', 11: 'beamCelestial', 12: 'beamPrimordial', 13: 'beamRare', 14: 'beamRare', 15: 'beamRare', 16: 'beamRare', 17: 'beamRare' }
 /** 처음 찾은 작물의 발견 창은 밭의 빛이 보인 뒤에 연다. */
 const DISCOVERY_DELAY = 900
 /** 밤 화면이 걷힌 뒤 작물이 자라는 연출을 시작한다 (GameScreen 의 밤 길이와 맞춤). */
@@ -355,6 +356,8 @@ export function useFarmGame() {
   const bookUnlocked = totalFound > 0
   const firstDiscovery = discovery !== null && totalFound === 1
   const season = SEASONS[Math.floor((day - 1) / 28) % 4]
+  /** 고유 등급 조건을 볼 때 쓰는 오늘의 형편. */
+  const sigCtx = (more: Partial<SigCtx> = {}): SigCtx => ({ season, dayOfSeason: ((day - 1) % 28) + 1, rain, weather: weather ?? null, stamina, lucky: false, ...more })
   /** 오늘의 특별한 날씨 (폭풍 · 무지개 · 폭염 · 안개). */
   const weather = extras.weather
   /** 창고와 도감에 줄이 있는 것: 해금한 작물 + (다리를 놓았으면) 과일. */
@@ -970,7 +973,10 @@ export function useFarmGame() {
       const luck = (1 + Math.min(pity, PITY_MAX) * PITY_STEP) * (crop === luckyCrop ? LUCKY_MUL : 1) * investMul(extras.invested ?? 0)
       // 모든 희귀 배율을 합쳐도 BOOST_CAP 배까지 (희귀가 너무 흔해지지 않게).
       const allBoost = Math.min(BOOST_CAP, boost * luck * (plot.rich ? FERT_PLUS_BOOST : 1))
-      const grade = (plot.blessed ? ([3, 4, 5] as const)[Math.floor(Math.random() * 3)] : plot.bent ? floor : Math.max(floor, rollGrade(crop, harvests, extras.grown[crop] ?? 0, undefined, allBoost, level))) as Grade
+      const rolled = (plot.blessed ? ([3, 4, 5] as const)[Math.floor(Math.random() * 3)] : plot.bent ? floor : Math.max(floor, rollGrade(crop, harvests, extras.grown[crop] ?? 0, undefined, allBoost, level))) as Grade
+      // 고유 등급: 그 작물만의 조건일 때 가끔 (희귀 미만이 나올 자리만 바꾼다).
+      const sig = !plot.blessed && !plot.bent && spotLevel(rolled) < 1 && rollSig(crop, extras.grown[crop] ?? 0, sigCtx({ combo: cn, rich: !!plot.rich, watered: !!plot.watered, mystery: !!plot.mystery, cycles: plot.cycles ?? 0, lucky: crop === luckyCrop, firstToday: todo.harvest === 0 }))
+      const grade: Grade = sig ? SIG_GRADE : rolled
       // 기록: 희귀 기운 쌓기 · 이 작물 최고 등급 갱신.
       setTodo((t) => ({ ...t, harvest: t.harvest + 1 }))
       const bestBefore = extras.best?.[crop]
@@ -1850,7 +1856,9 @@ export function useFarmGame() {
     if (stamina < PICK_COST) return tired()
     // 옛 세이브처럼 등급이 아직 없으면 지금 정한다.
     const t = ripen(t0, season, (boost) => seasonFruitGrade(rollGrade(t0.fruit, harvests, extras.grown[t0.fruit] ?? 0, Math.random(), boost, level), FRUITS[t0.fruit].season === season, season, boost, Math.random(), level))
-    const grade = t.grades![t.picked ?? 0]
+    const planned = t.grades![t.picked ?? 0]
+    // 고유 등급: 그 과일만의 조건일 때 가끔 (희귀 미만이 열린 자리만).
+    const grade: Grade = spotLevel(planned) < 1 && rollSig(t0.fruit, extras.grown[t0.fruit] ?? 0, sigCtx({ pruned: !!t0.pruned })) ? SIG_GRADE : planned
     const last = fruitLeft(t) <= 1
     const next: Tree = last ? { fruit: t.fruit, age: 0, stump: true } : { ...t, picked: (t.picked ?? 0) + 1 }
     setStamina((v) => v - PICK_COST)
@@ -2459,6 +2467,8 @@ export function useFarmGame() {
       const alt = rollShadow(spot === hotSpot(day), bait)
       if (gradeRank(alt.grade) > gradeRank(shadow.grade) || FISH[alt.fish].weight < FISH[shadow.fish].weight) target = alt
     }
+    // 고유 등급: 그 물고기만의 조건일 때 가끔 (희귀 미만이 물 자리만).
+    if (spotLevel(target.grade) < 1 && rollSig(target.fish, extras.grown[target.fish] ?? 0, sigCtx({ hot: spot === hotSpot(day), bait, tourney: !!extras.fishery.tourney && extras.fishery.tourney.day === day }))) target = { ...target, grade: SIG_GRADE }
     const free = extras.fishery.rodFree ?? 0
     if (free > 0) setFishery({ rodFree: free - 1 })
     else {
