@@ -1271,7 +1271,16 @@ export const boardImage = require('../assets/pixel/board.png')
 export const tubeImage = require('../assets/pixel/tube.png')
 export const boltH = require('../assets/pixel/bolt_h.png')
 export const boltV = require('../assets/pixel/bolt_v.png')
-export const workshopImages = { green: require('../assets/pixel/workshop.png'), autumn: require('../assets/pixel/workshop.png'), winter: require('../assets/pixel/workshop_winter.png') }
+const WORKSHOPS: Record<string, { green: number; autumn: number; winter: number }> = {
+  west: { green: require('../assets/pixel/workshop.png'), autumn: require('../assets/pixel/workshop.png'), winter: require('../assets/pixel/workshop_winter.png') },
+  pink: { green: require('../assets/pixel/workshop_pink.png'), autumn: require('../assets/pixel/workshop_pink.png'), winter: require('../assets/pixel/workshop_pink_winter.png') },
+  desert: { green: require('../assets/pixel/workshop_desert.png'), autumn: require('../assets/pixel/workshop_desert.png'), winter: require('../assets/pixel/workshop_desert_winter.png') },
+  hanok: { green: require('../assets/pixel/workshop_hanok.png'), autumn: require('../assets/pixel/workshop_hanok.png'), winter: require('../assets/pixel/workshop_hanok_winter.png') },
+  wa: { green: require('../assets/pixel/workshop_wa.png'), autumn: require('../assets/pixel/workshop_wa.png'), winter: require('../assets/pixel/workshop_wa_winter.png') },
+  chinese: { green: require('../assets/pixel/workshop_chinese.png'), autumn: require('../assets/pixel/workshop_chinese.png'), winter: require('../assets/pixel/workshop_chinese_winter.png') },
+}
+/** 테마에 맞는 공방 그림 (없는 테마는 기본). */
+export const workshopArt = (theme: string | undefined) => WORKSHOPS[theme ?? 'west'] ?? WORKSHOPS.west
 export const barnImages = { green: require('../assets/pixel/barn.png'), autumn: require('../assets/pixel/barn.png'), winter: require('../assets/pixel/barn_winter.png') }
 /** 과수원섬으로 가는 출렁다리 (48×36px). */
 export const bridgeImages = { green: require('../assets/pixel/bridge.png'), autumn: require('../assets/pixel/bridge.png'), winter: require('../assets/pixel/bridge_winter.png') }

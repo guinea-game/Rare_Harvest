@@ -15,7 +15,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated'
-import { LOWER_D, LOWER_TOP, estateOf, farmLower, isleLook, themeArt, barnImages, workshopImages, boardImage, bridgeImages, dogStrips, farmerWalks, farmerWalksF, loops, type Scene } from '../assets'
+import { LOWER_D, LOWER_TOP, estateOf, farmLower, isleLook, themeArt, barnImages, workshopArt, boardImage, bridgeImages, dogStrips, farmerWalks, farmerWalksF, loops, type Scene } from '../assets'
 import { useIsleLook } from './IsleLook'
 import type { SpriteName } from '../game/data'
 import type { DecoId, DogId, SkinId } from '../game/shop'
@@ -495,7 +495,7 @@ function Farmyard({ rain, scene, cx, cy, decoSlots, chickens, dog, skin, bridge,
       </View>
       <Barn scene={scene} source={art.barn[scene]} style={[barn, barnDown && { transform: [{ translateY: 2 }] }]} />
       <View style={[shop, shopDown && { transform: [{ translateY: 2 }] }]} pointerEvents="none">
-        <Image source={workshopImages[scene]} contentFit="fill" style={StyleSheet.absoluteFill} />
+        <Image source={workshopArt(theme)[scene === 'winter' ? 'winter' : scene === 'autumn' ? 'autumn' : 'green']} contentFit="fill" style={StyleSheet.absoluteFill} />
         <T bold style={styles.shopTitle}>공방</T>
       </View>
       <Board crops={boardCrops} source={art.board} style={[board, boardDown && { transform: [{ translateY: 2 }] }]} />
