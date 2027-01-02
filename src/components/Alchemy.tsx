@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated'
 import { boltH, boltV, labBg, tinkerFaces, tubeImage } from '../assets'
-import { ALL_GRADES, CROP_IDS, GRADES, MERGE_CHANCE, PRODUCE, gradeId, mergeNext, produceName, spotLevel, type Grade, type ProduceId, type SpriteName } from '../game/data'
+import { ALL_GRADES, CROP_IDS, GRADES, MERGE_CHANCE, PRODUCE, gradeId, mergeNext, produceName, sellPrice, spotLevel, type Grade, type ProduceId, type SpriteName } from '../game/data'
 import { sfx } from '../sfx'
 import type { Brew, FarmGame } from '../game/useFarmGame'
 import { colors } from '../theme'
@@ -272,6 +272,10 @@ export default function AlchemyModal({ g, onClose }: { g: FarmGame; onClose: () 
           <Animated.View style={[styles.labInner, zoomStyle]}>
             <Image source={labBg} contentFit="cover" style={StyleSheet.absoluteFill} />
             <Tubes charge={charge} hush={phase.kind === 'zap' && zapP >= HUSH[0] && zapP < HUSH[1]} tease={phase.kind === 'zap' && zapP > 0.8 && tick % 5 === 0 ? tick % n : -1} n={n} item={content ? spriteOf(content.crop, content.grade) : cur ? spriteOf(cur.crop, cur.grade) : null} filled={phase.kind === 'pick' ? 0 : phase.kind === 'fill' ? filled : n} zap={zapP} tick={tick} result={phase.kind === 'done' ? (phase.b.ok ? 'ok' : 'fail') : null} preview={phase.kind === 'pick'} />
+            {/* 막판: 실험실 가장자리로 번개가 지직. */}
+            {phase.kind === 'zap' && zapP > 0.75 && !(zapP >= HUSH[0] && zapP < HUSH[1]) && <EdgeZap tick={tick} p={(zapP - 0.75) / 0.25} />}
+            {/* 성공: 등급 색 네모 충격파가 관에서 퍼진다 (희귀 이상은 두 겹). */}
+            {phase.kind === 'done' && phase.b.ok && <Shockwave color={GRADES[phase.b.next].color} double={spotLevel(phase.b.next) >= 1} />}
             {/* 결과는 관 위에 겹쳐 찍는다 (창이 길어지지 않게). */}
             {phase.kind === 'done' && (
               <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]} pointerEvents="none">
@@ -550,7 +554,7 @@ function Tubes({ n, item, filled, zap, tick, result, preview, charge, hush, teas
               opacity: result === 'ok' ? 0 : result ? 0.55 : tease === i ? 0.75 : hush ? 0 : zap > 0 ? (on(i + 20) ? 0.35 + zap * 0.4 : 0.12) : charge > 0 ? 0.15 + charge * 0.5 : 0,
             }}
           />
-          {item && (i < filled || preview) && result !== 'ok' && <Floating name={item} i={i} ghost={preview && charge === 0} shake={zap || charge * 0.5} />}
+          {item && (i < filled || preview) && result !== 'ok' && <Floating name={item} i={i} ghost={preview && charge === 0} shake={zap || charge * 0.5} gray={result === 'fail'} />}
           {result !== 'ok' && <Image source={tubeImage} contentFit="fill" style={StyleSheet.absoluteFill} />}
           {on(i + 40) && <Bolt src={boltV} w={24} h={68} v={variant(i)} left={TW / 2 - 12} top={GLASS_TOP + 6} />}
           {result === 'fail' && <Smoke />}
@@ -610,7 +614,7 @@ function Shard({ k, seed }: { k: number; seed: number }) {
 }
 
 /** 관 속에 떠 있는 재료: 떨어질 때는 위에서 퐁, 전기 먹이는 동안 바들바들. ghost: 고르는 중 (흐리게). */
-function Floating({ name, i, ghost, shake }: { name: SpriteName; i: number; ghost: boolean; shake: number }) {
+function Floating({ name, i, ghost, shake, gray }: { name: SpriteName; i: number; ghost: boolean; shake: number; /** 실패: 재료가 재가 돼 잿빛. */ gray?: boolean }) {
   const y = useSharedValue(ghost ? 0 : -60)
   useEffect(() => {
     if (!ghost) y.set(withSpring(0, { damping: 7, stiffness: 200 }))
@@ -619,7 +623,8 @@ function Floating({ name, i, ghost, shake }: { name: SpriteName; i: number; ghos
   const jitter = shake > 0 ? (((i * 3 + Math.round(shake * 40)) % 3) - 1) * Math.ceil(shake * 2) : 0
   return (
     <Animated.View style={[{ position: 'absolute', left: TW / 2 - 18 + jitter, top: GLASS_TOP + GLASS_H / 2 - 18, opacity: ghost ? 0.35 : 1 }, a]}>
-      <Sprite name={name} size={36} />
+      <Sprite name={name} size={36} style={gray ? { opacity: 0.35 } : undefined} />
+      {gray && <Sprite name={name} size={36} style={{ position: 'absolute', left: 0, top: 0, tintColor: '#3a3640', opacity: 0.7 }} />}
     </Animated.View>
   )
 }
@@ -628,19 +633,81 @@ function Floating({ name, i, ghost, shake }: { name: SpriteName; i: number; ghos
 function Smoke() {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {[-8, 6].map((dx, i) => (
-        <Puff key={i} dx={dx} delay={i * 90} />
+      {PUFFS.map(([dx, size, c], i) => (
+        <Puff key={i} dx={dx} size={size} color={c} delay={i * 70} />
       ))}
     </View>
   )
 }
-function Puff({ dx, delay }: { dx: number; delay: number }) {
+/** 검은 연기 뭉치: 옆으로 비킨 거리 · 크기 · 색. 푸슉 솟았다가 퍼지며 흩어진다. */
+const PUFFS: [number, number, string][] = [
+  [-10, 15, '#2e2a30'],
+  [8, 18, '#3a3640'],
+  [-2, 21, '#24202a'],
+  [12, 12, '#4a4550'],
+  [-14, 12, '#4a4550'],
+  [2, 15, '#2e2a30'],
+]
+function Puff({ dx, size, color, delay }: { dx: number; size: number; color: string; delay: number }) {
   const t = useSharedValue(0)
   useEffect(() => {
-    t.set(withDelay(delay, withTiming(1, { duration: 1000, easing: Easing.out(Easing.quad) })))
+    t.set(withDelay(delay, withTiming(1, { duration: 1200, easing: Easing.out(Easing.cubic) })))
   }, [delay, t])
-  const a = useAnimatedStyle(() => ({ opacity: 0.85 * (1 - t.value), transform: [{ translateX: dx * (1 + t.value) }, { translateY: -34 * t.value }, { scale: 0.6 + t.value }] }))
-  return <Animated.View style={[{ position: 'absolute', left: TW / 2 - 6, top: 0, width: 12, height: 12, backgroundColor: '#9a948c' }, a]} />
+  const a = useAnimatedStyle(() => ({
+    opacity: 0.95 * (1 - t.value * t.value),
+    transform: [{ translateX: Math.round((dx * (1 + t.value * 1.5)) / K) * K }, { translateY: Math.round((GLASS_TOP - 58 * t.value) / K) * K }, { scale: 0.5 + t.value * 1.1 }],
+  }))
+  return <Animated.View style={[{ position: 'absolute', left: TW / 2 - size / 2, top: 0, width: size, height: size, backgroundColor: color }, a]} />
+}
+
+/** 네모 충격파: 등급 색 테두리가 관 한가운데서 실험실 끝까지 퍼진다. double 이면 한 겹 더 (조금 늦게). */
+function Shockwave({ color, double }: { color: string; double: boolean }) {
+  return (
+    <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]} pointerEvents="none">
+      <Ring color={color} delay={0} />
+      {double && <Ring color="#ffffff" delay={110} />}
+      {double && <Ring color={color} delay={220} />}
+    </View>
+  )
+}
+function Ring({ color, delay }: { color: string; delay: number }) {
+  const t = useSharedValue(0)
+  useEffect(() => {
+    t.set(withDelay(delay, withTiming(1, { duration: 520, easing: Easing.out(Easing.quad) })))
+  }, [delay, t])
+  const a = useAnimatedStyle(() => {
+    // 크기는 도트 칸(K*2) 에 맞춰 뚝뚝 커진다.
+    const w = Math.round((24 + t.value * 520) / (K * 2)) * K * 2
+    return { width: w, height: Math.round(w * 0.62 / (K * 2)) * K * 2, opacity: t.value === 0 ? 0 : 1 - t.value }
+  })
+  return <Animated.View style={[{ position: 'absolute', borderWidth: K, borderColor: color }, a]} />
+}
+
+/** 막판 가장자리 번개: 실험실 네 변을 따라 짧은 지그재그가 틱마다 여기저기 켜진다. p: 0~1 (셀수록 많이). */
+const ZIG = [[0, 0], [1, 1], [2, 0], [3, 1], [4, 0]] as const
+function EdgeZap({ tick, p }: { tick: number; p: number }) {
+  const u = K
+  const segs: { key: string; pos: object; vertical: boolean; c: string }[] = []
+  for (let i = 0; i < 10; i++)
+    for (let side = 0; side < 4; side++) {
+      const h = ((tick * 17 + i * 31 + side * 7) % 23) / 23
+      if (h > 0.25 + p * 0.45) continue
+      const at = `${i * 10 + ((tick + side) % 3) * 2}%` as const
+      const c = (tick + i) % 3 ? '#9ae8ff' : '#ffffff'
+      const pos = side === 0 ? { top: 0, left: at } : side === 1 ? { bottom: 0, left: at } : side === 2 ? { left: 0, top: at } : { right: 0, top: at }
+      segs.push({ key: `${side}-${i}`, pos, vertical: side >= 2, c })
+    }
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {segs.map(({ key, pos, vertical, c }) => (
+        <View key={key} style={[{ position: 'absolute', width: vertical ? 2 * u : 5 * u, height: vertical ? 5 * u : 2 * u }, pos]}>
+          {ZIG.map(([a, b], k) => (
+            <View key={k} style={{ position: 'absolute', left: (vertical ? b : a) * u, top: (vertical ? a : b) * u, width: u, height: u, backgroundColor: c }} />
+          ))}
+        </View>
+      ))}
+    </View>
+  )
 }
 
 /** 결과 (관 아래): 성공은 '대성공!' 이 크게 쾅 (통통), 실패는 도장이 비스듬히 찍힌다. */
@@ -653,6 +720,21 @@ function Result({ b, streak }: { b: Brew; streak: number }) {
     b.ok ? { transform: [{ scale: 0.3 + s.value * 0.7 }], opacity: Math.min(1, s.value * 2) } : { transform: [{ scale: 2.2 - s.value * 1.2 }, { rotate: '-6deg' }], opacity: Math.min(1, s.value * 3) },
   )
   const shown = b.ok ? b.next : b.grade
+  // 성공: 얻은 것의 값어치가 0부터 차르르 올라간다 (동전 소리가 점점 높게).
+  const total = b.ok ? sellPrice(b.crop, b.next) * b.out : 0
+  const [worth, setWorth] = useState(0)
+  useEffect(() => {
+    if (!total) return
+    const STEPS = 18
+    let k = 0
+    const id = setInterval(() => {
+      k += 1
+      setWorth(k >= STEPS ? total : Math.round((total * k) / STEPS))
+      if (k % 3 === 0) sfx('coin', 1 + k / STEPS)
+      if (k >= STEPS) clearInterval(id)
+    }, 35)
+    return () => clearInterval(id)
+  }, [total])
   return (
     <Animated.View style={[styles.result, b.ok ? styles.resultOk : styles.resultFail, stamp]}>
       <T bold style={[styles.banner, b.ok ? styles.win : styles.lose]}>{b.ok ? '대성공!' : '실패…'}</T>
@@ -663,6 +745,7 @@ function Result({ b, streak }: { b: Brew; streak: number }) {
       )}
       <GradeSprite name={spriteOf(b.crop, shown)} grade={shown} />
       <T bold style={{ fontSize: 13, color: b.ok ? GRADES[b.next].color : '#8a7a62' }}>{b.ok ? `${produceName(b.crop, b.next)} ×${b.out}` : `${produceName(b.crop, b.grade)} ×${b.out} 돌려받음`}</T>
+      {b.ok && <T bold style={{ fontSize: 15, color: '#ffd23a', textShadowColor: '#5a3a10', textShadowOffset: { width: 1, height: 1 }, textShadowRadius: 0 }}>+{worth.toLocaleString()}G 가치</T>}
     </Animated.View>
   )
 }
